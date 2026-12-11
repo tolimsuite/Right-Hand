@@ -1,0 +1,19 @@
+[project]
+name = "right-hand-core-agent"
+version = "0.1.0"
+description = "Right-Hand agent: LangGraph orchestration"
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph>=1.0",
+    "right-hand-core-inference",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv.sources]
+right-hand-core-inference = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/graph"]
