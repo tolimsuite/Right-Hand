@@ -1,8 +1,11 @@
 package cn.tolim.righthand.infra.queue;
 
+import org.springframework.data.domain.Range;
 import org.springframework.data.redis.RedisSystemException;
 import org.springframework.data.redis.connection.stream.Consumer;
 import org.springframework.data.redis.connection.stream.MapRecord;
+import org.springframework.data.redis.connection.stream.PendingMessage;
+import org.springframework.data.redis.connection.stream.PendingMessages;
 import org.springframework.data.redis.connection.stream.ReadOffset;
 import org.springframework.data.redis.connection.stream.RecordId;
 import org.springframework.data.redis.connection.stream.StreamOffset;
@@ -10,6 +13,7 @@ import org.springframework.data.redis.connection.stream.StreamReadOptions;
 import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -50,6 +54,24 @@ public final class SpringStreamGateway implements StreamGateway {
         }
         MapRecord<String, String, String> record = records.getFirst();
         return Optional.of(new StreamMessage(record.getId().getValue(), record.getValue()));
+    }
+
+    @Override
+    public List<StreamMessage> reclaim(String stream, String group, String consumer, Duration minIdle, int count) {
+        PendingMessages pending = template.<String, String>opsForStream()
+                .pending(stream, group, Range.unbounded(), count, minIdle);
+        if (pending == null || pending.isEmpty()) {
+            return List.of();
+        }
+        List<RecordId> recordIds = new ArrayList<>();
+        for (PendingMessage message : pending) {
+            recordIds.add(message.getId());
+        }
+        List<MapRecord<String, String, String>> claimed = template.<String, String>opsForStream()
+                .claim(stream, group, consumer, minIdle, recordIds.toArray(RecordId[]::new));
+        return claimed.stream()
+                .map(record -> new StreamMessage(record.getId().getValue(), record.getValue()))
+                .toList();
     }
 
     @Override

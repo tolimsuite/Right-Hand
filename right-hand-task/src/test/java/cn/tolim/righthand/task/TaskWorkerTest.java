@@ -4,6 +4,8 @@ import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.money.Money;
+import cn.tolim.righthand.communal.pagination.PageRequest;
+import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.communal.retry.FixedBackoff;
 import cn.tolim.righthand.communal.web.MutationId;
 import cn.tolim.righthand.domain.asset.AssetRepository;
@@ -16,6 +18,7 @@ import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.AgentRunResult;
 import cn.tolim.righthand.domain.task.CheckpointArtifact;
+import cn.tolim.righthand.domain.task.DelayedTaskScheduler;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskCheckpoint;
 import cn.tolim.righthand.domain.task.TaskFailure;
@@ -33,6 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -46,6 +50,7 @@ class TaskWorkerTest {
     private static final String SHA = "a".repeat(64);
 
     private final RecordingQueue queue = new RecordingQueue();
+    private final RecordingScheduler scheduler = new RecordingScheduler();
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingApplier applier = new RecordingApplier();
     private final RecordingPublisher publisher = new RecordingPublisher();
@@ -186,7 +191,8 @@ class TaskWorkerTest {
         assertEquals("openai", saved.providerId());
         assertEquals("gpt-image-1", saved.modelId());
         assertEquals(existing, resumedFrom.get());
-        assertEquals(List.of(taskId), queue.enqueued);
+        assertEquals(List.of(taskId + "@PT30S"), scheduler.describeScheduled());
+        assertEquals(List.of(), queue.enqueued);
         assertEquals(List.of(message), queue.acknowledged);
         assertEquals(List.of(TaskStatus.RUNNING, TaskStatus.RETRYING), publisher.statuses);
         assertEquals(List.of(), publisher.errors);
@@ -210,6 +216,8 @@ class TaskWorkerTest {
 
         assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, taskId,
                 Duration.ofSeconds(30))), retried);
+        assertEquals(List.of(taskId + "@PT30S"), scheduler.describeScheduled());
+        assertEquals(List.of(), queue.enqueued);
         assertEquals(List.of(Money.of("0.10", "CNY")), billing.reserved);
         assertEquals(List.of(), billing.settled);
         assertEquals(List.of(), billing.released);
@@ -336,13 +344,16 @@ class TaskWorkerTest {
         AgentGateway agent = agentNeverCalled();
         assertThrows(BizException.class,
                 () -> new TaskWorker(null, repository, agent, applier, publisher, billing, assets,
-                        FixedBackoff.of(Duration.ofSeconds(30)), 3));
+                        FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
         assertThrows(BizException.class,
                 () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, null,
-                        FixedBackoff.of(Duration.ofSeconds(30)), 3));
+                        FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
         assertThrows(BizException.class,
                 () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets,
-                        FixedBackoff.of(Duration.ofSeconds(30)), 0));
+                        FixedBackoff.of(Duration.ofSeconds(30)), null, 3));
+        assertThrows(BizException.class,
+                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets,
+                        FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 0));
     }
 
     private void assertRejectedEstimate(Map<String, Object> options) {
@@ -363,7 +374,7 @@ class TaskWorkerTest {
 
     private TaskWorker worker(AgentGateway agent, int maxAttempts) {
         return new TaskWorker(queue, repository, agent, applier, publisher, billing, assets,
-                FixedBackoff.of(Duration.ofSeconds(30)), maxAttempts);
+                FixedBackoff.of(Duration.ofSeconds(30)), scheduler, maxAttempts);
     }
 
     private static AgentGateway agentNeverCalled() {
@@ -414,6 +425,29 @@ class TaskWorkerTest {
         }
     }
 
+    private static final class RecordingScheduler implements DelayedTaskScheduler {
+
+        private final List<Map.Entry<Id, Duration>> scheduled = new ArrayList<>();
+
+        List<String> describeScheduled() {
+            return scheduled.stream().map(entry -> entry.getKey() + "@" + entry.getValue()).toList();
+        }
+
+        @Override
+        public void schedule(Id taskId, Duration delay) {
+            scheduled.add(Map.entry(taskId, delay));
+        }
+
+        @Override
+        public List<Id> pollDue(int limit) {
+            return List.of();
+        }
+
+        @Override
+        public void clear(Id taskId) {
+        }
+    }
+
     private static final class InMemoryTaskRepository implements TaskRepository {
 
         private final Map<Id, Task> tasks = new HashMap<>();
@@ -436,6 +470,15 @@ class TaskWorkerTest {
             return tasks.values().stream()
                     .filter(task -> task.canvasId().equals(canvasId) && !isTerminal(task.status()))
                     .toList();
+        }
+
+        @Override
+        public PageResponse<Task> search(Id canvasId, Set<TaskStatus> statuses, PageRequest page) {
+            List<Task> matches = tasks.values().stream()
+                    .filter(task -> task.canvasId().equals(canvasId))
+                    .filter(task -> statuses.isEmpty() || statuses.contains(task.status()))
+                    .toList();
+            return PageResponse.of(matches, matches.size(), page);
         }
 
         @Override
@@ -511,6 +554,11 @@ class TaskWorkerTest {
         public void release(Id taskId) {
             released.add(taskId);
         }
+
+        @Override
+        public void credit(String reference, Money amount) {
+            throw new AssertionError("credit must not be called");
+        }
     }
 
     private static final class RecordingAssetRepository implements AssetRepository {
@@ -537,6 +585,13 @@ class TaskWorkerTest {
         public List<MediaAsset> findByTask(Id taskId) {
             return assets.values().stream()
                     .filter(asset -> taskId.equals(asset.taskId()))
+                    .toList();
+        }
+
+        @Override
+        public List<MediaAsset> findByCanvas(Id canvasId) {
+            return assets.values().stream()
+                    .filter(asset -> canvasId.equals(asset.canvasId()))
                     .toList();
         }
     }

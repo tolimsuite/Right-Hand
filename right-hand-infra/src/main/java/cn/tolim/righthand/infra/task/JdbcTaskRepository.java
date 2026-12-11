@@ -4,6 +4,8 @@ import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.pagination.PageRequest;
+import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskCheckpoint;
@@ -21,6 +23,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public final class JdbcTaskRepository implements TaskRepository {
@@ -63,6 +66,36 @@ public final class JdbcTaskRepository implements TaskRepository {
                 .param("canvasId", UUID.fromString(canvasId.value()))
                 .query((resultSet, rowNumber) -> mapTask(resultSet, mapper))
                 .list();
+    }
+
+    @Override
+    public PageResponse<Task> search(Id canvasId, Set<TaskStatus> statuses, PageRequest page) {
+        Validate.notNull(canvasId, "canvasId");
+        Validate.notNull(statuses, "statuses");
+        Validate.notNull(page, "page");
+        String statusFilter = statuses.isEmpty() ? "" : " and status in (:statuses)";
+        JdbcClient.StatementSpec count = jdbc.sql(
+                        "select count(*) from tasks where canvas_id = :canvasId" + statusFilter)
+                .param("canvasId", UUID.fromString(canvasId.value()));
+        JdbcClient.StatementSpec rows = jdbc.sql("""
+                        select task_id, canvas_id, canvas_version, prompt, provider_id, model_id, options, status,
+                               failure_code, failure_message, checkpoint, attempt_count, created_at
+                        from tasks
+                        where canvas_id = :canvasId""" + statusFilter + """
+                        order by created_at desc
+                        limit :limit offset :offset
+                        """)
+                .param("canvasId", UUID.fromString(canvasId.value()))
+                .param("limit", page.size())
+                .param("offset", page.offset());
+        if (!statuses.isEmpty()) {
+            List<String> codes = statuses.stream().map(TaskStatus::code).sorted().toList();
+            count = count.param("statuses", codes);
+            rows = rows.param("statuses", codes);
+        }
+        long total = count.query(Long.class).single();
+        List<Task> items = rows.query((resultSet, rowNumber) -> mapTask(resultSet, mapper)).list();
+        return PageResponse.of(items, total, page);
     }
 
     @Override

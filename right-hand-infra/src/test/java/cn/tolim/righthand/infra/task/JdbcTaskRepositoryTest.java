@@ -4,6 +4,8 @@ import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.pagination.PageRequest;
+import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.domain.task.CheckpointArtifact;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskCheckpoint;
@@ -28,17 +30,22 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -193,6 +200,62 @@ class JdbcTaskRepositoryTest {
         assertEquals(List.of(), repository.findActiveByCanvas(Id.generate()));
     }
 
+    @Test
+    void searchReturnsTheRequestedPageWithTheStatusFilter() {
+        Id canvasId = Id.generate();
+        Task running = new Task(Id.generate(), canvasId, 1, "prompt", "openai", "gpt-image-1", Map.of(),
+                TaskStatus.RUNNING, null, null, 1, CREATED_AT);
+        JdbcClient.MappedQuerySpec<Long> count = countQuery(25L);
+        when(spec.query(Long.class)).thenReturn(count);
+        JdbcClient.MappedQuerySpec<Task> rows = mappedQuery(List.of(running));
+        doReturn(rows).when(spec).query(any(RowMapper.class));
+
+        PageResponse<Task> page = repository.search(canvasId,
+                Set.of(TaskStatus.SUCCEEDED, TaskStatus.RUNNING), PageRequest.of(0, 20));
+
+        assertEquals(List.of(running), page.items());
+        assertEquals(25, page.total());
+        assertEquals(0, page.page());
+        assertEquals(20, page.size());
+        assertTrue(page.hasNext());
+        verify(spec, times(2)).param("canvasId", UUID.fromString(canvasId.value()));
+        verify(spec, times(2)).param("statuses", List.of("RUNNING", "SUCCEEDED"));
+        verify(spec).param("limit", 20);
+        verify(spec).param("offset", 0L);
+    }
+
+    @Test
+    void searchOmitsTheStatusFilterWhenNoStatusIsRequested() {
+        Id canvasId = Id.generate();
+        JdbcClient.MappedQuerySpec<Long> count = countQuery(0L);
+        when(spec.query(Long.class)).thenReturn(count);
+        JdbcClient.MappedQuerySpec<Task> rows = mappedQuery(List.of());
+        doReturn(rows).when(spec).query(any(RowMapper.class));
+
+        PageResponse<Task> page = repository.search(canvasId, Set.of(), PageRequest.of(1, 10));
+
+        assertEquals(List.of(), page.items());
+        assertEquals(0, page.total());
+        assertEquals(1, page.page());
+        assertFalse(page.hasNext());
+        verify(spec).param("limit", 10);
+        verify(spec).param("offset", 10L);
+        verify(spec, never()).param(eq("statuses"), any());
+    }
+
+    @Test
+    void searchRejectsMissingArguments() {
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class,
+                        () -> repository.search(null, Set.of(), PageRequest.of(0, 20))).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class,
+                        () -> repository.search(Id.generate(), null, PageRequest.of(0, 20))).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class,
+                        () -> repository.search(Id.generate(), Set.of(), null)).errorCode());
+    }
+
     private static TaskCheckpoint checkpoint() {
         return new TaskCheckpoint(List.of("provider-1"),
                 List.of(new CheckpointArtifact("file:///a.png", SHA, 10L)), "resume-1", CHECKPOINT_AT);
@@ -202,6 +265,13 @@ class JdbcTaskRepositoryTest {
     private static JdbcClient.MappedQuerySpec<Task> mappedQuery(List<Task> tasks) {
         JdbcClient.MappedQuerySpec<Task> query = mock(JdbcClient.MappedQuerySpec.class);
         when(query.list()).thenReturn(tasks);
+        return query;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static JdbcClient.MappedQuerySpec<Long> countQuery(long total) {
+        JdbcClient.MappedQuerySpec<Long> query = mock(JdbcClient.MappedQuerySpec.class);
+        when(query.single()).thenReturn(total);
         return query;
     }
 

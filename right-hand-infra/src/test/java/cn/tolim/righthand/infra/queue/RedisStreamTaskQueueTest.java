@@ -96,6 +96,12 @@ class RedisStreamTaskQueueTest {
         }
 
         @Override
+        public List<StreamMessage> reclaim(String stream, String group, String consumer, Duration minIdle,
+                                           int count) {
+            throw new AssertionError("queue must not reclaim");
+        }
+
+        @Override
         public void acknowledge(String stream, String group, String receiptHandle) {
             acknowledgedReceipt = receiptHandle;
         }

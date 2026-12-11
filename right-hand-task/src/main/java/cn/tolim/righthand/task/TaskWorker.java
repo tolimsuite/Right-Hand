@@ -14,6 +14,7 @@ import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.AgentRunResult;
 import cn.tolim.righthand.domain.task.CheckpointArtifact;
+import cn.tolim.righthand.domain.task.DelayedTaskScheduler;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskCheckpoint;
 import cn.tolim.righthand.domain.task.TaskFailure;
@@ -21,6 +22,7 @@ import cn.tolim.righthand.domain.task.TaskMessage;
 import cn.tolim.righthand.domain.task.TaskQueue;
 import cn.tolim.righthand.domain.task.TaskRepository;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -42,12 +44,13 @@ public final class TaskWorker {
     private final BillingGateway billingGateway;
     private final AssetRepository assetRepository;
     private final BackoffPolicy backoffPolicy;
+    private final DelayedTaskScheduler scheduler;
     private final int maxAttempts;
 
     public TaskWorker(TaskQueue queue, TaskRepository repository, AgentGateway agentGateway,
                       CanvasOperationApplier operationApplier, TaskProgressPublisher progressPublisher,
                       BillingGateway billingGateway, AssetRepository assetRepository,
-                      BackoffPolicy backoffPolicy, int maxAttempts) {
+                      BackoffPolicy backoffPolicy, DelayedTaskScheduler scheduler, int maxAttempts) {
         this.queue = Validate.notNull(queue, "queue");
         this.repository = Validate.notNull(repository, "repository");
         this.agentGateway = Validate.notNull(agentGateway, "agentGateway");
@@ -56,6 +59,7 @@ public final class TaskWorker {
         this.billingGateway = Validate.notNull(billingGateway, "billingGateway");
         this.assetRepository = Validate.notNull(assetRepository, "assetRepository");
         this.backoffPolicy = Validate.notNull(backoffPolicy, "backoffPolicy");
+        this.scheduler = Validate.notNull(scheduler, "scheduler");
         this.maxAttempts = Validate.range(maxAttempts, "maxAttempts", 1, Integer.MAX_VALUE);
     }
 
@@ -129,13 +133,14 @@ public final class TaskWorker {
         TaskFailure failure = result.failure();
         if (task.attemptCount() < maxAttempts) {
             // A retry keeps the reservation: the provider outcome is unknown, so the charge stays held.
+            Duration delay = backoffPolicy.delay(task.attemptCount());
             Task retrying = task.withCheckpoint(result.checkpoint()).withStatus(TaskStatus.RETRYING);
             repository.save(retrying);
-            queue.enqueue(task.taskId());
+            // The backoff is honoured by a delayed schedule; RetryPromoter re-enqueues the task once it is due.
+            scheduler.schedule(task.taskId(), delay);
             queue.acknowledge(message);
             progressPublisher.status(task.taskId(), TaskStatus.RETRYING);
-            return new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, task.taskId(),
-                    backoffPolicy.delay(task.attemptCount()));
+            return new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, task.taskId(), delay);
         }
         Task failed = task.withCheckpoint(result.checkpoint()).fail(failure);
         repository.save(failed);
