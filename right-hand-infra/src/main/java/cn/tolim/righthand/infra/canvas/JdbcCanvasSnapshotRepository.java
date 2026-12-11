@@ -1,0 +1,81 @@
+package cn.tolim.righthand.infra.canvas;
+
+import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public final class JdbcCanvasSnapshotRepository implements CanvasSnapshotRepository {
+
+    private final JdbcClient jdbc;
+    private final CanvasCodec codec;
+
+    public JdbcCanvasSnapshotRepository(JdbcClient jdbc, CanvasCodec codec) {
+        this.jdbc = Validate.notNull(jdbc, "jdbc");
+        this.codec = Validate.notNull(codec, "codec");
+    }
+
+    @Override
+    public void save(Canvas canvas, Instant takenAt) {
+        Validate.notNull(canvas, "canvas");
+        Validate.notNull(takenAt, "takenAt");
+        jdbc.sql("""
+                        insert into canvas_snapshots (snapshot_id, canvas_id, version, state, taken_at)
+                        values (:snapshotId, :canvasId, :version, cast(:state as jsonb), :takenAt)
+                        """)
+                .param("snapshotId", UUID.randomUUID())
+                .param("canvasId", UUID.fromString(canvas.id().value()))
+                .param("version", canvas.version())
+                .param("state", stateJson(canvas))
+                .param("takenAt", takenAt.atOffset(ZoneOffset.UTC))
+                .update();
+    }
+
+    @Override
+    public List<Canvas> recent(Id canvasId, int limit) {
+        Validate.notNull(canvasId, "canvasId");
+        Validate.range(limit, "limit", 1, Integer.MAX_VALUE);
+        return jdbc.sql("""
+                        select version, state -> 'nodes' as nodes, state -> 'edges' as edges
+                        from canvas_snapshots
+                        where canvas_id = :canvasId
+                        order by taken_at desc
+                        limit :limit
+                        """)
+                .param("canvasId", UUID.fromString(canvasId.value()))
+                .param("limit", limit)
+                .query((resultSet, rowNumber) -> new Canvas(
+                        canvasId,
+                        resultSet.getLong("version"),
+                        codec.nodesFromJson(resultSet.getString("nodes")),
+                        codec.edgesFromJson(resultSet.getString("edges"))))
+                .list();
+    }
+
+    @Override
+    public Optional<Instant> latestTakenAt(Id canvasId) {
+        Validate.notNull(canvasId, "canvasId");
+        return jdbc.sql("""
+                        select taken_at from canvas_snapshots
+                        where canvas_id = :canvasId
+                        order by taken_at desc
+                        limit 1
+                        """)
+                .param("canvasId", UUID.fromString(canvasId.value()))
+                .query((resultSet, rowNumber) ->
+                        resultSet.getObject("taken_at", OffsetDateTime.class).toInstant())
+                .optional();
+    }
+
+    private String stateJson(Canvas canvas) {
+        return "{\"nodes\":" + codec.nodesToJson(canvas) + ",\"edges\":" + codec.edgesToJson(canvas) + "}";
+    }
+}

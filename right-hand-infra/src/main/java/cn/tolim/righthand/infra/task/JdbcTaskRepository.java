@@ -6,6 +6,7 @@ import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.task.Task;
+import cn.tolim.righthand.domain.task.TaskCheckpoint;
 import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -39,7 +40,7 @@ public final class JdbcTaskRepository implements TaskRepository {
         Validate.notNull(taskId, "taskId");
         return jdbc.sql("""
                         select task_id, canvas_id, canvas_version, prompt, options, status,
-                               failure_code, failure_message, created_at
+                               failure_code, failure_message, checkpoint, attempt_count, created_at
                         from tasks where task_id = :taskId
                         """)
                 .param("taskId", UUID.fromString(taskId.value()))
@@ -53,9 +54,11 @@ public final class JdbcTaskRepository implements TaskRepository {
         TaskFailure failure = task.failure();
         jdbc.sql("""
                         insert into tasks (task_id, canvas_id, canvas_version, prompt, options, status,
-                                           failure_code, failure_message, checkpoint, created_at, updated_at)
+                                           failure_code, failure_message, checkpoint, attempt_count,
+                                           created_at, updated_at)
                         values (:taskId, :canvasId, :canvasVersion, :prompt, cast(:options as jsonb),
-                                :status, :failureCode, :failureMessage, null, :createdAt, now())
+                                :status, :failureCode, :failureMessage, cast(:checkpoint as jsonb),
+                                :attemptCount, :createdAt, now())
                         on conflict (task_id) do update
                         set canvas_id = excluded.canvas_id,
                             canvas_version = excluded.canvas_version,
@@ -64,6 +67,8 @@ public final class JdbcTaskRepository implements TaskRepository {
                             status = excluded.status,
                             failure_code = excluded.failure_code,
                             failure_message = excluded.failure_message,
+                            checkpoint = excluded.checkpoint,
+                            attempt_count = excluded.attempt_count,
                             updated_at = now()
                         """)
                 .param("taskId", UUID.fromString(task.taskId().value()))
@@ -74,6 +79,8 @@ public final class JdbcTaskRepository implements TaskRepository {
                 .param("status", task.status().code())
                 .param("failureCode", failure == null ? null : failure.code())
                 .param("failureMessage", failure == null ? null : failure.message())
+                .param("checkpoint", writeCheckpoint(task.checkpoint()))
+                .param("attemptCount", task.attemptCount())
                 .param("createdAt", task.createdAt().atOffset(ZoneOffset.UTC))
                 .update();
     }
@@ -91,6 +98,8 @@ public final class JdbcTaskRepository implements TaskRepository {
                 readOptions(resultSet.getString("options"), mapper),
                 status,
                 failure,
+                readCheckpoint(resultSet.getString("checkpoint"), mapper),
+                resultSet.getInt("attempt_count"),
                 resultSet.getObject("created_at", OffsetDateTime.class).toInstant());
     }
 
@@ -102,9 +111,31 @@ public final class JdbcTaskRepository implements TaskRepository {
         }
     }
 
+    private String writeCheckpoint(TaskCheckpoint checkpoint) {
+        if (checkpoint == null) {
+            return null;
+        }
+        try {
+            return mapper.writeValueAsString(checkpoint);
+        } catch (JsonProcessingException exception) {
+            throw new BizException(CommunalErrorCode.INTERNAL_ERROR, exception);
+        }
+    }
+
     private static Map<String, Object> readOptions(String json, ObjectMapper mapper) {
         try {
             return mapper.readValue(json, OPTIONS_TYPE);
+        } catch (JsonProcessingException exception) {
+            throw new BizException(CommunalErrorCode.INTERNAL_ERROR, exception);
+        }
+    }
+
+    private static TaskCheckpoint readCheckpoint(String json, ObjectMapper mapper) {
+        if (json == null) {
+            return null;
+        }
+        try {
+            return mapper.readValue(json, TaskCheckpoint.class);
         } catch (JsonProcessingException exception) {
             throw new BizException(CommunalErrorCode.INTERNAL_ERROR, exception);
         }
