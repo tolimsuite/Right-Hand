@@ -77,6 +77,17 @@ class SseBroadcastServiceTest {
     }
 
     @Test
+    void earliestSeqReportsTheRetentionWindowOfTheStore() {
+        Id taskId = Id.generate();
+        assertEquals(0L, broadcast.earliestSeq(taskId));
+
+        broadcast.appendAndBroadcast(taskId, SseEventType.TASK_PROGRESS, new TaskProgressData(taskId, 10, "a"));
+
+        assertEquals(1L, broadcast.earliestSeq(taskId));
+        assertEquals(0L, broadcast.earliestSeq(Id.generate()));
+    }
+
+    @Test
     void replayRejectsANegativeCursor() {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
                 () -> broadcast.replay(Id.generate(), -1)).errorCode());
@@ -248,6 +259,11 @@ class SseBroadcastServiceTest {
             };
             hook.run();
             return replayed;
+        }
+
+        @Override
+        public long earliestSeq(Id taskId) {
+            return delegate.earliestSeq(taskId);
         }
     }
 

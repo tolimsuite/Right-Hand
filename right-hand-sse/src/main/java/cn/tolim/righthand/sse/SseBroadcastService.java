@@ -33,6 +33,10 @@ public final class SseBroadcastService {
         return replay(taskId, SseCursor.resolve(after, lastEventId));
     }
 
+    public long earliestSeq(Id taskId) {
+        return store.earliestSeq(Validate.notNull(taskId, "taskId"));
+    }
+
     // Ported from open-ai-canvas (MIT), backend/internal/handler/agent.go: replay past the cursor, then stream live.
     public void stream(Id taskId, SseEmitter emitter, long lastEventId, Object snapshot) {
         Validate.notNull(taskId, "taskId");

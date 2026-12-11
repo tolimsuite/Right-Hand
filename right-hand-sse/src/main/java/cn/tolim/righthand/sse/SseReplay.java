@@ -22,4 +22,8 @@ public final class SseReplay {
     public List<SseEvent> replay(Id taskId, String after, String lastEventId) {
         return replay(taskId, Optional.of(SseCursor.resolve(after, lastEventId)));
     }
+
+    public long earliestSeq(Id taskId) {
+        return store.earliestSeq(Validate.notNull(taskId, "taskId"));
+    }
 }

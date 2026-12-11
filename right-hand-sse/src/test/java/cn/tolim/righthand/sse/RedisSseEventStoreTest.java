@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyDouble;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -121,6 +122,44 @@ class RedisSseEventStoreTest {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
                 assertThrows(BizException.class, () -> store.after(Id.generate(), -1)).errorCode());
         verify(zset, never()).rangeByScore(anyString(), anyDouble(), anyDouble());
+    }
+
+    @Test
+    void earliestSeqReadsTheFirstScoredMember() {
+        Id taskId = Id.generate();
+        ZSetOperations.TypedTuple<String> first = mock(ZSetOperations.TypedTuple.class);
+        when(first.getScore()).thenReturn(6.0);
+        when(zset.rangeWithScores("right-hand:sse:events:" + taskId.value(), 0, 0))
+                .thenReturn(new LinkedHashSet<>(List.of(first)));
+
+        assertEquals(6L, store.earliestSeq(taskId));
+    }
+
+    @Test
+    void earliestSeqIsZeroWithoutRetainedMembers() {
+        when(zset.rangeWithScores(anyString(), eq(0L), eq(0L))).thenReturn(null);
+        assertEquals(0L, store.earliestSeq(Id.generate()));
+
+        when(zset.rangeWithScores(anyString(), eq(0L), eq(0L))).thenReturn(Set.of());
+        assertEquals(0L, store.earliestSeq(Id.generate()));
+    }
+
+    @Test
+    void earliestSeqFailsWithoutAScore() {
+        ZSetOperations.TypedTuple<String> first = mock(ZSetOperations.TypedTuple.class);
+        when(first.getScore()).thenReturn(null);
+        when(zset.rangeWithScores(anyString(), eq(0L), eq(0L)))
+                .thenReturn(new LinkedHashSet<>(List.of(first)));
+
+        assertEquals(CommunalErrorCode.INTERNAL_ERROR,
+                assertThrows(BizException.class, () -> store.earliestSeq(Id.generate())).errorCode());
+    }
+
+    @Test
+    void earliestSeqRejectsAMissingTaskId() {
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> store.earliestSeq(null)).errorCode());
+        verify(zset, never()).rangeWithScores(anyString(), anyLong(), anyLong());
     }
 
     @SuppressWarnings("unchecked")

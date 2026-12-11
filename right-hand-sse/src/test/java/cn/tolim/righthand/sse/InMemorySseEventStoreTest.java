@@ -101,6 +101,32 @@ class InMemorySseEventStoreTest {
                         .stream().map(SseEvent::seq).toList());
     }
 
+    @Test
+    void earliestSeqIsZeroWithoutRetainedEvents() {
+        assertEquals(0L, store.earliestSeq(Id.generate()));
+    }
+
+    @Test
+    void earliestSeqReportsTheOldestRetainedSequence() {
+        Id taskId = Id.generate();
+        appendStatus(taskId);
+        appendProgress(taskId);
+        assertEquals(1L, store.earliestSeq(taskId));
+
+        for (int index = 0; index < InMemorySseEventStore.RETAINED_EVENTS_PER_TASK + 3; index++) {
+            appendProgress(taskId);
+        }
+
+        assertEquals(6L, store.earliestSeq(taskId));
+        assertEquals(0L, store.earliestSeq(Id.generate()));
+    }
+
+    @Test
+    void earliestSeqRejectsAMissingTaskId() {
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> store.earliestSeq(null)).errorCode());
+    }
+
     private SseEvent appendStatus(Id taskId) {
         return store.append(taskId, SseEventType.TASK_STATUS,
                 new TaskStatusData(taskId, TaskStatus.RUNNING, Instant.now()));

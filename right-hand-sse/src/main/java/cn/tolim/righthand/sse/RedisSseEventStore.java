@@ -5,6 +5,7 @@ import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ZSetOperations;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -54,5 +55,18 @@ public final class RedisSseEventStore implements SseEventStore {
                 .map(json::fromJson)
                 .sorted(Comparator.comparingLong(SseEvent::seq))
                 .toList();
+    }
+
+    @Override
+    public long earliestSeq(Id taskId) {
+        Validate.notNull(taskId, "taskId");
+        Set<ZSetOperations.TypedTuple<String>> first = template.opsForZSet()
+                .rangeWithScores(EVENTS_KEY_PREFIX + taskId.value(), 0, 0);
+        if (first == null || first.isEmpty()) {
+            return 0L;
+        }
+        Double score = first.iterator().next().getScore();
+        Validate.isTrue(score != null, CommunalErrorCode.INTERNAL_ERROR, "sse earliest sequence");
+        return score.longValue();
     }
 }

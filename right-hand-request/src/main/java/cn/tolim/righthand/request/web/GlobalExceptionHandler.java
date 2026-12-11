@@ -2,6 +2,7 @@ package cn.tolim.righthand.request.web;
 
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
+import cn.tolim.righthand.communal.error.HttpStatus;
 import cn.tolim.righthand.communal.web.ApiResponse;
 import cn.tolim.righthand.communal.web.RequestContext;
 import cn.tolim.righthand.communal.web.RequestContextHolder;
@@ -35,6 +36,15 @@ public class GlobalExceptionHandler {
         log.info("request rejected method={} path={} code={} traceId={}", request.getMethod(),
                 request.getRequestURI(), CommunalErrorCode.INVALID_ARGUMENT.code(), traceId());
         return ResponseEntity.badRequest().body(ApiResponse.failure(locale, CommunalErrorCode.INVALID_ARGUMENT));
+    }
+
+    @ExceptionHandler(SseCursorGoneException.class)
+    public ResponseEntity<ApiResponse<Void>> handleSseCursorGone(SseCursorGoneException exception,
+                                                                 HttpServletRequest request) {
+        log.info("request failed method={} path={} code={} traceId={}", request.getMethod(),
+                request.getRequestURI(), SseCursorGoneException.CODE, traceId());
+        return ResponseEntity.status(HttpStatus.GONE.code())
+                .body(ApiResponse.failure(SseCursorGoneException.CODE, exception.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

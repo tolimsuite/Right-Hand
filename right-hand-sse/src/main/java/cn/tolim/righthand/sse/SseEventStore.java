@@ -9,4 +9,6 @@ public interface SseEventStore {
     SseEvent append(Id taskId, SseEventType type, Object data);
 
     List<SseEvent> after(Id taskId, long lastSeq);
+
+    long earliestSeq(Id taskId);
 }

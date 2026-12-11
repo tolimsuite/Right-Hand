@@ -119,9 +119,65 @@ class TaskEventControllerTest {
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
 
+    @Test
+    void streamReturnsGoneWhenTheCursorFellOutOfTheRetentionWindow() throws Exception {
+        Task task = task(TaskStatus.RUNNING);
+        repository.save(task);
+        appendProgressEvents(task.taskId(), 50);
+        long earliestSeq = store.earliestSeq(task.taskId());
+
+        mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value())
+                        .param("after", String.valueOf(earliestSeq - 2)))
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.code").value("SSE_CURSOR_GONE"))
+                .andExpect(jsonPath("$.message")
+                        .value("Events before sequence " + earliestSeq + " are no longer retained"));
+    }
+
+    @Test
+    void streamResumesAtTheOldestRetainedEventForACursorAtTheWindowBoundary() throws Exception {
+        Task task = task(TaskStatus.RUNNING);
+        repository.save(task);
+        appendProgressEvents(task.taskId(), 50);
+        long earliestSeq = store.earliestSeq(task.taskId());
+
+        MvcResult result = mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value())
+                        .header("Last-Event-ID", String.valueOf(earliestSeq - 1)))
+                .andExpect(status().isOk())
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        String body = result.getResponse().getContentAsString();
+        assertTrue(body.contains("id: " + earliestSeq + "\nevent: task.progress\ndata: "), body);
+        assertFalse(body.contains("id: " + (earliestSeq - 1) + "\n"), body);
+    }
+
+    @Test
+    void streamWithoutACursorReplaysTheRetainedWindowInsteadOfGone() throws Exception {
+        Task task = task(TaskStatus.RUNNING);
+        repository.save(task);
+        appendProgressEvents(task.taskId(), 50);
+        long earliestSeq = store.earliestSeq(task.taskId());
+
+        MvcResult result = mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value()))
+                .andExpect(status().isOk())
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        String body = result.getResponse().getContentAsString();
+        assertFalse(body.contains("id: 1\n"), body);
+        assertTrue(body.contains("id: " + earliestSeq + "\nevent: task.progress\ndata: "), body);
+    }
+
     private void appendTwoProgressEvents(Id taskId) {
         store.append(taskId, SseEventType.TASK_PROGRESS, new TaskProgressData(taskId, 10, "first"));
         store.append(taskId, SseEventType.TASK_PROGRESS, new TaskProgressData(taskId, 20, "second"));
+    }
+
+    private void appendProgressEvents(Id taskId, int count) {
+        for (int index = 0; index < count; index++) {
+            store.append(taskId, SseEventType.TASK_PROGRESS, new TaskProgressData(taskId, 10, "step"));
+        }
     }
 
     private static Task task(TaskStatus status) {

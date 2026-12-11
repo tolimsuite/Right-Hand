@@ -12,4 +12,6 @@ public interface AssetRepository {
     Optional<MediaAsset> findById(Id assetId);
 
     List<MediaAsset> findByTask(Id taskId);
+
+    List<MediaAsset> findByCanvas(Id canvasId);
 }

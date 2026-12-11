@@ -45,6 +45,11 @@ public class TaskEventController {
         Task task = taskRepository.findById(taskIdValue)
                 .orElseThrow(() -> new BizException(CommunalErrorCode.NOT_FOUND, taskId));
         long lastEventId = SseCursor.resolve(after, lastEventIdHeader);
+        long earliestSeq = broadcastService.earliestSeq(taskIdValue);
+        // The event right after the cursor must still be retained, otherwise the replay has a gap.
+        if (earliestSeq > 0 && lastEventId > SseCursor.NO_CURSOR && lastEventId < earliestSeq - 1) {
+            throw new SseCursorGoneException(earliestSeq);
+        }
         SseEmitter emitter = new SseEmitter(EMITTER_TIMEOUT_MILLIS);
         broadcastService.stream(taskIdValue, emitter, lastEventId,
                 new TaskSnapshotData(taskIdValue, task.status(), null, Instant.now()));

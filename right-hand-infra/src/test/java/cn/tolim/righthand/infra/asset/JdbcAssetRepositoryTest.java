@@ -70,6 +70,21 @@ class JdbcAssetRepositoryTest {
     }
 
     @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void findByCanvasReturnsNewestFirst() {
+        Id canvasId = Id.generate();
+        MediaAsset asset = asset(Id.generate(), null);
+        JdbcClient.MappedQuerySpec query = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(query).when(spec).query(any(RowMapper.class));
+        when(query.list()).thenReturn(List.of(asset));
+
+        assertEquals(List.of(asset), repository.findByCanvas(canvasId));
+        verify(jdbc).sql(contains("where canvas_id = :canvasId"));
+        verify(jdbc).sql(contains("order by created_at desc"));
+        verify(spec).param("canvasId", UUID.fromString(canvasId.value()));
+    }
+
+    @Test
     void saveWritesEveryColumn() {
         when(spec.update()).thenReturn(1);
         Id assetId = Id.generate();

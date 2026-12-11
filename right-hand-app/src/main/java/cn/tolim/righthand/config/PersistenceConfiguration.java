@@ -1,5 +1,7 @@
 package cn.tolim.righthand.config;
 
+import cn.tolim.righthand.infra.asset.JdbcAssetRepository;
+import cn.tolim.righthand.infra.asset.LocalFileObjectStorage;
 import cn.tolim.righthand.infra.canvas.CanvasCodec;
 import cn.tolim.righthand.infra.canvas.JdbcCanvasRepository;
 import cn.tolim.righthand.infra.canvas.JdbcCanvasSnapshotRepository;
@@ -19,6 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import javax.sql.DataSource;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.nio.file.Path;
 import java.time.Duration;
 
 @Configuration(proxyBeanMethods = false)
@@ -54,6 +57,17 @@ public class PersistenceConfiguration {
     @Bean
     public JdbcTaskRepository taskRepository(JdbcClient jdbcClient, ObjectMapper objectMapper) {
         return new JdbcTaskRepository(jdbcClient, objectMapper);
+    }
+
+    @Bean
+    public JdbcAssetRepository assetRepository(JdbcClient jdbcClient) {
+        return new JdbcAssetRepository(jdbcClient);
+    }
+
+    @Bean
+    public LocalFileObjectStorage objectStorage(
+            @Value("${right-hand.storage.root:./data/assets}") String rootDirectory) {
+        return new LocalFileObjectStorage(Path.of(rootDirectory));
     }
 
     @Bean

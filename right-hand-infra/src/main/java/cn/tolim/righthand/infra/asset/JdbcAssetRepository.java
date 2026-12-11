@@ -74,6 +74,20 @@ public final class JdbcAssetRepository implements AssetRepository {
                 .list();
     }
 
+    @Override
+    public List<MediaAsset> findByCanvas(Id canvasId) {
+        Validate.notNull(canvasId, "canvasId");
+        return jdbc.sql("""
+                        select asset_id, task_id, canvas_id, uri, mime_type, size_bytes,
+                               width, height, duration_ms, sha256, created_at
+                        from media_assets where canvas_id = :canvasId
+                        order by created_at desc
+                        """)
+                .param("canvasId", UUID.fromString(canvasId.value()))
+                .query((resultSet, rowNumber) -> mapAsset(resultSet))
+                .list();
+    }
+
     static MediaAsset mapAsset(ResultSet resultSet) throws SQLException {
         return new MediaAsset(
                 Id.of(resultSet.getString("asset_id")),

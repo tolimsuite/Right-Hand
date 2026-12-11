@@ -66,6 +66,17 @@ class SseReplayTest {
                 () -> replay.replay(taskId, "1", "not-a-number")).errorCode());
     }
 
+    @Test
+    void earliestSeqReportsTheOldestRetainedSequence() {
+        Id taskId = Id.generate();
+        assertEquals(0L, replay.earliestSeq(taskId));
+
+        append(taskId);
+        append(taskId);
+
+        assertEquals(1L, replay.earliestSeq(taskId));
+    }
+
     private void append(Id taskId) {
         store.append(taskId, SseEventType.TASK_PROGRESS, new TaskProgressData(taskId, 10, "step"));
     }
