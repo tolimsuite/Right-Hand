@@ -16,7 +16,7 @@ class TaskStatusTest {
 
     @Test
     void wireCodesMatchTheFrozenContract() {
-        assertEquals(List.of("PENDING", "RUNNING", "RETRYING", "SUCCEEDED", "FAILED"),
+        assertEquals(List.of("PENDING", "RUNNING", "RETRYING", "SUCCEEDED", "FAILED", "CANCELLED"),
                 Arrays.stream(TaskStatus.values()).map(CodedEnum::code).toList());
         assertEquals(List.of("llm", "image", "video", "embedding"),
                 Arrays.stream(ChannelCapability.values()).map(CodedEnum::code).toList());
@@ -25,8 +25,9 @@ class TaskStatusTest {
     @Test
     void resolvesCodesAndRejectsUnknownOnes() {
         assertSame(TaskStatus.RETRYING, TaskStatus.fromCode("RETRYING"));
+        assertSame(TaskStatus.CANCELLED, TaskStatus.fromCode("CANCELLED"));
         assertEquals(CommunalErrorCode.INVALID_ENUM_CODE,
-                assertThrows(BizException.class, () -> TaskStatus.fromCode("CANCELLED")).errorCode());
+                assertThrows(BizException.class, () -> TaskStatus.fromCode("UNKNOWN")).errorCode());
     }
 
     @Test

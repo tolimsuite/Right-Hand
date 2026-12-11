@@ -75,7 +75,8 @@ core modules; core modules → `domain` + `communal`; `infra` → `domain` + `co
   - the `Operation` envelope: `operationId`, `taskId`, `type` (`<domain>.<action>`),
     `target{canvasId, elementId?}`, `params`, `idempotencyKey`, `canvasVersion`;
   - the `TaskStatus` state machine: `PENDING → RUNNING → (RETRYING → RUNNING)* →
-    SUCCEEDED | FAILED`; terminal states are immutable;
+    SUCCEEDED | FAILED`; any non-terminal state may move to `CANCELLED`; `SUCCEEDED`,
+    `FAILED`, and `CANCELLED` are terminal and immutable;
   - SSE event names and payloads: `task.snapshot`, `task.status`, `task.progress`, `task.result`,
     `task.error`;
   - all identifiers are canonical lowercase UUID strings, matching `format: uuid` in the schema.
@@ -83,6 +84,9 @@ core modules; core modules → `domain` + `communal`; `infra` → `domain` + `co
   fence), `RunResponse.replayed` receipt semantics for idempotent replay, SSE sequence/replay
   (`id` seq + `Last-Event-ID`, `task.snapshot` first frame), and `TaskCheckpoint` carried on
   `RunRequest` / `RunResponse` for resume.
+- v1.2 (additive): `TaskStatus` gains `CANCELLED`; `POST /v1/runs/{taskId}/cancel` cancels
+  idempotently (204), returns 409 for already-terminal non-cancelled runs, and 404 for unknown
+  task ids.
 - Operation batches apply atomically and in array order; a canvas version or type mismatch
   rejects the whole batch. A version bump of the contract is a contract change: do not silently
   alter schemas or paths under v1.

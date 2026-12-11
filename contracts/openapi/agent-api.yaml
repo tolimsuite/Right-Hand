@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Right-Hand Agent API
-  version: 1.1.0
+  version: 1.2.0
   description: |
     本文件是 Java ↔ Python 的唯一契约事实源（HTTP/JSON，v1）。
     冻结三件事：
@@ -15,6 +15,9 @@ info:
     - 幂等回执：同一 taskId 命中已完成结果时返回原终态结果并置 replayed=true；
     - SSE 顺序与重放：事件 id 为按 task 单调递增序号，支持 Last-Event-ID 重放，新增 task.snapshot 首帧；
     - TaskCheckpoint：失败可续跑，RunRequest 与 RunResponse 双向携带。
+    v1.2（增量、向后兼容）补充：
+    - TaskStatus 增加 CANCELLED：非终态均可取消，SUCCEEDED / FAILED / CANCELLED 为终态且不可再迁移；
+    - 新增 POST /v1/runs/{taskId}/cancel：幂等取消，终态（非 CANCELLED）返回 409，未知 taskId 返回 404。
 
 servers:
   - url: http://localhost:8000
@@ -30,7 +33,7 @@ paths:
       description: |
         由 Java agent 网关调用。同一 taskId 重复提交必须幂等：
         命中已完成结果时返回原终态 RunResponse 且 replayed=true；
-        仍在运行时返回 409。响应 status 只取终态（SUCCEEDED / FAILED），
+        仍在运行时返回 409。响应 status 只取终态（SUCCEEDED / FAILED / CANCELLED），
         中间态通过 SSE 推送给客户端。
       requestBody:
         required: true
@@ -53,6 +56,43 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: 相同 taskId 正在运行
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/runs/{taskId}/cancel:
+    post:
+      operationId: cancelRun
+      summary: 取消运行（幂等）
+      description: |
+        由 Java agent 网关调用，请求 Python 停止运行并丢弃结果。
+        语义：CANCELLED 再次取消返回 204（幂等）；SUCCEEDED / FAILED 返回 409；
+        未知 taskId 返回 404。取消成功后 run 的回执状态为 CANCELLED。
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: 已取消或本就处于 CANCELLED
+        '404':
+          description: 未知 taskId
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 运行已处于不可取消的终态
           content:
             application/json:
               schema:
@@ -91,14 +131,16 @@ components:
         任务状态机。允许的迁移：
         PENDING → RUNNING；
         RUNNING → SUCCEEDED | FAILED | RETRYING；
-        RETRYING → RUNNING。
-        SUCCEEDED 与 FAILED 为终态，不可再迁移。
+        RETRYING → RUNNING；
+        非终态（PENDING / RUNNING / RETRYING）→ CANCELLED。
+        SUCCEEDED、FAILED 与 CANCELLED 为终态，不可再迁移。
       enum:
         - PENDING
         - RUNNING
         - RETRYING
         - SUCCEEDED
         - FAILED
+        - CANCELLED
 
     Operation:
       type: object
@@ -271,7 +313,7 @@ components:
           format: uuid
         status:
           $ref: '#/components/schemas/TaskStatus'
-          description: 终态：SUCCEEDED 或 FAILED
+          description: 终态：SUCCEEDED、FAILED 或 CANCELLED
         operations:
           type: array
           description: 按数组顺序原子应用；空数组表示无需变更画布

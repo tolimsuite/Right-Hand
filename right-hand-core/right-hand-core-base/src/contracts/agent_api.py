@@ -1,4 +1,4 @@
-"""与 contracts/openapi/agent-api.yaml v1.1.0 一一对应的 Pydantic 模型。"""
+"""与 contracts/openapi/agent-api.yaml v1.2.0 一一对应的 Pydantic 模型。"""
 
 import uuid
 from enum import StrEnum
@@ -17,6 +17,7 @@ class TaskStatus(StrEnum):
     RETRYING = "RETRYING"
     SUCCEEDED = "SUCCEEDED"
     FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
 
 
 class OperationTarget(ContractModel):

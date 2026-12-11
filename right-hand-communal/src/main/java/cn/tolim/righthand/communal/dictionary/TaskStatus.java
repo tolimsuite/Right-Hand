@@ -9,7 +9,8 @@ public enum TaskStatus implements CodedEnum {
     RUNNING("RUNNING"),
     RETRYING("RETRYING"),
     SUCCEEDED("SUCCEEDED"),
-    FAILED("FAILED");
+    FAILED("FAILED"),
+    CANCELLED("CANCELLED");
 
     private final String code;
 
