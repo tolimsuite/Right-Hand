@@ -68,6 +68,30 @@ core modules; core modules → `domain` + `communal`; `infra` → `domain` + `co
 - uv is not installed in the current environment; do not claim a Python verification that could
   not run.
 
+## Out of Scope (v1)
+
+- Frontend applications and realtime collaboration (WebSocket presence). Everything else listed
+  below is in scope and implemented:
+
+## Implementation Decisions (v1)
+
+- Channel capabilities are assembled lazily from DB channel settings on first use
+  (`ChannelGatewayHolder`): LLM models via LangChain4j, media/embedding via cuckoo4j providers
+  built from `channel_models` rows, api keys decrypted through the communal AES-GCM facade using
+  `RIGHT_HAND_CHANNEL_SECRET_KEY`. Media capability profiles use per-modality defaults; price
+  profiles come from `price_profile` JSON.
+- `TaskWorker` starts automatically with the application (`right-hand.worker.enabled`, default
+  true, disabled in tests) and runs maintenance loops for retry promotion and stale-message
+  reclaim.
+- Approvals are wired into execution: a run flagged `requireApproval` parks as a PENDING
+  approval with its operations; approval applies operations/settles, rejection fails/releases.
+- Observability: Actuator, Prometheus registry and optional OTLP metrics export via Micrometer;
+  distributed tracing is not configured.
+- Integration tests use Testcontainers for PostgreSQL and Redis and are disabled when Docker is
+  unavailable.
+- Object storage: `LocalFileObjectStorage` is the default; an S3-compatible adapter (AWS SDK v2,
+  endpoint override covers OSS) is selected with `right-hand.storage.type=s3`.
+
 ## Contract (v1)
 
 - `contracts/openapi/agent-api.yaml` is the single source of truth for the Java ↔ Python
