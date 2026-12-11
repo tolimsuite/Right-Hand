@@ -94,10 +94,24 @@ core modules; core modules → `domain` + `communal`; `infra` → `domain` + `co
 - Canvas additions: `CanvasDocument` (title/viewport) with `canvas.update` operations, DB-backed
   edit leases (`canvas_edit_leases`), mutation receipts carry digest/result/baseRevision for
   replayed responses, and lifecycle endpoints (create/list/delete, ETag, sync-status).
+- Canvas collaboration wave: read-only node type catalog (13 built-in types,
+  `GET /v1/canvas-node-types`), ZIP import that round-trips the export archive (in-memory parse,
+  entry/size caps, asset re-registration), and share field whitelists persisted in
+  `canvas_shares.fields` (`title`, `viewport`, `nodes`, `edges`).
 - Media pipeline: `MediaTaskService` handles `kind=media` tasks through `ChannelGateway` (artifact
   registration, checkpoints, actual-cost settlement, admission limiter); async providers reconcile
   through `ProviderPollingService` and `AsyncChannelGateway`. Pricing rules live in
   `right-hand-ops/pricing/default-pricing.json`; cancellation supports forfeit.
+- Media libraries: `ImageDerivativeService` (JDK ImageIO, crop/resize/rotate/format/watermark,
+  byte and pixel caps) stores derived assets with the source task/canvas linkage; `voice_profiles`
+  and `subject_profiles` endpoints manage metadata plus reference assets only (no provider-side
+  cloning).
+- Video composition: FFmpeg-backed CONCAT/TRIM/FRAME over stored `video/mp4` assets
+  (`POST /v1/assets/video-compositions`) with fixed argv, timeout/size caps, a private temp
+  workspace and cleanup; the binary comes from `right-hand.media.ffmpeg-path` (default `ffmpeg`).
+- Task submission: `TaskSubmissionService` owns single and batch submission
+  (`POST /v1/tasks/batch`, capped at 50, duplicate-canvas and active-task conflicts reject the
+  batch before any enqueue; creation is sequential and not a cross-task transaction).
 - Agent product surface (library level): sessions/branching, steering queue, subagents,
   teams + A2A bus, cron automations, skill store, tool registry, prompt registry.
 - Protocol registry and plugin package store verify sha256 manifests with enable/rollback; native
@@ -107,9 +121,29 @@ core modules; core modules → `domain` + `communal`; `infra` → `domain` + `co
   request metadata headers, session id echo), `tools/list` pagination, `tools/call` result
   normalization, and a bridge that registers MCP tools into the agent tool registry.
   Server endpoints come from `RIGHT_HAND_MCP_SERVERS`; no network at import time.
+- Token streaming: `llm.chat.stream_complete` consumes OpenAI-compatible SSE; the agent graph
+  emits `text` deltas; `HttpAgentGateway.runStreaming` consumes `/v1/runs/stream` and `TaskWorker`
+  forwards deltas through `TaskProgressPublisher.delta` into the SSE journal (retained window 512).
+  A read-only MCP server at `POST /v1/mcp` exposes knowledge/memory/skill tools, plus canvas/task/
+  sync-status reads when `RIGHT_HAND_REQUEST_BASE_URL` is configured; it never exposes writes.
+- Observability add-on: optional Langfuse ingestion export (`RIGHT_HAND_LANGFUSE_*`) records only
+  trace id, model, token counts, latency and status — never prompt text; unconfigured is a no-op.
+- Ops add-on: usage summary/daily endpoints aggregate the existing task and ledger tables; wallet
+  billing limits (DAILY/WEEKLY/MONTHLY) are enforced at reservation with `QUOTA_EXCEEDED`, and the
+  task list supports provider/model filters plus a per-status summary.
+- Browser automation: agent-member `browser` tools speak CDP over `websockets` against
+  `RIGHT_HAND_BROWSER_CDP_URL` (ws/wss only); `browser_navigate/evaluate/click/type/screenshot`
+  are registered only when configured, bounded by timeout and response caps, and never log page
+  content. A real-Chrome smoke test covers navigation, click, typing and PNG capture.
+- Content gate: `moderation.gate.check_request` runs before the graph; `RIGHT_HAND_MODERATION_BLOCKED_TERMS`
+  blocks locally and an optional OpenAI-compatible moderation endpoint fails closed
+  (`AGENT_CONTENT_BLOCKED` / `AGENT_MODERATION_UNAVAILABLE`); prompt text never reaches logs.
 - Python memory persists to SQLite (WAL) + JSONL shards (`right-hand.memory_dir`), supports
   four-dimension isolation, doc CAS, recall strategy/timeout, maintenance scheduling, hook cache
   and a `/v1/memory` management API; embeddings come from the inference gateway when configured.
+- Knowledge base: the memory member owns `knowledge_pages`/`knowledge_links` in the same SQLite
+  store, Markdown ingest with wikilinks, BM25 page search and link-graph reads exposed under
+  `/v1/knowledge`; page scope follows the memory team/agent/user headers.
 
 ## Contract (v1)
 
@@ -130,6 +164,10 @@ core modules; core modules → `domain` + `communal`; `infra` → `domain` + `co
 - v1.2 (additive): `TaskStatus` gains `CANCELLED`; `POST /v1/runs/{taskId}/cancel` cancels
   idempotently (204), returns 409 for already-terminal non-cancelled runs, and 404 for unknown
   task ids.
+- v1.3 (additive): `POST /v1/runs/stream` streams `run.delta` events (per-channel text deltas)
+  followed by exactly one `run.completed` carrying the terminal `RunResponse`; the Java → client
+  SSE surface gains `task.delta` (`SseTaskDeltaData`) with the same channel/delta payload. Task
+  status semantics are unchanged.
 - Operation batches apply atomically and in array order; a canvas version or type mismatch
   rejects the whole batch. A version bump of the contract is a contract change: do not silently
   alter schemas or paths under v1.
@@ -146,6 +184,8 @@ core modules; core modules → `domain` + `communal`; `infra` → `domain` + `co
 - Python: stdlib `unittest` suites live under each member's `tests` package; the memory member is
   the first wired one. Run
   `PYTHONPATH=right-hand-core/right-hand-core-memory/src python3 -m unittest discover -s right-hand-core/right-hand-core-memory -p "test_*.py"`.
+  The workspace integration suite (entry, MCP, memory) runs from `right-hand-core`:
+  `PYTHONPATH=right-hand-core-base/src:right-hand-core-agent/src:right-hand-core-memory/src:right-hand-core-inference/src python3 -m unittest discover -s tests2 -t tests2 -p "test_*.py"`.
   No lockfile exists; do not claim a Python check that did not run.
 - Report a task as done only when every applicable verification above passes; if one cannot run,
   say so explicitly.
