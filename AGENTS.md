@@ -91,6 +91,20 @@ core modules; core modules → `domain` + `communal`; `infra` → `domain` + `co
   unavailable.
 - Object storage: `LocalFileObjectStorage` is the default; an S3-compatible adapter (AWS SDK v2,
   endpoint override covers OSS) is selected with `right-hand.storage.type=s3`.
+- Canvas additions: `CanvasDocument` (title/viewport) with `canvas.update` operations, DB-backed
+  edit leases (`canvas_edit_leases`), mutation receipts carry digest/result/baseRevision for
+  replayed responses, and lifecycle endpoints (create/list/delete, ETag, sync-status).
+- Media pipeline: `MediaTaskService` handles `kind=media` tasks through `ChannelGateway` (artifact
+  registration, checkpoints, actual-cost settlement, admission limiter); async providers reconcile
+  through `ProviderPollingService` and `AsyncChannelGateway`. Pricing rules live in
+  `right-hand-ops/pricing/default-pricing.json`; cancellation supports forfeit.
+- Agent product surface (library level): sessions/branching, steering queue, subagents,
+  teams + A2A bus, cron automations, skill store, tool registry, prompt registry.
+- Protocol registry and plugin package store verify sha256 manifests with enable/rollback; native
+  vendor protocol payload adapters still require vendor SDK decisions.
+- Python memory persists to SQLite (WAL) + JSONL shards (`right-hand.memory_dir`), supports
+  four-dimension isolation, doc CAS, recall strategy/timeout, maintenance scheduling, hook cache
+  and a `/v1/memory` management API; embeddings come from the inference gateway when configured.
 
 ## Contract (v1)
 

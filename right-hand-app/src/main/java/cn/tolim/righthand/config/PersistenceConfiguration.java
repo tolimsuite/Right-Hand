@@ -8,8 +8,10 @@ import cn.tolim.righthand.infra.asset.LocalFileObjectStorage;
 import cn.tolim.righthand.infra.asset.S3ObjectStorage;
 import cn.tolim.righthand.infra.asset.S3ObjectStorageConfig;
 import cn.tolim.righthand.infra.canvas.CanvasCodec;
+import cn.tolim.righthand.infra.canvas.JdbcCanvasDocumentRepository;
 import cn.tolim.righthand.infra.canvas.JdbcCanvasRepository;
 import cn.tolim.righthand.infra.canvas.JdbcCanvasSnapshotRepository;
+import cn.tolim.righthand.infra.canvas.JdbcEditLeaseRepository;
 import cn.tolim.righthand.infra.canvas.JdbcOperationLogRepository;
 import cn.tolim.righthand.infra.channel.JdbcChannelRepository;
 import cn.tolim.righthand.infra.channel.JdbcChannelSettingsRepository;
@@ -61,6 +63,16 @@ public class PersistenceConfiguration {
     @Bean
     public JdbcCanvasSnapshotRepository canvasSnapshotRepository(JdbcClient jdbcClient, CanvasCodec canvasCodec) {
         return new JdbcCanvasSnapshotRepository(jdbcClient, canvasCodec);
+    }
+
+    @Bean
+    public JdbcCanvasDocumentRepository canvasDocumentRepository(JdbcClient jdbcClient, CanvasCodec canvasCodec) {
+        return new JdbcCanvasDocumentRepository(jdbcClient, canvasCodec);
+    }
+
+    @Bean
+    public JdbcEditLeaseRepository canvasEditLeaseRepository(JdbcClient jdbcClient) {
+        return new JdbcEditLeaseRepository(jdbcClient);
     }
 
     @Bean

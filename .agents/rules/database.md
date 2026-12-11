@@ -9,8 +9,10 @@ These rules apply to schemas, migrations, storage names, and cache and stream ke
 - Redis is the approved store for the task queue (Redis Streams), ephemeral cache, and progress
   fan-out. Do not introduce another relational database, document store, key-value store, or
   vector store without an explicit rule change recorded in the repository.
-- The Python memory backend is not decided yet. Choosing it (for example a vector extension or an
-  external embedding store) is a recorded decision before any dependency lands.
+- The Python memory backend is decided: SQLite (WAL) plus append-only JSONL shards under the
+  configured memory directory (`right-hand.memory_dir`, default `./data/memory`), using only the
+  standard library. External embedding providers are reached through the inference gateway; do not
+  add a vector-store dependency without a recorded decision.
 - Use each store's native syntax and types; do not copy idioms from another engine.
 
 ## Schema Changes

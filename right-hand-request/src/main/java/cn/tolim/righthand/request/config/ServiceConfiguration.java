@@ -3,12 +3,16 @@ package cn.tolim.righthand.request.config;
 import cn.tolim.righthand.agent.HttpAgentGateway;
 import cn.tolim.righthand.canvas.CanvasPreflightService;
 import cn.tolim.righthand.canvas.CanvasRestoreService;
+import cn.tolim.righthand.canvas.CanvasSyncStatusService;
 import cn.tolim.righthand.canvas.EditLeaseService;
 import cn.tolim.righthand.canvas.OperationApplicationService;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.approval.ApprovalRepository;
+import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.audit.AuditRepository;
 import cn.tolim.righthand.domain.billing.BillingGateway;
+import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
+import cn.tolim.righthand.domain.canvas.CanvasEditLeaseRepository;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
@@ -27,6 +31,7 @@ import cn.tolim.righthand.sse.SseEmitterRegistry;
 import cn.tolim.righthand.sse.SseEventStore;
 import cn.tolim.righthand.sse.SseReplay;
 import cn.tolim.righthand.sse.SseTaskProgressPublisher;
+import cn.tolim.righthand.task.CreationHistoryService;
 import cn.tolim.righthand.task.TaskCancellationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
@@ -47,9 +52,11 @@ public class ServiceConfiguration {
 
     @Bean
     public CanvasOperationApplier canvasOperationApplier(CanvasRepository canvasRepository,
+                                                         CanvasDocumentRepository documentRepository,
                                                          OperationLogRepository operationLogRepository,
                                                          CanvasSnapshotRepository canvasSnapshotRepository) {
-        return new OperationApplicationService(canvasRepository, operationLogRepository, canvasSnapshotRepository);
+        return new OperationApplicationService(canvasRepository, documentRepository, operationLogRepository,
+                canvasSnapshotRepository);
     }
 
     @Bean
@@ -64,8 +71,14 @@ public class ServiceConfiguration {
     }
 
     @Bean
-    public EditLeaseService editLeaseService() {
-        return new EditLeaseService();
+    public EditLeaseService editLeaseService(CanvasEditLeaseRepository leaseRepository) {
+        return new EditLeaseService(leaseRepository);
+    }
+
+    @Bean
+    public CanvasSyncStatusService canvasSyncStatusService(CanvasEditLeaseRepository leaseRepository,
+                                                           TaskRepository taskRepository) {
+        return new CanvasSyncStatusService(leaseRepository, taskRepository);
     }
 
     @Bean
@@ -136,5 +149,11 @@ public class ServiceConfiguration {
     @Bean
     public AuditRepository auditRepository(JdbcClient jdbcClient, ObjectMapper objectMapper) {
         return new JdbcAuditRepository(jdbcClient, objectMapper);
+    }
+
+    @Bean
+    public CreationHistoryService creationHistoryService(TaskRepository taskRepository,
+                                                         AssetRepository assetRepository) {
+        return new CreationHistoryService(taskRepository, assetRepository);
     }
 }
