@@ -2,18 +2,33 @@
 
 from __future__ import annotations
 
+import logging
+import re
 import uuid
 from functools import lru_cache
-from typing import TYPE_CHECKING, NotRequired, TypedDict
+from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from context.assemble import assemble
 from contracts.agent_api import Operation, RunRequest
 from llm.chat import complete
+from retrieval.hybrid import search
+from skills.loader import DEFAULT_SKILL_NAME, DEFAULT_SKILL_VERSION, Skill, load_skill
+from write import consolidate as memory_consolidation
+from write import store as memory_store
 
 if TYPE_CHECKING:
     from config.settings import Settings
+
+_logger = logging.getLogger(__name__)
+
+MEMORY_TOP_K = 5
+MAX_OPERATIONS = 3
+ELEMENT_WIDTH = 480.0
+ELEMENT_HEIGHT = 120.0
+ELEMENT_VERTICAL_GAP = 160.0
 
 
 class GraphState(TypedDict):
@@ -21,48 +36,152 @@ class GraphState(TypedDict):
     canvas_id: str
     canvas_version: int
     prompt: str
+    skill_name: str
+    skill_version: int
+    skill_body: str
+    recalled: NotRequired[str]
+    system_context: NotRequired[str]
+    plan: NotRequired[str]
     text: NotRequired[str]
+    operations: NotRequired[list[Operation]]
 
 
 @lru_cache(maxsize=1)
 def _compiled_graph(settings: Settings) -> CompiledStateGraph:
+    async def memory_search(state: GraphState) -> dict[str, str]:
+        session_id = state["task_id"]
+        hits = search(session_id, state["prompt"], top_k=MEMORY_TOP_K)
+        # Hybrid hits size the recall window; assemble renders both injection channels.
+        recalled, stable = assemble(session_id, state["prompt"], top_k=max(len(hits), 1))
+        return {"recalled": recalled, "system_context": stable}
+
+    async def plan(state: GraphState) -> dict[str, str]:
+        plan_text, _, _ = await complete(_plan_prompt(state), settings)
+        return {"plan": plan_text}
+
     async def generate(state: GraphState) -> dict[str, str]:
-        text, _, _ = await complete(state["prompt"], settings)
+        text, _, _ = await complete(_generate_prompt(state), settings)
         return {"text": text}
 
+    def build_operations(state: GraphState) -> dict[str, list[Operation]]:
+        return {"operations": _operations(state)}
+
     builder = StateGraph(GraphState)
+    builder.add_node("memory_search", memory_search)
+    builder.add_node("plan", plan)
     builder.add_node("generate", generate)
-    builder.add_edge(START, "generate")
-    builder.add_edge("generate", END)
+    builder.add_node("build_operations", build_operations)
+    builder.add_edge(START, "memory_search")
+    builder.add_edge("memory_search", "plan")
+    builder.add_edge("plan", "generate")
+    builder.add_edge("generate", "build_operations")
+    builder.add_edge("build_operations", END)
     return builder.compile()
 
 
 async def run_task(request: RunRequest, settings: Settings) -> list[Operation]:
+    skill = _select_skill(request.options or {})
     state: GraphState = {
         "task_id": str(request.taskId),
         "canvas_id": str(request.canvasId),
         "canvas_version": request.canvasVersion,
         "prompt": request.prompt,
+        "skill_name": skill.name,
+        "skill_version": skill.version,
+        "skill_body": skill.body,
     }
     result = await _compiled_graph(settings).ainvoke(state)
-    operation = Operation.model_validate(
-        {
-            "operationId": str(uuid.uuid4()),
-            "taskId": request.taskId,
-            "type": "element.add",
-            "target": {"canvasId": request.canvasId},
-            "params": {
-                "node": {
-                    "type": "text",
-                    "x": 0,
-                    "y": 0,
-                    "width": 480,
-                    "height": 120,
-                    "data": {"content": result["text"]},
-                }
-            },
-            "idempotencyKey": f"{request.taskId}-op-1",
-            "canvasVersion": request.canvasVersion,
-        }
+    _remember(state["task_id"], result["text"])
+    return result["operations"]
+
+
+def _select_skill(options: dict[str, Any]) -> Skill:
+    name = options.get("skillName")
+    if not isinstance(name, str) or not name:
+        name = DEFAULT_SKILL_NAME
+    raw_version = options.get("skillVersion")
+    version: int | None
+    if raw_version is None:
+        version = DEFAULT_SKILL_VERSION if name == DEFAULT_SKILL_NAME else None
+    else:
+        try:
+            version = int(raw_version)
+        except (TypeError, ValueError) as exception:
+            raise ValueError(f"invalid_skill_version: {raw_version!r}") from exception
+    return load_skill(name, version)
+
+
+def _plan_prompt(state: GraphState) -> str:
+    sections = _context_sections(state)
+    sections.append(
+        "Plan one to three storyboard beats that answer the request. "
+        "Keep each beat short enough to become one canvas text element."
     )
-    return [operation]
+    return "\n\n".join(sections)
+
+
+def _generate_prompt(state: GraphState) -> str:
+    sections = _context_sections(state)
+    sections.append(f"# Plan\n{state['plan']}")
+    sections.append("Write the final answer as one to three plain paragraphs, one paragraph per beat.")
+    return "\n\n".join(sections)
+
+
+def _context_sections(state: GraphState) -> list[str]:
+    sections = [
+        f"# Skill {state['skill_name']}@{state['skill_version']}",
+        state["skill_body"],
+    ]
+    if state["system_context"]:
+        sections.append(f"# Persistent memory\n{state['system_context']}")
+    if state["recalled"]:
+        sections.append(f"# Recalled memory\n{state['recalled']}")
+    sections.append(f"# Request\n{state['prompt']}")
+    return sections
+
+
+def _operations(state: GraphState) -> list[Operation]:
+    operations: list[Operation] = []
+    for index, paragraph in enumerate(_paragraphs(state["text"]), start=1):
+        operations.append(
+            Operation.model_validate(
+                {
+                    "operationId": str(uuid.uuid4()),
+                    "taskId": state["task_id"],
+                    "type": "element.add",
+                    "target": {"canvasId": state["canvas_id"]},
+                    "params": {
+                        "node": {
+                            "id": str(uuid.uuid4()),
+                            "type": "text",
+                            "x": 0.0,
+                            "y": (index - 1) * ELEMENT_VERTICAL_GAP,
+                            "width": ELEMENT_WIDTH,
+                            "height": ELEMENT_HEIGHT,
+                            "data": {"content": paragraph},
+                        }
+                    },
+                    "idempotencyKey": f"{state['task_id']}-op-{index}",
+                    "canvasVersion": state["canvas_version"],
+                }
+            )
+        )
+    return operations
+
+
+def _paragraphs(text: str) -> list[str]:
+    paragraphs = [part.strip() for part in re.split(r"\n\s*\n", text) if part.strip()]
+    if not paragraphs:
+        raise RuntimeError("agent_empty_generation")
+    if len(paragraphs) <= MAX_OPERATIONS:
+        return paragraphs
+    return [*paragraphs[: MAX_OPERATIONS - 1], "\n\n".join(paragraphs[MAX_OPERATIONS - 1 :])]
+
+
+def _remember(session_id: str, text: str) -> None:
+    try:
+        memory_store.append(session_id, text)
+        memory_consolidation.consolidate(session_id)
+    except Exception:
+        # Memory is auxiliary: a failed write must not fail an otherwise valid run.
+        _logger.warning("memory write skipped sessionId=%s", session_id, exc_info=True)
