@@ -8,6 +8,8 @@ import cn.tolim.righthand.domain.canvas.CanvasEditLeaseRepository;
 import cn.tolim.righthand.domain.canvas.LeaseRecord;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.domain.task.TaskSearchCriteria;
+import cn.tolim.righthand.domain.task.TaskStatusSummary;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -116,9 +118,14 @@ class CanvasSyncStatusServiceTest {
         }
 
         @Override
-        public PageResponse<Task> search(Id canvasId, Set<TaskStatus> statuses, PageRequest page) {
-            List<Task> found = findActiveByCanvas(canvasId);
+        public PageResponse<Task> search(TaskSearchCriteria criteria, PageRequest page) {
+            List<Task> found = findActiveByCanvas(criteria.canvasId());
             return PageResponse.of(found, found.size(), page);
+        }
+
+        @Override
+        public TaskStatusSummary summarize(Id canvasId) {
+            throw new AssertionError("summarize must not be called");
         }
 
         @Override

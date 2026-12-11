@@ -9,6 +9,7 @@ import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.CanvasShare;
+import cn.tolim.righthand.domain.canvas.CanvasShareField;
 import cn.tolim.righthand.domain.canvas.ShareRepository;
 import org.junit.jupiter.api.Test;
 
@@ -23,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -44,22 +46,46 @@ class CanvasShareServiceTest {
     void createIssuesAUrlSafeTokenOfThirtyTwoRandomBytes() {
         canvases.store(new Canvas(CANVAS_ID, 3, List.of(), List.of()));
 
-        CanvasShare share = service.create(CANVAS_ID, null);
+        CanvasShare share = service.create(CANVAS_ID, null, CanvasShareField.all());
 
         assertTrue(share.token().matches("^[A-Za-z0-9_-]{43}$"), share.token());
         assertEquals(32, Base64.getUrlDecoder().decode(share.token()).length);
         assertEquals(CANVAS_ID, share.canvasId());
         assertEquals(NOW, share.createdAt());
         assertNull(share.expiresAt());
+        assertEquals(CanvasShareField.all(), share.fields());
         assertEquals(Optional.of(share), shares.findByToken(share.token()));
+    }
+
+    @Test
+    void createStoresTheRequestedFieldWhitelist() {
+        canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
+
+        CanvasShare share = service.create(CANVAS_ID, null,
+                Set.of(CanvasShareField.VIEWPORT, CanvasShareField.EDGES));
+
+        assertEquals(Set.of(CanvasShareField.VIEWPORT, CanvasShareField.EDGES), share.fields());
+        assertEquals(Set.of(CanvasShareField.VIEWPORT, CanvasShareField.EDGES),
+                shares.findByToken(share.token()).orElseThrow().fields());
+    }
+
+    @Test
+    void createRejectsAMissingOrEmptyFieldWhitelist() {
+        canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> service.create(CANVAS_ID, null, null)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> service.create(CANVAS_ID, null, Set.of())).errorCode());
+        assertTrue(shares.findByCanvas(CANVAS_ID).isEmpty());
     }
 
     @Test
     void createIssuesADistinctTokenPerShare() {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
 
-        CanvasShare first = service.create(CANVAS_ID, null);
-        CanvasShare second = service.create(CANVAS_ID, null);
+        CanvasShare first = service.create(CANVAS_ID, null, CanvasShareField.all());
+        CanvasShare second = service.create(CANVAS_ID, null, CanvasShareField.all());
 
         assertFalse(first.token().equals(second.token()));
         assertFalse(first.shareId().equals(second.shareId()));
@@ -69,7 +95,7 @@ class CanvasShareServiceTest {
     void createStoresAnExpiryWhenSecondsArePositive() {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
 
-        CanvasShare share = service.create(CANVAS_ID, 3600L);
+        CanvasShare share = service.create(CANVAS_ID, 3600L, CanvasShareField.all());
 
         assertEquals(NOW.plusSeconds(3600), share.expiresAt());
     }
@@ -78,8 +104,8 @@ class CanvasShareServiceTest {
     void createTreatsNonPositiveSecondsAsNoExpiry() {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
 
-        assertNull(service.create(CANVAS_ID, 0L).expiresAt());
-        assertNull(service.create(CANVAS_ID, -60L).expiresAt());
+        assertNull(service.create(CANVAS_ID, 0L, CanvasShareField.all()).expiresAt());
+        assertNull(service.create(CANVAS_ID, -60L, CanvasShareField.all()).expiresAt());
     }
 
     @Test
@@ -87,14 +113,16 @@ class CanvasShareServiceTest {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
         long thirtyDays = Duration.ofDays(30).toSeconds();
 
-        assertEquals(NOW.plusSeconds(thirtyDays), service.create(CANVAS_ID, thirtyDays).expiresAt());
-        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
-                assertThrows(BizException.class, () -> service.create(CANVAS_ID, thirtyDays + 1)).errorCode());
+        assertEquals(NOW.plusSeconds(thirtyDays),
+                service.create(CANVAS_ID, thirtyDays, CanvasShareField.all()).expiresAt());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
+                () -> service.create(CANVAS_ID, thirtyDays + 1, CanvasShareField.all())).errorCode());
     }
 
     @Test
     void createFailsForAMissingCanvas() {
-        BizException exception = assertThrows(BizException.class, () -> service.create(CANVAS_ID, null));
+        BizException exception = assertThrows(BizException.class,
+                () -> service.create(CANVAS_ID, null, CanvasShareField.all()));
 
         assertEquals(CommunalErrorCode.NOT_FOUND, exception.errorCode());
         assertTrue(shares.findByCanvas(CANVAS_ID).isEmpty());
@@ -103,7 +131,7 @@ class CanvasShareServiceTest {
     @Test
     void listReturnsTheSharesOfTheCanvas() {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
-        CanvasShare share = service.create(CANVAS_ID, null);
+        CanvasShare share = service.create(CANVAS_ID, null, CanvasShareField.all());
 
         assertEquals(List.of(share), service.list(CANVAS_ID));
         assertEquals(CommunalErrorCode.NOT_FOUND,
@@ -115,7 +143,7 @@ class CanvasShareServiceTest {
         Canvas canvas = new Canvas(CANVAS_ID, 7, List.of(), List.of());
         canvases.store(canvas);
         canvases.store(CANVAS_ID, new CanvasDocument("Board", Map.of("x", 1, "y", 2, "zoom", 3)));
-        CanvasShare share = service.create(CANVAS_ID, null);
+        CanvasShare share = service.create(CANVAS_ID, null, CanvasShareField.all());
 
         CanvasShareService.ResolvedShare resolved = service.resolve(share.token());
 
@@ -128,7 +156,7 @@ class CanvasShareServiceTest {
     @Test
     void resolveFallsBackToTheDefaultDocument() {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
-        CanvasShare share = service.create(CANVAS_ID, null);
+        CanvasShare share = service.create(CANVAS_ID, null, CanvasShareField.all());
 
         CanvasDocument document = service.resolve(share.token()).document();
 
@@ -147,7 +175,7 @@ class CanvasShareServiceTest {
     @Test
     void resolveRejectsAnExpiredShare() {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
-        CanvasShare share = service.create(CANVAS_ID, 60L);
+        CanvasShare share = service.create(CANVAS_ID, 60L, CanvasShareField.all());
         clock.advance(Duration.ofSeconds(60));
 
         BizException exception = assertThrows(BizException.class, () -> service.resolve(share.token()));
@@ -159,7 +187,7 @@ class CanvasShareServiceTest {
     @Test
     void revokeReportsWhetherTheShareWasRemoved() {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
-        CanvasShare share = service.create(CANVAS_ID, null);
+        CanvasShare share = service.create(CANVAS_ID, null, CanvasShareField.all());
 
         assertTrue(service.revoke(share.shareId()));
         assertFalse(service.revoke(share.shareId()));

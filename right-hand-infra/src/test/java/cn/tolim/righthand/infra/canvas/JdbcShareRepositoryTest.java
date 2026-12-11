@@ -4,17 +4,26 @@ import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.canvas.CanvasShare;
+import cn.tolim.righthand.domain.canvas.CanvasShareField;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.jdbc.core.SqlTypeValue;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import java.sql.Array;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -22,6 +31,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.AdditionalMatchers.aryEq;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
@@ -62,6 +72,7 @@ class JdbcShareRepositoryTest {
         verify(spec).param("token", TOKEN);
         verify(spec).param("createdAt", CREATED_AT.atOffset(ZoneOffset.UTC));
         verify(spec).param("expiresAt", EXPIRES_AT.atOffset(ZoneOffset.UTC));
+        verify(spec).param(eq("fields"), any(SqlTypeValue.class));
         verify(spec).update();
     }
 
@@ -72,6 +83,25 @@ class JdbcShareRepositoryTest {
         repository.save(share(null));
 
         verify(spec).param(eq("expiresAt"), isNull());
+    }
+
+    @Test
+    void saveBindsTheFieldWhitelistAsASortedTextArray() throws SQLException {
+        when(spec.update()).thenReturn(1);
+        CanvasShare share = share(Set.of(CanvasShareField.NODES, CanvasShareField.TITLE), null);
+        ArgumentCaptor<Object> captor = ArgumentCaptor.forClass(Object.class);
+        PreparedStatement statement = mock(PreparedStatement.class);
+        Connection connection = mock(Connection.class);
+        Array array = mock(Array.class);
+        when(statement.getConnection()).thenReturn(connection);
+        when(connection.createArrayOf(eq("text"), aryEq(new String[]{"title", "nodes"}))).thenReturn(array);
+
+        repository.save(share);
+
+        verify(spec).param(eq("fields"), captor.capture());
+        assertTrue(captor.getValue() instanceof SqlTypeValue);
+        ((SqlTypeValue) captor.getValue()).setTypeValue(statement, 6, Types.ARRAY, "text[]");
+        verify(statement).setArray(6, array);
     }
 
     @Test
@@ -156,6 +186,8 @@ class JdbcShareRepositoryTest {
                 .thenReturn(CREATED_AT.atOffset(ZoneOffset.UTC));
         when(resultSet.getObject("expires_at", OffsetDateTime.class))
                 .thenReturn(EXPIRES_AT.atOffset(ZoneOffset.UTC));
+        Array fields = array("title", "viewport", "nodes", "edges");
+        when(resultSet.getArray("fields")).thenReturn(fields);
 
         CanvasShare share = JdbcShareRepository.mapShare(resultSet);
 
@@ -164,6 +196,7 @@ class JdbcShareRepositoryTest {
         assertEquals(TOKEN, share.token());
         assertEquals(CREATED_AT, share.createdAt());
         assertEquals(EXPIRES_AT, share.expiresAt());
+        assertEquals(CanvasShareField.all(), share.fields());
     }
 
     @Test
@@ -176,13 +209,42 @@ class JdbcShareRepositoryTest {
         when(resultSet.getObject("created_at", OffsetDateTime.class))
                 .thenReturn(CREATED_AT.atOffset(ZoneOffset.UTC));
         when(resultSet.getObject("expires_at", OffsetDateTime.class)).thenReturn(null);
+        Array fields = array("nodes");
+        when(resultSet.getArray("fields")).thenReturn(fields);
 
         CanvasShare share = JdbcShareRepository.mapShare(resultSet);
 
         assertNull(share.expiresAt());
+        assertEquals(Set.of(CanvasShareField.NODES), share.fields());
+    }
+
+    @Test
+    void mapShareRejectsAFieldOutsideTheWhitelist() throws Exception {
+        ResultSet resultSet = mock(ResultSet.class);
+        when(resultSet.getString("share_id")).thenReturn(Id.generate().value());
+        when(resultSet.getString("canvas_id")).thenReturn(Id.generate().value());
+        when(resultSet.getString("token")).thenReturn(TOKEN);
+        when(resultSet.getObject("created_at", OffsetDateTime.class))
+                .thenReturn(CREATED_AT.atOffset(ZoneOffset.UTC));
+        Array fields = array("annotations");
+        when(resultSet.getArray("fields")).thenReturn(fields);
+
+        BizException exception = assertThrows(BizException.class, () -> JdbcShareRepository.mapShare(resultSet));
+
+        assertEquals(CommunalErrorCode.INVALID_ENUM_CODE, exception.errorCode());
     }
 
     private static CanvasShare share(Instant expiresAt) {
-        return new CanvasShare(Id.generate(), Id.generate(), TOKEN, CREATED_AT, expiresAt);
+        return share(CanvasShareField.all(), expiresAt);
+    }
+
+    private static CanvasShare share(Set<CanvasShareField> fields, Instant expiresAt) {
+        return new CanvasShare(Id.generate(), Id.generate(), TOKEN, CREATED_AT, expiresAt, fields);
+    }
+
+    private static Array array(String... values) throws SQLException {
+        Array array = mock(Array.class);
+        when(array.getArray()).thenReturn(values);
+        return array;
     }
 }

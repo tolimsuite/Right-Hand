@@ -6,9 +6,11 @@ import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.canvas.Canvas;
 import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
+import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.CanvasShare;
+import cn.tolim.righthand.domain.canvas.CanvasShareField;
 import cn.tolim.righthand.domain.canvas.ShareRepository;
 import cn.tolim.righthand.request.share.CanvasShareService;
 import com.jayway.jsonpath.JsonPath;
@@ -28,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -45,6 +48,7 @@ class ShareControllerTest {
     private static final Instant NOW = Instant.parse("2026-12-11T00:00:00Z");
     private static final Id CANVAS_ID = Id.of("22222222-2222-2222-2222-222222222222");
     private static final Id NODE_ID = Id.of("33333333-3333-3333-3333-333333333333");
+    private static final Id EDGE_ID = Id.of("44444444-4444-4444-4444-444444444444");
 
     private final MutableClock clock = new MutableClock(NOW);
     private final Canvases canvases = new Canvases();
@@ -69,10 +73,48 @@ class ShareControllerTest {
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.createdAt").value(NOW.toString()))
                 .andExpect(jsonPath("$.expiresAt").value(NOW.plusSeconds(3600).toString()))
+                .andExpect(jsonPath("$.fields.length()").value(4))
+                .andExpect(jsonPath("$.fields[0]").value("title"))
+                .andExpect(jsonPath("$.fields[3]").value("edges"))
                 .andReturn();
 
         String shareId = JsonPath.read(result.getResponse().getContentAsString(), "$.shareId");
         assertEquals("/v1/shares/" + shareId, result.getResponse().getHeader(HttpHeaders.LOCATION));
+    }
+
+    @Test
+    void createStoresTheRequestedFieldWhitelist() throws Exception {
+        canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
+
+        mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"fields\":[\"nodes\",\"title\"]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.fields.length()").value(2))
+                .andExpect(jsonPath("$.fields[0]").value("title"))
+                .andExpect(jsonPath("$.fields[1]").value("nodes"));
+    }
+
+    @Test
+    void createRejectsAFieldOutsideTheWhitelist() throws Exception {
+        canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
+
+        mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"fields\":[\"title\",\"annotations\"]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ENUM_CODE.code()));
+    }
+
+    @Test
+    void createRejectsAnEmptyFieldList() throws Exception {
+        canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
+
+        mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"fields\":[]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ARGUMENT.code()));
     }
 
     @Test
@@ -124,7 +166,7 @@ class ShareControllerTest {
     @Test
     void revokeReturns204AndStaysIdempotent() throws Exception {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
-        CanvasShare share = shareService.create(CANVAS_ID, null);
+        CanvasShare share = shareService.create(CANVAS_ID, null, CanvasShareField.all());
 
         mockMvc.perform(delete("/v1/shares/{shareId}", share.shareId().value()))
                 .andExpect(status().isNoContent())
@@ -139,7 +181,7 @@ class ShareControllerTest {
         canvases.store(new Canvas(CANVAS_ID, 5,
                 List.of(new CanvasNode(NODE_ID, "text", 1, 2, 30, 40, Map.of("label", "hello"))), List.of()));
         canvases.store(CANVAS_ID, new CanvasDocument("Board", Map.of("x", 1, "y", 2, "zoom", 3)));
-        CanvasShare share = shareService.create(CANVAS_ID, null);
+        CanvasShare share = shareService.create(CANVAS_ID, null, CanvasShareField.all());
 
         mockMvc.perform(get("/v1/shares/{token}", share.token()))
                 .andExpect(status().isOk())
@@ -152,9 +194,44 @@ class ShareControllerTest {
     }
 
     @Test
+    void resolveHidesTheTitleAndViewportOutsideTheWhitelist() throws Exception {
+        canvases.store(new Canvas(CANVAS_ID, 5,
+                List.of(new CanvasNode(NODE_ID, "text", 1, 2, 30, 40, Map.of("label", "hello"))),
+                List.of(new CanvasEdge(EDGE_ID, NODE_ID, NODE_ID, "arrow", Map.of()))));
+        canvases.store(CANVAS_ID, new CanvasDocument("Board", Map.of("x", 1, "y", 2, "zoom", 3)));
+        CanvasShare share = shareService.create(CANVAS_ID, null, Set.of(CanvasShareField.NODES));
+
+        mockMvc.perform(get("/v1/shares/{token}", share.token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canvasId").value(CANVAS_ID.value()))
+                .andExpect(jsonPath("$.version").value(5))
+                .andExpect(jsonPath("$.title").doesNotExist())
+                .andExpect(jsonPath("$.viewport").doesNotExist())
+                .andExpect(jsonPath("$.nodes.length()").value(1))
+                .andExpect(jsonPath("$.nodes[0].data.label").value("hello"))
+                .andExpect(jsonPath("$.edges.length()").value(0));
+    }
+
+    @Test
+    void resolveHidesNodesAndEdgesOutsideTheWhitelist() throws Exception {
+        canvases.store(new Canvas(CANVAS_ID, 5,
+                List.of(new CanvasNode(NODE_ID, "text", 1, 2, 30, 40, Map.of("label", "hello"))), List.of()));
+        canvases.store(CANVAS_ID, new CanvasDocument("Board", Map.of("x", 1, "y", 2, "zoom", 3)));
+        CanvasShare share = shareService.create(CANVAS_ID, null,
+                Set.of(CanvasShareField.TITLE, CanvasShareField.VIEWPORT));
+
+        mockMvc.perform(get("/v1/shares/{token}", share.token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Board"))
+                .andExpect(jsonPath("$.viewport.zoom").value(3))
+                .andExpect(jsonPath("$.nodes.length()").value(0))
+                .andExpect(jsonPath("$.edges.length()").value(0));
+    }
+
+    @Test
     void resolveReturns410OnceTheShareExpired() throws Exception {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
-        CanvasShare share = shareService.create(CANVAS_ID, 60L);
+        CanvasShare share = shareService.create(CANVAS_ID, 60L, CanvasShareField.all());
         clock.advance(Duration.ofSeconds(60));
 
         mockMvc.perform(get("/v1/shares/{token}", share.token()))

@@ -7,6 +7,7 @@ import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasShare;
+import cn.tolim.righthand.domain.canvas.CanvasShareField;
 import cn.tolim.righthand.request.api.CanvasView;
 import cn.tolim.righthand.request.api.ShareCreateRequest;
 import cn.tolim.righthand.request.api.ShareView;
@@ -21,6 +22,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
 
 @RestController
 public class ShareController {
@@ -35,7 +39,8 @@ public class ShareController {
     public ResponseEntity<ShareView> create(@PathVariable("canvasId") String canvasId,
                                             @RequestBody(required = false) ShareCreateRequest request) {
         CanvasShare share = shareService.create(Id.of(canvasId),
-                request == null ? null : request.expiresInSeconds());
+                request == null ? null : request.expiresInSeconds(),
+                request == null ? CanvasShareField.all() : shareFields(request.fields()));
         return ResponseEntity.created(URI.create(ApiRoutes.SHARES + "/" + share.shareId().value()))
                 .body(ShareView.of(share));
     }
@@ -53,14 +58,34 @@ public class ShareController {
 
     @GetMapping(path = ApiRoutes.SHARES + "/{token}")
     public CanvasView resolve(@PathVariable("token") String token) {
-        CanvasShareService.ResolvedShare resolved = shareService.resolve(token);
-        return toView(resolved.canvas(), resolved.document());
+        return toView(shareService.resolve(token));
     }
 
-    private static CanvasView toView(Canvas canvas, CanvasDocument document) {
-        return new CanvasView(canvas.id().value(), document.title(), canvas.version(), document.viewport(),
-                canvas.nodes().stream().map(ShareController::toView).toList(),
-                canvas.edges().stream().map(ShareController::toView).toList());
+    private static Set<CanvasShareField> shareFields(List<String> fields) {
+        if (fields == null) {
+            return CanvasShareField.all();
+        }
+        EnumSet<CanvasShareField> parsed = EnumSet.noneOf(CanvasShareField.class);
+        for (String field : fields) {
+            parsed.add(CanvasShareField.fromWire(field));
+        }
+        return parsed;
+    }
+
+    private static CanvasView toView(CanvasShareService.ResolvedShare resolved) {
+        CanvasShare share = resolved.share();
+        Canvas canvas = resolved.canvas();
+        CanvasDocument document = resolved.document();
+        return new CanvasView(canvas.id().value(),
+                share.exposes(CanvasShareField.TITLE) ? document.title() : null,
+                canvas.version(),
+                share.exposes(CanvasShareField.VIEWPORT) ? document.viewport() : null,
+                share.exposes(CanvasShareField.NODES)
+                        ? canvas.nodes().stream().map(ShareController::toView).toList()
+                        : List.of(),
+                share.exposes(CanvasShareField.EDGES)
+                        ? canvas.edges().stream().map(ShareController::toView).toList()
+                        : List.of());
     }
 
     private static CanvasView.NodeView toView(CanvasNode node) {

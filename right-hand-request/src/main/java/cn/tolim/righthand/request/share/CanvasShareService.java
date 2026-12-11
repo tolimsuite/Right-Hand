@@ -10,6 +10,7 @@ import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.CanvasShare;
+import cn.tolim.righthand.domain.canvas.CanvasShareField;
 import cn.tolim.righthand.domain.canvas.ShareRepository;
 
 import java.security.SecureRandom;
@@ -18,6 +19,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.List;
+import java.util.Set;
 
 public final class CanvasShareService {
 
@@ -39,11 +41,11 @@ public final class CanvasShareService {
         this.clock = Validate.notNull(clock, "clock");
     }
 
-    public CanvasShare create(Id canvasId, Long expiresInSeconds) {
+    public CanvasShare create(Id canvasId, Long expiresInSeconds, Set<CanvasShareField> fields) {
         requireCanvas(canvasId);
         Instant now = clock.instant();
         CanvasShare share = new CanvasShare(Id.generate(), canvasId, newToken(), now,
-                expiry(now, expiresInSeconds));
+                expiry(now, expiresInSeconds), fields);
         shareRepository.save(share);
         return share;
     }

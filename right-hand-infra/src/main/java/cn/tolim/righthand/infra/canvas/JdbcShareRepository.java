@@ -3,20 +3,24 @@ package cn.tolim.righthand.infra.canvas;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.canvas.CanvasShare;
+import cn.tolim.righthand.domain.canvas.CanvasShareField;
 import cn.tolim.righthand.domain.canvas.ShareRepository;
+import org.springframework.jdbc.core.SqlTypeValue;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public final class JdbcShareRepository implements ShareRepository {
 
-    private static final String COLUMNS = "share_id, canvas_id, token, created_at, expires_at";
+    private static final String COLUMNS = "share_id, canvas_id, token, created_at, expires_at, fields";
 
     private final JdbcClient jdbc;
 
@@ -28,8 +32,8 @@ public final class JdbcShareRepository implements ShareRepository {
     public void save(CanvasShare share) {
         Validate.notNull(share, "share");
         jdbc.sql("""
-                        insert into canvas_shares (share_id, canvas_id, token, created_at, expires_at)
-                        values (:shareId, :canvasId, :token, :createdAt, :expiresAt)
+                        insert into canvas_shares (share_id, canvas_id, token, created_at, expires_at, fields)
+                        values (:shareId, :canvasId, :token, :createdAt, :expiresAt, :fields)
                         """)
                 .param("shareId", UUID.fromString(share.shareId().value()))
                 .param("canvasId", UUID.fromString(share.canvasId().value()))
@@ -38,6 +42,7 @@ public final class JdbcShareRepository implements ShareRepository {
                 .param("expiresAt", share.expiresAt() == null
                         ? null
                         : share.expiresAt().atOffset(ZoneOffset.UTC))
+                .param("fields", textArray(share.fields()))
                 .update();
     }
 
@@ -75,6 +80,22 @@ public final class JdbcShareRepository implements ShareRepository {
                 Id.of(resultSet.getString("canvas_id")),
                 resultSet.getString("token"),
                 resultSet.getObject("created_at", OffsetDateTime.class).toInstant(),
-                expiresAt == null ? null : expiresAt.toInstant());
+                expiresAt == null ? null : expiresAt.toInstant(),
+                fieldsOf(resultSet));
+    }
+
+    private static Set<CanvasShareField> fieldsOf(ResultSet resultSet) throws SQLException {
+        String[] values = (String[]) resultSet.getArray("fields").getArray();
+        EnumSet<CanvasShareField> fields = EnumSet.noneOf(CanvasShareField.class);
+        for (String value : values) {
+            fields.add(CanvasShareField.fromWire(value));
+        }
+        return fields;
+    }
+
+    private static SqlTypeValue textArray(Set<CanvasShareField> fields) {
+        String[] values = fields.stream().sorted().map(CanvasShareField::wireValue).toArray(String[]::new);
+        return (statement, index, sqlType, typeName) ->
+                statement.setArray(index, statement.getConnection().createArrayOf("text", values));
     }
 }
