@@ -1,4 +1,9 @@
 dependencies {
     implementation project(':right-hand-communal')
     implementation project(':right-hand-domain')
+
+    implementation libs.jackson.databind
+
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly libs.junit.platform.launcher
 }
