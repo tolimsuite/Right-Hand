@@ -6,6 +6,7 @@ import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.canvas.Canvas;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshotMeta;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -124,5 +125,81 @@ class JdbcCanvasSnapshotRepositoryTest {
     void rejectsNonPositiveLimit() {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
                 assertThrows(BizException.class, () -> repository.recent(Id.generate(), 0)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> repository.list(Id.generate(), 0)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> repository.prune(Id.generate(), 0)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> repository.findByVersion(Id.generate(), -1)).errorCode());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void findByVersionMapsTheSnapshotState() throws Exception {
+        JdbcClient.MappedQuerySpec<Canvas> query = mock(JdbcClient.MappedQuerySpec.class);
+        ArgumentCaptor<RowMapper<Canvas>> mapper = ArgumentCaptor.forClass(RowMapper.class);
+        doReturn(query).when(spec).query(mapper.capture());
+        when(query.optional()).thenReturn(Optional.of(canvas(6)));
+        Id canvasId = Id.generate();
+
+        Optional<Canvas> found = repository.findByVersion(canvasId, 6);
+        ResultSet resultSet = mock(ResultSet.class);
+        when(resultSet.getLong("version")).thenReturn(6L);
+        when(resultSet.getString("nodes")).thenReturn("[]");
+        when(resultSet.getString("edges")).thenReturn("[]");
+        Canvas mapped = mapper.getValue().mapRow(resultSet, 0);
+
+        assertTrue(found.isPresent());
+        verify(spec).param("canvasId", UUID.fromString(canvasId.value()));
+        verify(spec).param("version", 6L);
+        assertEquals(canvasId, mapped.id());
+        assertEquals(6, mapped.version());
+        assertTrue(mapped.edges().isEmpty());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void findByVersionReturnsEmptyWhenNoSnapshotMatches() {
+        JdbcClient.MappedQuerySpec<Canvas> query = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(query).when(spec).query(any(RowMapper.class));
+        when(query.optional()).thenReturn(Optional.empty());
+
+        assertTrue(repository.findByVersion(Id.generate(), 3).isEmpty());
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void listMapsSnapshotMetadata() throws Exception {
+        JdbcClient.MappedQuerySpec<CanvasSnapshotMeta> query = mock(JdbcClient.MappedQuerySpec.class);
+        ArgumentCaptor<RowMapper<CanvasSnapshotMeta>> mapper = ArgumentCaptor.forClass(RowMapper.class);
+        doReturn(query).when(spec).query(mapper.capture());
+        Id canvasId = Id.generate();
+        Instant takenAt = Instant.parse("2026-01-02T03:04:05Z");
+        CanvasSnapshotMeta meta = new CanvasSnapshotMeta(canvasId, 7, takenAt);
+        when(query.list()).thenReturn(List.of(meta));
+
+        List<CanvasSnapshotMeta> result = repository.list(canvasId, 20);
+        ResultSet resultSet = mock(ResultSet.class);
+        when(resultSet.getLong("version")).thenReturn(7L);
+        when(resultSet.getObject("taken_at", OffsetDateTime.class))
+                .thenReturn(takenAt.atOffset(ZoneOffset.UTC));
+        CanvasSnapshotMeta mapped = mapper.getValue().mapRow(resultSet, 0);
+
+        assertEquals(List.of(meta), result);
+        verify(spec).param("canvasId", UUID.fromString(canvasId.value()));
+        verify(spec).param("limit", 20);
+        assertEquals(meta, mapped);
+    }
+
+    @Test
+    void pruneDeletesEverythingBeyondTheNewestEntries() {
+        when(spec.update()).thenReturn(2);
+        Id canvasId = Id.generate();
+
+        repository.prune(canvasId, 20);
+
+        verify(spec).param("canvasId", UUID.fromString(canvasId.value()));
+        verify(spec).param("keep", 20);
+        verify(spec).update();
     }
 }

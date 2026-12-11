@@ -36,6 +36,7 @@ class CanvasErrorCodeTest {
         assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, CanvasErrorCode.UNKNOWN_OPERATION_TYPE.httpStatus());
         assertEquals(HttpStatus.BAD_REQUEST, CanvasErrorCode.INVALID_OPERATION_BATCH.httpStatus());
         assertEquals(HttpStatus.NOT_FOUND, CanvasErrorCode.CANVAS_NOT_FOUND.httpStatus());
+        assertEquals(HttpStatus.NOT_FOUND, CanvasErrorCode.SNAPSHOT_NOT_FOUND.httpStatus());
     }
 
     @Test
@@ -55,5 +56,9 @@ class CanvasErrorCodeTest {
                 Locale.SIMPLIFIED_CHINESE, CanvasErrorCode.CANVAS_NOT_FOUND, "abc"));
         assertEquals("Canvas not found: abc", ErrorMessageResolver.DEFAULT.resolve(
                 Locale.ENGLISH, CanvasErrorCode.CANVAS_NOT_FOUND, "abc"));
+        assertEquals("画布历史版本不存在：abc 版本 3", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.SIMPLIFIED_CHINESE, CanvasErrorCode.SNAPSHOT_NOT_FOUND, "abc", 3));
+        assertEquals("Canvas history version not found: abc version 3", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.ENGLISH, CanvasErrorCode.SNAPSHOT_NOT_FOUND, "abc", 3));
     }
 }

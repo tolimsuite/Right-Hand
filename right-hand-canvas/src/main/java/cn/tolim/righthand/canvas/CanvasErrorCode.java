@@ -10,7 +10,8 @@ public enum CanvasErrorCode implements ErrorCode {
     PRECONDITION_FAILED(2001, HttpStatus.CONFLICT, "canvas.precondition_failed", false),
     UNKNOWN_OPERATION_TYPE(2002, HttpStatus.UNPROCESSABLE_ENTITY, "canvas.unknown_operation_type", false),
     INVALID_OPERATION_BATCH(2003, HttpStatus.BAD_REQUEST, "canvas.invalid_operation_batch", false),
-    CANVAS_NOT_FOUND(2004, HttpStatus.NOT_FOUND, "canvas.canvas_not_found", false);
+    CANVAS_NOT_FOUND(2004, HttpStatus.NOT_FOUND, "canvas.canvas_not_found", false),
+    SNAPSHOT_NOT_FOUND(2005, HttpStatus.NOT_FOUND, "canvas.snapshot_not_found", false);
 
     private final int number;
     private final HttpStatus httpStatus;

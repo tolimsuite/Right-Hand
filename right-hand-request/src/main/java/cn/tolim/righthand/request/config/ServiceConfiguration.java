@@ -1,6 +1,9 @@
 package cn.tolim.righthand.request.config;
 
 import cn.tolim.righthand.agent.HttpAgentGateway;
+import cn.tolim.righthand.canvas.CanvasPreflightService;
+import cn.tolim.righthand.canvas.CanvasRestoreService;
+import cn.tolim.righthand.canvas.EditLeaseService;
 import cn.tolim.righthand.canvas.OperationApplicationService;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.audit.AuditRepository;
@@ -40,6 +43,22 @@ public class ServiceConfiguration {
                                                          OperationLogRepository operationLogRepository,
                                                          CanvasSnapshotRepository canvasSnapshotRepository) {
         return new OperationApplicationService(canvasRepository, operationLogRepository, canvasSnapshotRepository);
+    }
+
+    @Bean
+    public CanvasPreflightService canvasPreflightService(CanvasRepository canvasRepository) {
+        return new CanvasPreflightService(canvasRepository);
+    }
+
+    @Bean
+    public CanvasRestoreService canvasRestoreService(CanvasRepository canvasRepository,
+                                                     CanvasSnapshotRepository canvasSnapshotRepository) {
+        return new CanvasRestoreService(canvasRepository, canvasSnapshotRepository);
+    }
+
+    @Bean
+    public EditLeaseService editLeaseService() {
+        return new EditLeaseService();
     }
 
     @Bean

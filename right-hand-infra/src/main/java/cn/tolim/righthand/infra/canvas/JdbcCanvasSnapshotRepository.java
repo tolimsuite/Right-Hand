@@ -1,8 +1,10 @@
+// Ported from open-ai-canvas (MIT), backend/internal/canvas/canvas_history.go
 package cn.tolim.righthand.infra.canvas;
 
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshotMeta;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -73,6 +75,64 @@ public final class JdbcCanvasSnapshotRepository implements CanvasSnapshotReposit
                 .query((resultSet, rowNumber) ->
                         resultSet.getObject("taken_at", OffsetDateTime.class).toInstant())
                 .optional();
+    }
+
+    @Override
+    public Optional<Canvas> findByVersion(Id canvasId, long version) {
+        Validate.notNull(canvasId, "canvasId");
+        Validate.range(version, "version", 0, Long.MAX_VALUE);
+        return jdbc.sql("""
+                        select version, state -> 'nodes' as nodes, state -> 'edges' as edges
+                        from canvas_snapshots
+                        where canvas_id = :canvasId and version = :version
+                        order by taken_at desc
+                        limit 1
+                        """)
+                .param("canvasId", UUID.fromString(canvasId.value()))
+                .param("version", version)
+                .query((resultSet, rowNumber) -> new Canvas(
+                        canvasId,
+                        resultSet.getLong("version"),
+                        codec.nodesFromJson(resultSet.getString("nodes")),
+                        codec.edgesFromJson(resultSet.getString("edges"))))
+                .optional();
+    }
+
+    @Override
+    public List<CanvasSnapshotMeta> list(Id canvasId, int limit) {
+        Validate.notNull(canvasId, "canvasId");
+        Validate.range(limit, "limit", 1, Integer.MAX_VALUE);
+        return jdbc.sql("""
+                        select version, taken_at from canvas_snapshots
+                        where canvas_id = :canvasId
+                        order by taken_at desc
+                        limit :limit
+                        """)
+                .param("canvasId", UUID.fromString(canvasId.value()))
+                .param("limit", limit)
+                .query((resultSet, rowNumber) -> new CanvasSnapshotMeta(
+                        canvasId,
+                        resultSet.getLong("version"),
+                        resultSet.getObject("taken_at", OffsetDateTime.class).toInstant()))
+                .list();
+    }
+
+    @Override
+    public void prune(Id canvasId, int keep) {
+        Validate.notNull(canvasId, "canvasId");
+        Validate.range(keep, "keep", 1, Integer.MAX_VALUE);
+        jdbc.sql("""
+                        delete from canvas_snapshots
+                        where canvas_id = :canvasId
+                          and snapshot_id not in (
+                              select snapshot_id from canvas_snapshots
+                              where canvas_id = :canvasId
+                              order by taken_at desc
+                              limit :keep)
+                        """)
+                .param("canvasId", UUID.fromString(canvasId.value()))
+                .param("keep", keep)
+                .update();
     }
 
     private String stateJson(Canvas canvas) {

@@ -7,6 +7,7 @@ import cn.tolim.righthand.domain.canvas.Canvas;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshotMeta;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
 import cn.tolim.righthand.domain.canvas.FieldPrecondition;
 import cn.tolim.righthand.domain.canvas.Operation;
@@ -37,6 +38,7 @@ class OperationApplicationServiceTest {
     private final Id canvasId = Id.generate();
     private final Id textNodeId = Id.generate();
     private final Id imageNodeId = Id.generate();
+    private final Id edgeId = Id.generate();
     private final FakeCanvasRepository canvasRepository = new FakeCanvasRepository();
     private final FakeOperationLogRepository operationLogRepository = new FakeOperationLogRepository();
     private final FakeSnapshotRepository snapshotRepository = new FakeSnapshotRepository();
@@ -580,10 +582,231 @@ class OperationApplicationServiceTest {
         assertEquals(1, canvasRepository.saved.size());
     }
 
+    @Test
+    void addConnectionAppendsEdgeWhenEndpointsExist() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        Id newEdgeId = Id.generate();
+        Map<String, Object> edge = Map.of(
+                "id", newEdgeId.value(),
+                "sourceNodeId", imageNodeId.value(),
+                "targetNodeId", textNodeId.value(),
+                "type", "arrow",
+                "data", Map.of("label", "back"));
+
+        service.apply(List.of(operation("connection.add", null, Map.of("edge", edge), key("idem-con-0001"))));
+
+        Canvas saved = canvasRepository.saved.getFirst().canvas();
+        assertEquals(2, saved.edges().size());
+        CanvasEdge added = saved.edges().get(1);
+        assertEquals(newEdgeId, added.id());
+        assertEquals(imageNodeId, added.sourceNodeId());
+        assertEquals(textNodeId, added.targetNodeId());
+        assertEquals("arrow", added.type());
+        assertEquals("back", added.data().get("label"));
+        assertEquals(List.of(key("idem-con-0001")), operationLogRepository.marked);
+    }
+
+    @Test
+    void addConnectionRejectsMissingEndpointNode() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        Map<String, Object> edge = Map.of(
+                "id", Id.generate().value(),
+                "sourceNodeId", textNodeId.value(),
+                "targetNodeId", Id.generate().value(),
+                "type", "arrow");
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("connection.add", null, Map.of("edge", edge), key("idem-con-0002")))));
+
+        assertEquals(CanvasErrorCode.INVALID_OPERATION_BATCH, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+        assertTrue(operationLogRepository.marked.isEmpty());
+    }
+
+    @Test
+    void addConnectionIsIdempotentForIdenticalEdge() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        Map<String, Object> edge = Map.of(
+                "id", edgeId.value(),
+                "sourceNodeId", textNodeId.value(),
+                "targetNodeId", imageNodeId.value(),
+                "type", "connects",
+                "data", Map.of());
+
+        service.apply(List.of(operation("connection.add", null, Map.of("edge", edge), key("idem-con-0003"))));
+
+        Canvas saved = canvasRepository.saved.getFirst().canvas();
+        assertEquals(1, saved.edges().size());
+        assertEquals(edgeId, saved.edges().getFirst().id());
+    }
+
+    @Test
+    void addConnectionRejectsExistingEdgeWithDifferentContent() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        Map<String, Object> edge = Map.of(
+                "id", edgeId.value(),
+                "sourceNodeId", textNodeId.value(),
+                "targetNodeId", imageNodeId.value(),
+                "type", "line");
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("connection.add", null, Map.of("edge", edge), key("idem-con-0004")))));
+
+        assertEquals(CanvasErrorCode.PRECONDITION_FAILED, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+    }
+
+    @Test
+    void updateConnectionPatchesTypeAndData() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        service.apply(List.of(operation("connection.update", edgeId,
+                Map.of("patch", Map.of("type", "line", "data.label", "updated"),
+                        "before", Map.of("type", "connects")),
+                key("idem-con-0005"))));
+
+        CanvasEdge patched = canvasRepository.saved.getFirst().canvas().edges().getFirst();
+        assertEquals("line", patched.type());
+        assertEquals("updated", patched.data().get("label"));
+        assertEquals(textNodeId, patched.sourceNodeId());
+        assertEquals(imageNodeId, patched.targetNodeId());
+    }
+
+    @Test
+    void updateConnectionRejectsEndpointPatch() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("connection.update", edgeId,
+                        Map.of("patch", Map.of("sourceNodeId", Id.generate().value()),
+                                "before", Map.of("type", "connects")),
+                        key("idem-con-0006")))));
+
+        assertEquals(CanvasErrorCode.INVALID_OPERATION_BATCH, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+    }
+
+    @Test
+    void updateConnectionRejectsEndpointBaseline() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("connection.update", edgeId,
+                        Map.of("patch", Map.of("type", "line"),
+                                "before", Map.of("targetNodeId", imageNodeId.value())),
+                        key("idem-con-0007")))));
+
+        assertEquals(CanvasErrorCode.INVALID_OPERATION_BATCH, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+    }
+
+    @Test
+    void updateConnectionRejectsMissingEdge() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("connection.update", Id.generate(),
+                        Map.of("patch", Map.of("type", "line"), "before", Map.of("type", "connects")),
+                        key("idem-con-0008")))));
+
+        assertEquals(CanvasErrorCode.PRECONDITION_FAILED, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+    }
+
+    @Test
+    void updateConnectionRejectsStaleBaseline() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("connection.update", edgeId,
+                        Map.of("patch", Map.of("type", "line"), "before", Map.of("type", "dashed")),
+                        key("idem-con-0009")))));
+
+        assertEquals(CanvasErrorCode.PRECONDITION_FAILED, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+    }
+
+    @Test
+    void updateConnectionConvergesWhenPatchValueIsAlreadyApplied() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        service.apply(List.of(operation("connection.update", edgeId,
+                Map.of("patch", Map.of("type", "connects"), "before", Map.of("type", "dashed")),
+                key("idem-con-0010"))));
+
+        CanvasEdge patched = canvasRepository.saved.getFirst().canvas().edges().getFirst();
+        assertEquals("connects", patched.type());
+    }
+
+    @Test
+    void removeConnectionDropsEdge() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        service.apply(List.of(operation("connection.remove", edgeId, Map.of(), key("idem-con-0011"))));
+
+        Canvas saved = canvasRepository.saved.getFirst().canvas();
+        assertTrue(saved.edges().isEmpty());
+        assertEquals(2, saved.nodes().size());
+    }
+
+    @Test
+    void removeConnectionRejectsMissingEdge() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("connection.remove", Id.generate(), Map.of(), key("idem-con-0012")))));
+
+        assertEquals(CanvasErrorCode.PRECONDITION_FAILED, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+    }
+
+    @Test
+    void removeConnectionRejectsMismatchedBaseline() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("connection.remove", edgeId, Map.of("expected", Map.of("type", "arrow")),
+                        key("idem-con-0013")))));
+
+        assertEquals(CanvasErrorCode.PRECONDITION_FAILED, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+    }
+
+    @Test
+    void removeConnectionRejectsMissingEdgeId() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("connection.remove", null, Map.of(), key("idem-con-0014")))));
+
+        assertEquals(CanvasErrorCode.INVALID_OPERATION_BATCH, exception.errorCode());
+    }
+
+    @Test
+    void prunesHistoryToTheBoundedLimitAfterCapture() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        service.apply(List.of(operation("element.move", imageNodeId, Map.of("x", 7, "y", 8), key("idem-snp-0006"))));
+
+        assertEquals(1, snapshotRepository.saved.size());
+        assertEquals(List.of(CanvasSnapshotRepository.HISTORY_LIMIT), snapshotRepository.pruned);
+        assertEquals(20, CanvasSnapshotRepository.HISTORY_LIMIT);
+    }
+
+    @Test
+    void skipsPruneWhenNoSnapshotIsCaptured() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        snapshotRepository.latest.put(canvasId, Instant.now().minus(Duration.ofMinutes(1)));
+
+        service.apply(List.of(operation("element.move", imageNodeId, Map.of("x", 7, "y", 8), key("idem-snp-0007"))));
+
+        assertTrue(snapshotRepository.pruned.isEmpty());
+    }
+
     private Canvas canvas(long version) {
         CanvasNode text = new CanvasNode(textNodeId, "text", 10, 20, 120, 40, Map.of("content", "hello"));
         CanvasNode image = new CanvasNode(imageNodeId, "image", 30, 40, 80, 90, Map.of("src", "a.png"));
-        CanvasEdge edge = new CanvasEdge(Id.generate(), textNodeId, imageNodeId, "connects", Map.of());
+        CanvasEdge edge = new CanvasEdge(edgeId, textNodeId, imageNodeId, "connects", Map.of());
         return new Canvas(canvasId, version, List.of(text, image), List.of(edge));
     }
 
@@ -650,6 +873,7 @@ class OperationApplicationServiceTest {
         private final Map<Id, Instant> latest = new HashMap<>();
         private final List<Canvas> saved = new ArrayList<>();
         private final List<Instant> savedAt = new ArrayList<>();
+        private final List<Integer> pruned = new ArrayList<>();
 
         @Override
         public void save(Canvas canvas, Instant takenAt) {
@@ -668,6 +892,34 @@ class OperationApplicationServiceTest {
         @Override
         public Optional<Instant> latestTakenAt(Id canvasId) {
             return Optional.ofNullable(latest.get(canvasId));
+        }
+
+        @Override
+        public Optional<Canvas> findByVersion(Id canvasId, long version) {
+            for (int index = saved.size() - 1; index >= 0; index--) {
+                if (saved.get(index).version() == version) {
+                    return Optional.of(saved.get(index));
+                }
+            }
+            return Optional.empty();
+        }
+
+        @Override
+        public List<CanvasSnapshotMeta> list(Id canvasId, int limit) {
+            List<CanvasSnapshotMeta> metas = new ArrayList<>();
+            for (int index = saved.size() - 1; index >= 0 && metas.size() < limit; index--) {
+                metas.add(new CanvasSnapshotMeta(canvasId, saved.get(index).version(), savedAt.get(index)));
+            }
+            return List.copyOf(metas);
+        }
+
+        @Override
+        public void prune(Id canvasId, int keep) {
+            pruned.add(keep);
+            while (saved.size() > keep) {
+                saved.removeFirst();
+                savedAt.removeFirst();
+            }
         }
     }
 }

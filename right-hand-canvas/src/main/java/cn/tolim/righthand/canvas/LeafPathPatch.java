@@ -3,6 +3,7 @@ package cn.tolim.righthand.canvas;
 
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 
 import java.util.LinkedHashMap;
@@ -10,8 +11,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 final class LeafPathPatch {
+
+    private static final Set<String> EDGE_IMMUTABLE_ROOTS = Set.of("id", "sourceNodeId", "targetNodeId");
 
     private LeafPathPatch() {
     }
@@ -98,6 +102,51 @@ final class LeafPathPatch {
                     node.width(), numberValue(value, path), node.data());
             default -> throw new BizException(CanvasErrorCode.INVALID_OPERATION_BATCH, path);
         };
+    }
+
+    static Optional<Object> read(CanvasEdge edge, String path) {
+        String[] segments = split(path);
+        String root = segments[0];
+        if ("id".equals(root) || "sourceNodeId".equals(root) || "targetNodeId".equals(root)) {
+            Validate.isTrue(segments.length == 1, CanvasErrorCode.INVALID_OPERATION_BATCH, path);
+            Object value = switch (root) {
+                case "id" -> edge.id().value();
+                case "sourceNodeId" -> edge.sourceNodeId().value();
+                default -> edge.targetNodeId().value();
+            };
+            return Optional.of(value);
+        }
+        if ("data".equals(root)) {
+            return segments.length == 1 ? Optional.of(edge.data()) : readData(edge.data(), segments);
+        }
+        Validate.isTrue(segments.length == 1, CanvasErrorCode.INVALID_OPERATION_BATCH, path);
+        if ("type".equals(root)) {
+            return Optional.of(edge.type());
+        }
+        throw new BizException(CanvasErrorCode.INVALID_OPERATION_BATCH, path);
+    }
+
+    static void requireWritableEdgePath(String path) {
+        String root = split(path)[0];
+        Validate.isTrue(!EDGE_IMMUTABLE_ROOTS.contains(root),
+                CanvasErrorCode.INVALID_OPERATION_BATCH, path);
+    }
+
+    static CanvasEdge write(CanvasEdge edge, String path, Object value) {
+        requireWritableEdgePath(path);
+        String[] segments = split(path);
+        if ("data".equals(segments[0])) {
+            Map<String, Object> data = segments.length == 1
+                    ? replaceData(value, path)
+                    : putPath(edge.data(), segments, 1, value);
+            return new CanvasEdge(edge.id(), edge.sourceNodeId(), edge.targetNodeId(), edge.type(), data);
+        }
+        Validate.isTrue(segments.length == 1, CanvasErrorCode.INVALID_OPERATION_BATCH, path);
+        if ("type".equals(segments[0])) {
+            return new CanvasEdge(edge.id(), edge.sourceNodeId(), edge.targetNodeId(),
+                    typeValue(value, path), edge.data());
+        }
+        throw new BizException(CanvasErrorCode.INVALID_OPERATION_BATCH, path);
     }
 
     private static Optional<Object> readData(Map<String, Object> data, String[] segments) {

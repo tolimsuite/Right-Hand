@@ -1,0 +1,200 @@
+package cn.tolim.righthand.request.web;
+
+import cn.tolim.righthand.canvas.CanvasRestoreService;
+import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasNode;
+import cn.tolim.righthand.domain.canvas.CanvasRepository;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshotMeta;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+class CanvasHistoryControllerTest {
+
+    private static final Id CANVAS_ID = Id.of("22222222-2222-2222-2222-222222222222");
+
+    private final HistoryFixture fixture = new HistoryFixture();
+    private final MockMvc mockMvc = MockMvcBuilders
+            .standaloneSetup(new CanvasHistoryController(
+                    new CanvasRestoreService(fixture, fixture)))
+            .setControllerAdvice(new GlobalExceptionHandler())
+            .addFilters(new RequestContextFilter())
+            .build();
+
+    @Test
+    void historyReturnsSnapshotMetaAndCurrentVersion() throws Exception {
+        fixture.canvas = canvas(5, "current");
+        fixture.snapshots.add(new Snapshot(canvas(4, "four"), Instant.parse("2026-01-02T03:00:00Z")));
+        fixture.snapshots.add(new Snapshot(canvas(2, "two"), Instant.parse("2026-01-02T02:00:00Z")));
+
+        mockMvc.perform(get("/v1/canvases/{canvasId}/history", CANVAS_ID.value())
+                        .param("limit", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canvasId").value(CANVAS_ID.value()))
+                .andExpect(jsonPath("$.currentVersion").value(5))
+                .andExpect(jsonPath("$.snapshots.length()").value(2))
+                .andExpect(jsonPath("$.snapshots[0].version").value(4))
+                .andExpect(jsonPath("$.snapshots[0].takenAt").value("2026-01-02T03:00:00Z"))
+                .andExpect(jsonPath("$.snapshots[1].version").value(2));
+
+        assertEquals(List.of(20), fixture.listLimits);
+    }
+
+    @Test
+    void historyDefaultsTheLimit() throws Exception {
+        fixture.canvas = canvas(5, "current");
+
+        mockMvc.perform(get("/v1/canvases/{canvasId}/history", CANVAS_ID.value()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.snapshots.length()").value(0));
+
+        assertEquals(List.of(20), fixture.listLimits);
+    }
+
+    @Test
+    void historyRejectsAnUnknownCanvas() throws Exception {
+        mockMvc.perform(get("/v1/canvases/{canvasId}/history", CANVAS_ID.value()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CANVAS_2004"));
+    }
+
+    @Test
+    void historyRejectsAnUnparseableLimit() throws Exception {
+        mockMvc.perform(get("/v1/canvases/{canvasId}/history", CANVAS_ID.value())
+                        .param("limit", "many"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
+    }
+
+    @Test
+    void historyRejectsAnOutOfRangeLimit() throws Exception {
+        fixture.canvas = canvas(5, "current");
+
+        mockMvc.perform(get("/v1/canvases/{canvasId}/history", CANVAS_ID.value())
+                        .param("limit", "0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
+    }
+
+    @Test
+    void restoreReturnsTheRestoredCanvasView() throws Exception {
+        fixture.canvas = canvas(5, "current");
+        fixture.snapshots.add(new Snapshot(canvas(3, "historical"), Instant.parse("2026-01-02T03:00:00Z")));
+
+        mockMvc.perform(post("/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 3)
+                        .contentType(APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.canvasId").value(CANVAS_ID.value()))
+                .andExpect(jsonPath("$.version").value(6))
+                .andExpect(jsonPath("$.nodes[0].data.content").value("historical"));
+
+        assertEquals(List.of(5L), fixture.savedExpectedVersions);
+        assertEquals(6, fixture.canvas.version());
+    }
+
+    @Test
+    void restoreRejectsAnUnknownSnapshotVersion() throws Exception {
+        fixture.canvas = canvas(5, "current");
+
+        mockMvc.perform(post("/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 2)
+                        .contentType(APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CANVAS_2005"));
+
+        assertEquals(List.of(), fixture.savedExpectedVersions);
+    }
+
+    @Test
+    void restoreRejectsAnUnknownCanvas() throws Exception {
+        mockMvc.perform(post("/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 2)
+                        .contentType(APPLICATION_JSON))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("CANVAS_2004"));
+    }
+
+    @Test
+    void restoreRejectsAnUnparseableVersion() throws Exception {
+        mockMvc.perform(post("/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), "latest")
+                        .contentType(APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
+    }
+
+    private static Canvas canvas(long version, String content) {
+        CanvasNode node = new CanvasNode(Id.generate(), "text", 1, 2, 120, 40, Map.of("content", content));
+        return new Canvas(CANVAS_ID, version, List.of(node), List.of());
+    }
+
+    private record Snapshot(Canvas canvas, Instant takenAt) {
+    }
+
+    private static final class HistoryFixture implements CanvasRepository, CanvasSnapshotRepository {
+
+        private Canvas canvas;
+        private final List<Snapshot> snapshots = new ArrayList<>();
+        private final List<Integer> listLimits = new ArrayList<>();
+        private final List<Long> savedExpectedVersions = new ArrayList<>();
+
+        @Override
+        public Optional<Canvas> findById(Id canvasId) {
+            return Optional.ofNullable(canvas);
+        }
+
+        @Override
+        public void save(Canvas canvas, long expectedVersion) {
+            savedExpectedVersions.add(expectedVersion);
+            this.canvas = canvas;
+        }
+
+        @Override
+        public void save(Canvas canvas, Instant takenAt) {
+            snapshots.add(new Snapshot(canvas, takenAt));
+        }
+
+        @Override
+        public List<Canvas> recent(Id canvasId, int limit) {
+            return snapshots.stream().map(Snapshot::canvas).limit(limit).toList();
+        }
+
+        @Override
+        public Optional<Instant> latestTakenAt(Id canvasId) {
+            return snapshots.isEmpty() ? Optional.empty() : Optional.of(snapshots.getLast().takenAt());
+        }
+
+        @Override
+        public Optional<Canvas> findByVersion(Id canvasId, long version) {
+            return snapshots.stream()
+                    .map(Snapshot::canvas)
+                    .filter(snapshot -> snapshot.version() == version)
+                    .findFirst();
+        }
+
+        @Override
+        public List<CanvasSnapshotMeta> list(Id canvasId, int limit) {
+            listLimits.add(limit);
+            return snapshots.stream()
+                    .limit(limit)
+                    .map(snapshot -> new CanvasSnapshotMeta(canvasId, snapshot.canvas().version(), snapshot.takenAt()))
+                    .toList();
+        }
+
+        @Override
+        public void prune(Id canvasId, int keep) {
+        }
+    }
+}
