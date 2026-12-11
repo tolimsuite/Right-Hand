@@ -16,4 +16,14 @@ build-backend = "hatchling.build"
 right-hand-core-inference = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/graph", "src/skills"]
+packages = [
+    "src/graph",
+    "src/skills",
+    "src/sessions",
+    "src/steering",
+    "src/subagents",
+    "src/teams",
+    "src/automations",
+    "src/tools",
+    "src/prompts",
+]

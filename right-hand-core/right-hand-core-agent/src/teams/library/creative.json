@@ -1,0 +1,27 @@
+{
+  "name": "creative",
+  "description": "Storyboard crew that turns one canvas brief into reviewed, canvas-ready beats.",
+  "members": [
+    {
+      "name": "director",
+      "role": "Owns the brief and delegates scene writing and layout to the crew.",
+      "delegates": ["writer", "designer"],
+      "tools": ["canvas_apply_ops_plan", "finish"],
+      "skills": ["storyboard@1"]
+    },
+    {
+      "name": "writer",
+      "role": "Writes one paragraph per storyboard beat without inventing facts.",
+      "delegates": [],
+      "tools": ["memory_doc_read"],
+      "skills": ["storyboard@1"]
+    },
+    {
+      "name": "designer",
+      "role": "Turns written beats into ordered canvas element proposals.",
+      "delegates": ["writer"],
+      "tools": ["canvas_apply_ops_plan"],
+      "skills": []
+    }
+  ]
+}

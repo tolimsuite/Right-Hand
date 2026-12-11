@@ -19,6 +19,7 @@ class Skill:
     version: int
     description: str
     body: str
+    scope: str = "global"
 
 
 def list_skills(directory: Path | None = None) -> tuple[Skill, ...]:
@@ -61,6 +62,7 @@ def _parse(path: Path) -> Skill:
         version=version,
         description=header.get("description", ""),
         body=body,
+        scope=header.get("scope", "global"),
     )
 
 
