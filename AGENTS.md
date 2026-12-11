@@ -1,0 +1,134 @@
+# Repository Instructions
+
+## Scope
+
+These instructions apply to the entire repository.
+
+## Project
+
+- Right-Hand is an AI canvas platform. A Java control plane (Spring Boot) owns tasks, canvas
+  state, billing, audit, and progress delivery; a Python AI plane (`right-hand-core`) owns model
+  inference, LangGraph agent orchestration, and memory.
+- Java and Python communicate over HTTP/JSON against one committed contract in
+  `contracts/openapi`. `contracts/proto` is reserved for a future high-throughput channel; do not
+  add protocol definitions there until that decision is recorded here.
+- Fixed build decisions: Java 25 toolchain, Spring Boot 4.2 (Gradle plugin, dependency BOM
+  imported once in the root build; versions centralized in `gradle/libs.versions.toml`),
+  Gradle 9.9.3 wrapper, group `cn.tolim`, base package
+  `cn.tolim.righthand`. The Python side is a uv workspace requiring Python 3.11+.
+- When a structural decision changes, update this file and the matching rule in the same change.
+
+## Java Module Layout
+
+Register every module in `settings.gradle`; each is a `java-library` subproject with the
+root-managed toolchain and Spring Boot BOM. Only `right-hand-app` applies the Spring Boot plugin
+and boots.
+
+| Module | Role |
+| ------ | ---- |
+| `right-hand-communal` | Error codes, money type, pagination, shared utilities |
+| `right-hand-domain` | Domain model and port interfaces; no framework dependencies |
+| `right-hand-infra` | PostgreSQL, Redis Stream, HTTP client, event publishing adapters |
+| `right-hand-canvas` | Canvas state and operation synchronization |
+| `right-hand-task` | Task worker: queueing, retry, billing, persistence |
+| `right-hand-plugin` | Model channel host: cuckoo4j multimodal provider facade for image/video/audio/embedding + Java SPI; LLM chat channels via Spring AI / LangChain4j |
+| `right-hand-agent` | Agent gateway: forwards requests to Python, validates returned operations |
+| `right-hand-sse` | SSE progress push |
+| `right-hand-ops` | Operations: audit and billing |
+| `right-hand-request` | Controllers and module assembly; no business logic |
+| `right-hand-app` | The only bootable Spring Boot module |
+
+Dependency direction: `right-hand-app` → `request` + `infra`; `right-hand-request` → the six
+core modules; core modules → `domain` + `communal`; `infra` → `domain` + `communal`.
+`right-hand-domain` and `right-hand-communal` must not depend on a framework.
+
+- `right-hand-plugin` hosts multimodal channels with `cn.tolim:cuckoo4j-*` 0.1.x (capability
+  matching, generation planning, explicit compression, cost estimation, provider adapters).
+  `communal` and `right-hand-domain` must never depend on it; the plugin translates between the
+  domain channel types (`Channel`, `ChannelRequest`, `ChannelResponse`, `ChannelCost`) and
+  cuckoo4j contract types.
+
+## Python Workspace
+
+`right-hand-core` is a uv workspace. Members and their dependency direction:
+
+| Package | Role |
+| ------- | ---- |
+| `right-hand-core-base` | Entry assembly, configuration, shared contracts, observability; depends on the other three members |
+| `right-hand-core-inference` | Unified model API gateway; calls external APIs only |
+| `right-hand-core-agent` | LangGraph orchestration; depends on inference |
+| `right-hand-core-memory` | Memory write, retrieval, context assembly |
+
+- Package source lives directly in `src/<domain>/` (for example
+  `right-hand-core-inference/src/llm/`). Do not reintroduce a single wrapper package such as
+  `src/right_hand_core_*/` under a member.
+- `right-hand-core-base/src/contracts/agent_api.py` is a hand-maintained mirror of the committed
+  OpenAPI document. A contract change updates the OpenAPI file and the Pydantic models in the
+  same change.
+- uv is not installed in the current environment; do not claim a Python verification that could
+  not run.
+
+## Contract (v1)
+
+- `contracts/openapi/agent-api.yaml` is the single source of truth for the Java ↔ Python
+  interface. Frozen in v1:
+  - the `Operation` envelope: `operationId`, `taskId`, `type` (`<domain>.<action>`),
+    `target{canvasId, elementId?}`, `params`, `idempotencyKey`, `canvasVersion`;
+  - the `TaskStatus` state machine: `PENDING → RUNNING → (RETRYING → RUNNING)* →
+    SUCCEEDED | FAILED`; terminal states are immutable;
+  - SSE event names and payloads: `task.status`, `task.progress`, `task.result`, `task.error`;
+  - all identifiers are canonical lowercase UUID strings, matching `format: uuid` in the schema.
+- Operation batches apply atomically and in array order; a canvas version or type mismatch
+  rejects the whole batch. A version bump of the contract is a contract change: do not silently
+  alter schemas or paths under v1.
+
+## Build and Verification
+
+- Full Java verification: `./gradlew build`.
+- Module dependency direction is enforced by the `verifyModuleDependencies` task, which every
+  module's `check` task depends on; the layout above is the allowlist.
+- `right-hand-communal` and `right-hand-domain` enforce JaCoCo instruction coverage (90% and 95%)
+  through `check`; extend the gate module by module as tests land.
+- Contract validation: `npx --yes @redocly/cli lint contracts/openapi/agent-api.yaml`. It is not
+  wired into Gradle yet; keep it green until it is.
+- Python: no test runner or lockfile exists yet. When one lands, record the command here and in
+  `.agents/rules/testing.md`.
+- Report a task as done only when every applicable verification above passes; if one cannot run,
+  say so explicitly.
+
+## Rule Loading
+
+Read the rules that apply before changing files:
+
+- `.agents/rules/code-style.md` before writing or changing source code.
+- `.agents/rules/dependencies.md` before adding, replacing, or removing a dependency.
+- `.agents/rules/defensive-programming.md` before writing or changing production or test code.
+- `.agents/rules/security.md` before touching secrets, authorization decisions, or untrusted input.
+- `.agents/rules/authentication-session.md` before introducing authentication, sessions, or
+  service-to-service credentials.
+- `.agents/rules/encryption.md` before introducing cryptography, hashing, or key handling.
+- `.agents/rules/web.md` before changing HTTP endpoints or request and response types.
+- `.agents/rules/api-routing.md` before changing routes or generated URLs.
+- `.agents/rules/database.md` before changing schemas, migrations, storage names, or cache keys.
+- `.agents/rules/error-handling.md` before changing exception handling or error responses.
+- `.agents/rules/frontend-ui.md` before adding frontend code (no frontend exists yet).
+- `.agents/rules/testing.md` before adding or changing tests.
+- `.agents/rules/comment.md` before adding, changing, or reviewing comments.
+- `.agents/rules/logging.md` before adding or changing log statements.
+- `.agents/rules/commit.md` before staging or committing.
+- `.agents/rules/pull-request.md` before drafting or creating a pull request.
+
+Rules are mandatory. When a nested `AGENTS.md` gives more specific instructions, follow it within
+that directory.
+
+## Workflow
+
+- Inspect existing code and contracts before adding abstractions or dependencies.
+- Keep changes scoped; do not reformat or refactor untouched code.
+- After completing a change, run the documented verification and report the task as done only
+  when it passes. Skip it only when the user explicitly waives testing for that task. If the
+  verification cannot run, say so and do not report the task as complete.
+- Use the `review` skill for code reviews and pre-commit quality gates.
+- Use the `commit` skill only when the user explicitly asks to commit.
+- Commit on a dedicated branch, never directly on the main branch, even while the branch is
+  unborn.
