@@ -6,7 +6,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, Protocol
 
 from write import atoms as atom_store
 from write import lexicon
@@ -174,6 +174,22 @@ def dedupe(candidates: Sequence[MemoryAtom] | None, new_atom: MemoryAtom) -> Ded
     return DedupDecision(action="store")
 
 
+class ConflictDecider(Protocol):
+    def decide(
+        self, candidates: Sequence[MemoryAtom] | None, new_atom: MemoryAtom
+    ) -> DedupDecision: ...
+
+
+class DefaultConflictDecider:
+    def decide(
+        self, candidates: Sequence[MemoryAtom] | None, new_atom: MemoryAtom
+    ) -> DedupDecision:
+        return dedupe(candidates, new_atom)
+
+
+DEFAULT_CONFLICT_DECIDER = DefaultConflictDecider()
+
+
 def recall_candidates(
     session_id: str,
     atom: MemoryAtom,
@@ -240,19 +256,21 @@ def consolidate(
     *,
     top_k: int = 5,
     now: datetime | None = None,
+    decider: ConflictDecider | None = None,
     store: MemoryStore | None = None,
     team_id: str = "*",
     agent_id: str = "*",
     user_id: str = "*",
 ) -> ConsolidationResult:
     scope = {"store": store, "team_id": team_id, "agent_id": agent_id, "user_id": user_id}
+    resolved_decider = DEFAULT_CONFLICT_DECIDER if decider is None else decider
     written: list[MemoryAtom] = []
     decisions: list[DedupDecision] = []
     pending = _pending(session_id, **scope)
     written_at = datetime.now(UTC) if now is None else now
     for new_atom in _extract_pending(session_id, pending, written_at):
         candidates = recall_candidates(session_id, new_atom, top_k=top_k, **scope)
-        decision = dedupe(candidates, new_atom)
+        decision = resolved_decider.decide(candidates, new_atom)
         decisions.append(decision)
         stored = apply_decision(session_id, new_atom, decision, now=written_at, **scope)
         if stored is not None:

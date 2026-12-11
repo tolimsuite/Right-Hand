@@ -5,6 +5,9 @@ from datetime import UTC, datetime, timedelta
 
 from write import atoms as atom_store
 from write.consolidate import (
+    DEFAULT_CONFLICT_DECIDER,
+    ConflictDecider,
+    DefaultConflictDecider,
     DedupDecision,
     apply_decision,
     consolidate,
@@ -284,6 +287,116 @@ class ConsolidationTest(unittest.TestCase):
 
         self.assertEqual(third.decisions, ())
         self.assertEqual(atom_store.listed(session)[0].version, 2)
+
+
+class RecordingDecider(ConflictDecider):
+    def __init__(self, actions):
+        self.actions = list(actions)
+        self.calls = []
+
+    def decide(self, candidates, new_atom):
+        self.calls.append((tuple(candidate.atom_id for candidate in candidates), new_atom.atom_id))
+        action = self.actions.pop(0) if self.actions else "store"
+        target_ids = tuple(candidate.atom_id for candidate in candidates)
+        if action == "store" or not target_ids:
+            return DedupDecision(action="store")
+        if action == "skip":
+            return DedupDecision(action="skip", target_ids=target_ids[:1])
+        return DedupDecision(
+            action=action,
+            target_ids=target_ids if action == "merge" else target_ids[:1],
+            content=new_atom.content,
+            kind=new_atom.kind,
+            priority=new_atom.priority,
+            timestamps=new_atom.timestamps,
+        )
+
+
+class ConflictGateTest(unittest.TestCase):
+    def test_default_decider_matches_dedupe_exactly(self):
+        candidate = make_atom("a-1", "I prefer gradient brushes for illustration work", kind="persona", priority=70)
+        new_atom = make_atom("a-2", "I prefer gradient brushes for illustration work", kind="persona", priority=66)
+        decider = DefaultConflictDecider()
+
+        self.assertEqual(decider.decide([candidate], new_atom), dedupe([candidate], new_atom))
+        self.assertEqual(decider.decide(None, new_atom), dedupe(None, new_atom))
+
+    def test_implicit_and_explicit_default_deciders_decide_identically(self):
+        results = []
+        for session in ("gate-implicit", "gate-explicit"):
+            append(session, "Always export canvas previews as PNG at 2x scale", priority=70, at=STAMP)
+            decider = None if session == "gate-implicit" else DEFAULT_CONFLICT_DECIDER
+            results.append(consolidate(session, decider=decider, now=STAMP + timedelta(minutes=1)))
+        implicit, explicit = results
+
+        self.assertTrue(implicit.decisions)
+        self.assertEqual(implicit.decisions, explicit.decisions)
+        self.assertEqual(
+            [(atom.atom_id, atom.version) for atom in implicit.written],
+            [(atom.atom_id, atom.version) for atom in explicit.written],
+        )
+
+    def test_injected_store_decision_overrides_a_default_skip(self):
+        session = "gate-store"
+        existing = make_atom(
+            "a-1", "I prefer gradient brushes for illustration work", kind="persona", priority=70, session=session
+        )
+        atom_store.put(existing)
+        append(session, "I prefer gradient brushes for illustration work", priority=70, at=STAMP)
+        decider = RecordingDecider(["store"])
+
+        result = consolidate(session, decider=decider, now=STAMP + timedelta(minutes=1))
+
+        self.assertEqual([decision.action for decision in result.decisions], ["store"])
+        self.assertEqual(atom_store.count(session), 2)
+        self.assertEqual(decider.calls[0][0], ("a-1",))
+        duplicate = make_atom(
+            "a-3", "I prefer gradient brushes for illustration work", kind="persona", priority=70, session=session
+        )
+        self.assertEqual(dedupe([existing], duplicate).action, "skip")
+
+    def test_injected_update_decision_versions_the_target(self):
+        session = "gate-update"
+        atom_store.put(
+            make_atom("a-1", "I prefer dark mode for the editor", kind="persona", priority=66, session=session)
+        )
+        append(session, "I prefer dark mode for the editor and terminal panels", priority=68, at=STAMP)
+
+        result = consolidate(session, decider=RecordingDecider(["update"]), now=STAMP + timedelta(minutes=5))
+
+        stored = atom_store.listed(session)
+        self.assertEqual([decision.action for decision in result.decisions], ["update"])
+        self.assertEqual(len(stored), 1)
+        self.assertEqual(stored[0].version, 2)
+        self.assertIn("terminal panels", stored[0].content)
+
+    def test_injected_merge_decision_folds_every_candidate(self):
+        session = "gate-merge"
+        atom_store.put(make_atom("a-1", "gradient brushes", session=session))
+        atom_store.put(make_atom("a-2", "poster layouts", session=session))
+        append(session, "decided gradient brushes and poster layouts", at=STAMP)
+        decider = RecordingDecider(["merge"])
+
+        result = consolidate(session, decider=decider, now=STAMP + timedelta(minutes=5))
+
+        stored = atom_store.listed(session)
+        self.assertEqual([decision.action for decision in result.decisions], ["merge"])
+        self.assertEqual(set(decider.calls[0][0]), {"a-1", "a-2"})
+        self.assertEqual(len(stored), 1)
+        self.assertEqual(stored[0].version, 2)
+
+    def test_injected_skip_decision_writes_nothing_and_consumes_the_batch(self):
+        session = "gate-skip"
+        atom_store.put(make_atom("a-1", "gradient brushes for poster work", session=session))
+        append(session, "Remember to keep gradient brushes for poster work and covers", at=STAMP)
+
+        result = consolidate(session, decider=RecordingDecider(["skip"]), now=STAMP + timedelta(minutes=1))
+        repeated = consolidate(session, decider=RecordingDecider(["store"]), now=STAMP + timedelta(minutes=2))
+
+        self.assertEqual(result.written, ())
+        self.assertEqual([decision.action for decision in result.decisions], ["skip"])
+        self.assertEqual(atom_store.count(session), 1)
+        self.assertEqual(repeated.decisions, ())
 
 
 if __name__ == "__main__":

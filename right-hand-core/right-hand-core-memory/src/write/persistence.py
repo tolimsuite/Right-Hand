@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
+from knowledge.pages import KnowledgePage
 from write.atoms import AtomKind, MemoryAtom
 from write.persona import PersonaRecord
 from write.scenes import SceneRecord
@@ -102,9 +103,31 @@ CREATE TABLE IF NOT EXISTS store_state (
     state_value TEXT NOT NULL,
     PRIMARY KEY (team_id, agent_id, user_id, session_id, state_key)
 );
+CREATE TABLE IF NOT EXISTS knowledge_pages (
+    team_id TEXT NOT NULL,
+    agent_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    path TEXT NOT NULL,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (team_id, agent_id, user_id, path)
+);
+CREATE TABLE IF NOT EXISTS knowledge_links (
+    team_id TEXT NOT NULL,
+    agent_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    source_path TEXT NOT NULL,
+    target_path TEXT NOT NULL,
+    PRIMARY KEY (team_id, agent_id, user_id, source_path, target_path)
+);
+CREATE INDEX IF NOT EXISTS idx_knowledge_links_target
+    ON knowledge_links (team_id, agent_id, user_id, target_path);
 """
 
 _SCOPE_COLUMNS = "team_id = ? AND agent_id = ? AND user_id = ? AND session_id = ?"
+_WORKSPACE_SCOPE_COLUMNS = "team_id = ? AND agent_id = ? AND user_id = ?"
 
 
 class StoreConflictError(RuntimeError):
@@ -665,6 +688,110 @@ class MemoryStore:
                 )
         return expected_revision + 1
 
+    def knowledge_page(
+        self,
+        path: str,
+        *,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> KnowledgePage | None:
+        rows = self._fetch(
+            "SELECT path, title, content, revision, updated_at FROM knowledge_pages"
+            f" WHERE {_WORKSPACE_SCOPE_COLUMNS} AND path = ?",
+            (team_id, agent_id, user_id, path),
+        )
+        return _knowledge_page(rows[0]) if rows else None
+
+    def knowledge_pages(
+        self,
+        *,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> list[KnowledgePage]:
+        rows = self._fetch(
+            "SELECT path, title, content, revision, updated_at FROM knowledge_pages"
+            f" WHERE {_WORKSPACE_SCOPE_COLUMNS} ORDER BY path",
+            (team_id, agent_id, user_id),
+        )
+        return [_knowledge_page(row) for row in rows]
+
+    def save_knowledge_page(
+        self,
+        path: str,
+        title: str,
+        content: str,
+        links: tuple[str, ...],
+        *,
+        now: datetime | None = None,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> KnowledgePage:
+        scope = (team_id, agent_id, user_id)
+        stamp = _aware(now)
+        with self._lock, self._connection:
+            existing = self.knowledge_page(path, team_id=team_id, agent_id=agent_id, user_id=user_id)
+            if (
+                existing is not None
+                and existing.title == title
+                and existing.content == content
+                and self.knowledge_links_from(path, team_id=team_id, agent_id=agent_id, user_id=user_id)
+                == list(links)
+            ):
+                return existing
+            revision = 1 if existing is None else existing.revision + 1
+            self._connection.execute(
+                "INSERT INTO knowledge_pages (team_id, agent_id, user_id, path, title, content,"
+                " revision, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+                " ON CONFLICT (team_id, agent_id, user_id, path) DO UPDATE SET"
+                " title = excluded.title, content = excluded.content,"
+                " revision = excluded.revision, updated_at = excluded.updated_at",
+                (*scope, path, title, content, revision, _iso(stamp)),
+            )
+            self._connection.execute(
+                f"DELETE FROM knowledge_links WHERE {_WORKSPACE_SCOPE_COLUMNS} AND source_path = ?",
+                (*scope, path),
+            )
+            for target in links:
+                self._connection.execute(
+                    "INSERT INTO knowledge_links (team_id, agent_id, user_id, source_path, target_path)"
+                    " VALUES (?, ?, ?, ?, ?)",
+                    (*scope, path, target),
+                )
+        return KnowledgePage(path=path, title=title, content=content, revision=revision, updated_at=stamp)
+
+    def knowledge_links_from(
+        self,
+        path: str,
+        *,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> list[str]:
+        rows = self._fetch(
+            "SELECT target_path FROM knowledge_links"
+            f" WHERE {_WORKSPACE_SCOPE_COLUMNS} AND source_path = ? ORDER BY target_path",
+            (team_id, agent_id, user_id, path),
+        )
+        return [str(row["target_path"]) for row in rows]
+
+    def knowledge_links_to(
+        self,
+        path: str,
+        *,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> list[str]:
+        rows = self._fetch(
+            "SELECT source_path FROM knowledge_links"
+            f" WHERE {_WORKSPACE_SCOPE_COLUMNS} AND target_path = ? ORDER BY source_path",
+            (team_id, agent_id, user_id, path),
+        )
+        return [str(row["source_path"]) for row in rows]
+
     def read_state(
         self,
         session_id: str,
@@ -979,5 +1106,15 @@ def _persona(row: sqlite3.Row) -> PersonaRecord:
         source_atom_versions=tuple(
             (str(atom_id), int(version)) for atom_id, version in json.loads(row["source_versions"])
         ),
+        updated_at=datetime.fromisoformat(row["updated_at"]),
+    )
+
+
+def _knowledge_page(row: sqlite3.Row) -> KnowledgePage:
+    return KnowledgePage(
+        path=cast(str, row["path"]),
+        title=cast(str, row["title"]),
+        content=cast(str, row["content"]),
+        revision=cast(int, row["revision"]),
         updated_at=datetime.fromisoformat(row["updated_at"]),
     )
