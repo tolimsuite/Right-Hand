@@ -31,6 +31,10 @@ public final class TaskCancellationService {
     }
 
     public Task cancel(Id taskId) {
+        return cancel(taskId, false);
+    }
+
+    public Task cancel(Id taskId, boolean forfeit) {
         Validate.notNull(taskId, "taskId");
         Task task = repository.findById(taskId)
                 .orElseThrow(() -> new BizException(TaskErrorCode.TASK_NOT_FOUND, taskId.value()));
@@ -43,7 +47,11 @@ public final class TaskCancellationService {
         requestAgentCancellation(taskId);
         Task cancelled = task.withStatus(TaskStatus.CANCELLED);
         repository.save(cancelled);
-        billingGateway.release(taskId);
+        if (forfeit) {
+            billingGateway.forfeit(taskId);
+        } else {
+            billingGateway.release(taskId);
+        }
         progressPublisher.status(taskId, TaskStatus.CANCELLED);
         return cancelled;
     }

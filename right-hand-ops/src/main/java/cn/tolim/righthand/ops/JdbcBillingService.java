@@ -14,6 +14,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -26,6 +27,7 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
     static final String EVENT_RESERVED = "BILLING_RESERVED";
     static final String EVENT_SETTLED = "BILLING_SETTLED";
     static final String EVENT_RELEASED = "BILLING_RELEASED";
+    static final String EVENT_FORFEITED = "BILLING_FORFEITED";
     static final String EVENT_SETTLEMENT_HELD = "BILLING_SETTLEMENT_HELD";
     static final String EVENT_CREDITED = "BILLING_CREDITED";
 
@@ -66,27 +68,40 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
     }
 
     @Override
-    public void reserve(Id taskId, Money estimatedCost) {
+    public void reserve(Id taskId, Money estimatedCost, String requestHash) {
         Validate.notNull(taskId, "taskId");
+        String hash = optionalRequestHash(requestHash);
         long amountMinor = toMinorUnits(estimatedCost);
         requireWalletCurrency(estimatedCost);
+        // request_hash is the replay fence: a repeated request returns the original reservation without charging again.
+        if (hash != null && ledgerExistsForRequestHash(hash)) {
+            return;
+        }
         // task_id uniqueness is the reservation idempotency key, the fence Toonflow builds from requestId and requestHash.
         if (reservationExists(taskId)) {
             throw new BizException(OpsErrorCode.RESERVATION_EXISTS, taskId.value());
         }
         debitWallet(amountMinor);
         try {
-            insertReservation(taskId, amountMinor, estimatedCost.currency().getCurrencyCode());
+            insertReservation(taskId, amountMinor, estimatedCost.currency().getCurrencyCode(), hash);
         } catch (DataAccessException exception) {
             // The debit and the ledger insert are not one transaction, so a failed insert restores the wallet.
             creditWallet(amountMinor);
+            // A concurrent replay of the same request loses the unique index; it is still the same success.
+            if (hash != null && ledgerExistsForRequestHash(hash)) {
+                return;
+            }
             throw exception;
         }
-        audit(EVENT_RESERVED, taskId, Map.of(
-                "walletId", walletId.value(),
-                "amountMinor", amountMinor,
-                "currency", estimatedCost.currency().getCurrencyCode(),
-                "state", LedgerState.RESERVED.name()));
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("walletId", walletId.value());
+        details.put("amountMinor", amountMinor);
+        details.put("currency", estimatedCost.currency().getCurrencyCode());
+        details.put("state", LedgerState.RESERVED.name());
+        if (hash != null) {
+            details.put("requestHash", hash);
+        }
+        audit(EVENT_RESERVED, taskId, details);
     }
 
     @Override
@@ -153,6 +168,24 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
     }
 
     @Override
+    public void forfeit(Id taskId) {
+        Validate.notNull(taskId, "taskId");
+        LedgerEntry entry = requireLedgerEntry(taskId);
+        // A forfeit charges the reservation in full: the wallet is never credited back.
+        if (entry.state() == LedgerState.SETTLED) {
+            return;
+        }
+        if (entry.state() == LedgerState.RELEASED) {
+            throw new BizException(OpsErrorCode.RESERVATION_MISSING, taskId.value());
+        }
+        markSettled(taskId, entry.ledgerId(), entry.amountMinor());
+        audit(EVENT_FORFEITED, taskId, Map.of(
+                "walletId", walletId.value(),
+                "amountMinor", entry.amountMinor(),
+                "reason", "cancellation_forfeit"));
+    }
+
+    @Override
     public void credit(String reference, Money amount) {
         String creditReference = Validate.notBlank(reference, "reference");
         long amountMinor = toMinorUnits(amount);
@@ -214,11 +247,12 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
         return new WalletBalance(resultSet.getString("currency"), resultSet.getLong("balance_minor"));
     }
 
-    private void insertReservation(Id taskId, long amountMinor, String currency) {
+    private void insertReservation(Id taskId, long amountMinor, String currency, String requestHash) {
         jdbc.sql("""
                         insert into wallet_ledger (ledger_id, wallet_id, task_id, amount_minor, currency, state,
-                                                   created_at, updated_at)
-                        values (:ledgerId, :walletId, :taskId, :amountMinor, :currency, :state, now(), now())
+                                                   request_hash, created_at, updated_at)
+                        values (:ledgerId, :walletId, :taskId, :amountMinor, :currency, :state, :requestHash,
+                                now(), now())
                         """)
                 .param("ledgerId", UUID.randomUUID())
                 .param("walletId", walletUuid())
@@ -226,6 +260,7 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
                 .param("amountMinor", amountMinor)
                 .param("currency", currency)
                 .param("state", LedgerState.RESERVED.name())
+                .param("requestHash", requestHash, Types.VARCHAR)
                 .update();
     }
 
@@ -298,6 +333,17 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
                 .param("taskId", UUID.fromString(taskId.value()))
                 .query(Boolean.class)
                 .single();
+    }
+
+    private boolean ledgerExistsForRequestHash(String requestHash) {
+        return jdbc.sql("select exists(select 1 from wallet_ledger where request_hash = :requestHash)")
+                .param("requestHash", requestHash)
+                .query(Boolean.class)
+                .single();
+    }
+
+    private static String optionalRequestHash(String requestHash) {
+        return requestHash == null ? null : Validate.notBlank(requestHash, "requestHash");
     }
 
     private LedgerEntry requireLedgerEntry(Id taskId) {

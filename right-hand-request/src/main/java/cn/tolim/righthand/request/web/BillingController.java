@@ -8,11 +8,15 @@ import cn.tolim.righthand.communal.web.ApiResponse;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.ops.TaskLedger;
 import cn.tolim.righthand.ops.TaskLedgerQuery;
+import cn.tolim.righthand.ops.pricing.PricingEngine;
+import cn.tolim.righthand.ops.pricing.PricingRulesLoader;
 import cn.tolim.righthand.request.api.BillingCreditRequest;
 import cn.tolim.righthand.request.api.BillingLedgerView;
 import cn.tolim.righthand.request.api.BillingQuoteRequest;
 import cn.tolim.righthand.request.api.MoneyView;
+import cn.tolim.righthand.request.api.PricingQuoteRequest;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,10 +34,17 @@ public class BillingController {
 
     private final BillingGateway billingGateway;
     private final TaskLedgerQuery taskLedgerQuery;
+    private final PricingEngine pricingEngine;
 
+    @Autowired
     public BillingController(BillingGateway billingGateway, TaskLedgerQuery taskLedgerQuery) {
+        this(billingGateway, taskLedgerQuery, new PricingEngine(new PricingRulesLoader().loadDefault()));
+    }
+
+    BillingController(BillingGateway billingGateway, TaskLedgerQuery taskLedgerQuery, PricingEngine pricingEngine) {
         this.billingGateway = billingGateway;
         this.taskLedgerQuery = taskLedgerQuery;
+        this.pricingEngine = pricingEngine;
     }
 
     @GetMapping("/balance")
@@ -58,6 +69,11 @@ public class BillingController {
     public MoneyView quote(@Valid @RequestBody BillingQuoteRequest request) {
         // Provider prices live in the plugin channel host; the quote only normalizes an already valid estimate.
         return MoneyView.of(Money.of(request.estimatedCost(), request.currency()));
+    }
+
+    @PostMapping("/pricing/quote")
+    public MoneyView pricingQuote(@Valid @RequestBody PricingQuoteRequest request) {
+        return MoneyView.of(pricingEngine.quote(request.toQuote()));
     }
 
     @PostMapping("/tasks/{taskId}/release")

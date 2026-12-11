@@ -45,6 +45,7 @@ public final class TaskWorker {
     private final BillingGateway billingGateway;
     private final AssetRepository assetRepository;
     private final ApprovalRepository approvalRepository;
+    private final MediaTaskService mediaTaskService;
     private final BackoffPolicy backoffPolicy;
     private final DelayedTaskScheduler scheduler;
     private final int maxAttempts;
@@ -52,8 +53,8 @@ public final class TaskWorker {
     public TaskWorker(TaskQueue queue, TaskRepository repository, AgentGateway agentGateway,
                       CanvasOperationApplier operationApplier, TaskProgressPublisher progressPublisher,
                       BillingGateway billingGateway, AssetRepository assetRepository,
-                      ApprovalRepository approvalRepository, BackoffPolicy backoffPolicy,
-                      DelayedTaskScheduler scheduler, int maxAttempts) {
+                      ApprovalRepository approvalRepository, MediaTaskService mediaTaskService,
+                      BackoffPolicy backoffPolicy, DelayedTaskScheduler scheduler, int maxAttempts) {
         this.queue = Validate.notNull(queue, "queue");
         this.repository = Validate.notNull(repository, "repository");
         this.agentGateway = Validate.notNull(agentGateway, "agentGateway");
@@ -62,6 +63,7 @@ public final class TaskWorker {
         this.billingGateway = Validate.notNull(billingGateway, "billingGateway");
         this.assetRepository = Validate.notNull(assetRepository, "assetRepository");
         this.approvalRepository = Validate.notNull(approvalRepository, "approvalRepository");
+        this.mediaTaskService = Validate.notNull(mediaTaskService, "mediaTaskService");
         this.backoffPolicy = Validate.notNull(backoffPolicy, "backoffPolicy");
         this.scheduler = Validate.notNull(scheduler, "scheduler");
         this.maxAttempts = Validate.range(maxAttempts, "maxAttempts", 1, Integer.MAX_VALUE);
@@ -82,7 +84,13 @@ public final class TaskWorker {
         Money estimate = ApprovalExecutionService.estimateOf(task);
         // Reserve once per task; a retry reuses the open reservation instead of reserving again.
         if (task.attemptCount() == 0) {
-            billingGateway.reserve(task.taskId(), estimate);
+            billingGateway.reserve(task.taskId(), estimate, TaskRequestHash.of(task));
+        }
+        if (MediaTaskService.isMediaTask(task)) {
+            // Media tasks never reach the agent: the provider call, artifact registration and settlement stay in one service.
+            TaskWorkerOutcome mediaOutcome = mediaTaskService.executeMedia(task);
+            queue.acknowledge(message);
+            return Optional.of(mediaOutcome);
         }
         task = task.withAttempt().withStatus(TaskStatus.RUNNING);
         repository.save(task);

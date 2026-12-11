@@ -12,6 +12,7 @@ import cn.tolim.righthand.domain.approval.ApprovalRepository;
 import cn.tolim.righthand.domain.approval.ApprovalStatus;
 import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.billing.BillingGateway;
+import cn.tolim.righthand.domain.canvas.ApplyResult;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationTarget;
@@ -276,8 +277,9 @@ class ApprovalExecutionServiceTest {
         private final List<List<Operation>> batches = new ArrayList<>();
 
         @Override
-        public void apply(List<Operation> operations) {
+        public ApplyResult apply(List<Operation> operations) {
             batches.add(operations);
+            return new ApplyResult(false, List.of());
         }
     }
 
@@ -319,7 +321,7 @@ class ApprovalExecutionServiceTest {
         }
 
         @Override
-        public void reserve(Id taskId, Money estimatedCost) {
+        public void reserve(Id taskId, Money estimatedCost, String requestHash) {
             throw new AssertionError("reserve must not be called");
         }
 
@@ -331,6 +333,11 @@ class ApprovalExecutionServiceTest {
         @Override
         public void release(Id taskId) {
             released.add(taskId);
+        }
+
+        @Override
+        public void forfeit(Id taskId) {
+            throw new AssertionError("forfeit must not be called");
         }
 
         @Override

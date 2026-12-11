@@ -66,6 +66,33 @@ class TaskCancellationServiceTest {
     }
 
     @Test
+    void forfeitsTheReservationWhenCancellationIsCharged() {
+        Id taskId = Id.generate();
+        repository.put(task(taskId, TaskStatus.RUNNING, 1));
+
+        Task cancelled = service.cancel(taskId, true);
+
+        assertEquals(TaskStatus.CANCELLED, cancelled.status());
+        assertEquals(cancelled, repository.get(taskId));
+        assertEquals(List.of(taskId), agent.cancelled);
+        assertEquals(List.of(taskId), billing.forfeited);
+        assertEquals(List.of(), billing.released);
+        assertEquals(List.of(TaskStatus.CANCELLED), publisher.statuses);
+    }
+
+    @Test
+    void doesNotForfeitAnAlreadyCancelledTask() {
+        Id taskId = Id.generate();
+        Task cancelled = task(taskId, TaskStatus.CANCELLED, 1);
+        repository.put(cancelled);
+
+        assertEquals(cancelled, service.cancel(taskId, true));
+        assertEquals(List.of(), billing.forfeited);
+        assertEquals(List.of(), billing.released);
+        assertEquals(List.of(), agent.cancelled);
+    }
+
+    @Test
     void returnsAnAlreadyCancelledTaskWithoutCallingTheAgentAgain() {
         Id taskId = Id.generate();
         Task cancelled = task(taskId, TaskStatus.CANCELLED, 1);
@@ -233,6 +260,7 @@ class TaskCancellationServiceTest {
     private static final class RecordingBilling implements BillingGateway {
 
         private final List<Id> released = new ArrayList<>();
+        private final List<Id> forfeited = new ArrayList<>();
 
         @Override
         public Money balance() {
@@ -240,7 +268,7 @@ class TaskCancellationServiceTest {
         }
 
         @Override
-        public void reserve(Id taskId, Money estimatedCost) {
+        public void reserve(Id taskId, Money estimatedCost, String requestHash) {
             throw new AssertionError("reserve must not be called");
         }
 
@@ -252,6 +280,11 @@ class TaskCancellationServiceTest {
         @Override
         public void release(Id taskId) {
             released.add(taskId);
+        }
+
+        @Override
+        public void forfeit(Id taskId) {
+            forfeited.add(taskId);
         }
 
         @Override

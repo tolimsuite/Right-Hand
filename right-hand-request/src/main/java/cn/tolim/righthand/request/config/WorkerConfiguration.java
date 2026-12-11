@@ -6,12 +6,16 @@ import cn.tolim.righthand.domain.approval.ApprovalRepository;
 import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
+import cn.tolim.righthand.domain.channel.ChannelGateway;
+import cn.tolim.righthand.domain.channel.ChannelRepository;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.DelayedTaskScheduler;
 import cn.tolim.righthand.domain.task.TaskQueue;
 import cn.tolim.righthand.domain.task.TaskReclaimer;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.task.MediaTaskService;
+import cn.tolim.righthand.task.ModelAdmissionLimiter;
 import cn.tolim.righthand.task.RetryPromoter;
 import cn.tolim.righthand.task.TaskRecoveryService;
 import cn.tolim.righthand.task.TaskWorker;
@@ -21,6 +25,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.time.Clock;
 import java.time.Duration;
 
 @Configuration(proxyBeanMethods = false)
@@ -48,14 +53,34 @@ public class WorkerConfiguration {
     }
 
     @Bean
+    public ModelAdmissionLimiter modelAdmissionLimiter(
+            @Value("${right-hand.media.max-concurrent-per-model:2}") int maxConcurrentPerModel) {
+        return new ModelAdmissionLimiter(maxConcurrentPerModel, Clock.systemUTC());
+    }
+
+    @Bean
+    public MediaTaskService mediaTaskService(TaskRepository taskRepository, ChannelRepository channelRepository,
+                                             ChannelGateway channelGateway, AssetRepository assetRepository,
+                                             BillingGateway billingGateway,
+                                             TaskProgressPublisher progressPublisher,
+                                             ModelAdmissionLimiter modelAdmissionLimiter,
+                                             BackoffPolicy backoffPolicy, DelayedTaskScheduler delayedTaskScheduler,
+                                             @Value("${right-hand.worker.max-attempts:5}") int maxAttempts) {
+        return new MediaTaskService(taskRepository, channelRepository, channelGateway, assetRepository,
+                billingGateway, progressPublisher, modelAdmissionLimiter, Clock.systemUTC(), backoffPolicy,
+                delayedTaskScheduler, maxAttempts);
+    }
+
+    @Bean
     public TaskWorker taskWorker(TaskQueue taskQueue, TaskRepository taskRepository, AgentGateway agentGateway,
                                  CanvasOperationApplier operationApplier, TaskProgressPublisher progressPublisher,
                                  BillingGateway billingGateway, AssetRepository assetRepository,
-                                 ApprovalRepository approvalRepository, BackoffPolicy backoffPolicy,
-                                 DelayedTaskScheduler delayedTaskScheduler,
+                                 ApprovalRepository approvalRepository, MediaTaskService mediaTaskService,
+                                 BackoffPolicy backoffPolicy, DelayedTaskScheduler delayedTaskScheduler,
                                  @Value("${right-hand.worker.max-attempts:5}") int maxAttempts) {
         return new TaskWorker(taskQueue, taskRepository, agentGateway, operationApplier, progressPublisher,
-                billingGateway, assetRepository, approvalRepository, backoffPolicy, delayedTaskScheduler, maxAttempts);
+                billingGateway, assetRepository, approvalRepository, mediaTaskService, backoffPolicy,
+                delayedTaskScheduler, maxAttempts);
     }
 
     @Bean(initMethod = "start", destroyMethod = "close")

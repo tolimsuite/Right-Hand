@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -66,8 +67,9 @@ public class TaskController {
     }
 
     @PostMapping("/{taskId}/cancel")
-    public TaskView cancel(@PathVariable("taskId") String taskId) {
-        return toView(cancellationService.cancel(Id.of(taskId)));
+    public TaskView cancel(@PathVariable("taskId") String taskId,
+                           @RequestParam(name = "forfeit", defaultValue = "false") boolean forfeit) {
+        return toView(cancellationService.cancel(Id.of(taskId), forfeit));
     }
 
     private static TaskView toView(Task task) {

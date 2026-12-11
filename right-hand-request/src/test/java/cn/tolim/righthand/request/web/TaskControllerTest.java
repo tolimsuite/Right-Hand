@@ -236,7 +236,22 @@ class TaskControllerTest {
         assertEquals(TaskStatus.CANCELLED, repository.saved().status());
         assertEquals(List.of(task.taskId()), agent.cancelled);
         assertEquals(List.of(task.taskId()), billing.released);
+        assertEquals(List.of(), billing.forfeited);
         assertEquals(List.of(TaskStatus.CANCELLED), publisher.statuses);
+    }
+
+    @Test
+    void cancelWithForfeitChargesTheReservationInsteadOfReleasingIt() throws Exception {
+        Task task = task(TaskStatus.RUNNING, null);
+        repository.save(task);
+
+        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", task.taskId().value()).param("forfeit", "true"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+
+        assertEquals(TaskStatus.CANCELLED, repository.saved().status());
+        assertEquals(List.of(task.taskId()), billing.forfeited);
+        assertEquals(List.of(), billing.released);
     }
 
     @Test
@@ -292,6 +307,7 @@ class TaskControllerTest {
     private static final class RecordingBilling implements BillingGateway {
 
         private final List<Id> released = new ArrayList<>();
+        private final List<Id> forfeited = new ArrayList<>();
 
         @Override
         public Money balance() {
@@ -299,7 +315,7 @@ class TaskControllerTest {
         }
 
         @Override
-        public void reserve(Id taskId, Money estimatedCost) {
+        public void reserve(Id taskId, Money estimatedCost, String requestHash) {
             throw new AssertionError("reserve must not be called");
         }
 
@@ -311,6 +327,11 @@ class TaskControllerTest {
         @Override
         public void release(Id taskId) {
             released.add(taskId);
+        }
+
+        @Override
+        public void forfeit(Id taskId) {
+            forfeited.add(taskId);
         }
 
         @Override

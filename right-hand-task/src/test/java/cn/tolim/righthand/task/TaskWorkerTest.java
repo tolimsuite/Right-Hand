@@ -1,5 +1,6 @@
 package cn.tolim.righthand.task;
 
+import cn.tolim.righthand.communal.dictionary.ChannelCapability;
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
@@ -14,9 +15,18 @@ import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.billing.BillingGateway;
+import cn.tolim.righthand.domain.canvas.ApplyResult;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationTarget;
+import cn.tolim.righthand.domain.channel.Channel;
+import cn.tolim.righthand.domain.channel.ChannelGateway;
+import cn.tolim.righthand.domain.channel.ChannelModel;
+import cn.tolim.righthand.domain.channel.ChannelRepository;
+import cn.tolim.righthand.domain.channel.ChannelRequest;
+import cn.tolim.righthand.domain.channel.ChannelResponse;
+import cn.tolim.righthand.domain.channel.ChannelUsage;
+import cn.tolim.righthand.domain.channel.GenerationArtifact;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.AgentRunResult;
@@ -30,8 +40,10 @@ import cn.tolim.righthand.domain.task.TaskQueue;
 import cn.tolim.righthand.domain.task.TaskRepository;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -60,6 +72,8 @@ class TaskWorkerTest {
     private final RecordingBilling billing = new RecordingBilling();
     private final RecordingAssetRepository assets = new RecordingAssetRepository();
     private final RecordingApprovalRepository approvals = new RecordingApprovalRepository();
+    private final RecordingChannelRepository channels = new RecordingChannelRepository();
+    private final RecordingChannelGateway channelGateway = new RecordingChannelGateway();
 
     @Test
     void returnsEmptyWhenQueueIsEmpty() {
@@ -99,6 +113,7 @@ class TaskWorkerTest {
         assertNull(resumedFrom.get());
         assertEquals(List.of(List.of(operation)), applier.batches);
         assertEquals(List.of(Money.of("0.10", "CNY")), billing.reserved);
+        assertEquals(List.of(TaskRequestHash.of(pending)), billing.requestHashes);
         assertEquals(List.of(Money.of("0.10", "CNY")), billing.settled);
         assertEquals(List.of(), billing.released);
         assertEquals(List.of(TaskStatus.RUNNING, TaskStatus.SUCCEEDED), publisher.statuses);
@@ -493,21 +508,57 @@ class TaskWorkerTest {
     @Test
     void rejectsInvalidConstruction() {
         AgentGateway agent = agentNeverCalled();
+        MediaTaskService media = mediaService(3);
         assertThrows(BizException.class,
                 () -> new TaskWorker(null, repository, agent, applier, publisher, billing, assets, approvals,
-                        FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
+                        media, FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
         assertThrows(BizException.class,
                 () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, null, approvals,
-                        FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
+                        media, FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
         assertThrows(BizException.class,
                 () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets, null,
-                        FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
+                        media, FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
         assertThrows(BizException.class,
                 () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets, approvals,
-                        FixedBackoff.of(Duration.ofSeconds(30)), null, 3));
+                        null, FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
         assertThrows(BizException.class,
                 () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets, approvals,
-                        FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 0));
+                        media, FixedBackoff.of(Duration.ofSeconds(30)), null, 3));
+        assertThrows(BizException.class,
+                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets, approvals,
+                        media, FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 0));
+    }
+
+    @Test
+    void routesMediaTasksToTheMediaServiceInsteadOfTheAgent() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-21", taskId);
+        queue.deliver(message);
+        Task pending = new Task(taskId, Id.generate(), 1, "a red fox", null, null,
+                Map.of("kind", "media", "capability", "image", "estimatedCost", "0.10"), TaskStatus.PENDING,
+                null, null, 0, CREATED_AT);
+        repository.put(pending);
+        channels.put(new Channel(Id.generate(), "images", true,
+                List.of(new ChannelModel("flux-1", ChannelCapability.IMAGE))));
+        channelGateway.response = new ChannelResponse("https://cdn/a.png",
+                List.of(new GenerationArtifact("https://cdn/a.png", "image/png", Map.of())), List.of(), null,
+                ChannelUsage.empty(), Map.of());
+        TaskWorker worker = worker(agentNeverCalled(), 3);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, taskId, null)), outcome);
+        assertEquals(List.of("images:flux-1"), channelGateway.invokedKeys);
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.reserved);
+        assertEquals(List.of(TaskRequestHash.of(pending)), billing.requestHashes);
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.settled);
+        assertEquals(List.of(), applier.batches);
+        assertEquals(TaskStatus.SUCCEEDED, repository.get(taskId).status());
+        assertEquals(1, repository.get(taskId).attemptCount());
+        assertEquals(List.of(TaskStatus.RUNNING, TaskStatus.SUCCEEDED), publisher.statuses);
+        assertEquals(List.of(message), queue.acknowledged);
+        assertEquals("https://cdn/a.png", singleAsset().uri());
+        assertEquals("image/png", singleAsset().mediaType());
     }
 
     private void assertRejectedEstimate(Map<String, Object> options) {
@@ -528,7 +579,14 @@ class TaskWorkerTest {
 
     private TaskWorker worker(AgentGateway agent, int maxAttempts) {
         return new TaskWorker(queue, repository, agent, applier, publisher, billing, assets, approvals,
-                FixedBackoff.of(Duration.ofSeconds(30)), scheduler, maxAttempts);
+                mediaService(maxAttempts), FixedBackoff.of(Duration.ofSeconds(30)), scheduler, maxAttempts);
+    }
+
+    private MediaTaskService mediaService(int maxAttempts) {
+        return new MediaTaskService(repository, channels, channelGateway, assets, billing, publisher,
+                new ModelAdmissionLimiter(2, Clock.fixed(CREATED_AT, ZoneOffset.UTC)),
+                Clock.fixed(CREATED_AT, ZoneOffset.UTC), FixedBackoff.of(Duration.ofSeconds(30)), scheduler,
+                maxAttempts);
     }
 
     private static AgentGateway agentNeverCalled() {
@@ -669,8 +727,9 @@ class TaskWorkerTest {
         private final List<List<Operation>> batches = new ArrayList<>();
 
         @Override
-        public void apply(List<Operation> operations) {
+        public ApplyResult apply(List<Operation> operations) {
             batches.add(operations);
+            return new ApplyResult(false, List.of());
         }
     }
 
@@ -705,6 +764,7 @@ class TaskWorkerTest {
     private static final class RecordingBilling implements BillingGateway {
 
         private final List<Money> reserved = new ArrayList<>();
+        private final List<String> requestHashes = new ArrayList<>();
         private final List<Money> settled = new ArrayList<>();
         private final List<Id> released = new ArrayList<>();
 
@@ -714,8 +774,9 @@ class TaskWorkerTest {
         }
 
         @Override
-        public void reserve(Id taskId, Money estimatedCost) {
+        public void reserve(Id taskId, Money estimatedCost, String requestHash) {
             reserved.add(estimatedCost);
+            requestHashes.add(requestHash);
         }
 
         @Override
@@ -726,6 +787,11 @@ class TaskWorkerTest {
         @Override
         public void release(Id taskId) {
             released.add(taskId);
+        }
+
+        @Override
+        public void forfeit(Id taskId) {
+            throw new AssertionError("forfeit must not be called");
         }
 
         @Override
@@ -766,6 +832,62 @@ class TaskWorkerTest {
             return assets.values().stream()
                     .filter(asset -> canvasId.equals(asset.canvasId()))
                     .toList();
+        }
+
+        @Override
+        public void softDelete(Id assetId, Instant at) {
+            throw new AssertionError("softDelete must not be called");
+        }
+
+        @Override
+        public List<MediaAsset> findDeletedBefore(Instant cutoff, int limit) {
+            throw new AssertionError("findDeletedBefore must not be called");
+        }
+
+        @Override
+        public void purge(Id assetId) {
+            throw new AssertionError("purge must not be called");
+        }
+    }
+
+    private static final class RecordingChannelRepository implements ChannelRepository {
+
+        private final Map<ChannelCapability, List<Channel>> channels = new HashMap<>();
+
+        void put(Channel channel) {
+            channels.put(channel.models().get(0).capability(), List.of(channel));
+        }
+
+        @Override
+        public Optional<Channel> findById(Id channelId) {
+            throw new AssertionError("findById must not be called");
+        }
+
+        @Override
+        public List<Channel> findByCapability(ChannelCapability capability) {
+            return channels.getOrDefault(capability, List.of());
+        }
+
+        @Override
+        public void save(Channel channel) {
+            throw new AssertionError("save must not be called");
+        }
+    }
+
+    private static final class RecordingChannelGateway implements ChannelGateway {
+
+        private final List<String> invokedKeys = new ArrayList<>();
+        private ChannelResponse response;
+
+        @Override
+        public boolean supports(ChannelCapability capability) {
+            return true;
+        }
+
+        @Override
+        public ChannelResponse invoke(ChannelCapability capability, Channel channel, ChannelRequest request) {
+            invokedKeys.add(channel.name() + ':' + request.modelId());
+            return response;
         }
     }
 
