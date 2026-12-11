@@ -1,13 +1,19 @@
-"""Agent-facing recall tools: L1 atom search and L2 scene search sharing one per-turn budget."""
+"""Agent-facing recall tools: L1 atom search, L2 scene search, and scene reading on one per-turn budget."""
+
+from __future__ import annotations
 
 import math
 from collections import Counter
+from typing import TYPE_CHECKING
 
 from retrieval.budget import TurnSearchBudget
 from retrieval.hybrid import DEFAULT_MIN_SCORE, SearchHit, search
 from write import lexicon
 from write import scenes as scene_store
 from write.scenes import SceneRecord
+
+if TYPE_CHECKING:
+    from write.persistence import MemoryStore
 
 SCENE_SEARCH_TOP_K = 3
 _BM25_K1 = 1.2
@@ -24,6 +30,10 @@ def search_atoms(
     min_score: float = DEFAULT_MIN_SCORE,
     char_budget: int | None = None,
     budget: TurnSearchBudget | None = None,
+    store: MemoryStore | None = None,
+    team_id: str = "*",
+    agent_id: str = "*",
+    user_id: str = "*",
 ) -> list[SearchHit]:
     return search(
         session_id,
@@ -32,6 +42,10 @@ def search_atoms(
         min_score=min_score,
         char_budget=char_budget,
         budget=budget,
+        store=store,
+        team_id=team_id,
+        agent_id=agent_id,
+        user_id=user_id,
     )
 
 
@@ -41,6 +55,10 @@ def search_scenes(
     top_k: int = SCENE_SEARCH_TOP_K,
     *,
     budget: TurnSearchBudget | None = None,
+    store: MemoryStore | None = None,
+    team_id: str = "*",
+    agent_id: str = "*",
+    user_id: str = "*",
 ) -> list[SceneHit]:
     if top_k <= 0:
         return []
@@ -49,7 +67,7 @@ def search_scenes(
     query_terms = lexicon.content_terms(query)
     if not query_terms:
         return []
-    records = scene_store.scenes(session_id)
+    records = scene_store.scenes(session_id, store=store, team_id=team_id, agent_id=agent_id, user_id=user_id)
     if not records:
         return []
     token_lists = [_scene_tokens(record) for record in records]
@@ -79,6 +97,22 @@ def search_scenes(
             ranked.append((score, index, record))
     ranked.sort(key=lambda item: (-item[0], item[1]))
     return [(record, score) for score, _index, record in ranked[:top_k]]
+
+
+def read_scene(
+    session_id: str,
+    scene_name: str,
+    *,
+    store: MemoryStore | None = None,
+    team_id: str = "*",
+    agent_id: str = "*",
+    user_id: str = "*",
+) -> SceneRecord | None:
+    records = scene_store.scenes(session_id, store=store, team_id=team_id, agent_id=agent_id, user_id=user_id)
+    for record in records:
+        if scene_name in (record.scene_name, record.path):
+            return record
+    return None
 
 
 def _scene_tokens(record: SceneRecord) -> list[str]:

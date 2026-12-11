@@ -1,12 +1,15 @@
 """Behavior checks for the agent recall tools and their shared per-turn budget."""
 
+import tempfile
 import unittest
 from datetime import UTC, datetime
+from pathlib import Path
 
 from retrieval.budget import TurnSearchBudget
-from retrieval.tools import search_atoms, search_scenes
+from retrieval.tools import read_scene, search_atoms, search_scenes
 from write import atoms as atom_store
 from write.atoms import MemoryAtom
+from write.persistence import open_store
 from write.scenes import rebuild_scenes
 
 STAMP = datetime(2026, 3, 1, 9, 0, tzinfo=UTC)
@@ -64,6 +67,49 @@ class SearchScenesToolTest(unittest.TestCase):
 
         self.assertEqual(len(search_scenes(session, "gradient")), 3)
         self.assertEqual(len(search_scenes(session, "gradient", top_k=2)), 2)
+
+
+class ReadSceneToolTest(unittest.TestCase):
+    def test_read_scene_resolves_names_and_readable_paths(self):
+        session = "tools-read-scene"
+        store_atom(session, "a-1", "gradient brushes for poster layouts", scene="art", priority=80)
+        rebuild_scenes(session, now=STAMP)
+
+        by_name = read_scene(session, "art")
+        by_path = read_scene(session, "scenes/art.md")
+        missing = read_scene(session, "missing")
+
+        self.assertIsNotNone(by_name)
+        self.assertEqual(by_name.path, "scenes/art.md")
+        self.assertEqual(by_path, by_name)
+        self.assertIsNone(missing)
+
+    def test_read_scene_reads_from_the_durable_store(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = open_store(Path(directory))
+            self.addCleanup(store.close)
+            atom_store.put(
+                MemoryAtom(
+                    atom_id="a-1",
+                    session_id="tools-store-scene",
+                    kind="episodic",
+                    content="gradient brushes for poster layouts",
+                    priority=80,
+                    scene_name="art",
+                    source_message_ids=("src-a-1",),
+                    timestamps=(STAMP.isoformat(),),
+                    version=1,
+                    created_at=STAMP,
+                    updated_at=STAMP,
+                ),
+                store=store,
+            )
+            rebuild_scenes("tools-store-scene", now=STAMP, store=store)
+
+            record = read_scene("tools-store-scene", "art", store=store)
+
+        self.assertIsNotNone(record)
+        self.assertEqual(record.summary, "gradient brushes for poster layouts")
 
 
 class SharedBudgetTest(unittest.TestCase):

@@ -3,16 +3,27 @@
 import logging
 import threading
 import uuid
+from dataclasses import dataclass
+from time import perf_counter
+from typing import Generic, Literal, TypeVar
 
-from fastapi import FastAPI, Response
+from fastapi import APIRouter, Depends, FastAPI, Query, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from graph.build import RunCancelled, run_task
 from config.settings import Settings
 from contracts.agent_api import ErrorResponse, HealthResponse, RunRequest, RunResponse, TaskStatus
 from observability.logging import configure_logging
+from retrieval.embedder import Embedder, MemoryRecallError, build_embedder
+from retrieval.hybrid import RecallStrategy, SearchHit, search
+from retrieval.metrics import RecallMetrics
 from skills.loader import Skill, list_skills
+from write import atoms as memory_atoms
+from write import persona as memory_persona
+from write import scenes as memory_scenes
+from write.memory_doc import merge_save, read as read_memory_doc
+from write.persistence import MemoryStore, StoreConflictError, open_store
 
 configure_logging()
 _logger = logging.getLogger(__name__)
@@ -129,3 +140,335 @@ def _cancelled(task_id: uuid.UUID) -> RunResponse:
 
 def _descriptor(skill: Skill) -> SkillDescriptor:
     return SkillDescriptor(name=skill.name, version=skill.version, description=skill.description)
+
+
+DataT = TypeVar("DataT")
+
+
+class MemoryEnvelope(BaseModel, Generic[DataT]):
+    code: str = "OK"
+    data: DataT
+
+
+class MemoryAtomView(BaseModel):
+    atomId: str
+    kind: str
+    content: str
+    priority: int
+    sceneName: str
+    version: int
+    sourceMessageIds: list[str]
+    timestamps: list[str]
+    createdAt: str
+    updatedAt: str
+
+
+class MemoryAtomsData(BaseModel):
+    atoms: list[MemoryAtomView]
+
+
+class MemoryAtomVersionView(BaseModel):
+    atomId: str
+    version: int
+
+
+class MemorySceneView(BaseModel):
+    path: str
+    sceneName: str
+    summary: str
+    priority: int
+    atomVersions: list[MemoryAtomVersionView]
+    updatedAt: str
+
+
+class MemoryScenesData(BaseModel):
+    scenes: list[MemorySceneView]
+
+
+class MemoryPersonaView(BaseModel):
+    sessionId: str
+    content: str
+    version: int
+    updatedAt: str
+
+
+class MemoryPersonaData(BaseModel):
+    persona: MemoryPersonaView | None
+
+
+class MemoryDocData(BaseModel):
+    content: str
+    revision: int
+
+
+class MemoryDocWrite(BaseModel):
+    content: str
+    expectedRevision: int = Field(ge=0)
+
+
+class MemoryRecallHitView(BaseModel):
+    sessionId: str
+    kind: str
+    id: str
+    text: str
+    score: float
+
+
+class MemoryRecallData(BaseModel):
+    hits: list[MemoryRecallHitView]
+    topScore: float
+    tookMs: float
+
+
+class MemoryPurgeData(BaseModel):
+    messages: int
+    atoms: int
+    scenes: int
+    personas: int
+    documents: int
+    shardsRemoved: int
+
+
+class MemoryMetricsData(BaseModel):
+    recall_hit_count: int
+    top_score: float
+    latency_ms: float
+
+
+@dataclass(frozen=True, slots=True)
+class MemoryScope:
+    team_id: str
+    agent_id: str
+    user_id: str
+
+
+def memory_scope(
+    request: Request,
+    team_id: str | None = Query(default=None),
+    agent_id: str | None = Query(default=None),
+    user_id: str | None = Query(default=None),
+) -> MemoryScope:
+    return MemoryScope(
+        team_id=team_id or request.headers.get("X-Team-Id") or "*",
+        agent_id=agent_id or request.headers.get("X-Agent-Id") or "*",
+        user_id=user_id or request.headers.get("X-User-Id") or "*",
+    )
+
+
+_memory_store: MemoryStore | None = None
+_recall_metrics = RecallMetrics()
+_memory_router = APIRouter(prefix="/v1/memory", tags=["memory"])
+
+
+def memory_store() -> MemoryStore:
+    global _memory_store
+    if _memory_store is None:
+        _memory_store = open_store(_settings.memory_dir)
+    return _memory_store
+
+
+@_memory_router.get("/sessions/{session_id}/atoms")
+def list_session_atoms(
+    session_id: str,
+    scope: MemoryScope = Depends(memory_scope),
+) -> MemoryEnvelope[MemoryAtomsData]:
+    records = memory_atoms.listed(session_id, store=memory_store(), **_scope_kwargs(scope))
+    return MemoryEnvelope(data=MemoryAtomsData(atoms=[_atom_view(atom) for atom in records]))
+
+
+@_memory_router.get("/sessions/{session_id}/scenes")
+def list_session_scenes(
+    session_id: str,
+    scope: MemoryScope = Depends(memory_scope),
+) -> MemoryEnvelope[MemoryScenesData]:
+    records = memory_scenes.scenes(session_id, store=memory_store(), **_scope_kwargs(scope))
+    return MemoryEnvelope(data=MemoryScenesData(scenes=[_scene_view(record) for record in records]))
+
+
+@_memory_router.get("/sessions/{session_id}/persona")
+def get_session_persona(
+    session_id: str,
+    scope: MemoryScope = Depends(memory_scope),
+) -> MemoryEnvelope[MemoryPersonaData]:
+    record = memory_persona.persona(session_id, store=memory_store(), **_scope_kwargs(scope))
+    return MemoryEnvelope(data=MemoryPersonaData(persona=None if record is None else _persona_view(record)))
+
+
+@_memory_router.get("/sessions/{session_id}/doc")
+def get_session_doc(
+    session_id: str,
+    scope: MemoryScope = Depends(memory_scope),
+) -> MemoryEnvelope[MemoryDocData]:
+    content, revision = read_memory_doc(session_id, store=memory_store(), **_scope_kwargs(scope))
+    return MemoryEnvelope(data=MemoryDocData(content=content, revision=revision))
+
+
+@_memory_router.put("/sessions/{session_id}/doc", response_model=None)
+def put_session_doc(
+    session_id: str,
+    body: MemoryDocWrite,
+    scope: MemoryScope = Depends(memory_scope),
+) -> MemoryEnvelope[MemoryDocData] | JSONResponse:
+    try:
+        revision = merge_save(
+            session_id,
+            body.content,
+            body.expectedRevision,
+            store=memory_store(),
+            **_scope_kwargs(scope),
+        )
+    except StoreConflictError as error:
+        return JSONResponse(status_code=409, content={"code": error.code, "message": str(error)})
+    return MemoryEnvelope(data=MemoryDocData(content=body.content, revision=revision))
+
+
+@_memory_router.delete("/sessions/{session_id}")
+def purge_session(
+    session_id: str,
+    keepAssets: bool = Query(default=False),
+    scope: MemoryScope = Depends(memory_scope),
+) -> MemoryEnvelope[MemoryPurgeData]:
+    report = memory_store().purge_session(
+        session_id,
+        keep_assets=keepAssets,
+        **_scope_kwargs(scope),
+    )
+    return MemoryEnvelope(
+        data=MemoryPurgeData(
+            messages=report.messages,
+            atoms=report.atoms,
+            scenes=report.scenes,
+            personas=report.personas,
+            documents=report.documents,
+            shardsRemoved=report.shards_removed,
+        )
+    )
+
+
+@_memory_router.get("/recall", response_model=None)
+def recall(
+    q: str = Query(min_length=1),
+    topK: int = Query(default=5, ge=1, le=50),
+    session_id: str | None = Query(default=None),
+    strategy: Literal["hybrid", "bm25", "vector"] = Query(default="hybrid"),
+    scope: MemoryScope = Depends(memory_scope),
+) -> MemoryEnvelope[MemoryRecallData] | JSONResponse:
+    store = memory_store()
+    scope_values = _scope_kwargs(scope)
+    started = perf_counter()
+    embedder = _configured_embedder()
+    hits: list[tuple[str, SearchHit]] = []
+    try:
+        for target in _recall_sessions(store, scope, session_id):
+            for document, score in search(
+                target,
+                q,
+                top_k=topK,
+                strategy=RecallStrategy(strategy),
+                embedder=embedder,
+                store=store,
+                **scope_values,
+            ):
+                hits.append((target, (document, score)))
+    except MemoryRecallError as error:
+        return JSONResponse(status_code=503, content={"code": error.code, "message": str(error)})
+    hits.sort(key=lambda item: (-item[1][1], _recall_hit_id(item[1][0])))
+    selected = hits[:topK]
+    took_ms = (perf_counter() - started) * 1000.0
+    top_score = selected[0][1][1] if selected else 0.0
+    _recall_metrics.record(hits=len(selected), top_score=top_score, latency_ms=took_ms)
+    return MemoryEnvelope(
+        data=MemoryRecallData(
+            hits=[_recall_hit(session, document, score) for session, (document, score) in selected],
+            topScore=top_score,
+            tookMs=took_ms,
+        )
+    )
+
+
+@_memory_router.get("/metrics")
+def recall_metrics() -> MemoryEnvelope[MemoryMetricsData]:
+    snapshot = _recall_metrics.snapshot()
+    return MemoryEnvelope(
+        data=MemoryMetricsData(
+            recall_hit_count=snapshot.hit_count,
+            top_score=snapshot.top_score,
+            latency_ms=snapshot.latency_ms,
+        )
+    )
+
+
+def _scope_kwargs(scope: MemoryScope) -> dict[str, str]:
+    return {"team_id": scope.team_id, "agent_id": scope.agent_id, "user_id": scope.user_id}
+
+
+def _configured_embedder() -> Embedder | None:
+    if _settings.embedding_base_url is None or _settings.embedding_api_key is None:
+        return None
+    return build_embedder(_settings)
+
+
+def _recall_sessions(store: MemoryStore, scope: MemoryScope, session_id: str | None) -> tuple[str, ...]:
+    if session_id is not None:
+        return (session_id,)
+    kwargs = _scope_kwargs(scope)
+    return tuple(sorted(set(store.sessions(**kwargs)) | set(store.atom_sessions(**kwargs))))
+
+
+def _recall_hit_id(document: object) -> str:
+    atom_id = getattr(document, "atom_id", None)
+    return atom_id if isinstance(atom_id, str) else getattr(document, "message_id", "")
+
+
+def _recall_hit(session_id: str, document: object, score: float) -> MemoryRecallHitView:
+    atom_id = getattr(document, "atom_id", None)
+    if isinstance(atom_id, str):
+        kind = "atom"
+        hit_id = atom_id
+        text = getattr(document, "content")
+    else:
+        kind = "message"
+        hit_id = getattr(document, "message_id")
+        text = getattr(document, "message")
+    return MemoryRecallHitView(sessionId=session_id, kind=kind, id=hit_id, text=text, score=score)
+
+
+def _atom_view(atom: memory_atoms.MemoryAtom) -> MemoryAtomView:
+    return MemoryAtomView(
+        atomId=atom.atom_id,
+        kind=atom.kind,
+        content=atom.content,
+        priority=atom.priority,
+        sceneName=atom.scene_name,
+        version=atom.version,
+        sourceMessageIds=list(atom.source_message_ids),
+        timestamps=list(atom.timestamps),
+        createdAt=atom.created_at.isoformat(),
+        updatedAt=atom.updated_at.isoformat(),
+    )
+
+
+def _scene_view(record: memory_scenes.SceneRecord) -> MemorySceneView:
+    return MemorySceneView(
+        path=record.path,
+        sceneName=record.scene_name,
+        summary=record.summary,
+        priority=record.priority,
+        atomVersions=[
+            MemoryAtomVersionView(atomId=atom_id, version=version)
+            for atom_id, version in record.atom_versions
+        ],
+        updatedAt=record.updated_at.isoformat(),
+    )
+
+
+def _persona_view(record: memory_persona.PersonaRecord) -> MemoryPersonaView:
+    return MemoryPersonaView(
+        sessionId=record.session_id,
+        content=record.content,
+        version=record.version,
+        updatedAt=record.updated_at.isoformat(),
+    )
+
+
+app.include_router(_memory_router)

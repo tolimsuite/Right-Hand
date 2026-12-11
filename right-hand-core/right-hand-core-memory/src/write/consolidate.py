@@ -1,15 +1,21 @@
 """Deterministic L1 atom extraction and store/update/merge/skip dedup decisions over the L0 log."""
 
+from __future__ import annotations
+
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from write import atoms as atom_store
-from write import lexicon, store
+from write import lexicon
+from write import store as message_log
 from write.atoms import AtomKind, MemoryAtom
 from write.store import MemoryEntry
+
+if TYPE_CHECKING:
+    from write.persistence import MemoryStore
 
 TURN_TRIGGER = 5
 IDLE_SECONDS = 30
@@ -60,9 +66,18 @@ class ConsolidationResult:
     decisions: tuple[DedupDecision, ...]
 
 
-def extract_atoms(session_id: str, *, now: datetime | None = None) -> list[MemoryAtom]:
+def extract_atoms(
+    session_id: str,
+    *,
+    now: datetime | None = None,
+    store: MemoryStore | None = None,
+    team_id: str = "*",
+    agent_id: str = "*",
+    user_id: str = "*",
+) -> list[MemoryAtom]:
     written_at = datetime.now(UTC) if now is None else now
-    return _extract_pending(session_id, _pending(session_id), written_at)
+    scope = {"store": store, "team_id": team_id, "agent_id": agent_id, "user_id": user_id}
+    return _extract_pending(session_id, _pending(session_id, **scope), written_at)
 
 
 def should_consolidate(
@@ -71,10 +86,14 @@ def should_consolidate(
     now: datetime | None = None,
     every_n: int = TURN_TRIGGER,
     idle_seconds: float = IDLE_SECONDS,
+    store: MemoryStore | None = None,
+    team_id: str = "*",
+    agent_id: str = "*",
+    user_id: str = "*",
 ) -> bool:
     if every_n < 1:
         raise ValueError(f"every_n must be at least 1: {every_n}")
-    pending = _pending(session_id)
+    pending = _pending(session_id, store=store, team_id=team_id, agent_id=agent_id, user_id=user_id)
     if not pending:
         return False
     if len(pending) >= every_n:
@@ -155,9 +174,20 @@ def dedupe(candidates: Sequence[MemoryAtom] | None, new_atom: MemoryAtom) -> Ded
     return DedupDecision(action="store")
 
 
-def recall_candidates(session_id: str, atom: MemoryAtom, *, top_k: int = 5) -> list[MemoryAtom]:
+def recall_candidates(
+    session_id: str,
+    atom: MemoryAtom,
+    *,
+    top_k: int = 5,
+    store: MemoryStore | None = None,
+    team_id: str = "*",
+    agent_id: str = "*",
+    user_id: str = "*",
+) -> list[MemoryAtom]:
     session_atoms = [
-        candidate for candidate in atom_store.listed(session_id) if candidate.atom_id != atom.atom_id
+        candidate
+        for candidate in atom_store.listed(session_id, store=store, team_id=team_id, agent_id=agent_id, user_id=user_id)
+        if candidate.atom_id != atom.atom_id
     ]
     scored = sorted(
         ((_score(candidate, atom), candidate) for candidate in session_atoms),
@@ -172,18 +202,23 @@ def apply_decision(
     decision: DedupDecision,
     *,
     now: datetime | None = None,
+    store: MemoryStore | None = None,
+    team_id: str = "*",
+    agent_id: str = "*",
+    user_id: str = "*",
 ) -> MemoryAtom | None:
     if decision.action == "skip":
         return None
+    scope = {"store": store, "team_id": team_id, "agent_id": agent_id, "user_id": user_id}
     written_at = datetime.now(UTC) if now is None else now
     targets = [
         target
-        for target in (atom_store.get(session_id, atom_id) for atom_id in decision.target_ids)
+        for target in (atom_store.get(session_id, atom_id, **scope) for atom_id in decision.target_ids)
         if target
     ]
     if decision.action == "store" or not targets:
         stored = replace(new_atom, version=1, created_at=written_at, updated_at=written_at)
-        atom_store.put(stored)
+        atom_store.put(stored, **scope)
         return stored
     updated = replace(
         new_atom,
@@ -195,30 +230,49 @@ def apply_decision(
         created_at=min(target.created_at for target in targets),
         updated_at=written_at,
     )
-    atom_store.remove(session_id, decision.target_ids)
-    atom_store.put(updated)
+    atom_store.remove(session_id, decision.target_ids, **scope)
+    atom_store.put(updated, **scope)
     return updated
 
 
-def consolidate(session_id: str, *, top_k: int = 5, now: datetime | None = None) -> ConsolidationResult:
+def consolidate(
+    session_id: str,
+    *,
+    top_k: int = 5,
+    now: datetime | None = None,
+    store: MemoryStore | None = None,
+    team_id: str = "*",
+    agent_id: str = "*",
+    user_id: str = "*",
+) -> ConsolidationResult:
+    scope = {"store": store, "team_id": team_id, "agent_id": agent_id, "user_id": user_id}
     written: list[MemoryAtom] = []
     decisions: list[DedupDecision] = []
-    pending = _pending(session_id)
+    pending = _pending(session_id, **scope)
     written_at = datetime.now(UTC) if now is None else now
     for new_atom in _extract_pending(session_id, pending, written_at):
-        candidates = recall_candidates(session_id, new_atom, top_k=top_k)
+        candidates = recall_candidates(session_id, new_atom, top_k=top_k, **scope)
         decision = dedupe(candidates, new_atom)
         decisions.append(decision)
-        stored = apply_decision(session_id, new_atom, decision, now=written_at)
+        stored = apply_decision(session_id, new_atom, decision, now=written_at, **scope)
         if stored is not None:
             written.append(stored)
-    _consume(session_id, pending)
+    _consume(session_id, pending, **scope)
     return ConsolidationResult(written=tuple(written), decisions=tuple(decisions))
 
 
-def _pending(session_id: str) -> list[MemoryEntry]:
+def _pending(
+    session_id: str,
+    *,
+    store: MemoryStore | None = None,
+    team_id: str = "*",
+    agent_id: str = "*",
+    user_id: str = "*",
+) -> list[MemoryEntry]:
+    if store is not None:
+        return store.pending(session_id, team_id=team_id, agent_id=agent_id, user_id=user_id)
     consumed = _consumed.get(session_id, set())
-    return [entry for entry in store.messages(session_id) if entry.message_id not in consumed]
+    return [entry for entry in message_log.messages(session_id) if entry.message_id not in consumed]
 
 
 def _extract_pending(
@@ -262,10 +316,27 @@ def _extract_pending(
     return list(extracted.values())
 
 
-def _consume(session_id: str, pending: Sequence[MemoryEntry]) -> None:
+def _consume(
+    session_id: str,
+    pending: Sequence[MemoryEntry],
+    *,
+    store: MemoryStore | None = None,
+    team_id: str = "*",
+    agent_id: str = "*",
+    user_id: str = "*",
+) -> None:
+    if store is not None:
+        store.mark_consumed(
+            session_id,
+            tuple(entry.message_id for entry in pending),
+            team_id=team_id,
+            agent_id=agent_id,
+            user_id=user_id,
+        )
+        return
     consumed = _consumed.setdefault(session_id, set())
     consumed.update(entry.message_id for entry in pending)
-    remaining = {entry.message_id for entry in store.messages(session_id)}
+    remaining = {entry.message_id for entry in message_log.messages(session_id)}
     _consumed[session_id] = consumed & remaining
 
 

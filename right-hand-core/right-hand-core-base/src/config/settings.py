@@ -32,3 +32,5 @@ class Settings(BaseSettings):
     video_poll_timeout_seconds: float = 300.0
 
     models: str | None = None
+
+    memory_dir: str = "./data/memory"
