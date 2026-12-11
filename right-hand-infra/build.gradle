@@ -8,4 +8,10 @@ dependencies {
     implementation libs.spring.boot.starter.data.redis
 
     implementation libs.spring.web
+
+    implementation libs.spring.boot.starter.flyway
+    runtimeOnly libs.flyway.database.postgresql
+
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly libs.junit.platform.launcher
 }

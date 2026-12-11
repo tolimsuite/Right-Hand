@@ -15,8 +15,10 @@ These rules apply to schemas, migrations, storage names, and cache and stream ke
 
 ## Schema Changes
 
-- One migration tool is the only schema source; record the choice before the first migration.
-  Shell scripts, container init directories, and manual patches are not schema sources.
+- Flyway is the approved migration tool and the only schema source. Migrations live at
+  `right-hand-infra/src/main/resources/db/migration` as forward-only
+  `V<n>__<description>.sql` files. Shell scripts, container init directories, and manual
+  patches are not schema sources.
 - Keep one master changelog or entry point and append new changesets as new, forward-only files.
   Never edit a changeset that may already have run.
 - Changesets must be reviewable, deterministic, and safe to run against a populated database.

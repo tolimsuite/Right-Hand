@@ -19,6 +19,8 @@ These rules apply whenever a dependency or third-party library is added, replace
   generation planning and execution). LangChain4j (`dev.langchain4j:langchain4j-open-ai`, version
   in the catalog) is approved for `right-hand-plugin` LLM chat clients. Do not add these to
   `right-hand-communal` or `right-hand-domain`.
+- Migrations: `spring-boot-starter-flyway` with `flyway-database-postgresql` (BOM-managed) is the
+  approved migration tool; see `.agents/rules/database.md`.
 - Use one library per concern. Do not add a second model gateway, HTTP client, settings library,
   or queue client alongside the approved ones.
 - Approved build tooling: Gradle built-in plugins — JUnit Platform, dependency-management, and
