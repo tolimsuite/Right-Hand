@@ -1,4 +1,12 @@
 dependencies {
     implementation project(':right-hand-communal')
     implementation project(':right-hand-domain')
+
+    implementation libs.jackson.databind
+    implementation libs.spring.boot.starter.data.redis
+    implementation libs.spring.boot.starter.webmvc
+
+    testImplementation libs.junit.jupiter
+    testImplementation libs.spring.boot.starter.test
+    testRuntimeOnly libs.junit.platform.launcher
 }
