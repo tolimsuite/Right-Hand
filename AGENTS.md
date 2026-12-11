@@ -102,6 +102,11 @@ core modules; core modules → `domain` + `communal`; `infra` → `domain` + `co
   teams + A2A bus, cron automations, skill store, tool registry, prompt registry.
 - Protocol registry and plugin package store verify sha256 manifests with enable/rollback; native
   vendor protocol payload adapters still require vendor SDK decisions.
+- MCP client (Python `mcp` package, spec 2026-07-28 stateless `_meta` model): `server/discover`
+  negotiation with legacy `initialize` fallback, stdio + Streamable HTTP transports (SSE/JSON,
+  request metadata headers, session id echo), `tools/list` pagination, `tools/call` result
+  normalization, and a bridge that registers MCP tools into the agent tool registry.
+  Server endpoints come from `RIGHT_HAND_MCP_SERVERS`; no network at import time.
 - Python memory persists to SQLite (WAL) + JSONL shards (`right-hand.memory_dir`), supports
   four-dimension isolation, doc CAS, recall strategy/timeout, maintenance scheduling, hook cache
   and a `/v1/memory` management API; embeddings come from the inference gateway when configured.

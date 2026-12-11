@@ -26,4 +26,5 @@ packages = [
     "src/automations",
     "src/tools",
     "src/prompts",
+    "src/mcp",
 ]
