@@ -1,6 +1,6 @@
 dependencies {
     implementation project(':right-hand-communal')
-    implementation project(':right-hand-domain')
+    api project(':right-hand-domain')
     implementation project(':right-hand-canvas')
     implementation project(':right-hand-task')
     implementation project(':right-hand-plugin')

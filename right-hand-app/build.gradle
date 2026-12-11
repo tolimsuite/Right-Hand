@@ -3,12 +3,16 @@ plugins {
 }
 
 dependencies {
+    implementation project(':right-hand-communal')
     implementation project(':right-hand-request')
     implementation project(':right-hand-infra')
 
     implementation libs.spring.boot.starter
     implementation libs.spring.boot.starter.jdbc
     implementation libs.spring.boot.starter.data.redis
+    implementation libs.spring.boot.starter.actuator
+    implementation libs.micrometer.registry.prometheus
+    implementation libs.micrometer.registry.otlp
     implementation libs.spring.web
     implementation libs.jackson.databind
     implementation libs.jackson.datatype.jsr310
