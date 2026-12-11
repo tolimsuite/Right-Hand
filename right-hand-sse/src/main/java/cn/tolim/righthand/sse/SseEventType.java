@@ -10,6 +10,7 @@ public enum SseEventType implements CodedEnum {
     TASK_SNAPSHOT("task.snapshot"),
     TASK_STATUS("task.status"),
     TASK_PROGRESS("task.progress"),
+    TASK_DELTA("task.delta"),
     TASK_RESULT("task.result"),
     TASK_ERROR("task.error");
 

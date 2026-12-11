@@ -15,7 +15,8 @@ class SseEventTypeTest {
 
     @Test
     void wireCodesMatchTheFrozenContract() {
-        assertEquals(List.of("task.snapshot", "task.status", "task.progress", "task.result", "task.error"),
+        assertEquals(List.of("task.snapshot", "task.status", "task.progress", "task.delta",
+                        "task.result", "task.error"),
                 Arrays.stream(SseEventType.values()).map(SseEventType::code).toList());
     }
 

@@ -23,11 +23,14 @@ import cn.tolim.righthand.domain.channel.ChannelUsage;
 import cn.tolim.righthand.domain.channel.GenerationArtifact;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
+import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.CheckpointArtifact;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskCheckpoint;
 import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.domain.task.TaskSearchCriteria;
+import cn.tolim.righthand.domain.task.TaskStatusSummary;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -362,11 +365,16 @@ class ProviderPollingServiceTest {
         }
 
         @Override
-        public PageResponse<Task> search(Id canvasId, Set<TaskStatus> statuses, PageRequest page) {
+        public PageResponse<Task> search(TaskSearchCriteria criteria, PageRequest page) {
             List<Task> matches = tasks.values().stream()
-                    .filter(task -> task.canvasId().equals(canvasId))
+                    .filter(task -> task.canvasId().equals(criteria.canvasId()))
                     .toList();
             return PageResponse.of(matches, matches.size(), page);
+        }
+
+        @Override
+        public TaskStatusSummary summarize(Id canvasId) {
+            throw new AssertionError("summarize must not be called");
         }
 
         @Override
@@ -502,6 +510,11 @@ class ProviderPollingServiceTest {
         @Override
         public void progress(Id taskId, double percent, String message) {
             progresses.add(percent + ":" + message);
+        }
+
+        @Override
+        public void delta(Id taskId, AgentDeltaChannel channel, String delta) {
+            throw new AssertionError("delta must not be called");
         }
 
         @Override

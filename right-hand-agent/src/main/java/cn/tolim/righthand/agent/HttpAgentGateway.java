@@ -1,12 +1,15 @@
 package cn.tolim.righthand.agent;
 
 import cn.tolim.righthand.agent.api.CheckpointArtifactDto;
+import cn.tolim.righthand.agent.api.RunDeltaEventDto;
 import cn.tolim.righthand.agent.api.RunRequestDto;
 import cn.tolim.righthand.agent.api.RunResponseDto;
 import cn.tolim.righthand.agent.api.TaskCheckpointDto;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.task.AgentDeltaChannel;
+import cn.tolim.righthand.domain.task.AgentDeltaListener;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.AgentRunResult;
 import cn.tolim.righthand.domain.task.CheckpointArtifact;
@@ -20,25 +23,34 @@ import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 public final class HttpAgentGateway implements AgentGateway {
 
     private static final String RUNS_PATH = "/v1/runs";
+    private static final String STREAM_SUFFIX = "/stream";
     private static final String CANCEL_PATH = "/cancel";
     private static final String NO_RESPONSE = "no response";
+    private static final String EVENT_DELTA = "run.delta";
+    private static final String EVENT_COMPLETED = "run.completed";
 
     private final RestClient restClient;
     private final ObjectMapper mapper;
     private final AgentResponseValidator validator;
     private final String runsUri;
+    private final String streamUri;
 
     public HttpAgentGateway(RestClient restClient, String baseUrl) {
         this.restClient = Validate.notNull(restClient, "restClient");
         this.mapper = new ObjectMapper();
         this.validator = new AgentResponseValidator();
         this.runsUri = runsUri(Validate.notBlank(baseUrl, "baseUrl"));
+        this.streamUri = runsUri + STREAM_SUFFIX;
     }
 
     @Override
@@ -52,6 +64,32 @@ public final class HttpAgentGateway implements AgentGateway {
             throw new BizException(AgentErrorCode.REQUEST_FAILED, response.status());
         }
         return validator.validate(request, readResponse(response.body()));
+    }
+
+    @Override
+    public AgentRunResult runStreaming(Task task, TaskCheckpoint resumeFrom, AgentDeltaListener listener) {
+        Validate.notNull(listener, "listener");
+        RunRequestDto request = toRequest(task, resumeFrom);
+        String body = writeRequest(request);
+        try {
+            return restClient.post()
+                    .uri(streamUri)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .accept(MediaType.TEXT_EVENT_STREAM)
+                    .body(body)
+                    .exchange((httpRequest, response) -> {
+                        int status = response.getStatusCode().value();
+                        if (status == HttpStatus.CONFLICT.value()) {
+                            throw new BizException(AgentErrorCode.RUN_IN_PROGRESS, task.taskId().value());
+                        }
+                        if (status != HttpStatus.OK.value()) {
+                            throw new BizException(AgentErrorCode.REQUEST_FAILED, status);
+                        }
+                        return readEventStream(response.getBody(), request, listener);
+                    });
+        } catch (RestClientException exception) {
+            throw new BizException(AgentErrorCode.REQUEST_FAILED, exception, NO_RESPONSE);
+        }
     }
 
     @Override
@@ -78,12 +116,7 @@ public final class HttpAgentGateway implements AgentGateway {
     }
 
     private RawResponse post(RunRequestDto request) {
-        String body;
-        try {
-            body = mapper.writeValueAsString(request);
-        } catch (JsonProcessingException exception) {
-            throw new BizException(AgentErrorCode.REQUEST_FAILED, exception, "request");
-        }
+        String body = writeRequest(request);
         try {
             return restClient.post()
                     .uri(runsUri)
@@ -95,6 +128,93 @@ public final class HttpAgentGateway implements AgentGateway {
         } catch (RestClientException exception) {
             throw new BizException(AgentErrorCode.REQUEST_FAILED, exception, NO_RESPONSE);
         }
+    }
+
+    private String writeRequest(RunRequestDto request) {
+        try {
+            return mapper.writeValueAsString(request);
+        } catch (JsonProcessingException exception) {
+            throw new BizException(AgentErrorCode.REQUEST_FAILED, exception, "request");
+        }
+    }
+
+    private AgentRunResult readEventStream(InputStream body, RunRequestDto request, AgentDeltaListener listener) {
+        Validate.notNull(body, "body");
+        StreamState state = new StreamState();
+        String event = null;
+        StringBuilder data = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(body, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.isEmpty()) {
+                    dispatch(event, data, request, listener, state);
+                    event = null;
+                    data.setLength(0);
+                    continue;
+                }
+                if (line.startsWith(":")) {
+                    continue;
+                }
+                if (line.startsWith("event:")) {
+                    event = line.substring("event:".length()).trim();
+                } else if (line.startsWith("data:")) {
+                    if (!data.isEmpty()) {
+                        data.append('\n');
+                    }
+                    data.append(line.substring("data:".length()).trim());
+                }
+            }
+            dispatch(event, data, request, listener, state);
+        } catch (IOException exception) {
+            throw new BizException(AgentErrorCode.INVALID_RESPONSE, exception, "stream");
+        }
+        if (state.completed == null) {
+            throw new BizException(AgentErrorCode.INVALID_RESPONSE, "stream");
+        }
+        return validator.validate(request, state.completed);
+    }
+
+    private void dispatch(String event, StringBuilder data, RunRequestDto request,
+                          AgentDeltaListener listener, StreamState state) {
+        if (event == null || data.isEmpty()) {
+            return;
+        }
+        String payload = data.toString();
+        switch (event) {
+            case EVENT_DELTA -> applyDelta(payload, request, listener, state);
+            case EVENT_COMPLETED -> {
+                if (state.completed != null) {
+                    throw new BizException(AgentErrorCode.INVALID_RESPONSE, "stream");
+                }
+                state.completed = readResponse(payload);
+            }
+            default -> {
+            }
+        }
+    }
+
+    private void applyDelta(String payload, RunRequestDto request, AgentDeltaListener listener,
+                            StreamState state) {
+        RunDeltaEventDto delta;
+        try {
+            delta = mapper.readValue(payload, RunDeltaEventDto.class);
+        } catch (JsonProcessingException exception) {
+            throw new BizException(AgentErrorCode.INVALID_RESPONSE, exception, "stream");
+        }
+        if (!request.taskId().equals(delta.taskId()) || delta.seq() == null) {
+            throw new BizException(AgentErrorCode.INVALID_RESPONSE, "stream");
+        }
+        long expected = state.lastSeq + 1;
+        if (delta.seq() != expected) {
+            throw new BizException(AgentErrorCode.INVALID_RESPONSE, "stream");
+        }
+        AgentDeltaChannel channel = AgentDeltaChannel.fromWire(delta.channel())
+                .orElseThrow(() -> new BizException(AgentErrorCode.INVALID_RESPONSE, "stream"));
+        if (delta.delta() == null || delta.delta().isEmpty()) {
+            throw new BizException(AgentErrorCode.INVALID_RESPONSE, "stream");
+        }
+        state.lastSeq = expected;
+        listener.onDelta(channel, delta.delta());
     }
 
     private RunResponseDto readResponse(String body) {
@@ -133,5 +253,11 @@ public final class HttpAgentGateway implements AgentGateway {
     }
 
     private record RawResponse(int status, String body) {
+    }
+
+    private static final class StreamState {
+
+        private long lastSeq;
+        private RunResponseDto completed;
     }
 }

@@ -13,7 +13,8 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class InMemorySseEventStore implements SseEventStore {
 
     // Ported from open-ai-canvas (MIT), backend/internal/repository/cloud_agent.go (CloudAgentJournalWindow).
-    static final int RETAINED_EVENTS_PER_TASK = 40;
+    // Token deltas share the replay window with lifecycle events.
+    static final int RETAINED_EVENTS_PER_TASK = 512;
 
     private final ConcurrentHashMap<Id, TaskEvents> tasks = new ConcurrentHashMap<>();
 

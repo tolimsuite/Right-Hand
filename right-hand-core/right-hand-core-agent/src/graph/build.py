@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
@@ -14,7 +14,8 @@ from langgraph.graph.state import CompiledStateGraph
 
 from context.assemble import assemble
 from contracts.agent_api import Operation, RunRequest
-from llm.chat import complete
+from llm.chat import complete, stream_complete
+from moderation.gate import check_request
 from retrieval.hybrid import search
 from skills.loader import DEFAULT_SKILL_NAME, DEFAULT_SKILL_VERSION, Skill, load_skill
 from write import consolidate as memory_consolidation
@@ -44,11 +45,14 @@ class GraphState(TypedDict):
     skill_version: int
     skill_body: str
     is_cancelled: NotRequired[Callable[[], bool] | None]
+    delta_sink: NotRequired[Callable[[str], Awaitable[None]] | None]
     recalled: NotRequired[str]
     system_context: NotRequired[str]
     plan: NotRequired[str]
     text: NotRequired[str]
     operations: NotRequired[list[Operation]]
+    prompt_tokens: NotRequired[int]
+    completion_tokens: NotRequired[int]
 
 
 @lru_cache(maxsize=1)
@@ -63,13 +67,26 @@ def _compiled_graph(settings: Settings) -> CompiledStateGraph:
 
     async def plan(state: GraphState) -> dict[str, str]:
         _raise_if_cancelled(state)
-        plan_text, _, _ = await complete(_plan_prompt(state), settings)
-        return {"plan": plan_text}
+        plan_text, prompt_tokens, completion_tokens = await complete(_plan_prompt(state), settings)
+        return {
+            "plan": plan_text,
+            "prompt_tokens": state.get("prompt_tokens", 0) + prompt_tokens,
+            "completion_tokens": state.get("completion_tokens", 0) + completion_tokens,
+        }
 
     async def generate(state: GraphState) -> dict[str, str]:
         _raise_if_cancelled(state)
-        text, _, _ = await complete(_generate_prompt(state), settings)
-        return {"text": text}
+        sink = state.get("delta_sink")
+        if sink is None:
+            text, prompt_tokens, completion_tokens = await complete(_generate_prompt(state), settings)
+        else:
+            text, prompt_tokens, completion_tokens = await stream_complete(
+                _generate_prompt(state), settings, sink)
+        return {
+            "text": text,
+            "prompt_tokens": state.get("prompt_tokens", 0) + prompt_tokens,
+            "completion_tokens": state.get("completion_tokens", 0) + completion_tokens,
+        }
 
     def build_operations(state: GraphState) -> dict[str, list[Operation]]:
         _raise_if_cancelled(state)
@@ -92,7 +109,10 @@ async def run_task(
     request: RunRequest,
     settings: Settings,
     is_cancelled: Callable[[], bool] | None = None,
+    on_delta: Callable[[str], Awaitable[None]] | None = None,
+    usage_sink: Callable[[int, int], None] | None = None,
 ) -> list[Operation]:
+    await check_request(request.prompt, settings)
     skill = _select_skill(request.options or {})
     state: GraphState = {
         "task_id": str(request.taskId),
@@ -103,9 +123,12 @@ async def run_task(
         "skill_version": skill.version,
         "skill_body": skill.body,
         "is_cancelled": is_cancelled,
+        "delta_sink": on_delta,
     }
     result = await _compiled_graph(settings).ainvoke(state)
     _remember(state["task_id"], result["text"])
+    if usage_sink is not None:
+        usage_sink(result.get("prompt_tokens", 0), result.get("completion_tokens", 0))
     return result["operations"]
 
 

@@ -13,12 +13,15 @@ import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
+import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.AgentRunResult;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskCheckpoint;
 import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.domain.task.TaskSearchCriteria;
+import cn.tolim.righthand.domain.task.TaskStatusSummary;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -228,8 +231,13 @@ class TaskCancellationServiceTest {
         }
 
         @Override
-        public PageResponse<Task> search(Id canvasId, Set<TaskStatus> statuses, PageRequest page) {
+        public PageResponse<Task> search(TaskSearchCriteria criteria, PageRequest page) {
             throw new AssertionError("search must not be called");
+        }
+
+        @Override
+        public TaskStatusSummary summarize(Id canvasId) {
+            throw new AssertionError("summarize must not be called");
         }
 
         @Override
@@ -305,6 +313,11 @@ class TaskCancellationServiceTest {
         @Override
         public void progress(Id taskId, double percent, String message) {
             throw new AssertionError("progress must not be called");
+        }
+
+        @Override
+        public void delta(Id taskId, AgentDeltaChannel channel, String delta) {
+            throw new AssertionError("delta must not be called");
         }
 
         @Override

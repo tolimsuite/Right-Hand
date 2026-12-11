@@ -8,12 +8,15 @@ import cn.tolim.righthand.communal.pagination.PageRequest;
 import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
+import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskMessage;
 import cn.tolim.righthand.domain.task.TaskQueue;
 import cn.tolim.righthand.domain.task.TaskReclaimer;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.domain.task.TaskSearchCriteria;
+import cn.tolim.righthand.domain.task.TaskStatusSummary;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -208,6 +211,11 @@ class TaskRecoveryServiceTest {
         }
 
         @Override
+        public void delta(Id taskId, AgentDeltaChannel channel, String delta) {
+            throw new AssertionError("delta must not be called");
+        }
+
+        @Override
         public void result(Id taskId, List<Operation> operations) {
         }
 
@@ -243,12 +251,17 @@ class TaskRecoveryServiceTest {
         }
 
         @Override
-        public PageResponse<Task> search(Id canvasId, Set<TaskStatus> statuses, PageRequest page) {
+        public PageResponse<Task> search(TaskSearchCriteria criteria, PageRequest page) {
             List<Task> matches = tasks.values().stream()
-                    .filter(task -> task.canvasId().equals(canvasId))
-                    .filter(task -> statuses.isEmpty() || statuses.contains(task.status()))
+                    .filter(task -> task.canvasId().equals(criteria.canvasId()))
+                    .filter(task -> criteria.statuses().isEmpty() || criteria.statuses().contains(task.status()))
                     .toList();
             return PageResponse.of(matches, matches.size(), page);
+        }
+
+        @Override
+        public TaskStatusSummary summarize(Id canvasId) {
+            throw new AssertionError("summarize must not be called");
         }
 
         @Override

@@ -5,10 +5,12 @@ import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.canvas.Operation;
+import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.AgentRunResult;
 import cn.tolim.righthand.domain.task.CheckpointArtifact;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskCheckpoint;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -19,9 +21,18 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -276,6 +287,132 @@ class HttpAgentGatewayTest {
         Map<String, Object> options = Map.of("model", "fast");
         return new Task(Id.of(TASK_ID), Id.of(CANVAS_ID), 7, "draw a chart", null, null, options,
                 TaskStatus.PENDING, null, null, 0, NOW);
+    }
+
+    @Test
+    void streamsDeltasAndReturnsTheCompletedResponse() {
+        server.expect(requestTo(BASE_URL + "/v1/runs/stream"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andRespond(withSuccess("""
+                        event: run.delta
+                        data: {"taskId":"%s","seq":1,"channel":"plan","delta":"Plan"}
+
+                        event: run.delta
+                        data: {"taskId":"%s","seq":2,"channel":"text","delta":"hello"}
+
+                        event: run.completed
+                        data: {"taskId":"%s","status":"SUCCEEDED","operations":[]}
+
+                        """.formatted(TASK_ID, TASK_ID, TASK_ID), MediaType.TEXT_EVENT_STREAM));
+        List<String> deltas = new ArrayList<>();
+
+        AgentRunResult result = gateway.runStreaming(task(), null,
+                (channel, delta) -> deltas.add(channel.wireValue() + ":" + delta));
+
+        assertTrue(result.succeeded());
+        assertEquals(List.of("plan:Plan", "text:hello"), deltas);
+        server.verify();
+    }
+
+    @Test
+    void rejectsOutOfOrderStreamDeltas() {
+        server.expect(requestTo(BASE_URL + "/v1/runs/stream"))
+                .andRespond(withSuccess("""
+                        event: run.delta
+                        data: {"taskId":"%s","seq":2,"channel":"text","delta":"hello"}
+
+                        event: run.completed
+                        data: {"taskId":"%s","status":"SUCCEEDED","operations":[]}
+
+                        """.formatted(TASK_ID, TASK_ID), MediaType.TEXT_EVENT_STREAM));
+
+        BizException exception = assertThrows(BizException.class,
+                () -> gateway.runStreaming(task(), null, (channel, delta) -> {
+                }));
+
+        assertEquals(AgentErrorCode.INVALID_RESPONSE, exception.errorCode());
+    }
+
+    @Test
+    void rejectsAStreamWithoutCompletion() {
+        server.expect(requestTo(BASE_URL + "/v1/runs/stream"))
+                .andRespond(withSuccess("""
+                        event: run.delta
+                        data: {"taskId":"%s","seq":1,"channel":"text","delta":"hello"}
+
+                        """.formatted(TASK_ID), MediaType.TEXT_EVENT_STREAM));
+
+        BizException exception = assertThrows(BizException.class,
+                () -> gateway.runStreaming(task(), null, (channel, delta) -> {
+                }));
+
+        assertEquals(AgentErrorCode.INVALID_RESPONSE, exception.errorCode());
+        server.verify();
+    }
+
+    @Test
+    void mapsStreamingConflictToRunInProgress() {
+        server.expect(requestTo(BASE_URL + "/v1/runs/stream"))
+                .andRespond(withStatus(HttpStatus.CONFLICT));
+
+        BizException exception = assertThrows(BizException.class,
+                () -> gateway.runStreaming(task(), null, (channel, delta) -> {
+                }));
+
+        assertEquals(AgentErrorCode.RUN_IN_PROGRESS, exception.errorCode());
+    }
+
+    @Test
+    void deliversDeltasBeforeTheStreamCompletes() throws Exception {
+        CountDownLatch firstDeltaSeen = new CountDownLatch(1);
+        HttpServer streamingServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        streamingServer.createContext("/v1/runs/stream", exchange -> {
+            exchange.getResponseHeaders().add("Content-Type", MediaType.TEXT_EVENT_STREAM_VALUE);
+            exchange.sendResponseHeaders(200, 0);
+            try (OutputStream body = exchange.getResponseBody()) {
+                writeChunk(body, "event: run.delta\ndata: {\"taskId\":\"" + TASK_ID
+                        + "\",\"seq\":1,\"channel\":\"text\",\"delta\":\"first\"}\n\n");
+                // A buffering client never observes this delta before the response closes.
+                try {
+                    if (!firstDeltaSeen.await(5, TimeUnit.SECONDS)) {
+                        return;
+                    }
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    return;
+                }
+                writeChunk(body, "event: run.delta\ndata: {\"taskId\":\"" + TASK_ID
+                        + "\",\"seq\":2,\"channel\":\"text\",\"delta\":\"second\"}\n\n");
+                writeChunk(body, "event: run.completed\ndata: {\"taskId\":\"" + TASK_ID
+                        + "\",\"status\":\"SUCCEEDED\",\"operations\":[]}\n\n");
+            }
+        });
+        streamingServer.start();
+        ExecutorService executor = Executors.newSingleThreadExecutor();
+        try {
+            HttpAgentGateway streamingGateway = new HttpAgentGateway(RestClient.builder().build(),
+                    "http://127.0.0.1:" + streamingServer.getAddress().getPort());
+            List<String> deltas = new ArrayList<>();
+            Future<AgentRunResult> future = executor.submit(() -> streamingGateway.runStreaming(task(), null,
+                    (channel, delta) -> {
+                        deltas.add(channel.wireValue() + ":" + delta);
+                        firstDeltaSeen.countDown();
+                    }));
+
+            assertTrue(firstDeltaSeen.await(5, TimeUnit.SECONDS));
+            AgentRunResult result = future.get(5, TimeUnit.SECONDS);
+            assertTrue(result.succeeded());
+            assertEquals(List.of("text:first", "text:second"), deltas);
+        } finally {
+            executor.shutdownNow();
+            streamingServer.stop(0);
+        }
+    }
+
+    private static void writeChunk(OutputStream body, String chunk) throws IOException {
+        body.write(chunk.getBytes(StandardCharsets.UTF_8));
+        body.flush();
     }
 
     private static String succeededResponse() {

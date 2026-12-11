@@ -5,40 +5,51 @@ import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
+import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 
 import java.time.Instant;
 import java.util.List;
 
 public final class SseTaskProgressPublisher implements TaskProgressPublisher {
 
-    private final SseEventStore store;
+    private final SseBroadcastService broadcastService;
 
-    public SseTaskProgressPublisher(SseEventStore store) {
-        this.store = Validate.notNull(store, "store");
+    public SseTaskProgressPublisher(SseBroadcastService broadcastService) {
+        this.broadcastService = Validate.notNull(broadcastService, "broadcastService");
     }
 
     @Override
     public void status(Id taskId, TaskStatus status) {
-        store.append(taskId, SseEventType.TASK_STATUS, new TaskStatusData(taskId, status, Instant.now()));
+        broadcastService.appendAndBroadcast(taskId, SseEventType.TASK_STATUS,
+                new TaskStatusData(taskId, status, Instant.now()));
     }
 
     @Override
     public void progress(Id taskId, double percent, String message) {
-        store.append(taskId, SseEventType.TASK_PROGRESS, new TaskProgressData(taskId, percent, message));
+        broadcastService.appendAndBroadcast(taskId, SseEventType.TASK_PROGRESS,
+                new TaskProgressData(taskId, percent, message));
+    }
+
+    @Override
+    public void delta(Id taskId, AgentDeltaChannel channel, String delta) {
+        broadcastService.appendAndBroadcast(taskId, SseEventType.TASK_DELTA,
+                new TaskDeltaData(taskId, channel.wireValue(), delta));
     }
 
     @Override
     public void result(Id taskId, List<Operation> operations) {
-        store.append(taskId, SseEventType.TASK_RESULT, new TaskResultData(taskId, operations));
+        broadcastService.appendAndBroadcast(taskId, SseEventType.TASK_RESULT,
+                new TaskResultData(taskId, operations));
     }
 
     @Override
     public void error(Id taskId, String code, String message) {
-        store.append(taskId, SseEventType.TASK_ERROR, new TaskErrorData(taskId, code, message));
+        broadcastService.appendAndBroadcast(taskId, SseEventType.TASK_ERROR,
+                new TaskErrorData(taskId, code, message));
     }
 
     public SseEvent snapshot(Id taskId, TaskStatus status, Double percent) {
-        return store.append(taskId, SseEventType.TASK_SNAPSHOT,
+        return broadcastService.appendAndBroadcast(taskId, SseEventType.TASK_SNAPSHOT,
                 new TaskSnapshotData(taskId, status, percent, Instant.now()));
     }
 }

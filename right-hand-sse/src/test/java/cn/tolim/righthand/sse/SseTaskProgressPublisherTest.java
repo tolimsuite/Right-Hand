@@ -7,6 +7,8 @@ import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.web.MutationId;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationTarget;
+import cn.tolim.righthand.domain.task.AgentDeltaChannel;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -21,7 +23,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SseTaskProgressPublisherTest {
 
     private final InMemorySseEventStore store = new InMemorySseEventStore();
-    private final SseTaskProgressPublisher publisher = new SseTaskProgressPublisher(store);
+    private final SseBroadcastService broadcastService = new SseBroadcastService(store,
+            new SseEmitterRegistry(new ObjectMapper()));
+    private final SseTaskProgressPublisher publisher = new SseTaskProgressPublisher(broadcastService);
 
     @Test
     void statusAppendsAStatusEvent() {
@@ -72,6 +76,26 @@ class SseTaskProgressPublisherTest {
                     () -> publisher.progress(taskId, invalid, "out of range")).errorCode());
         }
         assertTrue(store.after(taskId, 0).isEmpty());
+    }
+
+    @Test
+    void deltaAppendsADeltaEvent() {
+        Id taskId = Id.generate();
+
+        publisher.delta(taskId, AgentDeltaChannel.TEXT, "hello");
+
+        SseEvent event = onlyEvent(taskId);
+        assertEquals(SseEventType.TASK_DELTA, event.type());
+        TaskDeltaData data = (TaskDeltaData) event.data();
+        assertEquals(taskId, data.taskId());
+        assertEquals("text", data.channel());
+        assertEquals("hello", data.delta());
+    }
+
+    @Test
+    void deltaRejectsAnEmptyDelta() {
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
+                () -> publisher.delta(Id.generate(), AgentDeltaChannel.TEXT, "")).errorCode());
     }
 
     @Test
@@ -138,7 +162,7 @@ class SseTaskProgressPublisherTest {
     }
 
     @Test
-    void rejectsAMissingStore() {
+    void rejectsAMissingBroadcastService() {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
                 assertThrows(BizException.class, () -> new SseTaskProgressPublisher(null)).errorCode());
     }

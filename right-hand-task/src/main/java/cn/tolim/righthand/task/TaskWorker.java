@@ -118,7 +118,8 @@ public final class TaskWorker {
 
     private AgentRunResult runAgent(Task task) {
         try {
-            return agentGateway.run(task, task.checkpoint());
+            return agentGateway.runStreaming(task, task.checkpoint(),
+                    (channel, delta) -> progressPublisher.delta(task.taskId(), channel, delta));
         } catch (RuntimeException exception) {
             return AgentRunResult.failed(AGENT_FAILURE, task.checkpoint());
         }

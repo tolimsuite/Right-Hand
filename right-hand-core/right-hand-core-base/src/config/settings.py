@@ -1,5 +1,8 @@
 """Environment-backed settings for the Right-Hand AI plane."""
 
+from urllib.parse import urlsplit
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,6 +14,11 @@ class Settings(BaseSettings):
     inference_api_key: str | None = None
     inference_model: str = "gpt-4o-mini"
     request_timeout_seconds: float = 60.0
+    request_base_url: str | None = None
+
+    browser_cdp_url: str | None = None
+    browser_timeout_seconds: float = 10.0
+    browser_max_response_bytes: int = 2 * 1024 * 1024
 
     image_base_url: str | None = None
     image_api_key: str | None = None
@@ -19,6 +27,12 @@ class Settings(BaseSettings):
     embedding_base_url: str | None = None
     embedding_api_key: str | None = None
     embedding_model: str = "text-embedding-3-small"
+
+    moderation_base_url: str | None = None
+    moderation_api_key: str | None = None
+    moderation_model: str = "omni-moderation-latest"
+    moderation_blocked_terms: str = ""
+    moderation_timeout_seconds: float = 5.0
 
     video_model: str = "sora-2"
     video_submit_path: str = "/tasks/video"
@@ -34,3 +48,18 @@ class Settings(BaseSettings):
     models: str | None = None
 
     memory_dir: str = "./data/memory"
+
+    langfuse_host: str | None = None
+    langfuse_public_key: str | None = None
+    langfuse_secret_key: str | None = None
+
+    @field_validator("browser_cdp_url")
+    @classmethod
+    def _validate_browser_cdp_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        parts = urlsplit(cleaned)
+        if parts.scheme.lower() not in ("ws", "wss") or not parts.netloc:
+            raise ValueError("browser_cdp_url must be a ws:// or wss:// endpoint")
+        return cleaned

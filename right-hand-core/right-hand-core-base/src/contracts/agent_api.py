@@ -1,4 +1,4 @@
-"""与 contracts/openapi/agent-api.yaml v1.2.0 一一对应的 Pydantic 模型。"""
+"""与 contracts/openapi/agent-api.yaml v1.3.0 一一对应的 Pydantic 模型。"""
 
 import uuid
 from enum import StrEnum
@@ -89,6 +89,13 @@ class RunResponse(ContractModel):
     checkpoint: TaskCheckpoint | None = None
 
 
+class RunDeltaEvent(ContractModel):
+    taskId: uuid.UUID
+    seq: int = Field(ge=1)
+    channel: Literal["plan", "text"]
+    delta: str = Field(min_length=1)
+
+
 class HealthResponse(ContractModel):
     status: Literal["ok"]
 
@@ -97,6 +104,7 @@ class SseEventType(StrEnum):
     TASK_SNAPSHOT = "task.snapshot"
     TASK_STATUS = "task.status"
     TASK_PROGRESS = "task.progress"
+    TASK_DELTA = "task.delta"
     TASK_RESULT = "task.result"
     TASK_ERROR = "task.error"
 
@@ -111,6 +119,12 @@ class SseTaskProgressData(ContractModel):
     taskId: uuid.UUID
     percent: float = Field(ge=0, le=100)
     message: str | None = None
+
+
+class SseTaskDeltaData(ContractModel):
+    taskId: uuid.UUID
+    channel: Literal["plan", "text"]
+    delta: str = Field(min_length=1)
 
 
 class SseTaskResultData(ContractModel):

@@ -32,6 +32,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TaskEventControllerTest {
 
     private static final String CANVAS_ID = "11111111-1111-1111-1111-111111111111";
+    // The store retains 512 events per task, so a cursor gap only exists once the window has evicted.
+    private static final int EVENTS_BEYOND_THE_REPLAY_WINDOW = 600;
     private static final ObjectMapper MAPPER = new ObjectMapper()
             .registerModule(new JavaTimeModule())
             .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
@@ -123,7 +125,7 @@ class TaskEventControllerTest {
     void streamReturnsGoneWhenTheCursorFellOutOfTheRetentionWindow() throws Exception {
         Task task = task(TaskStatus.RUNNING);
         repository.save(task);
-        appendProgressEvents(task.taskId(), 50);
+        appendProgressEvents(task.taskId(), EVENTS_BEYOND_THE_REPLAY_WINDOW);
         long earliestSeq = store.earliestSeq(task.taskId());
 
         mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value())
@@ -138,7 +140,7 @@ class TaskEventControllerTest {
     void streamResumesAtTheOldestRetainedEventForACursorAtTheWindowBoundary() throws Exception {
         Task task = task(TaskStatus.RUNNING);
         repository.save(task);
-        appendProgressEvents(task.taskId(), 50);
+        appendProgressEvents(task.taskId(), EVENTS_BEYOND_THE_REPLAY_WINDOW);
         long earliestSeq = store.earliestSeq(task.taskId());
 
         MvcResult result = mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value())
@@ -156,7 +158,7 @@ class TaskEventControllerTest {
     void streamWithoutACursorReplaysTheRetainedWindowInsteadOfGone() throws Exception {
         Task task = task(TaskStatus.RUNNING);
         repository.save(task);
-        appendProgressEvents(task.taskId(), 50);
+        appendProgressEvents(task.taskId(), EVENTS_BEYOND_THE_REPLAY_WINDOW);
         long earliestSeq = store.earliestSeq(task.taskId());
 
         MvcResult result = mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value()))

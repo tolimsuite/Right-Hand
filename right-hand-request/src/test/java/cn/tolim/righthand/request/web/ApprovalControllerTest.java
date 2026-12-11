@@ -11,6 +11,7 @@ import cn.tolim.righthand.domain.canvas.ApplyResult;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
+import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.task.ApprovalExecutionService;
 import org.junit.jupiter.api.Test;
@@ -303,6 +304,11 @@ class ApprovalControllerTest {
         @Override
         public void progress(Id taskId, double percent, String message) {
             throw new AssertionError("progress must not be called");
+        }
+
+        @Override
+        public void delta(Id taskId, AgentDeltaChannel channel, String delta) {
+            throw new AssertionError("delta must not be called");
         }
 
         @Override

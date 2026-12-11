@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Right-Hand Agent API
-  version: 1.2.0
+  version: 1.3.0
   description: |
     本文件是 Java ↔ Python 的唯一契约事实源（HTTP/JSON，v1）。
     冻结三件事：
@@ -18,6 +18,9 @@ info:
     v1.2（增量、向后兼容）补充：
     - TaskStatus 增加 CANCELLED：非终态均可取消，SUCCEEDED / FAILED / CANCELLED 为终态且不可再迁移；
     - 新增 POST /v1/runs/{taskId}/cancel：幂等取消，终态（非 CANCELLED）返回 409，未知 taskId 返回 404。
+    v1.3（增量、向后兼容）补充：
+    - 新增 POST /v1/runs/stream：text/event-stream 流式运行，事件为 run.delta（token 增量）与 run.completed（终态 RunResponse）；
+    - SSE 事件类型增加 task.delta：Java 将 Python 的 token 增量转发给客户端，载荷为 SseTaskDeltaData。
 
 servers:
   - url: http://localhost:8000
@@ -48,6 +51,48 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RunResponse'
+        '400':
+          description: 请求不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 相同 taskId 正在运行
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/runs/stream:
+    post:
+      operationId: streamRun
+      summary: 提交 Agent 运行并以 SSE 流式返回增量与终态
+      description: |
+        由 Java agent 网关调用。请求体与 /v1/runs 相同，响应为 text/event-stream。
+        事件序列：零到多个 run.delta（data 为 RunDeltaEvent），随后恰好一个
+        run.completed（data 为终态 RunResponse）。命中已完成结果时只发送
+        run.completed 且 replayed=true。取消语义与 /v1/runs 一致：被取消的运行
+        以 CANCELLED 终态完成。仍在运行时返回 409。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunRequest'
+      responses:
+        '200':
+          description: SSE 流（run.delta → run.completed）
+          content:
+            text/event-stream:
+              schema:
+                type: string
         '400':
           description: 请求不合法
           content:
@@ -346,6 +391,28 @@ components:
           type: string
           description: 追踪 id（可缺省）
 
+    RunDeltaEvent:
+      type: object
+      additionalProperties: false
+      required: [taskId, seq, channel, delta]
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        seq:
+          type: integer
+          format: int64
+          minimum: 1
+          description: 流内单调递增序号，从 1 开始
+        channel:
+          type: string
+          enum: [plan, text]
+          description: 增量所属阶段；plan 为规划文本，text 为最终产出文本
+        delta:
+          type: string
+          minLength: 1
+          description: 本段增量文本
+
     SseEventType:
       type: string
       description: |
@@ -357,6 +424,7 @@ components:
         - task.snapshot → SseTaskSnapshotData
         - task.status   → SseTaskStatusData
         - task.progress → SseTaskProgressData
+        - task.delta    → SseTaskDeltaData
         - task.result   → SseTaskResultData
         - task.error    → SseTaskErrorData
         顺序与重放：`id:` 为按 task 单调递增的整数序号；客户端重连时携带
@@ -367,6 +435,7 @@ components:
         - task.snapshot
         - task.status
         - task.progress
+        - task.delta
         - task.result
         - task.error
 
@@ -399,6 +468,23 @@ components:
           maximum: 100
         message:
           type: string
+
+    SseTaskDeltaData:
+      type: object
+      additionalProperties: false
+      required: [taskId, channel, delta]
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        channel:
+          type: string
+          enum: [plan, text]
+          description: 增量所属阶段
+        delta:
+          type: string
+          minLength: 1
+          description: 本段增量文本；事件 id 承载流内序号
 
     SseTaskResultData:
       type: object

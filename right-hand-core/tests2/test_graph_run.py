@@ -58,6 +58,23 @@ class GraphRunTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(operations), 3)
         self.assertIn("Beat 5.", operations[2].params["node"]["data"]["content"])
 
+    async def test_run_task_passes_stream_deltas_through_the_sink(self):
+        received: list[str] = []
+
+        async def on_delta(delta: str) -> None:
+            received.append(delta)
+
+        async def fake_stream(prompt, settings, sink):
+            await sink("First")
+            return MODEL_REPLY
+
+        with patch.object(build, "complete", AsyncMock(return_value=("plan text", 5, 5))), \
+                patch.object(build, "stream_complete", side_effect=fake_stream):
+            operations = await build.run_task(request(), Settings(), on_delta=on_delta)
+
+        self.assertEqual(["First"], received)
+        self.assertEqual(2, len(operations))
+
     async def test_run_task_uses_the_requested_skill_version(self):
         run = request({"skillName": "storyboard", "skillVersion": 1})
         complete = AsyncMock(side_effect=[("plan text", 5, 5), MODEL_REPLY])

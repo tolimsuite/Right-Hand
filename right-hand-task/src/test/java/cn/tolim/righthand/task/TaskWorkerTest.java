@@ -28,6 +28,8 @@ import cn.tolim.righthand.domain.channel.ChannelResponse;
 import cn.tolim.righthand.domain.channel.ChannelUsage;
 import cn.tolim.righthand.domain.channel.GenerationArtifact;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
+import cn.tolim.righthand.domain.task.AgentDeltaChannel;
+import cn.tolim.righthand.domain.task.AgentDeltaListener;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.AgentRunResult;
 import cn.tolim.righthand.domain.task.CheckpointArtifact;
@@ -38,6 +40,8 @@ import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskMessage;
 import cn.tolim.righthand.domain.task.TaskQueue;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.domain.task.TaskSearchCriteria;
+import cn.tolim.righthand.domain.task.TaskStatusSummary;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -595,6 +599,23 @@ class TaskWorkerTest {
         });
     }
 
+    @Test
+    void forwardsStreamingDeltasToPublisher() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-1", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        TaskWorker worker = worker(streamingAgent((task, resumeFrom, listener) -> {
+            listener.onDelta(AgentDeltaChannel.PLAN, "plan");
+            listener.onDelta(AgentDeltaChannel.TEXT, "hello");
+            return AgentRunResult.succeeded(List.of(), checkpoint(), false);
+        }), 3);
+
+        worker.runOnce();
+
+        assertEquals(List.of("plan:plan", "text:hello"), publisher.deltas);
+    }
+
     private static AgentGateway agent(AgentRun run) {
         return new AgentGateway() {
             @Override
@@ -609,9 +630,33 @@ class TaskWorkerTest {
         };
     }
 
+    private static AgentGateway streamingAgent(StreamingRun run) {
+        return new AgentGateway() {
+            @Override
+            public AgentRunResult run(Task task, TaskCheckpoint resumeFrom) {
+                throw new AssertionError("run must not be called");
+            }
+
+            @Override
+            public AgentRunResult runStreaming(Task task, TaskCheckpoint resumeFrom, AgentDeltaListener listener) {
+                return run.run(task, resumeFrom, listener);
+            }
+
+            @Override
+            public void cancel(Id taskId) {
+                throw new AssertionError("cancel must not be called");
+            }
+        };
+    }
+
     @FunctionalInterface
     private interface AgentRun {
         AgentRunResult run(Task task, TaskCheckpoint resumeFrom);
+    }
+
+    @FunctionalInterface
+    private interface StreamingRun {
+        AgentRunResult run(Task task, TaskCheckpoint resumeFrom, AgentDeltaListener listener);
     }
 
     private static Task task(Id taskId, TaskStatus status, TaskCheckpoint checkpoint, int attemptCount,
@@ -704,12 +749,17 @@ class TaskWorkerTest {
         }
 
         @Override
-        public PageResponse<Task> search(Id canvasId, Set<TaskStatus> statuses, PageRequest page) {
+        public PageResponse<Task> search(TaskSearchCriteria criteria, PageRequest page) {
             List<Task> matches = tasks.values().stream()
-                    .filter(task -> task.canvasId().equals(canvasId))
-                    .filter(task -> statuses.isEmpty() || statuses.contains(task.status()))
+                    .filter(task -> task.canvasId().equals(criteria.canvasId()))
+                    .filter(task -> criteria.statuses().isEmpty() || criteria.statuses().contains(task.status()))
                     .toList();
             return PageResponse.of(matches, matches.size(), page);
+        }
+
+        @Override
+        public TaskStatusSummary summarize(Id canvasId) {
+            throw new AssertionError("summarize must not be called");
         }
 
         @Override
@@ -739,6 +789,7 @@ class TaskWorkerTest {
         private final List<String> progresses = new ArrayList<>();
         private final List<List<Operation>> results = new ArrayList<>();
         private final List<String> errors = new ArrayList<>();
+        private final List<String> deltas = new ArrayList<>();
 
         @Override
         public void status(Id taskId, TaskStatus status) {
@@ -748,6 +799,11 @@ class TaskWorkerTest {
         @Override
         public void progress(Id taskId, double percent, String message) {
             progresses.add(percent + ":" + message);
+        }
+
+        @Override
+        public void delta(Id taskId, AgentDeltaChannel channel, String delta) {
+            deltas.add(channel.wireValue() + ":" + delta);
         }
 
         @Override
