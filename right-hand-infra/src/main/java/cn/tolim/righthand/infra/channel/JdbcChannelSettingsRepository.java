@@ -3,13 +3,15 @@ package cn.tolim.righthand.infra.channel;
 import cn.tolim.righthand.communal.dictionary.ChannelCapability;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.channel.ChannelModelSettings;
+import cn.tolim.righthand.domain.channel.ChannelSettingsRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 
-public final class JdbcChannelSettingsRepository {
+public final class JdbcChannelSettingsRepository implements ChannelSettingsRepository {
 
     private final JdbcClient jdbc;
 
@@ -17,7 +19,8 @@ public final class JdbcChannelSettingsRepository {
         this.jdbc = Validate.notNull(jdbc, "jdbc");
     }
 
-    public List<ModelSettings> findEnabledModels() {
+    @Override
+    public List<ChannelModelSettings> findEnabledModels() {
         return jdbc.sql("""
                         select c.channel_id, c.name, m.model_id, m.capability, m.base_url, m.api_key_ciphertext
                         from channels c
@@ -29,8 +32,8 @@ public final class JdbcChannelSettingsRepository {
                 .list();
     }
 
-    static ModelSettings mapSettings(ResultSet resultSet) throws SQLException {
-        return new ModelSettings(
+    static ChannelModelSettings mapSettings(ResultSet resultSet) throws SQLException {
+        return new ChannelModelSettings(
                 Id.of(resultSet.getString("channel_id")),
                 resultSet.getString("name"),
                 resultSet.getString("model_id"),
