@@ -1,0 +1,136 @@
+package cn.tolim.righthand.task;
+
+import cn.tolim.righthand.communal.dictionary.TaskStatus;
+import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.money.Money;
+import cn.tolim.righthand.communal.retry.BackoffPolicy;
+import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.billing.BillingGateway;
+import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
+import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
+import cn.tolim.righthand.domain.task.AgentGateway;
+import cn.tolim.righthand.domain.task.AgentRunResult;
+import cn.tolim.righthand.domain.task.Task;
+import cn.tolim.righthand.domain.task.TaskFailure;
+import cn.tolim.righthand.domain.task.TaskMessage;
+import cn.tolim.righthand.domain.task.TaskQueue;
+import cn.tolim.righthand.domain.task.TaskRepository;
+
+import java.util.Optional;
+
+// Ported from Toonflow (MIT), apps/server/src/utils/media/tasks.ts
+public final class TaskWorker {
+
+    private static final String ESTIMATED_COST = "estimatedCost";
+    private static final String CURRENCY = "currency";
+    private static final String DEFAULT_CURRENCY = "CNY";
+    private static final TaskFailure AGENT_FAILURE = new TaskFailure("AGENT_FAILED", "Agent run failed");
+
+    private final TaskQueue queue;
+    private final TaskRepository repository;
+    private final AgentGateway agentGateway;
+    private final CanvasOperationApplier operationApplier;
+    private final TaskProgressPublisher progressPublisher;
+    private final BillingGateway billingGateway;
+    private final BackoffPolicy backoffPolicy;
+    private final int maxAttempts;
+
+    public TaskWorker(TaskQueue queue, TaskRepository repository, AgentGateway agentGateway,
+                      CanvasOperationApplier operationApplier, TaskProgressPublisher progressPublisher,
+                      BillingGateway billingGateway, BackoffPolicy backoffPolicy, int maxAttempts) {
+        this.queue = Validate.notNull(queue, "queue");
+        this.repository = Validate.notNull(repository, "repository");
+        this.agentGateway = Validate.notNull(agentGateway, "agentGateway");
+        this.operationApplier = Validate.notNull(operationApplier, "operationApplier");
+        this.progressPublisher = Validate.notNull(progressPublisher, "progressPublisher");
+        this.billingGateway = Validate.notNull(billingGateway, "billingGateway");
+        this.backoffPolicy = Validate.notNull(backoffPolicy, "backoffPolicy");
+        this.maxAttempts = Validate.range(maxAttempts, "maxAttempts", 1, Integer.MAX_VALUE);
+    }
+
+    public Optional<TaskWorkerOutcome> runOnce() {
+        Optional<TaskMessage> polled = queue.poll();
+        if (polled.isEmpty()) {
+            return Optional.empty();
+        }
+        TaskMessage message = polled.get();
+        Optional<Task> found = repository.findById(message.taskId());
+        if (found.isEmpty() || isTerminal(found.get().status())) {
+            queue.acknowledge(message);
+            return Optional.empty();
+        }
+        Task task = found.get();
+        Money estimate = estimateOf(task);
+        // Reserve once per task; a retry reuses the open reservation instead of reserving again.
+        if (task.attemptCount() == 0) {
+            billingGateway.reserve(task.taskId(), estimate);
+        }
+        task = task.withAttempt().withStatus(TaskStatus.RUNNING);
+        repository.save(task);
+        progressPublisher.status(task.taskId(), TaskStatus.RUNNING);
+        AgentRunResult result = runAgent(task);
+        if (result.succeeded()) {
+            return Optional.of(succeed(task, result, estimate, message));
+        }
+        return Optional.of(fail(task, result, message));
+    }
+
+    private AgentRunResult runAgent(Task task) {
+        try {
+            return agentGateway.run(task, task.checkpoint());
+        } catch (RuntimeException exception) {
+            return AgentRunResult.failed(AGENT_FAILURE, task.checkpoint());
+        }
+    }
+
+    private TaskWorkerOutcome succeed(Task task, AgentRunResult result, Money estimate, TaskMessage message) {
+        operationApplier.apply(result.operations());
+        Task finished = task.withCheckpoint(result.checkpoint()).withStatus(TaskStatus.SUCCEEDED);
+        repository.save(finished);
+        // Settlement is idempotent per task, so a replayed success cannot charge twice.
+        billingGateway.settle(task.taskId(), estimate);
+        progressPublisher.result(task.taskId(), result.operations());
+        progressPublisher.status(task.taskId(), TaskStatus.SUCCEEDED);
+        queue.acknowledge(message);
+        return new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, task.taskId(), null);
+    }
+
+    private TaskWorkerOutcome fail(Task task, AgentRunResult result, TaskMessage message) {
+        TaskFailure failure = result.failure();
+        if (task.attemptCount() < maxAttempts) {
+            // A retry keeps the reservation: the provider outcome is unknown, so the charge stays held.
+            Task retrying = task.withCheckpoint(result.checkpoint()).withStatus(TaskStatus.RETRYING);
+            repository.save(retrying);
+            queue.enqueue(task.taskId());
+            queue.acknowledge(message);
+            progressPublisher.status(task.taskId(), TaskStatus.RETRYING);
+            return new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, task.taskId(),
+                    backoffPolicy.delay(task.attemptCount()));
+        }
+        Task failed = task.withCheckpoint(result.checkpoint()).fail(failure);
+        repository.save(failed);
+        // Only a terminal failure releases the reservation.
+        billingGateway.release(task.taskId());
+        progressPublisher.error(task.taskId(), failure.code(), failure.message());
+        progressPublisher.status(task.taskId(), TaskStatus.FAILED);
+        queue.acknowledge(message);
+        return new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, task.taskId(), null);
+    }
+
+    private static boolean isTerminal(TaskStatus status) {
+        return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED;
+    }
+
+    private static Money estimateOf(Task task) {
+        Money estimate;
+        try {
+            String amount = String.valueOf(Validate.notNull(task.options().get(ESTIMATED_COST), ESTIMATED_COST));
+            String currency = String.valueOf(task.options().getOrDefault(CURRENCY, DEFAULT_CURRENCY));
+            estimate = Money.of(amount, currency);
+        } catch (BizException exception) {
+            throw new BizException(TaskErrorCode.INVALID_ESTIMATE, exception);
+        }
+        Validate.isTrue(!estimate.isNegative(), TaskErrorCode.INVALID_ESTIMATE);
+        return estimate;
+    }
+}

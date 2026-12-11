@@ -1,4 +1,7 @@
 dependencies {
     implementation project(':right-hand-communal')
     implementation project(':right-hand-domain')
+
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly libs.junit.platform.launcher
 }

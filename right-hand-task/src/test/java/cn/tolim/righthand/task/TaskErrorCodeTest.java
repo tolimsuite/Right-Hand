@@ -1,0 +1,62 @@
+package cn.tolim.righthand.task;
+
+import cn.tolim.righthand.communal.error.ErrorCode;
+import cn.tolim.righthand.communal.error.ErrorCodeDomain;
+import cn.tolim.righthand.communal.error.ErrorMessageResolver;
+import cn.tolim.righthand.communal.error.HttpStatus;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.ResourceBundle;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TaskErrorCodeTest {
+
+    @Test
+    void codesAreValidAndUniqueWithinTheTaskDomain() {
+        Set<String> codes = new HashSet<>();
+        Set<Integer> numbers = new HashSet<>();
+        for (TaskErrorCode errorCode : TaskErrorCode.values()) {
+            ErrorCode.validate(errorCode);
+            assertTrue(codes.add(errorCode.code()), "duplicate code: " + errorCode.code());
+            assertTrue(numbers.add(errorCode.number()), "duplicate number: " + errorCode.number());
+            assertTrue(errorCode.code().matches("TASK_\\d{4}"));
+            assertTrue(ErrorCodeDomain.TASK.contains(errorCode.number()));
+        }
+    }
+
+    @Test
+    void mapsCodesToHttpStatuses() {
+        assertEquals(HttpStatus.NOT_FOUND, TaskErrorCode.TASK_NOT_FOUND.httpStatus());
+        assertEquals(404, TaskErrorCode.TASK_NOT_FOUND.httpStatus().code());
+        assertEquals(HttpStatus.CONFLICT, TaskErrorCode.INVALID_TRANSITION.httpStatus());
+        assertEquals(409, TaskErrorCode.INVALID_TRANSITION.httpStatus().code());
+        assertEquals(HttpStatus.UNPROCESSABLE_ENTITY, TaskErrorCode.ATTEMPTS_EXHAUSTED.httpStatus());
+        assertEquals(422, TaskErrorCode.ATTEMPTS_EXHAUSTED.httpStatus().code());
+        assertEquals(HttpStatus.BAD_REQUEST, TaskErrorCode.INVALID_ESTIMATE.httpStatus());
+        assertEquals(400, TaskErrorCode.INVALID_ESTIMATE.httpStatus().code());
+    }
+
+    @Test
+    void messagesResolveFromTheTaskBundlePerLocale() {
+        for (Locale locale : List.of(Locale.SIMPLIFIED_CHINESE, Locale.ENGLISH)) {
+            ResourceBundle bundle = ResourceBundle.getBundle("i18n.task.messages", locale);
+            for (TaskErrorCode errorCode : TaskErrorCode.values()) {
+                assertTrue(bundle.containsKey(errorCode.messageKey()),
+                        "missing " + errorCode.messageKey() + " for " + locale);
+            }
+        }
+        assertEquals("任务不存在",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.SIMPLIFIED_CHINESE, TaskErrorCode.TASK_NOT_FOUND));
+        assertEquals("Task not found",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.ENGLISH, TaskErrorCode.TASK_NOT_FOUND));
+        assertEquals("Invalid task transition: PENDING to SUCCEEDED",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.ENGLISH, TaskErrorCode.INVALID_TRANSITION,
+                        "PENDING", "SUCCEEDED"));
+    }
+}

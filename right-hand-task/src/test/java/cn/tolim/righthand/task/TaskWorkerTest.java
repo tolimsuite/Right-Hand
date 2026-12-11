@@ -1,0 +1,443 @@
+package cn.tolim.righthand.task;
+
+import cn.tolim.righthand.communal.dictionary.TaskStatus;
+import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.money.Money;
+import cn.tolim.righthand.communal.retry.FixedBackoff;
+import cn.tolim.righthand.communal.web.MutationId;
+import cn.tolim.righthand.domain.billing.BillingGateway;
+import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
+import cn.tolim.righthand.domain.canvas.Operation;
+import cn.tolim.righthand.domain.canvas.OperationTarget;
+import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
+import cn.tolim.righthand.domain.task.AgentGateway;
+import cn.tolim.righthand.domain.task.AgentRunResult;
+import cn.tolim.righthand.domain.task.CheckpointArtifact;
+import cn.tolim.righthand.domain.task.Task;
+import cn.tolim.righthand.domain.task.TaskCheckpoint;
+import cn.tolim.righthand.domain.task.TaskFailure;
+import cn.tolim.righthand.domain.task.TaskMessage;
+import cn.tolim.righthand.domain.task.TaskQueue;
+import cn.tolim.righthand.domain.task.TaskRepository;
+import org.junit.jupiter.api.Test;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TaskWorkerTest {
+
+    private static final Instant CREATED_AT = Instant.parse("2026-12-11T00:00:00Z");
+    private static final String SHA = "a".repeat(64);
+
+    private final RecordingQueue queue = new RecordingQueue();
+    private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
+    private final RecordingApplier applier = new RecordingApplier();
+    private final RecordingPublisher publisher = new RecordingPublisher();
+    private final RecordingBilling billing = new RecordingBilling();
+
+    @Test
+    void returnsEmptyWhenQueueIsEmpty() {
+        TaskWorker worker = worker(agentNeverCalled(), 3);
+
+        assertTrue(worker.runOnce().isEmpty());
+        assertEquals(List.of(), queue.acknowledged);
+        assertEquals(List.of(), billing.reserved);
+    }
+
+    @Test
+    void completesTaskAndSettlesEstimatedCost() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-1", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        Operation operation = operation(taskId);
+        TaskCheckpoint checkpoint = checkpoint();
+        AtomicReference<TaskCheckpoint> resumedFrom = new AtomicReference<>();
+        TaskWorker worker = worker((running, resume) -> {
+            resumedFrom.set(resume);
+            assertEquals(1, running.attemptCount());
+            assertEquals(TaskStatus.RUNNING, running.status());
+            return AgentRunResult.succeeded(List.of(operation), checkpoint, false);
+        }, 3);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, taskId, null)), outcome);
+        Task saved = repository.get(taskId);
+        assertEquals(TaskStatus.SUCCEEDED, saved.status());
+        assertEquals(1, saved.attemptCount());
+        assertEquals(checkpoint, saved.checkpoint());
+        assertNull(resumedFrom.get());
+        assertEquals(List.of(List.of(operation)), applier.batches);
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.reserved);
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.settled);
+        assertEquals(List.of(), billing.released);
+        assertEquals(List.of(TaskStatus.RUNNING, TaskStatus.SUCCEEDED), publisher.statuses);
+        assertEquals(List.of(List.of(operation)), publisher.results);
+        assertEquals(List.of(), publisher.errors);
+        assertEquals(List.of(message), queue.acknowledged);
+        assertEquals(List.of(), queue.enqueued);
+    }
+
+    @Test
+    void completesReplayedResultWithConfiguredCurrency() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-2", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0,
+                Map.of("estimatedCost", "1.5", "currency", "usd")));
+        TaskWorker worker = worker((running, resume) -> AgentRunResult.succeeded(List.of(), null, true), 2);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, taskId, null)), outcome);
+        Task saved = repository.get(taskId);
+        assertEquals(TaskStatus.SUCCEEDED, saved.status());
+        assertNull(saved.checkpoint());
+        assertEquals(List.of(Money.of("1.50", "USD")), billing.reserved);
+        assertEquals(List.of(Money.of("1.50", "USD")), billing.settled);
+        assertEquals(1, publisher.results.size());
+        assertTrue(publisher.results.get(0).isEmpty());
+        assertEquals(List.of(message), queue.acknowledged);
+    }
+
+    @Test
+    void requeuesTaskWhenAttemptsRemain() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-3", taskId);
+        TaskCheckpoint existing = checkpoint();
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.RETRYING, existing, 1,
+                Map.of("estimatedCost", "0.20", "currency", "USD")));
+        AtomicReference<TaskCheckpoint> resumedFrom = new AtomicReference<>();
+        TaskFailure failure = new TaskFailure("AGENT_TIMEOUT", "agent timed out");
+        TaskWorker worker = worker((running, resume) -> {
+            resumedFrom.set(resume);
+            assertEquals(2, running.attemptCount());
+            return AgentRunResult.failed(failure, existing);
+        }, 3);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, taskId,
+                Duration.ofSeconds(30))), outcome);
+        Task saved = repository.get(taskId);
+        assertEquals(TaskStatus.RETRYING, saved.status());
+        assertEquals(2, saved.attemptCount());
+        assertEquals(existing, saved.checkpoint());
+        assertNull(saved.failure());
+        assertEquals(existing, resumedFrom.get());
+        assertEquals(List.of(taskId), queue.enqueued);
+        assertEquals(List.of(message), queue.acknowledged);
+        assertEquals(List.of(TaskStatus.RUNNING, TaskStatus.RETRYING), publisher.statuses);
+        assertEquals(List.of(), publisher.errors);
+        assertEquals(List.of(), billing.reserved);
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of(), billing.released);
+    }
+
+    @Test
+    void holdsTheReservationAcrossRetriesAndReleasesOnlyOnTerminalFailure() {
+        Id taskId = Id.generate();
+        TaskMessage first = new TaskMessage("receipt-8", taskId);
+        TaskMessage second = new TaskMessage("receipt-9", taskId);
+        TaskFailure failure = new TaskFailure("AGENT_TIMEOUT", "agent timed out");
+        queue.deliver(first);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        TaskWorker worker = worker((running, resume) -> AgentRunResult.failed(failure, null), 2);
+
+        Optional<TaskWorkerOutcome> retried = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, taskId,
+                Duration.ofSeconds(30))), retried);
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.reserved);
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of(), billing.released);
+
+        queue.deliver(second);
+        Optional<TaskWorkerOutcome> failed = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, taskId, null)), failed);
+        assertEquals(TaskStatus.FAILED, repository.get(taskId).status());
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.reserved);
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of(taskId), billing.released);
+    }
+
+    @Test
+    void doesNotSettleAgainWhenASucceededTaskIsRedelivered() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-10", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        TaskWorker worker = worker((running, resume) ->
+                AgentRunResult.succeeded(List.of(), null, true), 2);
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, taskId, null)),
+                worker.runOnce());
+        queue.deliver(new TaskMessage("receipt-11", taskId));
+        assertTrue(worker.runOnce().isEmpty());
+
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.settled);
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.reserved);
+        assertEquals(List.of(), billing.released);
+    }
+
+    @Test
+    void failsTaskAndReleasesReservationWhenAttemptsAreExhausted() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-4", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        TaskFailure failure = new TaskFailure("AGENT_REJECTED", "prompt rejected");
+        TaskCheckpoint checkpoint = checkpoint();
+        TaskWorker worker = worker((running, resume) -> AgentRunResult.failed(failure, checkpoint), 1);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, taskId, null)), outcome);
+        Task saved = repository.get(taskId);
+        assertEquals(TaskStatus.FAILED, saved.status());
+        assertEquals(1, saved.attemptCount());
+        assertEquals(failure, saved.failure());
+        assertEquals(checkpoint, saved.checkpoint());
+        assertEquals(List.of(taskId), billing.released);
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of("AGENT_REJECTED:prompt rejected"), publisher.errors);
+        assertEquals(List.of(TaskStatus.RUNNING, TaskStatus.FAILED), publisher.statuses);
+        assertEquals(List.of(), queue.enqueued);
+        assertEquals(List.of(message), queue.acknowledged);
+    }
+
+    @Test
+    void recordsAgentCrashesAsFailuresWithASafeMessage() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-5", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        TaskWorker worker = worker((running, resume) -> {
+            throw new IllegalStateException("connection reset by peer");
+        }, 1);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, taskId, null)), outcome);
+        Task saved = repository.get(taskId);
+        assertEquals(TaskStatus.FAILED, saved.status());
+        assertEquals(new TaskFailure("AGENT_FAILED", "Agent run failed"), saved.failure());
+        assertEquals(List.of("AGENT_FAILED:Agent run failed"), publisher.errors);
+        assertEquals(List.of(taskId), billing.released);
+        assertEquals(List.of(message), queue.acknowledged);
+    }
+
+    @Test
+    void acknowledgesMessagesForUnknownTasks() {
+        TaskMessage message = new TaskMessage("receipt-6", Id.generate());
+        queue.deliver(message);
+        TaskWorker worker = worker(agentNeverCalled(), 3);
+
+        assertTrue(worker.runOnce().isEmpty());
+        assertEquals(List.of(message), queue.acknowledged);
+        assertEquals(List.of(), billing.reserved);
+        assertEquals(List.of(), publisher.statuses);
+    }
+
+    @Test
+    void acknowledgesMessagesForTerminalTasks() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-7", taskId);
+        queue.deliver(message);
+        Task succeeded = new Task(taskId, Id.generate(), 1, "prompt", Map.of("estimatedCost", "0.10"),
+                TaskStatus.SUCCEEDED, null, null, 1, CREATED_AT);
+        repository.put(succeeded);
+        TaskWorker worker = worker(agentNeverCalled(), 3);
+
+        assertTrue(worker.runOnce().isEmpty());
+        assertEquals(List.of(message), queue.acknowledged);
+        assertEquals(List.of(), billing.reserved);
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of(), billing.released);
+        assertEquals(succeeded, repository.get(taskId));
+    }
+
+    @Test
+    void rejectsInvalidEstimates() {
+        assertRejectedEstimate(Map.of());
+        assertRejectedEstimate(Map.of("estimatedCost", "ten dollars"));
+        assertRejectedEstimate(Map.of("estimatedCost", "-1.00"));
+        assertRejectedEstimate(Map.of("estimatedCost", "0.10", "currency", "not-a-currency"));
+        assertEquals(List.of(), billing.reserved);
+    }
+
+    @Test
+    void rejectsInvalidConstruction() {
+        AgentGateway agent = agentNeverCalled();
+        assertThrows(BizException.class,
+                () -> new TaskWorker(null, repository, agent, applier, publisher, billing,
+                        FixedBackoff.of(Duration.ofSeconds(30)), 3));
+        assertThrows(BizException.class,
+                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing,
+                        FixedBackoff.of(Duration.ofSeconds(30)), 0));
+    }
+
+    private void assertRejectedEstimate(Map<String, Object> options) {
+        Id taskId = Id.generate();
+        queue.deliver(new TaskMessage("receipt-" + taskId.value(), taskId));
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, options));
+        TaskWorker worker = worker(agentNeverCalled(), 3);
+
+        assertEquals(TaskErrorCode.INVALID_ESTIMATE,
+                assertThrows(BizException.class, worker::runOnce).errorCode());
+        assertEquals(TaskStatus.PENDING, repository.get(taskId).status());
+    }
+
+    private TaskWorker worker(AgentGateway agent, int maxAttempts) {
+        return new TaskWorker(queue, repository, agent, applier, publisher, billing,
+                FixedBackoff.of(Duration.ofSeconds(30)), maxAttempts);
+    }
+
+    private static AgentGateway agentNeverCalled() {
+        return (running, resume) -> {
+            throw new AssertionError("agent gateway must not be called");
+        };
+    }
+
+    private static Task task(Id taskId, TaskStatus status, TaskCheckpoint checkpoint, int attemptCount,
+                             Map<String, Object> options) {
+        return new Task(taskId, Id.generate(), 1, "draw a cat", options, status, null, checkpoint,
+                attemptCount, CREATED_AT);
+    }
+
+    private static TaskCheckpoint checkpoint() {
+        return new TaskCheckpoint(List.of("provider-1"),
+                List.of(new CheckpointArtifact("file:///a.png", SHA, 10L)), "resume-1", CREATED_AT);
+    }
+
+    private static Operation operation(Id taskId) {
+        return new Operation(Id.generate(), taskId, "element.add", new OperationTarget(Id.generate(), null),
+                Map.of(), null, MutationId.of("task-1-op-1"), 1);
+    }
+
+    private static final class RecordingQueue implements TaskQueue {
+
+        private final Deque<TaskMessage> delivered = new ArrayDeque<>();
+        private final List<Id> enqueued = new ArrayList<>();
+        private final List<TaskMessage> acknowledged = new ArrayList<>();
+
+        void deliver(TaskMessage message) {
+            delivered.add(message);
+        }
+
+        @Override
+        public void enqueue(Id taskId) {
+            enqueued.add(taskId);
+        }
+
+        @Override
+        public Optional<TaskMessage> poll() {
+            return Optional.ofNullable(delivered.poll());
+        }
+
+        @Override
+        public void acknowledge(TaskMessage message) {
+            acknowledged.add(message);
+        }
+    }
+
+    private static final class InMemoryTaskRepository implements TaskRepository {
+
+        private final Map<Id, Task> tasks = new HashMap<>();
+
+        void put(Task task) {
+            tasks.put(task.taskId(), task);
+        }
+
+        Task get(Id taskId) {
+            return tasks.get(taskId);
+        }
+
+        @Override
+        public Optional<Task> findById(Id taskId) {
+            return Optional.ofNullable(tasks.get(taskId));
+        }
+
+        @Override
+        public void save(Task task) {
+            tasks.put(task.taskId(), task);
+        }
+    }
+
+    private static final class RecordingApplier implements CanvasOperationApplier {
+
+        private final List<List<Operation>> batches = new ArrayList<>();
+
+        @Override
+        public void apply(List<Operation> operations) {
+            batches.add(operations);
+        }
+    }
+
+    private static final class RecordingPublisher implements TaskProgressPublisher {
+
+        private final List<TaskStatus> statuses = new ArrayList<>();
+        private final List<String> progresses = new ArrayList<>();
+        private final List<List<Operation>> results = new ArrayList<>();
+        private final List<String> errors = new ArrayList<>();
+
+        @Override
+        public void status(Id taskId, TaskStatus status) {
+            statuses.add(status);
+        }
+
+        @Override
+        public void progress(Id taskId, double percent, String message) {
+            progresses.add(percent + ":" + message);
+        }
+
+        @Override
+        public void result(Id taskId, List<Operation> operations) {
+            results.add(operations);
+        }
+
+        @Override
+        public void error(Id taskId, String code, String message) {
+            errors.add(code + ":" + message);
+        }
+    }
+
+    private static final class RecordingBilling implements BillingGateway {
+
+        private final List<Money> reserved = new ArrayList<>();
+        private final List<Money> settled = new ArrayList<>();
+        private final List<Id> released = new ArrayList<>();
+
+        @Override
+        public void reserve(Id taskId, Money estimatedCost) {
+            reserved.add(estimatedCost);
+        }
+
+        @Override
+        public void settle(Id taskId, Money actualCost) {
+            settled.add(actualCost);
+        }
+
+        @Override
+        public void release(Id taskId) {
+            released.add(taskId);
+        }
+    }
+}
