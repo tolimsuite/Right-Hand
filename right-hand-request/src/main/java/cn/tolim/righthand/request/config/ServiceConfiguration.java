@@ -6,15 +6,17 @@ import cn.tolim.righthand.canvas.CanvasRestoreService;
 import cn.tolim.righthand.canvas.EditLeaseService;
 import cn.tolim.righthand.canvas.OperationApplicationService;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.domain.approval.ApprovalRepository;
 import cn.tolim.righthand.domain.audit.AuditRepository;
-import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
 import cn.tolim.righthand.domain.canvas.OperationLogRepository;
 import cn.tolim.righthand.domain.task.AgentGateway;
+import cn.tolim.righthand.ops.JdbcApprovalRepository;
 import cn.tolim.righthand.ops.JdbcAuditRepository;
 import cn.tolim.righthand.ops.JdbcBillingService;
+import cn.tolim.righthand.ops.SlidingWindowRateLimiter;
 import cn.tolim.righthand.sse.InMemorySseEventStore;
 import cn.tolim.righthand.sse.RedisSseEventStore;
 import cn.tolim.righthand.sse.SseBroadcastService;
@@ -30,6 +32,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.client.RestClient;
 
+import java.time.Clock;
 import java.time.Duration;
 
 @Configuration(proxyBeanMethods = false)
@@ -100,10 +103,22 @@ public class ServiceConfiguration {
     }
 
     @Bean
-    public BillingGateway billingGateway(JdbcClient jdbcClient,
-                                         @Value("${right-hand.billing.wallet-id:"
-                                                 + "00000000-0000-0000-0000-000000000001}") String walletId) {
+    public JdbcBillingService billingGateway(JdbcClient jdbcClient,
+                                             @Value("${right-hand.billing.wallet-id:"
+                                                     + "00000000-0000-0000-0000-000000000001}") String walletId) {
         return new JdbcBillingService(jdbcClient, new Id(walletId));
+    }
+
+    @Bean
+    public ApprovalRepository approvalRepository(JdbcClient jdbcClient) {
+        return new JdbcApprovalRepository(jdbcClient);
+    }
+
+    @Bean
+    public SlidingWindowRateLimiter slidingWindowRateLimiter(
+            @Value("${right-hand.rate-limit.limit:60}") int limit,
+            @Value("${right-hand.rate-limit.window:1m}") Duration window) {
+        return new SlidingWindowRateLimiter(limit, window, Clock.systemUTC());
     }
 
     @Bean

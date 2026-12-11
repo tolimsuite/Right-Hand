@@ -1,0 +1,26 @@
+package cn.tolim.righthand.domain.approval;
+
+import cn.tolim.righthand.communal.error.CommunalErrorCode;
+import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.validation.Validate;
+
+import java.time.Instant;
+import java.util.regex.Pattern;
+
+public record OperationApproval(Id approvalId, Id taskId, String operationsHash, ApprovalStatus status,
+                                Instant requestedAt, Instant decidedAt, String decidedBy) {
+
+    private static final Pattern OPERATIONS_HASH = Pattern.compile("^[0-9a-f]{64}$");
+
+    public OperationApproval {
+        Validate.notNull(approvalId, "approvalId");
+        Validate.notNull(taskId, "taskId");
+        Validate.matches(operationsHash, "operationsHash", OPERATIONS_HASH);
+        Validate.notNull(status, "status");
+        Validate.notNull(requestedAt, "requestedAt");
+        boolean decided = status != ApprovalStatus.PENDING;
+        Validate.isTrue(decided == (decidedAt != null), CommunalErrorCode.INVALID_ARGUMENT, "decidedAt");
+        Validate.isTrue(decided == (decidedBy != null && !decidedBy.isBlank()),
+                CommunalErrorCode.INVALID_ARGUMENT, "decidedBy");
+    }
+}

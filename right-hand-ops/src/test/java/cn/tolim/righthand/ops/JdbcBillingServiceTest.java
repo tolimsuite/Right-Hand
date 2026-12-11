@@ -1,6 +1,7 @@
 package cn.tolim.righthand.ops;
 
 import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.id.TimeRange;
 import cn.tolim.righthand.communal.money.Money;
@@ -470,6 +471,171 @@ class JdbcBillingServiceTest {
         assertThrows(BizException.class, () -> new JdbcBillingService(jdbc, null, walletId));
     }
 
+    @Test
+    void creditAddsToTheWalletAndRecordsTheReference() {
+        JdbcClient.StatementSpec exists = statement();
+        JdbcClient.StatementSpec wallet = statement();
+        JdbcClient.StatementSpec topUp = statement();
+        JdbcClient.StatementSpec insert = statement();
+        stubStatements(exists, wallet, topUp, insert);
+        stubExists(exists, false);
+        stubCurrency(wallet, Optional.of("CNY"));
+        when(topUp.update()).thenReturn(1);
+        when(insert.update()).thenReturn(1);
+
+        service.credit("top-up-1", Money.of("20.00", "CNY"));
+
+        UUID walletUuid = UUID.fromString(walletId.value());
+        verify(exists).param("reference", "top-up-1");
+        verify(topUp).param("amount", 2000L);
+        verify(topUp).param("walletId", walletUuid);
+        verify(insert).param(eq("creditId"), any(UUID.class));
+        verify(insert).param("walletId", walletUuid);
+        verify(insert).param("amountMinor", 2000L);
+        verify(insert).param("currency", "CNY");
+        verify(insert).param("reference", "top-up-1");
+        AuditEvent event = singleEvent();
+        assertEquals(JdbcBillingService.EVENT_CREDITED, event.code());
+        assertEquals(2000L, event.details().get("amountMinor"));
+        assertEquals("top-up-1", event.details().get("reference"));
+    }
+
+    @Test
+    void creditIsIdempotentByReference() {
+        JdbcClient.StatementSpec exists = statement();
+        stubStatements(exists);
+        stubExists(exists, true);
+
+        service.credit("top-up-1", Money.of("20.00", "CNY"));
+
+        verify(jdbc, times(1)).sql(anyString());
+        assertEquals(List.of(), audit.events);
+    }
+
+    @Test
+    void creditRejectsACurrencyMismatchWithoutRecordingTheCredit() {
+        JdbcClient.StatementSpec exists = statement();
+        JdbcClient.StatementSpec wallet = statement();
+        stubStatements(exists, wallet);
+        stubExists(exists, false);
+        stubCurrency(wallet, Optional.of("USD"));
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service.credit("top-up-1", Money.of("20.00", "CNY")));
+
+        assertEquals(OpsErrorCode.INVALID_AMOUNT, exception.errorCode());
+        verify(jdbc, times(2)).sql(anyString());
+        assertEquals(List.of(), audit.events);
+    }
+
+    @Test
+    void creditRejectsAnUnknownWallet() {
+        JdbcClient.StatementSpec exists = statement();
+        JdbcClient.StatementSpec wallet = statement();
+        stubStatements(exists, wallet);
+        stubExists(exists, false);
+        stubCurrency(wallet, Optional.empty());
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service.credit("top-up-1", Money.of("20.00", "CNY")));
+
+        assertEquals(OpsErrorCode.WALLET_NOT_FOUND, exception.errorCode());
+        assertEquals(List.of(), audit.events);
+    }
+
+    @Test
+    void creditRejectsAZeroAmount() {
+        BizException exception = assertThrows(BizException.class,
+                () -> service.credit("top-up-1", Money.zero("CNY")));
+
+        assertEquals(OpsErrorCode.INVALID_AMOUNT, exception.errorCode());
+        verify(jdbc, never()).sql(anyString());
+    }
+
+    @Test
+    void creditRejectsABlankReference() {
+        BizException exception = assertThrows(BizException.class,
+                () -> service.credit(" ", Money.of("20.00", "CNY")));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+        verify(jdbc, never()).sql(anyString());
+    }
+
+    @Test
+    void creditDebitsBackWhenTheCreditRowInsertFails() {
+        JdbcClient.StatementSpec exists = statement();
+        JdbcClient.StatementSpec wallet = statement();
+        JdbcClient.StatementSpec topUp = statement();
+        JdbcClient.StatementSpec insert = statement();
+        JdbcClient.StatementSpec compensation = statement();
+        stubStatements(exists, wallet, topUp, insert, compensation);
+        stubExists(exists, false);
+        stubCurrency(wallet, Optional.of("CNY"));
+        when(topUp.update()).thenReturn(1);
+        when(insert.update()).thenThrow(new DuplicateKeyException("duplicate reference"));
+        when(compensation.update()).thenReturn(1);
+
+        assertThrows(DuplicateKeyException.class, () -> service.credit("top-up-1", Money.of("20.00", "CNY")));
+
+        verify(compensation).param("amount", 2000L);
+        verify(compensation).param("walletId", UUID.fromString(walletId.value()));
+        verify(compensation).update();
+        assertEquals(List.of(), audit.events);
+    }
+
+    @Test
+    void findTaskLedgerReadsTheLedgerRow() {
+        JdbcClient.StatementSpec reservation = statement();
+        stubStatements(reservation);
+        TaskLedger ledger = new TaskLedger(taskId, Id.generate(), 500L, "CNY", LedgerState.RESERVED);
+        stubTaskLedger(reservation, Optional.of(ledger));
+
+        assertEquals(Optional.of(ledger), service.findTaskLedger(taskId));
+        verify(reservation).param("taskId", UUID.fromString(taskId.value()));
+    }
+
+    @Test
+    void findTaskLedgerReturnsEmptyForAnUnknownTask() {
+        JdbcClient.StatementSpec reservation = statement();
+        stubStatements(reservation);
+        stubTaskLedger(reservation, Optional.empty());
+
+        assertEquals(Optional.empty(), service.findTaskLedger(taskId));
+    }
+
+    @Test
+    void mapTaskLedgerReadsTheRow() throws Exception {
+        ResultSet resultSet = mock(ResultSet.class);
+        Id ledgerId = Id.generate();
+        when(resultSet.getString("task_id")).thenReturn(taskId.value());
+        when(resultSet.getString("ledger_id")).thenReturn(ledgerId.value());
+        when(resultSet.getLong("amount_minor")).thenReturn(500L);
+        when(resultSet.getString("currency")).thenReturn("CNY");
+        when(resultSet.getString("state")).thenReturn("SETTLED");
+
+        assertEquals(new TaskLedger(taskId, ledgerId, 500L, "CNY", LedgerState.SETTLED),
+                JdbcBillingService.mapTaskLedger(resultSet));
+    }
+
+    @Test
+    void mapTaskLedgerRejectsAnUnknownState() throws Exception {
+        ResultSet resultSet = mock(ResultSet.class);
+        when(resultSet.getString("task_id")).thenReturn(taskId.value());
+        when(resultSet.getString("ledger_id")).thenReturn(Id.generate().value());
+        when(resultSet.getLong("amount_minor")).thenReturn(500L);
+        when(resultSet.getString("currency")).thenReturn("CNY");
+        when(resultSet.getString("state")).thenReturn("PENDING");
+
+        assertThrows(BizException.class, () -> JdbcBillingService.mapTaskLedger(resultSet));
+    }
+
+    @Test
+    void findTaskLedgerRejectsANullTaskId() {
+        BizException exception = assertThrows(BizException.class, () -> service.findTaskLedger(null));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+    }
+
     private AuditEvent singleEvent() {
         assertEquals(1, audit.events.size());
         return audit.events.get(0);
@@ -511,6 +677,13 @@ class JdbcBillingServiceTest {
         JdbcClient.MappedQuerySpec<WalletBalance> query = mock(JdbcClient.MappedQuerySpec.class);
         doReturn(query).when(statement).query(any(RowMapper.class));
         when(query.optional()).thenReturn(balance);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void stubTaskLedger(JdbcClient.StatementSpec statement, Optional<TaskLedger> ledger) {
+        JdbcClient.MappedQuerySpec<TaskLedger> query = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(query).when(statement).query(any(RowMapper.class));
+        when(query.optional()).thenReturn(ledger);
     }
 
     private static final class RecordingAuditRepository implements AuditRepository {

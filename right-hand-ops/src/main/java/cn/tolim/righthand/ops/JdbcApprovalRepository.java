@@ -1,0 +1,131 @@
+package cn.tolim.righthand.ops;
+
+import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.error.CommunalErrorCode;
+import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.approval.ApprovalRepository;
+import cn.tolim.righthand.domain.approval.ApprovalStatus;
+import cn.tolim.righthand.domain.approval.OperationApproval;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Optional;
+import java.util.UUID;
+
+// Ported from zhush-boot4-ai-parent, agent_approval compare-and-set decision updates.
+public final class JdbcApprovalRepository implements ApprovalRepository {
+
+    private final JdbcClient jdbc;
+
+    public JdbcApprovalRepository(JdbcClient jdbc) {
+        this.jdbc = Validate.notNull(jdbc, "jdbc");
+    }
+
+    @Override
+    public void save(OperationApproval approval) {
+        Validate.notNull(approval, "approval");
+        try {
+            jdbc.sql("""
+                            insert into agent_approvals (approval_id, task_id, operations_hash, status, requested_at,
+                                                         decided_at, decided_by)
+                            values (:approvalId, :taskId, :operationsHash, :status, :requestedAt,
+                                    cast(:decidedAt as timestamptz), cast(:decidedBy as text))
+                            """)
+                    .param("approvalId", UUID.fromString(approval.approvalId().value()))
+                    .param("taskId", UUID.fromString(approval.taskId().value()))
+                    .param("operationsHash", approval.operationsHash())
+                    .param("status", approval.status().name())
+                    .param("requestedAt", approval.requestedAt().atOffset(ZoneOffset.UTC))
+                    .param("decidedAt", offsetOrNull(approval.decidedAt()))
+                    .param("decidedBy", approval.decidedBy())
+                    .update();
+        } catch (DuplicateKeyException duplicate) {
+            throw new BizException(CommunalErrorCode.CONFLICT, duplicate, approval.taskId().value());
+        }
+    }
+
+    @Override
+    public Optional<OperationApproval> findById(Id approvalId) {
+        Validate.notNull(approvalId, "approvalId");
+        return jdbc.sql("""
+                        select approval_id, task_id, operations_hash, status, requested_at, decided_at, decided_by
+                        from agent_approvals
+                        where approval_id = :approvalId
+                        """)
+                .param("approvalId", UUID.fromString(approvalId.value()))
+                .query((resultSet, rowNumber) -> mapApproval(resultSet))
+                .optional();
+    }
+
+    @Override
+    public Optional<OperationApproval> findPendingByTask(Id taskId) {
+        Validate.notNull(taskId, "taskId");
+        return jdbc.sql("""
+                        select approval_id, task_id, operations_hash, status, requested_at, decided_at, decided_by
+                        from agent_approvals
+                        where task_id = :taskId and status = 'PENDING'
+                        order by requested_at desc
+                        limit 1
+                        """)
+                .param("taskId", UUID.fromString(taskId.value()))
+                .query((resultSet, rowNumber) -> mapApproval(resultSet))
+                .optional();
+    }
+
+    @Override
+    public boolean decide(Id approvalId, ApprovalStatus status, String decidedBy) {
+        Validate.notNull(approvalId, "approvalId");
+        Validate.isTrue(status != null && status != ApprovalStatus.PENDING,
+                CommunalErrorCode.INVALID_ARGUMENT, "status");
+        Validate.notBlank(decidedBy, "decidedBy");
+        int updated = jdbc.sql("""
+                        update agent_approvals set status = :status, decided_at = now(), decided_by = :decidedBy
+                        where approval_id = :approvalId and status = 'PENDING'
+                        """)
+                .param("status", status.name())
+                .param("decidedBy", decidedBy)
+                .param("approvalId", UUID.fromString(approvalId.value()))
+                .update();
+        return updated == 1;
+    }
+
+    static OperationApproval mapApproval(ResultSet resultSet) throws SQLException {
+        return new OperationApproval(
+                Id.of(resultSet.getString("approval_id")),
+                Id.of(resultSet.getString("task_id")),
+                trimHash(resultSet.getString("operations_hash")),
+                statusFromDatabase(resultSet.getString("status")),
+                resultSet.getObject("requested_at", OffsetDateTime.class).toInstant(),
+                toInstantOrNull(resultSet.getObject("decided_at", OffsetDateTime.class)),
+                resultSet.getString("decided_by"));
+    }
+
+    static ApprovalStatus statusFromDatabase(String value) {
+        if (value == null) {
+            throw new BizException(CommunalErrorCode.INTERNAL_ERROR, "status");
+        }
+        try {
+            return ApprovalStatus.valueOf(value);
+        } catch (IllegalArgumentException exception) {
+            throw new BizException(CommunalErrorCode.INTERNAL_ERROR, exception);
+        }
+    }
+
+    private static OffsetDateTime offsetOrNull(Instant instant) {
+        return instant == null ? null : instant.atOffset(ZoneOffset.UTC);
+    }
+
+    private static Instant toInstantOrNull(OffsetDateTime offsetDateTime) {
+        return offsetDateTime == null ? null : offsetDateTime.toInstant();
+    }
+
+    private static String trimHash(String operationsHash) {
+        return operationsHash == null ? null : operationsHash.strip();
+    }
+}

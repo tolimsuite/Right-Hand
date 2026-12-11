@@ -12,4 +12,6 @@ public interface BillingGateway {
     void settle(Id taskId, Money actualCost);
 
     void release(Id taskId);
+
+    void credit(String reference, Money amount);
 }

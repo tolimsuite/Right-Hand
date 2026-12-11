@@ -3,7 +3,7 @@ package cn.tolim.righthand.ops;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 
-enum LedgerState {
+public enum LedgerState {
 
     RESERVED,
     SETTLED,

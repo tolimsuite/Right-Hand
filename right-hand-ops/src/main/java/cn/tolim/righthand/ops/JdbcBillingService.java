@@ -17,15 +17,17 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 // Ported from Toonflow (MIT), apps/server/src/utils/multiTenant/billing/index.ts
-public final class JdbcBillingService implements BillingGateway {
+public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery {
 
     static final String EVENT_RESERVED = "BILLING_RESERVED";
     static final String EVENT_SETTLED = "BILLING_SETTLED";
     static final String EVENT_RELEASED = "BILLING_RELEASED";
     static final String EVENT_SETTLEMENT_HELD = "BILLING_SETTLEMENT_HELD";
+    static final String EVENT_CREDITED = "BILLING_CREDITED";
 
     private final JdbcClient jdbc;
     private final AuditRepository auditRepository;
@@ -49,6 +51,18 @@ public final class JdbcBillingService implements BillingGateway {
                 .optional()
                 .orElseThrow(() -> new BizException(OpsErrorCode.WALLET_NOT_FOUND, walletId.value()));
         return Money.of(BigDecimal.valueOf(wallet.balanceMinor()).movePointLeft(2), wallet.currency());
+    }
+
+    @Override
+    public Optional<TaskLedger> findTaskLedger(Id taskId) {
+        Validate.notNull(taskId, "taskId");
+        return jdbc.sql("""
+                        select task_id, ledger_id, amount_minor, currency, state from wallet_ledger
+                        where task_id = :taskId
+                        """)
+                .param("taskId", UUID.fromString(taskId.value()))
+                .query((resultSet, rowNumber) -> mapTaskLedger(resultSet))
+                .optional();
     }
 
     @Override
@@ -138,6 +152,34 @@ public final class JdbcBillingService implements BillingGateway {
                 "state", LedgerState.RELEASED.name()));
     }
 
+    @Override
+    public void credit(String reference, Money amount) {
+        String creditReference = Validate.notBlank(reference, "reference");
+        long amountMinor = toMinorUnits(amount);
+        if (amountMinor == 0) {
+            throw new BizException(OpsErrorCode.INVALID_AMOUNT, amount.toWire());
+        }
+        // reference uniqueness is the credit idempotency fence, the counterpart of Toonflow's requestId fence.
+        if (creditExists(creditReference)) {
+            return;
+        }
+        requireWalletCurrency(amount);
+        creditWallet(amountMinor);
+        try {
+            insertCredit(creditReference, amountMinor, amount.currency().getCurrencyCode());
+        } catch (DataAccessException exception) {
+            // The wallet adjustment and the credit row are not one transaction, so a failed insert debits back.
+            compensateCredit(amountMinor);
+            throw exception;
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("walletId", walletId.value());
+        payload.put("amountMinor", amountMinor);
+        payload.put("currency", amount.currency().getCurrencyCode());
+        payload.put("reference", creditReference);
+        auditRepository.append(new AuditEvent(Id.generate(), EVENT_CREDITED, null, Instant.now(), payload));
+    }
+
     static long toMinorUnits(Money amount) {
         Validate.notNull(amount, "amount");
         long minor;
@@ -159,6 +201,15 @@ public final class JdbcBillingService implements BillingGateway {
                 LedgerState.fromDatabase(resultSet.getString("state")));
     }
 
+    static TaskLedger mapTaskLedger(ResultSet resultSet) throws SQLException {
+        return new TaskLedger(
+                Id.of(resultSet.getString("task_id")),
+                Id.of(resultSet.getString("ledger_id")),
+                resultSet.getLong("amount_minor"),
+                resultSet.getString("currency"),
+                LedgerState.fromDatabase(resultSet.getString("state")));
+    }
+
     static WalletBalance mapWalletBalance(ResultSet resultSet) throws SQLException {
         return new WalletBalance(resultSet.getString("currency"), resultSet.getLong("balance_minor"));
     }
@@ -176,6 +227,26 @@ public final class JdbcBillingService implements BillingGateway {
                 .param("currency", currency)
                 .param("state", LedgerState.RESERVED.name())
                 .update();
+    }
+
+    private void insertCredit(String reference, long amountMinor, String currency) {
+        jdbc.sql("""
+                        insert into wallet_credits (credit_id, wallet_id, amount_minor, currency, reference, created_at)
+                        values (:creditId, :walletId, :amountMinor, :currency, :reference, now())
+                        """)
+                .param("creditId", UUID.randomUUID())
+                .param("walletId", walletUuid())
+                .param("amountMinor", amountMinor)
+                .param("currency", currency)
+                .param("reference", reference)
+                .update();
+    }
+
+    private boolean creditExists(String reference) {
+        return jdbc.sql("select exists(select 1 from wallet_credits where reference = :reference)")
+                .param("reference", reference)
+                .query(Boolean.class)
+                .single();
     }
 
     private void markSettled(Id taskId, Id ledgerId, long amountMinor) {
@@ -243,6 +314,16 @@ public final class JdbcBillingService implements BillingGateway {
     private void creditWallet(long amountMinor) {
         jdbc.sql("""
                         update wallets set balance_minor = balance_minor + :amount, updated_at = now()
+                        where wallet_id = :walletId
+                        """)
+                .param("amount", amountMinor)
+                .param("walletId", walletUuid())
+                .update();
+    }
+
+    private void compensateCredit(long amountMinor) {
+        jdbc.sql("""
+                        update wallets set balance_minor = balance_minor - :amount, updated_at = now()
                         where wallet_id = :walletId
                         """)
                 .param("amount", amountMinor)
