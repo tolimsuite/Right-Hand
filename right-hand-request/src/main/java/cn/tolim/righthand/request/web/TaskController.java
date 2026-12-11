@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -38,9 +39,15 @@ public class TaskController {
 
     @PostMapping
     public ResponseEntity<TaskAcceptedView> create(@Valid @RequestBody CreateTaskRequest request) {
-        Task task = new Task(Id.generate(), Id.of(request.canvasId()), request.canvasVersion(), request.prompt(),
-                request.options() == null ? Map.of() : request.options(), TaskStatus.PENDING, null, null, 0,
-                Instant.now());
+        Id canvasId = Id.of(request.canvasId());
+        List<Task> active = taskRepository.findActiveByCanvas(canvasId);
+        if (!active.isEmpty()) {
+            // Ported from novanova (MIT): one active task per partition, which is the canvas here.
+            throw new BizException(CommunalErrorCode.CONFLICT, active.get(0).taskId().value());
+        }
+        Task task = new Task(Id.generate(), canvasId, request.canvasVersion(), request.prompt(), request.providerId(),
+                request.modelId(), request.options() == null ? Map.of() : request.options(), TaskStatus.PENDING,
+                null, null, 0, Instant.now());
         taskRepository.save(task);
         taskQueue.enqueue(task.taskId());
         return ResponseEntity.created(URI.create(ApiRoutes.TASKS + "/" + task.taskId().value()))
@@ -57,6 +64,7 @@ public class TaskController {
     private static TaskView toView(Task task) {
         TaskFailure failure = task.failure();
         return new TaskView(task.taskId().value(), task.canvasId().value(), task.status().code(),
+                task.providerId(), task.modelId(),
                 failure == null ? null : failure.code(),
                 failure == null ? null : failure.message(),
                 task.attemptCount(), task.createdAt().toString());

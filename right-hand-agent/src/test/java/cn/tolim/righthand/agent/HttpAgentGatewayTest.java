@@ -206,7 +206,7 @@ class HttpAgentGatewayTest {
 
     private static Task task() {
         Map<String, Object> options = Map.of("model", "fast");
-        return new Task(Id.of(TASK_ID), Id.of(CANVAS_ID), 7, "draw a chart", options,
+        return new Task(Id.of(TASK_ID), Id.of(CANVAS_ID), 7, "draw a chart", null, null, options,
                 TaskStatus.PENDING, null, null, 0, NOW);
     }
 

@@ -6,6 +6,8 @@ import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.communal.retry.FixedBackoff;
 import cn.tolim.righthand.communal.web.MutationId;
+import cn.tolim.righthand.domain.asset.AssetRepository;
+import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.Operation;
@@ -48,6 +50,7 @@ class TaskWorkerTest {
     private final RecordingApplier applier = new RecordingApplier();
     private final RecordingPublisher publisher = new RecordingPublisher();
     private final RecordingBilling billing = new RecordingBilling();
+    private final RecordingAssetRepository assets = new RecordingAssetRepository();
 
     @Test
     void returnsEmptyWhenQueueIsEmpty() {
@@ -63,7 +66,8 @@ class TaskWorkerTest {
         Id taskId = Id.generate();
         TaskMessage message = new TaskMessage("receipt-1", taskId);
         queue.deliver(message);
-        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        Task pending = task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10"));
+        repository.put(pending);
         Operation operation = operation(taskId);
         TaskCheckpoint checkpoint = checkpoint();
         AtomicReference<TaskCheckpoint> resumedFrom = new AtomicReference<>();
@@ -81,6 +85,8 @@ class TaskWorkerTest {
         assertEquals(TaskStatus.SUCCEEDED, saved.status());
         assertEquals(1, saved.attemptCount());
         assertEquals(checkpoint, saved.checkpoint());
+        assertEquals("openai", saved.providerId());
+        assertEquals("gpt-image-1", saved.modelId());
         assertNull(resumedFrom.get());
         assertEquals(List.of(List.of(operation)), applier.batches);
         assertEquals(List.of(Money.of("0.10", "CNY")), billing.reserved);
@@ -91,6 +97,13 @@ class TaskWorkerTest {
         assertEquals(List.of(), publisher.errors);
         assertEquals(List.of(message), queue.acknowledged);
         assertEquals(List.of(), queue.enqueued);
+        MediaAsset asset = singleAsset();
+        assertEquals(taskId, asset.taskId());
+        assertEquals(pending.canvasId(), asset.canvasId());
+        assertEquals("file:///a.png", asset.uri());
+        assertEquals(SHA, asset.sha256());
+        assertEquals(10L, asset.sizeBytes());
+        assertEquals("application/octet-stream", asset.mediaType());
     }
 
     @Test
@@ -108,11 +121,41 @@ class TaskWorkerTest {
         Task saved = repository.get(taskId);
         assertEquals(TaskStatus.SUCCEEDED, saved.status());
         assertNull(saved.checkpoint());
+        assertEquals(List.of(), assets.saved);
         assertEquals(List.of(Money.of("1.50", "USD")), billing.reserved);
         assertEquals(List.of(Money.of("1.50", "USD")), billing.settled);
         assertEquals(1, publisher.results.size());
         assertTrue(publisher.results.get(0).isEmpty());
         assertEquals(List.of(message), queue.acknowledged);
+    }
+
+    @Test
+    void skipsArtifactsThatAreAlreadyRegisteredForTheTask() {
+        Id taskId = Id.generate();
+        queue.deliver(new TaskMessage("receipt-12", taskId));
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        assets.put(new MediaAsset(Id.generate(), taskId, Id.generate(), "file:///a.png",
+                "application/octet-stream", 10L, null, null, null, SHA, CREATED_AT));
+        TaskWorker worker = worker((running, resume) -> AgentRunResult.succeeded(List.of(), checkpoint(), false), 2);
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, taskId, null)),
+                worker.runOnce());
+
+        assertEquals(List.of(), assets.saved);
+    }
+
+    @Test
+    void registersUnreportedArtifactSizesAsZero() {
+        Id taskId = Id.generate();
+        queue.deliver(new TaskMessage("receipt-13", taskId));
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        TaskCheckpoint checkpoint = new TaskCheckpoint(List.of("provider-1"),
+                List.of(new CheckpointArtifact("file:///a.png", SHA, null)), "resume-1", CREATED_AT);
+        TaskWorker worker = worker((running, resume) -> AgentRunResult.succeeded(List.of(), checkpoint, false), 2);
+
+        worker.runOnce();
+
+        assertEquals(0L, singleAsset().sizeBytes());
     }
 
     @Test
@@ -140,6 +183,8 @@ class TaskWorkerTest {
         assertEquals(2, saved.attemptCount());
         assertEquals(existing, saved.checkpoint());
         assertNull(saved.failure());
+        assertEquals("openai", saved.providerId());
+        assertEquals("gpt-image-1", saved.modelId());
         assertEquals(existing, resumedFrom.get());
         assertEquals(List.of(taskId), queue.enqueued);
         assertEquals(List.of(message), queue.acknowledged);
@@ -148,6 +193,7 @@ class TaskWorkerTest {
         assertEquals(List.of(), billing.reserved);
         assertEquals(List.of(), billing.settled);
         assertEquals(List.of(), billing.released);
+        assertEquals(List.of(), assets.saved);
     }
 
     @Test
@@ -176,6 +222,7 @@ class TaskWorkerTest {
         assertEquals(List.of(Money.of("0.10", "CNY")), billing.reserved);
         assertEquals(List.of(), billing.settled);
         assertEquals(List.of(taskId), billing.released);
+        assertEquals(List.of(), assets.saved);
     }
 
     @Test
@@ -221,6 +268,7 @@ class TaskWorkerTest {
         assertEquals(List.of(TaskStatus.RUNNING, TaskStatus.FAILED), publisher.statuses);
         assertEquals(List.of(), queue.enqueued);
         assertEquals(List.of(message), queue.acknowledged);
+        assertEquals(List.of(), assets.saved);
     }
 
     @Test
@@ -261,8 +309,8 @@ class TaskWorkerTest {
         Id taskId = Id.generate();
         TaskMessage message = new TaskMessage("receipt-7", taskId);
         queue.deliver(message);
-        Task succeeded = new Task(taskId, Id.generate(), 1, "prompt", Map.of("estimatedCost", "0.10"),
-                TaskStatus.SUCCEEDED, null, null, 1, CREATED_AT);
+        Task succeeded = new Task(taskId, Id.generate(), 1, "prompt", "openai", "gpt-image-1",
+                Map.of("estimatedCost", "0.10"), TaskStatus.SUCCEEDED, null, null, 1, CREATED_AT);
         repository.put(succeeded);
         TaskWorker worker = worker(agentNeverCalled(), 3);
 
@@ -287,10 +335,13 @@ class TaskWorkerTest {
     void rejectsInvalidConstruction() {
         AgentGateway agent = agentNeverCalled();
         assertThrows(BizException.class,
-                () -> new TaskWorker(null, repository, agent, applier, publisher, billing,
+                () -> new TaskWorker(null, repository, agent, applier, publisher, billing, assets,
                         FixedBackoff.of(Duration.ofSeconds(30)), 3));
         assertThrows(BizException.class,
-                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing,
+                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, null,
+                        FixedBackoff.of(Duration.ofSeconds(30)), 3));
+        assertThrows(BizException.class,
+                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets,
                         FixedBackoff.of(Duration.ofSeconds(30)), 0));
     }
 
@@ -305,8 +356,13 @@ class TaskWorkerTest {
         assertEquals(TaskStatus.PENDING, repository.get(taskId).status());
     }
 
+    private MediaAsset singleAsset() {
+        assertEquals(1, assets.saved.size());
+        return assets.saved.get(0);
+    }
+
     private TaskWorker worker(AgentGateway agent, int maxAttempts) {
-        return new TaskWorker(queue, repository, agent, applier, publisher, billing,
+        return new TaskWorker(queue, repository, agent, applier, publisher, billing, assets,
                 FixedBackoff.of(Duration.ofSeconds(30)), maxAttempts);
     }
 
@@ -318,8 +374,8 @@ class TaskWorkerTest {
 
     private static Task task(Id taskId, TaskStatus status, TaskCheckpoint checkpoint, int attemptCount,
                              Map<String, Object> options) {
-        return new Task(taskId, Id.generate(), 1, "draw a cat", options, status, null, checkpoint,
-                attemptCount, CREATED_AT);
+        return new Task(taskId, Id.generate(), 1, "draw a cat", "openai", "gpt-image-1", options, status, null,
+                checkpoint, attemptCount, CREATED_AT);
     }
 
     private static TaskCheckpoint checkpoint() {
@@ -376,8 +432,19 @@ class TaskWorkerTest {
         }
 
         @Override
+        public List<Task> findActiveByCanvas(Id canvasId) {
+            return tasks.values().stream()
+                    .filter(task -> task.canvasId().equals(canvasId) && !isTerminal(task.status()))
+                    .toList();
+        }
+
+        @Override
         public void save(Task task) {
             tasks.put(task.taskId(), task);
+        }
+
+        private static boolean isTerminal(TaskStatus status) {
+            return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED;
         }
     }
 
@@ -426,6 +493,11 @@ class TaskWorkerTest {
         private final List<Id> released = new ArrayList<>();
 
         @Override
+        public Money balance() {
+            return Money.zero("CNY");
+        }
+
+        @Override
         public void reserve(Id taskId, Money estimatedCost) {
             reserved.add(estimatedCost);
         }
@@ -438,6 +510,34 @@ class TaskWorkerTest {
         @Override
         public void release(Id taskId) {
             released.add(taskId);
+        }
+    }
+
+    private static final class RecordingAssetRepository implements AssetRepository {
+
+        private final Map<Id, MediaAsset> assets = new HashMap<>();
+        private final List<MediaAsset> saved = new ArrayList<>();
+
+        void put(MediaAsset asset) {
+            assets.put(asset.assetId(), asset);
+        }
+
+        @Override
+        public void save(MediaAsset asset) {
+            saved.add(asset);
+            assets.put(asset.assetId(), asset);
+        }
+
+        @Override
+        public Optional<MediaAsset> findById(Id assetId) {
+            return Optional.ofNullable(assets.get(assetId));
+        }
+
+        @Override
+        public List<MediaAsset> findByTask(Id taskId) {
+            return assets.values().stream()
+                    .filter(asset -> taskId.equals(asset.taskId()))
+                    .toList();
         }
     }
 }

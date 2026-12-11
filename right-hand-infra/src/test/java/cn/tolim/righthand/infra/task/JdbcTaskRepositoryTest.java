@@ -18,6 +18,7 @@ import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.io.IOException;
@@ -27,6 +28,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -35,6 +37,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -68,6 +71,8 @@ class JdbcTaskRepositoryTest {
         when(resultSet.getString("canvas_id")).thenReturn(canvasId.value());
         when(resultSet.getLong("canvas_version")).thenReturn(3L);
         when(resultSet.getString("prompt")).thenReturn("draw a cat");
+        when(resultSet.getString("provider_id")).thenReturn("openai");
+        when(resultSet.getString("model_id")).thenReturn("gpt-image-1");
         when(resultSet.getString("options")).thenReturn("{}");
         when(resultSet.getString("status")).thenReturn("FAILED");
         when(resultSet.getString("failure_code")).thenReturn("AGENT_FAILED");
@@ -81,6 +86,8 @@ class JdbcTaskRepositoryTest {
         assertEquals(taskId, task.taskId());
         assertEquals(canvasId, task.canvasId());
         assertEquals(3, task.canvasVersion());
+        assertEquals("openai", task.providerId());
+        assertEquals("gpt-image-1", task.modelId());
         assertEquals(TaskStatus.FAILED, task.status());
         assertEquals(new TaskFailure("AGENT_FAILED", "boom"), task.failure());
         assertEquals(Map.of(), task.options());
@@ -102,6 +109,8 @@ class JdbcTaskRepositoryTest {
 
         Task task = JdbcTaskRepository.mapTask(resultSet, mapper);
         assertEquals(TaskStatus.PENDING, task.status());
+        assertNull(task.providerId());
+        assertNull(task.modelId());
         assertNull(task.checkpoint());
         assertEquals(0, task.attemptCount());
     }
@@ -136,12 +145,14 @@ class JdbcTaskRepositoryTest {
     }
 
     @Test
-    void saveWritesTaskRowWithCheckpointAndAttempts() {
+    void saveWritesTaskRowWithProviderModelCheckpointAndAttempts() {
         when(spec.update()).thenReturn(1);
-        Task task = new Task(Id.generate(), Id.generate(), 1, "prompt", Map.of(),
+        Task task = new Task(Id.generate(), Id.generate(), 1, "prompt", "openai", "gpt-image-1", Map.of(),
                 TaskStatus.PENDING, null, checkpoint(), 2, CREATED_AT);
         repository.save(task);
         verify(spec).update();
+        verify(spec).param("providerId", "openai");
+        verify(spec).param("modelId", "gpt-image-1");
         verify(spec).param("status", "PENDING");
         verify(spec).param("options", "{}");
         verify(spec).param("checkpoint", CHECKPOINT_JSON);
@@ -149,18 +160,49 @@ class JdbcTaskRepositoryTest {
     }
 
     @Test
-    void saveWritesNullCheckpointWhenAbsent() {
+    void saveWritesNullProviderModelAndCheckpointWhenAbsent() {
         when(spec.update()).thenReturn(1);
-        Task task = new Task(Id.generate(), Id.generate(), 1, "prompt", Map.of(),
+        Task task = new Task(Id.generate(), Id.generate(), 1, "prompt", null, null, Map.of(),
                 TaskStatus.PENDING, null, null, 0, CREATED_AT);
         repository.save(task);
+        verify(spec).param(eq("providerId"), isNull());
+        verify(spec).param(eq("modelId"), isNull());
         verify(spec).param(eq("checkpoint"), isNull());
         verify(spec).param("attemptCount", 0);
+    }
+
+    @Test
+    void findActiveByCanvasQueriesTheNonTerminalStatesOfTheCanvas() {
+        Id canvasId = Id.generate();
+        Task active = new Task(Id.generate(), canvasId, 1, "prompt", "openai", "gpt-image-1", Map.of(),
+                TaskStatus.RUNNING, null, null, 1, CREATED_AT);
+        JdbcClient.MappedQuerySpec<Task> query = mappedQuery(List.of(active));
+        doReturn(query).when(spec).query(any(RowMapper.class));
+
+        List<Task> found = repository.findActiveByCanvas(canvasId);
+
+        assertEquals(List.of(active), found);
+        verify(spec).param("canvasId", UUID.fromString(canvasId.value()));
+    }
+
+    @Test
+    void findActiveByCanvasReturnsAnEmptyListWhenTheCanvasIsIdle() {
+        JdbcClient.MappedQuerySpec<Task> query = mappedQuery(List.of());
+        doReturn(query).when(spec).query(any(RowMapper.class));
+
+        assertEquals(List.of(), repository.findActiveByCanvas(Id.generate()));
     }
 
     private static TaskCheckpoint checkpoint() {
         return new TaskCheckpoint(List.of("provider-1"),
                 List.of(new CheckpointArtifact("file:///a.png", SHA, 10L)), "resume-1", CHECKPOINT_AT);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static JdbcClient.MappedQuerySpec<Task> mappedQuery(List<Task> tasks) {
+        JdbcClient.MappedQuerySpec<Task> query = mock(JdbcClient.MappedQuerySpec.class);
+        when(query.list()).thenReturn(tasks);
+        return query;
     }
 
     private static ObjectMapper mapperWithInstants() {

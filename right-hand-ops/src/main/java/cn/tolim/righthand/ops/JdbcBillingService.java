@@ -11,6 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -38,6 +39,16 @@ public final class JdbcBillingService implements BillingGateway {
         this.jdbc = Validate.notNull(jdbc, "jdbc");
         this.auditRepository = Validate.notNull(auditRepository, "auditRepository");
         this.walletId = Validate.notNull(walletId, "walletId");
+    }
+
+    @Override
+    public Money balance() {
+        WalletBalance wallet = jdbc.sql("select currency, balance_minor from wallets where wallet_id = :walletId")
+                .param("walletId", walletUuid())
+                .query((resultSet, rowNumber) -> mapWalletBalance(resultSet))
+                .optional()
+                .orElseThrow(() -> new BizException(OpsErrorCode.WALLET_NOT_FOUND, walletId.value()));
+        return Money.of(BigDecimal.valueOf(wallet.balanceMinor()).movePointLeft(2), wallet.currency());
     }
 
     @Override
@@ -146,6 +157,10 @@ public final class JdbcBillingService implements BillingGateway {
                 Id.of(resultSet.getString("ledger_id")),
                 resultSet.getLong("amount_minor"),
                 LedgerState.fromDatabase(resultSet.getString("state")));
+    }
+
+    static WalletBalance mapWalletBalance(ResultSet resultSet) throws SQLException {
+        return new WalletBalance(resultSet.getString("currency"), resultSet.getLong("balance_minor"));
     }
 
     private void insertReservation(Id taskId, long amountMinor, String currency) {

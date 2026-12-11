@@ -9,5 +9,7 @@ import java.util.Map;
 public record CreateTaskRequest(@NotBlank String canvasId,
                                 @NotBlank String prompt,
                                 @NotNull @PositiveOrZero Long canvasVersion,
+                                String providerId,
+                                String modelId,
                                 Map<String, Object> options) {
 }

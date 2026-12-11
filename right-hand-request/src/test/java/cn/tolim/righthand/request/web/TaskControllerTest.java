@@ -16,6 +16,7 @@ import java.util.Map;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -41,7 +42,8 @@ class TaskControllerTest {
         MvcResult result = mockMvc.perform(post("/v1/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
-                                {"canvasId":"%s","prompt":"draw a cat","canvasVersion":3,"options":{"model":"gpt"}}
+                                {"canvasId":"%s","prompt":"draw a cat","canvasVersion":3,
+                                 "providerId":"openai","modelId":"gpt-image-1","options":{"model":"gpt"}}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", matchesPattern("/v1/tasks/[0-9a-f-]{36}")))
@@ -56,13 +58,15 @@ class TaskControllerTest {
         assertEquals(CANVAS_ID, saved.canvasId().value());
         assertEquals(3, saved.canvasVersion());
         assertEquals("draw a cat", saved.prompt());
+        assertEquals("openai", saved.providerId());
+        assertEquals("gpt-image-1", saved.modelId());
         assertEquals(Map.of("model", "gpt"), saved.options());
         assertEquals(List.of(saved.taskId()), queue.enqueued());
         assertNotNull(result.getResponse().getHeader(RequestContextFilter.TRACE_ID_HEADER));
     }
 
     @Test
-    void createWithoutOptionsStoresAnEmptyMap() throws Exception {
+    void createWithoutOptionsStoresAnEmptyMapAndAbsentProviderAndModel() throws Exception {
         mockMvc.perform(post("/v1/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
@@ -70,7 +74,43 @@ class TaskControllerTest {
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isCreated());
 
-        assertEquals(Map.of(), repository.saved().options());
+        Task saved = repository.saved();
+        assertEquals(Map.of(), saved.options());
+        assertNull(saved.providerId());
+        assertNull(saved.modelId());
+    }
+
+    @Test
+    void createRejectsASecondActiveTaskOnTheSameCanvas() throws Exception {
+        Task active = task(TaskStatus.RUNNING, null);
+        repository.save(active);
+
+        mockMvc.perform(post("/v1/tasks")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"canvasId":"%s","prompt":"draw again","canvasVersion":3}
+                                """.formatted(CANVAS_ID)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1009"))
+                .andExpect(jsonPath("$.data").isEmpty());
+
+        assertEquals(active, repository.saved());
+        assertEquals(List.of(), queue.enqueued());
+    }
+
+    @Test
+    void createSucceedsOnceThePreviousTaskIsTerminal() throws Exception {
+        repository.save(task(TaskStatus.SUCCEEDED, null));
+
+        mockMvc.perform(post("/v1/tasks")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"canvasId":"%s","prompt":"draw again","canvasVersion":4}
+                                """.formatted(CANVAS_ID)))
+                .andExpect(status().isCreated());
+
+        assertEquals("draw again", repository.saved().prompt());
+        assertEquals(List.of(repository.saved().taskId()), queue.enqueued());
     }
 
     @Test
@@ -91,6 +131,17 @@ class TaskControllerTest {
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","prompt":"draw"}
+                                """.formatted(CANVAS_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
+    }
+
+    @Test
+    void createRejectsABlankProviderId() throws Exception {
+        mockMvc.perform(post("/v1/tasks")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"canvasId":"%s","prompt":"draw","canvasVersion":1,"providerId":" "}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
@@ -126,6 +177,8 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.taskId").value(task.taskId().value()))
                 .andExpect(jsonPath("$.canvasId").value(CANVAS_ID))
                 .andExpect(jsonPath("$.status").value("RUNNING"))
+                .andExpect(jsonPath("$.providerId").value("openai"))
+                .andExpect(jsonPath("$.modelId").value("gpt-image-1"))
                 .andExpect(jsonPath("$.failureCode").isEmpty())
                 .andExpect(jsonPath("$.attemptCount").value(1))
                 .andExpect(jsonPath("$.createdAt").value(CREATED_AT));
@@ -160,7 +213,7 @@ class TaskControllerTest {
     }
 
     private static Task task(TaskStatus status, TaskFailure failure) {
-        return new Task(Id.generate(), Id.of(CANVAS_ID), 2, "draw", Map.of(), status, failure, null, 1,
-                Instant.parse(CREATED_AT));
+        return new Task(Id.generate(), Id.of(CANVAS_ID), 2, "draw", "openai", "gpt-image-1", Map.of(), status,
+                failure, null, 1, Instant.parse(CREATED_AT));
     }
 }

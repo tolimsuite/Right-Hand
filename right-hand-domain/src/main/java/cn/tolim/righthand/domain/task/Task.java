@@ -11,7 +11,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public record Task(Id taskId, Id canvasId, long canvasVersion, String prompt,
+public record Task(Id taskId, Id canvasId, long canvasVersion, String prompt, String providerId, String modelId,
                    Map<String, Object> options, TaskStatus status, TaskFailure failure,
                    TaskCheckpoint checkpoint, int attemptCount, Instant createdAt) {
 
@@ -20,6 +20,8 @@ public record Task(Id taskId, Id canvasId, long canvasVersion, String prompt,
         Validate.notNull(canvasId, "canvasId");
         Validate.range(canvasVersion, "canvasVersion", 0, Long.MAX_VALUE);
         Validate.notBlank(prompt, "prompt");
+        providerId = optionalNotBlank(providerId, "providerId");
+        modelId = optionalNotBlank(modelId, "modelId");
         options = options == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(options));
         Validate.notNull(status, "status");
         Validate.isTrue((status == TaskStatus.FAILED) == (failure != null),
@@ -42,21 +44,21 @@ public record Task(Id taskId, Id canvasId, long canvasVersion, String prompt,
     }
 
     public Task withAttempt() {
-        return new Task(taskId, canvasId, canvasVersion, prompt, options, status, failure, checkpoint,
-                attemptCount + 1, createdAt);
+        return new Task(taskId, canvasId, canvasVersion, prompt, providerId, modelId, options, status, failure,
+                checkpoint, attemptCount + 1, createdAt);
     }
 
     public Task withCheckpoint(TaskCheckpoint nextCheckpoint) {
-        return new Task(taskId, canvasId, canvasVersion, prompt, options, status, failure, nextCheckpoint,
-                attemptCount, createdAt);
+        return new Task(taskId, canvasId, canvasVersion, prompt, providerId, modelId, options, status, failure,
+                nextCheckpoint, attemptCount, createdAt);
     }
 
     private Task transition(TaskStatus next, TaskFailure nextFailure) {
         if (!canTransition(status, next)) {
             throw new BizException(CommunalErrorCode.CONFLICT, status.code(), next.code());
         }
-        return new Task(taskId, canvasId, canvasVersion, prompt, options, next, nextFailure, checkpoint,
-                attemptCount, createdAt);
+        return new Task(taskId, canvasId, canvasVersion, prompt, providerId, modelId, options, next, nextFailure,
+                checkpoint, attemptCount, createdAt);
     }
 
     private static boolean canTransition(TaskStatus from, TaskStatus to) {
@@ -66,5 +68,9 @@ public record Task(Id taskId, Id canvasId, long canvasVersion, String prompt,
             case RETRYING -> to == TaskStatus.RUNNING;
             case SUCCEEDED, FAILED -> false;
         };
+    }
+
+    private static String optionalNotBlank(String value, String name) {
+        return value == null ? null : Validate.notBlank(value, name);
     }
 }

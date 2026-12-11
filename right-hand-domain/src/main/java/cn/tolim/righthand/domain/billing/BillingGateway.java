@@ -5,6 +5,8 @@ import cn.tolim.righthand.communal.money.Money;
 
 public interface BillingGateway {
 
+    Money balance();
+
     void reserve(Id taskId, Money estimatedCost);
 
     void settle(Id taskId, Money actualCost);

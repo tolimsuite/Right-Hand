@@ -125,7 +125,7 @@ class TaskEventControllerTest {
     }
 
     private static Task task(TaskStatus status) {
-        return new Task(Id.generate(), Id.of(CANVAS_ID), 1, "draw", Map.of(), status, null, null, 0,
+        return new Task(Id.generate(), Id.of(CANVAS_ID), 1, "draw", null, null, Map.of(), status, null, null, 0,
                 Instant.parse("2026-12-11T00:00:00Z"));
     }
 }

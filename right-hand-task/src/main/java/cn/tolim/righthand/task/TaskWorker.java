@@ -2,20 +2,27 @@ package cn.tolim.righthand.task;
 
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.communal.retry.BackoffPolicy;
 import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.asset.AssetRepository;
+import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.AgentRunResult;
+import cn.tolim.righthand.domain.task.CheckpointArtifact;
 import cn.tolim.righthand.domain.task.Task;
+import cn.tolim.righthand.domain.task.TaskCheckpoint;
 import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskMessage;
 import cn.tolim.righthand.domain.task.TaskQueue;
 import cn.tolim.righthand.domain.task.TaskRepository;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 // Ported from Toonflow (MIT), apps/server/src/utils/media/tasks.ts
@@ -24,6 +31,7 @@ public final class TaskWorker {
     private static final String ESTIMATED_COST = "estimatedCost";
     private static final String CURRENCY = "currency";
     private static final String DEFAULT_CURRENCY = "CNY";
+    private static final String ARTIFACT_MEDIA_TYPE = "application/octet-stream";
     private static final TaskFailure AGENT_FAILURE = new TaskFailure("AGENT_FAILED", "Agent run failed");
 
     private final TaskQueue queue;
@@ -32,18 +40,21 @@ public final class TaskWorker {
     private final CanvasOperationApplier operationApplier;
     private final TaskProgressPublisher progressPublisher;
     private final BillingGateway billingGateway;
+    private final AssetRepository assetRepository;
     private final BackoffPolicy backoffPolicy;
     private final int maxAttempts;
 
     public TaskWorker(TaskQueue queue, TaskRepository repository, AgentGateway agentGateway,
                       CanvasOperationApplier operationApplier, TaskProgressPublisher progressPublisher,
-                      BillingGateway billingGateway, BackoffPolicy backoffPolicy, int maxAttempts) {
+                      BillingGateway billingGateway, AssetRepository assetRepository,
+                      BackoffPolicy backoffPolicy, int maxAttempts) {
         this.queue = Validate.notNull(queue, "queue");
         this.repository = Validate.notNull(repository, "repository");
         this.agentGateway = Validate.notNull(agentGateway, "agentGateway");
         this.operationApplier = Validate.notNull(operationApplier, "operationApplier");
         this.progressPublisher = Validate.notNull(progressPublisher, "progressPublisher");
         this.billingGateway = Validate.notNull(billingGateway, "billingGateway");
+        this.assetRepository = Validate.notNull(assetRepository, "assetRepository");
         this.backoffPolicy = Validate.notNull(backoffPolicy, "backoffPolicy");
         this.maxAttempts = Validate.range(maxAttempts, "maxAttempts", 1, Integer.MAX_VALUE);
     }
@@ -87,12 +98,31 @@ public final class TaskWorker {
         operationApplier.apply(result.operations());
         Task finished = task.withCheckpoint(result.checkpoint()).withStatus(TaskStatus.SUCCEEDED);
         repository.save(finished);
+        registerArtifacts(finished, result.checkpoint());
         // Settlement is idempotent per task, so a replayed success cannot charge twice.
         billingGateway.settle(task.taskId(), estimate);
         progressPublisher.result(task.taskId(), result.operations());
         progressPublisher.status(task.taskId(), TaskStatus.SUCCEEDED);
         queue.acknowledge(message);
         return new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, task.taskId(), null);
+    }
+
+    private void registerArtifacts(Task task, TaskCheckpoint checkpoint) {
+        if (checkpoint == null) {
+            return;
+        }
+        // Toonflow persists checkpoint files as task assets; known uri+sha256 pairs are skipped so a redelivery stays idempotent.
+        List<MediaAsset> registered = assetRepository.findByTask(task.taskId());
+        for (CheckpointArtifact artifact : checkpoint.artifacts()) {
+            boolean known = registered.stream().anyMatch(asset -> asset.uri().equals(artifact.uri())
+                    && artifact.sha256().equals(asset.sha256()));
+            if (known) {
+                continue;
+            }
+            assetRepository.save(new MediaAsset(Id.generate(), task.taskId(), task.canvasId(), artifact.uri(),
+                    ARTIFACT_MEDIA_TYPE, artifact.sizeBytes() == null ? 0L : artifact.sizeBytes(), null, null, null,
+                    artifact.sha256(), Instant.now()));
+        }
     }
 
     private TaskWorkerOutcome fail(Task task, AgentRunResult result, TaskMessage message) {

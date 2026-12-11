@@ -18,6 +18,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,7 +40,7 @@ public final class JdbcTaskRepository implements TaskRepository {
     public Optional<Task> findById(Id taskId) {
         Validate.notNull(taskId, "taskId");
         return jdbc.sql("""
-                        select task_id, canvas_id, canvas_version, prompt, options, status,
+                        select task_id, canvas_id, canvas_version, prompt, provider_id, model_id, options, status,
                                failure_code, failure_message, checkpoint, attempt_count, created_at
                         from tasks where task_id = :taskId
                         """)
@@ -49,20 +50,38 @@ public final class JdbcTaskRepository implements TaskRepository {
     }
 
     @Override
+    public List<Task> findActiveByCanvas(Id canvasId) {
+        Validate.notNull(canvasId, "canvasId");
+        // PENDING, RUNNING and RETRYING are the non-terminal states of the frozen task state machine.
+        return jdbc.sql("""
+                        select task_id, canvas_id, canvas_version, prompt, provider_id, model_id, options, status,
+                               failure_code, failure_message, checkpoint, attempt_count, created_at
+                        from tasks
+                        where canvas_id = :canvasId and status in ('PENDING', 'RUNNING', 'RETRYING')
+                        order by created_at
+                        """)
+                .param("canvasId", UUID.fromString(canvasId.value()))
+                .query((resultSet, rowNumber) -> mapTask(resultSet, mapper))
+                .list();
+    }
+
+    @Override
     public void save(Task task) {
         Validate.notNull(task, "task");
         TaskFailure failure = task.failure();
         jdbc.sql("""
-                        insert into tasks (task_id, canvas_id, canvas_version, prompt, options, status,
-                                           failure_code, failure_message, checkpoint, attempt_count,
+                        insert into tasks (task_id, canvas_id, canvas_version, prompt, provider_id, model_id, options,
+                                           status, failure_code, failure_message, checkpoint, attempt_count,
                                            created_at, updated_at)
-                        values (:taskId, :canvasId, :canvasVersion, :prompt, cast(:options as jsonb),
-                                :status, :failureCode, :failureMessage, cast(:checkpoint as jsonb),
-                                :attemptCount, :createdAt, now())
+                        values (:taskId, :canvasId, :canvasVersion, :prompt, :providerId, :modelId,
+                                cast(:options as jsonb), :status, :failureCode, :failureMessage,
+                                cast(:checkpoint as jsonb), :attemptCount, :createdAt, now())
                         on conflict (task_id) do update
                         set canvas_id = excluded.canvas_id,
                             canvas_version = excluded.canvas_version,
                             prompt = excluded.prompt,
+                            provider_id = excluded.provider_id,
+                            model_id = excluded.model_id,
                             options = excluded.options,
                             status = excluded.status,
                             failure_code = excluded.failure_code,
@@ -75,6 +94,8 @@ public final class JdbcTaskRepository implements TaskRepository {
                 .param("canvasId", UUID.fromString(task.canvasId().value()))
                 .param("canvasVersion", task.canvasVersion())
                 .param("prompt", task.prompt())
+                .param("providerId", task.providerId())
+                .param("modelId", task.modelId())
                 .param("options", writeOptions(task.options()))
                 .param("status", task.status().code())
                 .param("failureCode", failure == null ? null : failure.code())
@@ -95,6 +116,8 @@ public final class JdbcTaskRepository implements TaskRepository {
                 Id.of(resultSet.getString("canvas_id")),
                 resultSet.getLong("canvas_version"),
                 resultSet.getString("prompt"),
+                resultSet.getString("provider_id"),
+                resultSet.getString("model_id"),
                 readOptions(resultSet.getString("options"), mapper),
                 status,
                 failure,

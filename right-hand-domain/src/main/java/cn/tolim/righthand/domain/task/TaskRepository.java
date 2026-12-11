@@ -2,11 +2,15 @@ package cn.tolim.righthand.domain.task;
 
 import cn.tolim.righthand.communal.id.Id;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface TaskRepository {
 
     Optional<Task> findById(Id taskId);
+
+    // Ported from novanova (MIT): one active task per entry source, mapped here to the canvas partition.
+    List<Task> findActiveByCanvas(Id canvasId);
 
     void save(Task task);
 }

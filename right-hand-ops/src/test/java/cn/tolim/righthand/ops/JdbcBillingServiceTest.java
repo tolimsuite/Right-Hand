@@ -391,6 +391,36 @@ class JdbcBillingServiceTest {
     }
 
     @Test
+    void balanceReadsTheWalletSnapshotWithItsOwnCurrency() {
+        JdbcClient.StatementSpec wallet = statement();
+        stubStatements(wallet);
+        stubWalletBalance(wallet, Optional.of(new WalletBalance("USD", 1234L)));
+
+        assertEquals(Money.of("12.34", "USD"), service.balance());
+        verify(wallet).param("walletId", UUID.fromString(walletId.value()));
+    }
+
+    @Test
+    void balanceRejectsAnUnknownWallet() {
+        JdbcClient.StatementSpec wallet = statement();
+        stubStatements(wallet);
+        stubWalletBalance(wallet, Optional.empty());
+
+        BizException exception = assertThrows(BizException.class, () -> service.balance());
+
+        assertEquals(OpsErrorCode.WALLET_NOT_FOUND, exception.errorCode());
+    }
+
+    @Test
+    void mapWalletBalanceReadsTheWalletRow() throws Exception {
+        ResultSet resultSet = mock(ResultSet.class);
+        when(resultSet.getString("currency")).thenReturn("CNY");
+        when(resultSet.getLong("balance_minor")).thenReturn(750L);
+
+        assertEquals(new WalletBalance("CNY", 750L), JdbcBillingService.mapWalletBalance(resultSet));
+    }
+
+    @Test
     void mapLedgerEntryReadsTheLedgerRow() throws Exception {
         ResultSet resultSet = mock(ResultSet.class);
         Id ledgerId = Id.generate();
@@ -474,6 +504,13 @@ class JdbcBillingServiceTest {
         JdbcClient.MappedQuerySpec<LedgerEntry> query = mock(JdbcClient.MappedQuerySpec.class);
         doReturn(query).when(statement).query(any(RowMapper.class));
         when(query.optional()).thenReturn(entry);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void stubWalletBalance(JdbcClient.StatementSpec statement, Optional<WalletBalance> balance) {
+        JdbcClient.MappedQuerySpec<WalletBalance> query = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(query).when(statement).query(any(RowMapper.class));
+        when(query.optional()).thenReturn(balance);
     }
 
     private static final class RecordingAuditRepository implements AuditRepository {
