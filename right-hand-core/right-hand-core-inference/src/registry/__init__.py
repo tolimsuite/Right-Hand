@@ -1,0 +1,1 @@
+"""Model capability registry package."""

@@ -96,8 +96,10 @@ core modules; core modules → `domain` + `communal`; `infra` → `domain` + `co
   through `check`; extend the gate module by module as tests land.
 - Contract validation: `npx --yes @redocly/cli lint contracts/openapi/agent-api.yaml`. It is not
   wired into Gradle yet; keep it green until it is.
-- Python: no test runner or lockfile exists yet. When one lands, record the command here and in
-  `.agents/rules/testing.md`.
+- Python: stdlib `unittest` suites live under each member's `tests` package; the memory member is
+  the first wired one. Run
+  `PYTHONPATH=right-hand-core/right-hand-core-memory/src python3 -m unittest discover -s right-hand-core/right-hand-core-memory -p "test_*.py"`.
+  No lockfile exists; do not claim a Python check that did not run.
 - Report a task as done only when every applicable verification above passes; if one cannot run,
   say so explicitly.
 

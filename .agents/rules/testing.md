@@ -16,8 +16,9 @@ These rules apply to all test changes.
 
 - Java: JUnit through the Spring Boot test starters. `./gradlew build` compiles every module and
   runs every Java test.
-- Python: no test runner is configured yet. Choosing one is a recorded decision in `AGENTS.md`;
-  until then, do not claim Python test results.
+- Python: stdlib `unittest`, discovered per member from its `tests` package. Memory member:
+  `PYTHONPATH=right-hand-core/right-hand-core-memory/src python3 -m unittest discover -s right-hand-core/right-hand-core-memory -p "test_*.py"`.
+  Record a member's command here when its suite lands; do not claim Python test results otherwise.
 - Contract: changes to `contracts/openapi/agent-api.yaml` must keep
   `npx --yes @redocly/cli lint contracts/openapi/agent-api.yaml` green and update the Pydantic
   mirror in `right-hand-core-base/src/contracts/agent_api.py` in the same change.
