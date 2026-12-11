@@ -79,6 +79,43 @@ class TaskTest {
     }
 
     @Test
+    void cancelsFromEveryNonTerminalState() {
+        Task cancelledPending = pending().withStatus(TaskStatus.CANCELLED);
+        assertEquals(TaskStatus.CANCELLED, cancelledPending.status());
+        assertNull(cancelledPending.failure());
+
+        Task running = running().withAttempt();
+        Task cancelledRunning = running.withStatus(TaskStatus.CANCELLED);
+        assertEquals(TaskStatus.CANCELLED, cancelledRunning.status());
+        assertNull(cancelledRunning.failure());
+        assertEquals(2, cancelledRunning.attemptCount());
+        assertEquals(running.checkpoint(), cancelledRunning.checkpoint());
+        assertEquals(cancelledRunning, running.withStatus(TaskStatus.CANCELLED));
+
+        Task retrying = running.withStatus(TaskStatus.RETRYING);
+        assertEquals(TaskStatus.CANCELLED, retrying.withStatus(TaskStatus.CANCELLED).status());
+    }
+
+    @Test
+    void terminalStatesCannotBeCancelled() {
+        Task cancelled = pending().withStatus(TaskStatus.CANCELLED);
+        assertEquals(CommunalErrorCode.CONFLICT,
+                assertThrows(BizException.class, () -> cancelled.withStatus(TaskStatus.CANCELLED)).errorCode());
+        assertEquals(CommunalErrorCode.CONFLICT,
+                assertThrows(BizException.class, () -> cancelled.withStatus(TaskStatus.RUNNING)).errorCode());
+        assertEquals(CommunalErrorCode.CONFLICT,
+                assertThrows(BizException.class, () -> cancelled.withStatus(TaskStatus.SUCCEEDED)).errorCode());
+        assertThrows(BizException.class, () -> cancelled.fail(new TaskFailure("AGENT_FAILED", "boom")));
+
+        Task succeeded = pending().withStatus(TaskStatus.RUNNING).withStatus(TaskStatus.SUCCEEDED);
+        assertEquals(CommunalErrorCode.CONFLICT,
+                assertThrows(BizException.class, () -> succeeded.withStatus(TaskStatus.CANCELLED)).errorCode());
+        Task failed = pending().withStatus(TaskStatus.RUNNING).fail(new TaskFailure("AGENT_FAILED", "boom"));
+        assertEquals(CommunalErrorCode.CONFLICT,
+                assertThrows(BizException.class, () -> failed.withStatus(TaskStatus.CANCELLED)).errorCode());
+    }
+
+    @Test
     void incrementsAttemptsWithoutChangingStatus() {
         Task running = pending().withStatus(TaskStatus.RUNNING);
         Task first = running.withAttempt();
@@ -135,6 +172,7 @@ class TaskTest {
         assertEquals("gpt-image-1", running.modelId());
         for (Task next : List.of(running.withAttempt(), running.withCheckpoint(checkpoint()),
                 running.withStatus(TaskStatus.RETRYING), running.withStatus(TaskStatus.SUCCEEDED),
+                running.withStatus(TaskStatus.CANCELLED),
                 running.fail(new TaskFailure("AGENT_FAILED", "boom")))) {
             assertEquals("openai", next.providerId());
             assertEquals("gpt-image-1", next.modelId());

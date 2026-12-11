@@ -38,6 +38,7 @@ class AgentErrorCodeTest {
         assertEquals(409, AgentErrorCode.RUN_IN_PROGRESS.httpStatus().code());
         assertEquals(503, AgentErrorCode.AGENT_UNAVAILABLE.httpStatus().code());
         assertEquals(502, AgentErrorCode.REQUEST_FAILED.httpStatus().code());
+        assertEquals(409, AgentErrorCode.CANCELLATION_REJECTED.httpStatus().code());
     }
 
     @Test
@@ -58,5 +59,11 @@ class AgentErrorCodeTest {
         assertEquals("任务 11111111-1111-4111-8111-111111111111 的 Agent 运行正在进行中",
                 ErrorMessageResolver.DEFAULT.resolve(Locale.SIMPLIFIED_CHINESE,
                         AgentErrorCode.RUN_IN_PROGRESS, "11111111-1111-4111-8111-111111111111"));
+        assertEquals("任务 11111111-1111-4111-8111-111111111111 已结束，Agent 拒绝取消",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.SIMPLIFIED_CHINESE,
+                        AgentErrorCode.CANCELLATION_REJECTED, "11111111-1111-4111-8111-111111111111"));
+        assertEquals("Agent rejected cancellation for task 11111111-1111-4111-8111-111111111111",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.ENGLISH,
+                        AgentErrorCode.CANCELLATION_REJECTED, "11111111-1111-4111-8111-111111111111"));
     }
 }

@@ -76,12 +76,12 @@ class TaskWorkerTest {
         Operation operation = operation(taskId);
         TaskCheckpoint checkpoint = checkpoint();
         AtomicReference<TaskCheckpoint> resumedFrom = new AtomicReference<>();
-        TaskWorker worker = worker((running, resume) -> {
+        TaskWorker worker = worker(agent((running, resume) -> {
             resumedFrom.set(resume);
             assertEquals(1, running.attemptCount());
             assertEquals(TaskStatus.RUNNING, running.status());
             return AgentRunResult.succeeded(List.of(operation), checkpoint, false);
-        }, 3);
+        }), 3);
 
         Optional<TaskWorkerOutcome> outcome = worker.runOnce();
 
@@ -118,7 +118,7 @@ class TaskWorkerTest {
         queue.deliver(message);
         repository.put(task(taskId, TaskStatus.PENDING, null, 0,
                 Map.of("estimatedCost", "1.5", "currency", "usd")));
-        TaskWorker worker = worker((running, resume) -> AgentRunResult.succeeded(List.of(), null, true), 2);
+        TaskWorker worker = worker(agent((running, resume) -> AgentRunResult.succeeded(List.of(), null, true)), 2);
 
         Optional<TaskWorkerOutcome> outcome = worker.runOnce();
 
@@ -141,7 +141,8 @@ class TaskWorkerTest {
         repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
         assets.put(new MediaAsset(Id.generate(), taskId, Id.generate(), "file:///a.png",
                 "application/octet-stream", 10L, null, null, null, SHA, CREATED_AT));
-        TaskWorker worker = worker((running, resume) -> AgentRunResult.succeeded(List.of(), checkpoint(), false), 2);
+        TaskWorker worker = worker(agent((running, resume) ->
+                AgentRunResult.succeeded(List.of(), checkpoint(), false)), 2);
 
         assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, taskId, null)),
                 worker.runOnce());
@@ -156,7 +157,8 @@ class TaskWorkerTest {
         repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
         TaskCheckpoint checkpoint = new TaskCheckpoint(List.of("provider-1"),
                 List.of(new CheckpointArtifact("file:///a.png", SHA, null)), "resume-1", CREATED_AT);
-        TaskWorker worker = worker((running, resume) -> AgentRunResult.succeeded(List.of(), checkpoint, false), 2);
+        TaskWorker worker = worker(agent((running, resume) ->
+                AgentRunResult.succeeded(List.of(), checkpoint, false)), 2);
 
         worker.runOnce();
 
@@ -173,11 +175,11 @@ class TaskWorkerTest {
                 Map.of("estimatedCost", "0.20", "currency", "USD")));
         AtomicReference<TaskCheckpoint> resumedFrom = new AtomicReference<>();
         TaskFailure failure = new TaskFailure("AGENT_TIMEOUT", "agent timed out");
-        TaskWorker worker = worker((running, resume) -> {
+        TaskWorker worker = worker(agent((running, resume) -> {
             resumedFrom.set(resume);
             assertEquals(2, running.attemptCount());
             return AgentRunResult.failed(failure, existing);
-        }, 3);
+        }), 3);
 
         Optional<TaskWorkerOutcome> outcome = worker.runOnce();
 
@@ -210,7 +212,7 @@ class TaskWorkerTest {
         TaskFailure failure = new TaskFailure("AGENT_TIMEOUT", "agent timed out");
         queue.deliver(first);
         repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
-        TaskWorker worker = worker((running, resume) -> AgentRunResult.failed(failure, null), 2);
+        TaskWorker worker = worker(agent((running, resume) -> AgentRunResult.failed(failure, null)), 2);
 
         Optional<TaskWorkerOutcome> retried = worker.runOnce();
 
@@ -239,8 +241,8 @@ class TaskWorkerTest {
         TaskMessage message = new TaskMessage("receipt-10", taskId);
         queue.deliver(message);
         repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
-        TaskWorker worker = worker((running, resume) ->
-                AgentRunResult.succeeded(List.of(), null, true), 2);
+        TaskWorker worker = worker(agent((running, resume) ->
+                AgentRunResult.succeeded(List.of(), null, true)), 2);
 
         assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, taskId, null)),
                 worker.runOnce());
@@ -260,7 +262,7 @@ class TaskWorkerTest {
         repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
         TaskFailure failure = new TaskFailure("AGENT_REJECTED", "prompt rejected");
         TaskCheckpoint checkpoint = checkpoint();
-        TaskWorker worker = worker((running, resume) -> AgentRunResult.failed(failure, checkpoint), 1);
+        TaskWorker worker = worker(agent((running, resume) -> AgentRunResult.failed(failure, checkpoint)), 1);
 
         Optional<TaskWorkerOutcome> outcome = worker.runOnce();
 
@@ -285,9 +287,9 @@ class TaskWorkerTest {
         TaskMessage message = new TaskMessage("receipt-5", taskId);
         queue.deliver(message);
         repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
-        TaskWorker worker = worker((running, resume) -> {
+        TaskWorker worker = worker(agent((running, resume) -> {
             throw new IllegalStateException("connection reset by peer");
-        }, 1);
+        }), 1);
 
         Optional<TaskWorkerOutcome> outcome = worker.runOnce();
 
@@ -328,6 +330,73 @@ class TaskWorkerTest {
         assertEquals(List.of(), billing.settled);
         assertEquals(List.of(), billing.released);
         assertEquals(succeeded, repository.get(taskId));
+    }
+
+    @Test
+    void stopsAfterARunWhenTheTaskWasCancelledMidRun() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-14", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        Operation operation = operation(taskId);
+        TaskWorker worker = worker(agent((running, resume) -> {
+            repository.put(running.withStatus(TaskStatus.CANCELLED));
+            return AgentRunResult.succeeded(List.of(operation), checkpoint(), false);
+        }), 3);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.CANCELLED, taskId, null)), outcome);
+        assertEquals(TaskStatus.CANCELLED, repository.get(taskId).status());
+        assertEquals(List.of(), applier.batches);
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.reserved);
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of(), billing.released);
+        assertEquals(List.of(TaskStatus.RUNNING), publisher.statuses);
+        assertEquals(List.of(), publisher.results);
+        assertEquals(List.of(), publisher.errors);
+        assertEquals(List.of(), scheduler.describeScheduled());
+        assertEquals(List.of(message), queue.acknowledged);
+        assertEquals(List.of(), assets.saved);
+    }
+
+    @Test
+    void doesNotRetryWhenTheTaskWasCancelledMidRun() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-15", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        TaskFailure failure = new TaskFailure("AGENT_TIMEOUT", "agent timed out");
+        TaskWorker worker = worker(agent((running, resume) -> {
+            repository.put(running.withStatus(TaskStatus.CANCELLED));
+            return AgentRunResult.failed(failure, null);
+        }), 3);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.CANCELLED, taskId, null)), outcome);
+        assertEquals(TaskStatus.CANCELLED, repository.get(taskId).status());
+        assertNull(repository.get(taskId).failure());
+        assertEquals(List.of(), scheduler.describeScheduled());
+        assertEquals(List.of(), billing.released);
+        assertEquals(List.of(TaskStatus.RUNNING), publisher.statuses);
+        assertEquals(List.of(), publisher.errors);
+        assertEquals(List.of(message), queue.acknowledged);
+    }
+
+    @Test
+    void acknowledgesMessagesForCancelledTasks() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-16", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.CANCELLED, null, 1, Map.of("estimatedCost", "0.10")));
+        TaskWorker worker = worker(agentNeverCalled(), 3);
+
+        assertTrue(worker.runOnce().isEmpty());
+        assertEquals(List.of(message), queue.acknowledged);
+        assertEquals(List.of(), billing.reserved);
+        assertEquals(List.of(), publisher.statuses);
+        assertEquals(TaskStatus.CANCELLED, repository.get(taskId).status());
     }
 
     @Test
@@ -378,9 +447,28 @@ class TaskWorkerTest {
     }
 
     private static AgentGateway agentNeverCalled() {
-        return (running, resume) -> {
+        return agent((running, resume) -> {
             throw new AssertionError("agent gateway must not be called");
+        });
+    }
+
+    private static AgentGateway agent(AgentRun run) {
+        return new AgentGateway() {
+            @Override
+            public AgentRunResult run(Task task, TaskCheckpoint resumeFrom) {
+                return run.run(task, resumeFrom);
+            }
+
+            @Override
+            public void cancel(Id taskId) {
+                throw new AssertionError("cancel must not be called");
+            }
         };
+    }
+
+    @FunctionalInterface
+    private interface AgentRun {
+        AgentRunResult run(Task task, TaskCheckpoint resumeFrom);
     }
 
     private static Task task(Id taskId, TaskStatus status, TaskCheckpoint checkpoint, int attemptCount,
@@ -487,7 +575,7 @@ class TaskWorkerTest {
         }
 
         private static boolean isTerminal(TaskStatus status) {
-            return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED;
+            return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED || status == TaskStatus.CANCELLED;
         }
     }
 

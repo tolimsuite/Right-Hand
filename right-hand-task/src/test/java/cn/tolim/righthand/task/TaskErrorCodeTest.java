@@ -40,6 +40,8 @@ class TaskErrorCodeTest {
         assertEquals(422, TaskErrorCode.ATTEMPTS_EXHAUSTED.httpStatus().code());
         assertEquals(HttpStatus.BAD_REQUEST, TaskErrorCode.INVALID_ESTIMATE.httpStatus());
         assertEquals(400, TaskErrorCode.INVALID_ESTIMATE.httpStatus().code());
+        assertEquals(HttpStatus.CONFLICT, TaskErrorCode.CANCEL_CONFLICT.httpStatus());
+        assertEquals(409, TaskErrorCode.CANCEL_CONFLICT.httpStatus().code());
     }
 
     @Test
@@ -58,5 +60,10 @@ class TaskErrorCodeTest {
         assertEquals("Invalid task transition: PENDING to SUCCEEDED",
                 ErrorMessageResolver.DEFAULT.resolve(Locale.ENGLISH, TaskErrorCode.INVALID_TRANSITION,
                         "PENDING", "SUCCEEDED"));
+        assertEquals("任务已结束，无法取消：SUCCEEDED",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.SIMPLIFIED_CHINESE,
+                        TaskErrorCode.CANCEL_CONFLICT, "SUCCEEDED"));
+        assertEquals("Task already finished and cannot be cancelled: SUCCEEDED",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.ENGLISH, TaskErrorCode.CANCEL_CONFLICT, "SUCCEEDED"));
     }
 }

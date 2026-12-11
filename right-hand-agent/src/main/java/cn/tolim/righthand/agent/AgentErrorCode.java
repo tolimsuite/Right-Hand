@@ -9,7 +9,8 @@ public enum AgentErrorCode implements ErrorCode {
     INVALID_RESPONSE(5000, HttpStatus.BAD_GATEWAY, "agent.invalid_response", false),
     RUN_IN_PROGRESS(5001, HttpStatus.CONFLICT, "agent.run_in_progress", false),
     AGENT_UNAVAILABLE(5002, HttpStatus.SERVICE_UNAVAILABLE, "agent.unavailable", false),
-    REQUEST_FAILED(5003, HttpStatus.BAD_GATEWAY, "agent.request_failed", false);
+    REQUEST_FAILED(5003, HttpStatus.BAD_GATEWAY, "agent.request_failed", false),
+    CANCELLATION_REJECTED(5004, HttpStatus.CONFLICT, "agent.cancellation_rejected", false);
 
     private final int number;
     private final HttpStatus httpStatus;

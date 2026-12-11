@@ -2,14 +2,20 @@ package cn.tolim.righthand.request.web;
 
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.money.Money;
+import cn.tolim.righthand.domain.billing.BillingGateway;
+import cn.tolim.righthand.domain.canvas.Operation;
+import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskFailure;
+import cn.tolim.righthand.task.TaskCancellationService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -31,8 +37,13 @@ class TaskControllerTest {
 
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingTaskQueue queue = new RecordingTaskQueue();
+    private final InMemoryAgentGateway agent = new InMemoryAgentGateway();
+    private final RecordingBilling billing = new RecordingBilling();
+    private final RecordingPublisher publisher = new RecordingPublisher();
+    private final TaskCancellationService cancellationService =
+            new TaskCancellationService(repository, agent, billing, publisher);
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new TaskController(repository, queue))
+            .standaloneSetup(new TaskController(repository, queue, cancellationService))
             .setControllerAdvice(new GlobalExceptionHandler())
             .addFilters(new RequestContextFilter())
             .build();
@@ -212,8 +223,124 @@ class TaskControllerTest {
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
+    @Test
+    void cancelReturnsTheCancelledTaskAndReleasesTheReservation() throws Exception {
+        Task task = task(TaskStatus.RUNNING, null);
+        repository.save(task);
+
+        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", task.taskId().value()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.taskId").value(task.taskId().value()))
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+
+        assertEquals(TaskStatus.CANCELLED, repository.saved().status());
+        assertEquals(List.of(task.taskId()), agent.cancelled);
+        assertEquals(List.of(task.taskId()), billing.released);
+        assertEquals(List.of(TaskStatus.CANCELLED), publisher.statuses);
+    }
+
+    @Test
+    void cancelIsIdempotentForAnAlreadyCancelledTask() throws Exception {
+        Task cancelled = task(TaskStatus.CANCELLED, null);
+        repository.save(cancelled);
+
+        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", cancelled.taskId().value()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+
+        assertEquals(List.of(), agent.cancelled);
+        assertEquals(List.of(), billing.released);
+        assertEquals(List.of(), publisher.statuses);
+    }
+
+    @Test
+    void cancelReturns409ForATerminalTask() throws Exception {
+        Task succeeded = task(TaskStatus.SUCCEEDED, null);
+        repository.save(succeeded);
+
+        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", succeeded.taskId().value()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("TASK_3004"));
+
+        assertEquals(TaskStatus.SUCCEEDED, repository.saved().status());
+        assertEquals(List.of(), agent.cancelled);
+        assertEquals(List.of(), billing.released);
+    }
+
+    @Test
+    void cancelUnknownTaskReturns404() throws Exception {
+        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", Id.generate().value()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("TASK_3000"))
+                .andExpect(jsonPath("$.traceId").isNotEmpty());
+    }
+
+    @Test
+    void cancelRejectsANonUuidTaskId() throws Exception {
+        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", "not-a-uuid"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
+
+        assertEquals(List.of(), agent.cancelled);
+    }
+
     private static Task task(TaskStatus status, TaskFailure failure) {
         return new Task(Id.generate(), Id.of(CANVAS_ID), 2, "draw", "openai", "gpt-image-1", Map.of(), status,
                 failure, null, 1, Instant.parse(CREATED_AT));
+    }
+
+    private static final class RecordingBilling implements BillingGateway {
+
+        private final List<Id> released = new ArrayList<>();
+
+        @Override
+        public Money balance() {
+            throw new AssertionError("balance must not be called");
+        }
+
+        @Override
+        public void reserve(Id taskId, Money estimatedCost) {
+            throw new AssertionError("reserve must not be called");
+        }
+
+        @Override
+        public void settle(Id taskId, Money actualCost) {
+            throw new AssertionError("settle must not be called");
+        }
+
+        @Override
+        public void release(Id taskId) {
+            released.add(taskId);
+        }
+
+        @Override
+        public void credit(String reference, Money amount) {
+            throw new AssertionError("credit must not be called");
+        }
+    }
+
+    private static final class RecordingPublisher implements TaskProgressPublisher {
+
+        private final List<TaskStatus> statuses = new ArrayList<>();
+
+        @Override
+        public void status(Id taskId, TaskStatus status) {
+            statuses.add(status);
+        }
+
+        @Override
+        public void progress(Id taskId, double percent, String message) {
+            throw new AssertionError("progress must not be called");
+        }
+
+        @Override
+        public void result(Id taskId, List<Operation> operations) {
+            throw new AssertionError("result must not be called");
+        }
+
+        @Override
+        public void error(Id taskId, String code, String message) {
+            throw new AssertionError("error must not be called");
+        }
     }
 }

@@ -63,10 +63,11 @@ public record Task(Id taskId, Id canvasId, long canvasVersion, String prompt, St
 
     private static boolean canTransition(TaskStatus from, TaskStatus to) {
         return switch (from) {
-            case PENDING -> to == TaskStatus.RUNNING;
-            case RUNNING -> to == TaskStatus.RETRYING || to == TaskStatus.SUCCEEDED || to == TaskStatus.FAILED;
-            case RETRYING -> to == TaskStatus.RUNNING;
-            case SUCCEEDED, FAILED -> false;
+            case PENDING -> to == TaskStatus.RUNNING || to == TaskStatus.CANCELLED;
+            case RUNNING -> to == TaskStatus.RETRYING || to == TaskStatus.SUCCEEDED || to == TaskStatus.FAILED
+                    || to == TaskStatus.CANCELLED;
+            case RETRYING -> to == TaskStatus.RUNNING || to == TaskStatus.CANCELLED;
+            case SUCCEEDED, FAILED, CANCELLED -> false;
         };
     }
 

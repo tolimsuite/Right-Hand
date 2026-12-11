@@ -5,6 +5,7 @@ import cn.tolim.righthand.agent.api.RunRequestDto;
 import cn.tolim.righthand.agent.api.RunResponseDto;
 import cn.tolim.righthand.agent.api.TaskCheckpointDto;
 import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.AgentRunResult;
@@ -25,6 +26,7 @@ import java.util.List;
 public final class HttpAgentGateway implements AgentGateway {
 
     private static final String RUNS_PATH = "/v1/runs";
+    private static final String CANCEL_PATH = "/cancel";
     private static final String NO_RESPONSE = "no response";
 
     private final RestClient restClient;
@@ -50,6 +52,29 @@ public final class HttpAgentGateway implements AgentGateway {
             throw new BizException(AgentErrorCode.REQUEST_FAILED, response.status());
         }
         return validator.validate(request, readResponse(response.body()));
+    }
+
+    @Override
+    public void cancel(Id taskId) {
+        int status = postCancel(Validate.notNull(taskId, "taskId").value());
+        if (status == HttpStatus.NO_CONTENT.value() || status == HttpStatus.NOT_FOUND.value()) {
+            return;
+        }
+        if (status == HttpStatus.CONFLICT.value()) {
+            throw new BizException(AgentErrorCode.CANCELLATION_REJECTED, taskId.value());
+        }
+        throw new BizException(AgentErrorCode.REQUEST_FAILED, status);
+    }
+
+    private int postCancel(String taskId) {
+        try {
+            return restClient.post()
+                    .uri(runsUri + "/" + taskId + CANCEL_PATH)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .exchange((httpRequest, response) -> response.getStatusCode().value());
+        } catch (RestClientException exception) {
+            throw new BizException(AgentErrorCode.REQUEST_FAILED, exception, NO_RESPONSE);
+        }
     }
 
     private RawResponse post(RunRequestDto request) {

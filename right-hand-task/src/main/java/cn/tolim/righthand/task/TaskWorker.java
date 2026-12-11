@@ -84,10 +84,21 @@ public final class TaskWorker {
         repository.save(task);
         progressPublisher.status(task.taskId(), TaskStatus.RUNNING);
         AgentRunResult result = runAgent(task);
+        if (isCancelled(task.taskId())) {
+            // A cancellation that lands mid-run wins; the canceller already released the reservation and published.
+            queue.acknowledge(message);
+            return Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.CANCELLED, task.taskId(), null));
+        }
         if (result.succeeded()) {
             return Optional.of(succeed(task, result, estimate, message));
         }
         return Optional.of(fail(task, result, message));
+    }
+
+    private boolean isCancelled(Id taskId) {
+        return repository.findById(taskId)
+                .map(current -> current.status() == TaskStatus.CANCELLED)
+                .orElse(false);
     }
 
     private AgentRunResult runAgent(Task task) {
@@ -153,7 +164,7 @@ public final class TaskWorker {
     }
 
     private static boolean isTerminal(TaskStatus status) {
-        return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED;
+        return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED || status == TaskStatus.CANCELLED;
     }
 
     private static Money estimateOf(Task task) {

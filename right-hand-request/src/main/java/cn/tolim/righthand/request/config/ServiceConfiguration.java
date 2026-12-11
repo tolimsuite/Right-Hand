@@ -8,11 +8,14 @@ import cn.tolim.righthand.canvas.OperationApplicationService;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.approval.ApprovalRepository;
 import cn.tolim.righthand.domain.audit.AuditRepository;
+import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
 import cn.tolim.righthand.domain.canvas.OperationLogRepository;
+import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
+import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.ops.JdbcApprovalRepository;
 import cn.tolim.righthand.ops.JdbcAuditRepository;
 import cn.tolim.righthand.ops.JdbcBillingService;
@@ -24,6 +27,7 @@ import cn.tolim.righthand.sse.SseEmitterRegistry;
 import cn.tolim.righthand.sse.SseEventStore;
 import cn.tolim.righthand.sse.SseReplay;
 import cn.tolim.righthand.sse.SseTaskProgressPublisher;
+import cn.tolim.righthand.task.TaskCancellationService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -67,6 +71,14 @@ public class ServiceConfiguration {
     @Bean
     public AgentGateway agentGateway(@Value("${right-hand.agent.base-url:http://localhost:8000}") String baseUrl) {
         return new HttpAgentGateway(RestClient.builder().build(), baseUrl);
+    }
+
+    @Bean
+    public TaskCancellationService taskCancellationService(TaskRepository taskRepository,
+                                                           AgentGateway agentGateway,
+                                                           BillingGateway billingGateway,
+                                                           TaskProgressPublisher progressPublisher) {
+        return new TaskCancellationService(taskRepository, agentGateway, billingGateway, progressPublisher);
     }
 
     @Bean

@@ -204,6 +204,74 @@ class HttpAgentGatewayTest {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
     }
 
+    @Test
+    void postsTheCancelRequestAndTreatsNoContentAsSuccess() {
+        server.expect(requestTo(BASE_URL + "/v1/runs/" + TASK_ID + "/cancel"))
+                .andExpect(method(HttpMethod.POST))
+                .andRespond(withStatus(HttpStatus.NO_CONTENT));
+
+        gateway.cancel(Id.of(TASK_ID));
+
+        server.verify();
+    }
+
+    @Test
+    void treatsAnUnknownRunAsAlreadyCancelled() {
+        server.expect(requestTo(BASE_URL + "/v1/runs/" + TASK_ID + "/cancel"))
+                .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        gateway.cancel(Id.of(TASK_ID));
+
+        server.verify();
+    }
+
+    @Test
+    void mapsCancelConflictToCancellationRejected() {
+        server.expect(requestTo(BASE_URL + "/v1/runs/" + TASK_ID + "/cancel"))
+                .andRespond(withStatus(HttpStatus.CONFLICT));
+
+        BizException exception = assertThrows(BizException.class, () -> gateway.cancel(Id.of(TASK_ID)));
+
+        assertEquals(AgentErrorCode.CANCELLATION_REJECTED, exception.errorCode());
+        assertEquals(List.of(TASK_ID), exception.arguments());
+        assertNull(exception.getCause());
+        server.verify();
+    }
+
+    @Test
+    void mapsUnhandledCancelStatusToRequestFailed() {
+        server.expect(requestTo(BASE_URL + "/v1/runs/" + TASK_ID + "/cancel"))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        BizException exception = assertThrows(BizException.class, () -> gateway.cancel(Id.of(TASK_ID)));
+
+        assertEquals(AgentErrorCode.REQUEST_FAILED, exception.errorCode());
+        assertEquals(List.of(500), exception.arguments());
+        server.verify();
+    }
+
+    @Test
+    void wrapsCancelTransportFailureAsRequestFailedWithCause() {
+        HttpAgentGateway unavailable = new HttpAgentGateway(RestClient.builder()
+                .requestFactory((uri, requestMethod) -> {
+                    throw new IOException("connection refused");
+                })
+                .build(), BASE_URL);
+
+        BizException exception = assertThrows(BizException.class, () -> unavailable.cancel(Id.of(TASK_ID)));
+
+        assertEquals(AgentErrorCode.REQUEST_FAILED, exception.errorCode());
+        assertInstanceOf(RestClientException.class, exception.getCause());
+        assertInstanceOf(IOException.class, exception.getCause().getCause());
+    }
+
+    @Test
+    void rejectsACancelWithoutATaskId() {
+        BizException exception = assertThrows(BizException.class, () -> gateway.cancel(null));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+    }
+
     private static Task task() {
         Map<String, Object> options = Map.of("model", "fast");
         return new Task(Id.of(TASK_ID), Id.of(CANVAS_ID), 7, "draw a chart", null, null, options,

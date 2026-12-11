@@ -11,6 +11,7 @@ import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.request.api.CreateTaskRequest;
 import cn.tolim.righthand.request.api.TaskAcceptedView;
 import cn.tolim.righthand.request.api.TaskView;
+import cn.tolim.righthand.task.TaskCancellationService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,10 +32,13 @@ public class TaskController {
 
     private final TaskRepository taskRepository;
     private final TaskQueue taskQueue;
+    private final TaskCancellationService cancellationService;
 
-    public TaskController(TaskRepository taskRepository, TaskQueue taskQueue) {
+    public TaskController(TaskRepository taskRepository, TaskQueue taskQueue,
+                          TaskCancellationService cancellationService) {
         this.taskRepository = taskRepository;
         this.taskQueue = taskQueue;
+        this.cancellationService = cancellationService;
     }
 
     @PostMapping
@@ -59,6 +63,11 @@ public class TaskController {
         return taskRepository.findById(Id.of(taskId))
                 .map(TaskController::toView)
                 .orElseThrow(() -> new BizException(CommunalErrorCode.NOT_FOUND, taskId));
+    }
+
+    @PostMapping("/{taskId}/cancel")
+    public TaskView cancel(@PathVariable("taskId") String taskId) {
+        return toView(cancellationService.cancel(Id.of(taskId)));
     }
 
     private static TaskView toView(Task task) {
