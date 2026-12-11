@@ -8,7 +8,7 @@ public interface TaskQueue {
 
     void enqueue(Id taskId);
 
-    Optional<Id> poll();
+    Optional<TaskMessage> poll();
 
-    void acknowledge(Id taskId);
+    void acknowledge(TaskMessage message);
 }
