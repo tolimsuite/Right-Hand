@@ -32,6 +32,7 @@ dependencies {
     implementation libs.cuckoo4j.media.video
     implementation libs.cuckoo4j.media.audio
     implementation libs.cuckoo4j.media.image
+    implementation libs.langchain4j
 
     testImplementation libs.junit.jupiter
     testRuntimeOnly libs.junit.platform.launcher

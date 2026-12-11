@@ -2,6 +2,7 @@
 spring-boot = "4.2.0"
 spring-boot-management = "1.1.7"
 cuckoo4j = "0.1.0"
+langchain4j = "1.25.0"
 
 [plugins]
 spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
@@ -27,3 +28,4 @@ cuckoo4j-media-audio = { module = "cn.tolim:cuckoo4j-media-audio", version.ref =
 cuckoo4j-media-image = { module = "cn.tolim:cuckoo4j-media-image", version.ref = "cuckoo4j" }
 cuckoo4j-langchain4j = { module = "cn.tolim:cuckoo4j-langchain4j", version.ref = "cuckoo4j" }
 cuckoo4j-spring-boot-starter = { module = "cn.tolim:cuckoo4j-spring-boot-starter", version.ref = "cuckoo4j" }
+langchain4j = { module = "dev.langchain4j:langchain4j-open-ai", version.ref = "langchain4j" }

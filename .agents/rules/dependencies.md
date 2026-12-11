@@ -16,8 +16,9 @@ These rules apply whenever a dependency or third-party library is added, replace
   pydantic / pydantic-settings, httpx, and LangGraph. Anything else needs a recorded decision.
 - Java model channels: `cn.tolim:cuckoo4j-contract`, `cuckoo4j-core`, `cuckoo4j-provider`, and
   the `cuckoo4j-media-*` modules at 0.1.x are approved for `right-hand-plugin` only (multimodal
-  generation planning and execution). Do not add them to `right-hand-communal` or
-  `right-hand-domain`.
+  generation planning and execution). LangChain4j (`dev.langchain4j:langchain4j-open-ai`, version
+  in the catalog) is approved for `right-hand-plugin` LLM chat clients. Do not add these to
+  `right-hand-communal` or `right-hand-domain`.
 - Use one library per concern. Do not add a second model gateway, HTTP client, settings library,
   or queue client alongside the approved ones.
 - Approved build tooling: Gradle built-in plugins — JUnit Platform, dependency-management, and
