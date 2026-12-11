@@ -1,10 +1,10 @@
-"""与 contracts/openapi/agent-api.yaml v0.1.0 一一对应的 Pydantic 模型。"""
+"""与 contracts/openapi/agent-api.yaml v1.1.0 一一对应的 Pydantic 模型。"""
 
 import uuid
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
 
 class ContractModel(BaseModel):
@@ -24,14 +24,44 @@ class OperationTarget(ContractModel):
     elementId: uuid.UUID | None = None
 
 
+class FieldPrecondition(ContractModel):
+    path: str = Field(pattern=r"^[a-zA-Z][a-zA-Z0-9_.\[\]-]*$")
+    expected: Any
+
+
+class OperationPreconditions(ContractModel):
+    snapshotHash: str | None = None
+    fields: list[FieldPrecondition] | None = None
+
+    @model_validator(mode="after")
+    def require_any_condition(self) -> Self:
+        if self.snapshotHash is None and not self.fields:
+            raise ValueError("at least one precondition is required")
+        return self
+
+
 class Operation(ContractModel):
     operationId: uuid.UUID
     taskId: uuid.UUID
     type: str = Field(pattern=r"^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$")
     target: OperationTarget
     params: dict[str, Any]
+    preconditions: OperationPreconditions | None = None
     idempotencyKey: str = Field(min_length=8, max_length=128)
     canvasVersion: int = Field(ge=0)
+
+
+class CheckpointArtifact(ContractModel):
+    uri: str = Field(min_length=1)
+    sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    sizeBytes: int | None = Field(default=None, ge=0)
+
+
+class TaskCheckpoint(ContractModel):
+    providerTaskIds: list[str]
+    artifacts: list[CheckpointArtifact]
+    resumeToken: str | None = None
+    updatedAt: AwareDatetime
 
 
 class RunRequest(ContractModel):
@@ -40,6 +70,7 @@ class RunRequest(ContractModel):
     canvasVersion: int = Field(ge=0)
     prompt: str = Field(min_length=1)
     options: dict[str, Any] | None = None
+    checkpoint: TaskCheckpoint | None = None
 
 
 class ErrorResponse(ContractModel):
@@ -53,6 +84,8 @@ class RunResponse(ContractModel):
     status: TaskStatus
     operations: list[Operation]
     error: ErrorResponse | None = None
+    replayed: bool = False
+    checkpoint: TaskCheckpoint | None = None
 
 
 class HealthResponse(ContractModel):
@@ -60,6 +93,7 @@ class HealthResponse(ContractModel):
 
 
 class SseEventType(StrEnum):
+    TASK_SNAPSHOT = "task.snapshot"
     TASK_STATUS = "task.status"
     TASK_PROGRESS = "task.progress"
     TASK_RESULT = "task.result"
@@ -86,3 +120,10 @@ class SseTaskResultData(ContractModel):
 class SseTaskErrorData(ContractModel):
     taskId: uuid.UUID
     error: ErrorResponse
+
+
+class SseTaskSnapshotData(ContractModel):
+    taskId: uuid.UUID
+    status: TaskStatus
+    percent: float | None = Field(default=None, ge=0, le=100)
+    at: AwareDatetime | None = None

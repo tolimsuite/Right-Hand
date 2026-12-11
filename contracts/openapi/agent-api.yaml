@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Right-Hand Agent API
-  version: 0.1.0
+  version: 1.1.0
   description: |
     本文件是 Java ↔ Python 的唯一契约事实源（HTTP/JSON，v1）。
     冻结三件事：
@@ -10,6 +10,11 @@ info:
     2. Task 状态机：PENDING → RUNNING → (RETRYING → RUNNING)* → SUCCEEDED | FAILED；
     3. SSE 事件格式：Java 推送客户端的 text/event-stream 事件（SseEventType 与各 Sse*Data）。
     通用约定：时间为 RFC 3339（UTC）；id 一律为 UUID；未定义字段按忽略处理。
+    v1.1（增量、向后兼容）补充：
+    - Operation.preconditions：字段级前置条件与快照哈希栅栏；
+    - 幂等回执：同一 taskId 命中已完成结果时返回原终态结果并置 replayed=true；
+    - SSE 顺序与重放：事件 id 为按 task 单调递增序号，支持 Last-Event-ID 重放，新增 task.snapshot 首帧；
+    - TaskCheckpoint：失败可续跑，RunRequest 与 RunResponse 双向携带。
 
 servers:
   - url: http://localhost:8000
@@ -24,8 +29,9 @@ paths:
       summary: 提交 Agent 运行并同步返回终态
       description: |
         由 Java agent 网关调用。同一 taskId 重复提交必须幂等：
-        返回相同终态结果，或返回 409 表示仍在运行。
-        响应 status 只取终态（SUCCEEDED / FAILED），中间态通过 SSE 推送给客户端。
+        命中已完成结果时返回原终态 RunResponse 且 replayed=true；
+        仍在运行时返回 409。响应 status 只取终态（SUCCEEDED / FAILED），
+        中间态通过 SSE 推送给客户端。
       requestBody:
         required: true
         content:
@@ -134,6 +140,8 @@ components:
           type: object
           additionalProperties: true
           description: 与 type 对应的参数载荷，结构由操作类型注册表定义
+        preconditions:
+          $ref: '#/components/schemas/OperationPreconditions'
         idempotencyKey:
           type: string
           minLength: 8
@@ -157,6 +165,73 @@ components:
           type: string
           format: uuid
           description: 目标元素 id；新增元素时省略
+
+    OperationPreconditions:
+      type: object
+      additionalProperties: false
+      description: |
+        应用前置条件。snapshotHash 与字段级条件至少提供其一；
+        两者都提供时必须全部通过，否则整批拒绝。
+      anyOf:
+        - required: [snapshotHash]
+        - required: [fields]
+      properties:
+        snapshotHash:
+          type: string
+          description: 目标画布快照 sha256；应用前与当前快照比对
+        fields:
+          type: array
+          description: 字段级前置条件；目标元素内路径的现值必须等于 expected
+          items:
+            $ref: '#/components/schemas/FieldPrecondition'
+
+    FieldPrecondition:
+      type: object
+      additionalProperties: false
+      required: [path, expected]
+      properties:
+        path:
+          type: string
+          pattern: '^[a-zA-Z][a-zA-Z0-9_.\[\]-]*$'
+          description: 目标元素内的字段路径，例如 content.text
+        expected:
+          description: 期望现值（任意 JSON 值；null 表示期望字段不存在或为 null）
+
+    TaskCheckpoint:
+      type: object
+      additionalProperties: false
+      required: [providerTaskIds, artifacts, updatedAt]
+      description: 可恢复任务检查点；FAILED 且携带检查点表示可续跑
+      properties:
+        providerTaskIds:
+          type: array
+          items:
+            type: string
+        artifacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckpointArtifact'
+        resumeToken:
+          type: string
+          description: 渠道侧不透明续跑句柄
+        updatedAt:
+          type: string
+          format: date-time
+
+    CheckpointArtifact:
+      type: object
+      additionalProperties: false
+      required: [uri, sha256]
+      properties:
+        uri:
+          type: string
+        sha256:
+          type: string
+          pattern: '^[a-f0-9]{64}$'
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 0
 
     RunRequest:
       type: object
@@ -183,6 +258,8 @@ components:
           type: object
           additionalProperties: true
           description: 模型 / 模态等透传选项
+        checkpoint:
+          $ref: '#/components/schemas/TaskCheckpoint'
 
     RunResponse:
       type: object
@@ -202,6 +279,12 @@ components:
             $ref: '#/components/schemas/Operation'
         error:
           $ref: '#/components/schemas/ErrorResponse'
+        replayed:
+          type: boolean
+          default: false
+          description: true 表示命中历史终态回执（幂等重放）
+        checkpoint:
+          $ref: '#/components/schemas/TaskCheckpoint'
 
     ErrorResponse:
       type: object
@@ -225,16 +308,21 @@ components:
       type: string
       description: |
         SSE 事件类型（`event:` 字段取值）。线格式：
-        id: <eventId>
+        id: <seq>
         event: <type>
         data: <对应 Data 的 JSON>
         data 的 schema 映射：
+        - task.snapshot → SseTaskSnapshotData
         - task.status   → SseTaskStatusData
         - task.progress → SseTaskProgressData
         - task.result   → SseTaskResultData
         - task.error    → SseTaskErrorData
-        客户端按 taskId 过滤；eventId 由服务端单调递增或使用 UUID。
+        顺序与重放：`id:` 为按 task 单调递增的整数序号；客户端重连时携带
+        Last-Event-ID，服务端重发序号大于该值的事件；连接建立后先发一帧
+        task.snapshot 汇总当前状态。心跳以 SSE 注释行发送（建议每 15 秒），
+        不占用序号。客户端按 taskId 过滤。
       enum:
+        - task.snapshot
         - task.status
         - task.progress
         - task.result
@@ -293,3 +381,21 @@ components:
           format: uuid
         error:
           $ref: '#/components/schemas/ErrorResponse'
+
+    SseTaskSnapshotData:
+      type: object
+      additionalProperties: false
+      required: [taskId, status]
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        percent:
+          type: number
+          minimum: 0
+          maximum: 100
+        at:
+          type: string
+          format: date-time

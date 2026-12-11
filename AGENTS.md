@@ -76,8 +76,13 @@ core modules; core modules → `domain` + `communal`; `infra` → `domain` + `co
     `target{canvasId, elementId?}`, `params`, `idempotencyKey`, `canvasVersion`;
   - the `TaskStatus` state machine: `PENDING → RUNNING → (RETRYING → RUNNING)* →
     SUCCEEDED | FAILED`; terminal states are immutable;
-  - SSE event names and payloads: `task.status`, `task.progress`, `task.result`, `task.error`;
+  - SSE event names and payloads: `task.snapshot`, `task.status`, `task.progress`, `task.result`,
+    `task.error`;
   - all identifiers are canonical lowercase UUID strings, matching `format: uuid` in the schema.
+- v1.1 (additive): `Operation.preconditions` (field-level expected values plus a snapshot-hash
+  fence), `RunResponse.replayed` receipt semantics for idempotent replay, SSE sequence/replay
+  (`id` seq + `Last-Event-ID`, `task.snapshot` first frame), and `TaskCheckpoint` carried on
+  `RunRequest` / `RunResponse` for resume.
 - Operation batches apply atomically and in array order; a canvas version or type mismatch
   rejects the whole batch. A version bump of the contract is a contract change: do not silently
   alter schemas or paths under v1.
