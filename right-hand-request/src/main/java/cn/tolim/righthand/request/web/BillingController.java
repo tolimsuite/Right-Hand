@@ -29,7 +29,7 @@ import java.math.BigDecimal;
 
 // Ported from Toonflow (MIT), apps/server/src/routes/multiTenant/billing/{user,release}.ts
 @RestController
-@RequestMapping(ApiRoutes.V1 + "/billing")
+@RequestMapping(ApiRoutes.BILLING)
 public class BillingController {
 
     private final BillingGateway billingGateway;

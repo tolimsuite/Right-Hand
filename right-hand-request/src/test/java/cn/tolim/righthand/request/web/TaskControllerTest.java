@@ -6,9 +6,11 @@ import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
+import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.task.TaskCancellationService;
+import cn.tolim.righthand.task.TaskSubmissionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -42,8 +44,9 @@ class TaskControllerTest {
     private final RecordingPublisher publisher = new RecordingPublisher();
     private final TaskCancellationService cancellationService =
             new TaskCancellationService(repository, agent, billing, publisher);
+    private final TaskSubmissionService submissionService = new TaskSubmissionService(repository, queue);
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new TaskController(repository, queue, cancellationService))
+            .standaloneSetup(new TaskController(repository, submissionService, cancellationService))
             .setControllerAdvice(new GlobalExceptionHandler())
             .addFilters(new RequestContextFilter())
             .build();
@@ -352,6 +355,11 @@ class TaskControllerTest {
         @Override
         public void progress(Id taskId, double percent, String message) {
             throw new AssertionError("progress must not be called");
+        }
+
+        @Override
+        public void delta(Id taskId, AgentDeltaChannel channel, String delta) {
+            throw new AssertionError("delta must not be called");
         }
 
         @Override

@@ -7,13 +7,23 @@ import cn.tolim.righthand.communal.id.TimeRange;
 import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.domain.audit.AuditEvent;
 import cn.tolim.righthand.domain.audit.AuditRepository;
+import cn.tolim.righthand.domain.billing.BillingLimit;
+import cn.tolim.righthand.domain.billing.BillingLimitRepository;
+import cn.tolim.righthand.domain.billing.BillingPeriod;
+import cn.tolim.righthand.domain.usage.DailyTaskCount;
+import cn.tolim.righthand.domain.usage.UsageQuery;
+import cn.tolim.righthand.domain.usage.UsageSummary;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.Types;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -36,11 +46,17 @@ import static org.mockito.Mockito.when;
 
 class JdbcBillingServiceTest {
 
+    private static final Instant NOW = Instant.parse("2026-12-11T12:00:00Z");
+
     private final JdbcClient jdbc = mock(JdbcClient.class);
     private final RecordingAuditRepository audit = new RecordingAuditRepository();
+    private final RecordingBillingLimitRepository limits = new RecordingBillingLimitRepository();
+    private final StubUsageQuery usageQuery = new StubUsageQuery();
+    private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final Id walletId = Id.generate();
     private final Id taskId = Id.generate();
-    private final JdbcBillingService service = new JdbcBillingService(jdbc, audit, walletId);
+    private final JdbcBillingService service = new JdbcBillingService(jdbc, audit, limits, usageQuery, clock,
+            walletId);
 
     @Test
     void reserveInsertsAReservedLedgerRowAndDebitsTheWallet() {
@@ -109,6 +125,88 @@ class JdbcBillingServiceTest {
 
         assertEquals(OpsErrorCode.RESERVATION_EXISTS, exception.errorCode());
         verify(jdbc, times(3)).sql(anyString());
+        assertEquals(List.of(), audit.events);
+    }
+
+    @Test
+    void reserveRejectsAnAmountThatWouldExceedTheDailyLimit() {
+        limits.add(limit(BillingPeriod.DAILY, "10.00"));
+        usageQuery.spentMinor = 800L;
+        JdbcClient.StatementSpec wallet = statement();
+        JdbcClient.StatementSpec hashExists = statement();
+        JdbcClient.StatementSpec exists = statement();
+        stubStatements(wallet, hashExists, exists);
+        stubCurrency(wallet, Optional.of("CNY"));
+        stubExists(hashExists, false);
+        stubExists(exists, false);
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service.reserve(taskId, Money.of("3.00", "CNY"), "hash-1"));
+
+        assertEquals(OpsErrorCode.QUOTA_EXCEEDED, exception.errorCode());
+        assertEquals(List.of("DAILY", "10.00"), exception.arguments());
+        assertEquals(new TimeRange(Instant.parse("2026-12-11T00:00:00Z"), Instant.parse("2026-12-12T00:00:00Z")),
+                usageQuery.window);
+        verify(jdbc, times(3)).sql(anyString());
+        assertEquals(List.of(), audit.events);
+    }
+
+    @Test
+    void reserveAllowsAnAmountThatReachesTheLimitExactly() {
+        limits.add(limit(BillingPeriod.DAILY, "10.00"));
+        usageQuery.spentMinor = 700L;
+        JdbcClient.StatementSpec wallet = statement();
+        JdbcClient.StatementSpec hashExists = statement();
+        JdbcClient.StatementSpec exists = statement();
+        JdbcClient.StatementSpec debit = statement();
+        JdbcClient.StatementSpec insert = statement();
+        stubStatements(wallet, hashExists, exists, debit, insert);
+        stubCurrency(wallet, Optional.of("CNY"));
+        stubExists(hashExists, false);
+        stubExists(exists, false);
+        when(debit.update()).thenReturn(1);
+        when(insert.update()).thenReturn(1);
+
+        service.reserve(taskId, Money.of("3.00", "CNY"), "hash-1");
+
+        verify(debit).update();
+        verify(insert).update();
+        assertEquals(1, audit.events.size());
+    }
+
+    @Test
+    void reserveRejectsWhenAnyConfiguredPeriodIsExceeded() {
+        limits.add(limit(BillingPeriod.DAILY, "100.00"));
+        limits.add(limit(BillingPeriod.MONTHLY, "20.00"));
+        usageQuery.spentMinor = 1900L;
+        JdbcClient.StatementSpec wallet = statement();
+        JdbcClient.StatementSpec hashExists = statement();
+        JdbcClient.StatementSpec exists = statement();
+        stubStatements(wallet, hashExists, exists);
+        stubCurrency(wallet, Optional.of("CNY"));
+        stubExists(hashExists, false);
+        stubExists(exists, false);
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service.reserve(taskId, Money.of("2.00", "CNY"), "hash-1"));
+
+        assertEquals(OpsErrorCode.QUOTA_EXCEEDED, exception.errorCode());
+        assertEquals(List.of("MONTHLY", "20.00"), exception.arguments());
+        assertEquals(2, usageQuery.spentCalls);
+    }
+
+    @Test
+    void reserveReplayDoesNotConsultTheLimits() {
+        limits.add(limit(BillingPeriod.DAILY, "0.01"));
+        JdbcClient.StatementSpec wallet = statement();
+        JdbcClient.StatementSpec hashExists = statement();
+        stubStatements(wallet, hashExists);
+        stubCurrency(wallet, Optional.of("CNY"));
+        stubExists(hashExists, true);
+
+        service.reserve(taskId, Money.of("1.00", "CNY"), "hash-1");
+
+        assertEquals(0, usageQuery.spentCalls);
         assertEquals(List.of(), audit.events);
     }
 
@@ -611,7 +709,17 @@ class JdbcBillingServiceTest {
 
     @Test
     void rejectsANullAuditRepository() {
-        assertThrows(BizException.class, () -> new JdbcBillingService(jdbc, null, walletId));
+        assertThrows(BizException.class, () -> new JdbcBillingService(jdbc, null, limits, usageQuery, clock, walletId));
+    }
+
+    @Test
+    void rejectsMissingCollaborators() {
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
+                () -> new JdbcBillingService(jdbc, audit, null, usageQuery, clock, walletId)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
+                () -> new JdbcBillingService(jdbc, audit, limits, null, clock, walletId)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
+                () -> new JdbcBillingService(jdbc, audit, limits, usageQuery, null, walletId)).errorCode());
     }
 
     @Test
@@ -784,6 +892,10 @@ class JdbcBillingServiceTest {
         return audit.events.get(0);
     }
 
+    private BillingLimit limit(BillingPeriod period, String amount) {
+        return new BillingLimit(Id.generate(), walletId, period, new BigDecimal(amount), NOW, NOW);
+    }
+
     private void stubStatements(JdbcClient.StatementSpec first, JdbcClient.StatementSpec... rest) {
         when(jdbc.sql(anyString())).thenReturn(first, rest);
     }
@@ -842,6 +954,49 @@ class JdbcBillingServiceTest {
         @Override
         public List<AuditEvent> findByTimeRange(TimeRange range, int limit) {
             return List.of();
+        }
+    }
+
+    private static final class RecordingBillingLimitRepository implements BillingLimitRepository {
+
+        private final List<BillingLimit> limits = new ArrayList<>();
+
+        void add(BillingLimit limit) {
+            limits.add(limit);
+        }
+
+        @Override
+        public List<BillingLimit> findByWallet(Id walletId) {
+            return limits;
+        }
+
+        @Override
+        public void upsert(BillingLimit limit) {
+            throw new AssertionError("upsert must not be called");
+        }
+    }
+
+    private static final class StubUsageQuery implements UsageQuery {
+
+        private long spentMinor;
+        private int spentCalls;
+        private TimeRange window;
+
+        @Override
+        public UsageSummary summary(Id walletId, Instant fromInclusive, Instant toExclusive) {
+            throw new AssertionError("summary must not be called");
+        }
+
+        @Override
+        public List<DailyTaskCount> dailyTaskCounts(Instant fromInclusive, Instant toExclusive) {
+            throw new AssertionError("dailyTaskCounts must not be called");
+        }
+
+        @Override
+        public long spentMinor(Id walletId, Instant fromInclusive, Instant toExclusive) {
+            spentCalls++;
+            window = new TimeRange(fromInclusive, toExclusive);
+            return spentMinor;
         }
     }
 }

@@ -10,6 +10,8 @@ import cn.tolim.righthand.domain.task.CheckpointArtifact;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskCheckpoint;
 import cn.tolim.righthand.domain.task.TaskFailure;
+import cn.tolim.righthand.domain.task.TaskSearchCriteria;
+import cn.tolim.righthand.domain.task.TaskStatusSummary;
 import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.DeserializationContext;
@@ -210,8 +212,8 @@ class JdbcTaskRepositoryTest {
         JdbcClient.MappedQuerySpec<Task> rows = mappedQuery(List.of(running));
         doReturn(rows).when(spec).query(any(RowMapper.class));
 
-        PageResponse<Task> page = repository.search(canvasId,
-                Set.of(TaskStatus.SUCCEEDED, TaskStatus.RUNNING), PageRequest.of(0, 20));
+        PageResponse<Task> page = repository.search(new TaskSearchCriteria(canvasId,
+                Set.of(TaskStatus.SUCCEEDED, TaskStatus.RUNNING), null, null), PageRequest.of(0, 20));
 
         assertEquals(List.of(running), page.items());
         assertEquals(25, page.total());
@@ -225,6 +227,22 @@ class JdbcTaskRepositoryTest {
     }
 
     @Test
+    void searchBindsTheProviderAndModelFilters() {
+        Id canvasId = Id.generate();
+        JdbcClient.MappedQuerySpec<Long> count = countQuery(0L);
+        when(spec.query(Long.class)).thenReturn(count);
+        JdbcClient.MappedQuerySpec<Task> rows = mappedQuery(List.of());
+        doReturn(rows).when(spec).query(any(RowMapper.class));
+
+        repository.search(new TaskSearchCriteria(canvasId, Set.of(), "openai", "gpt-image-1"),
+                PageRequest.of(0, 20));
+
+        verify(spec, times(2)).param("providerId", "openai");
+        verify(spec, times(2)).param("modelId", "gpt-image-1");
+        verify(spec, never()).param(eq("statuses"), any());
+    }
+
+    @Test
     void searchOmitsTheStatusFilterWhenNoStatusIsRequested() {
         Id canvasId = Id.generate();
         JdbcClient.MappedQuerySpec<Long> count = countQuery(0L);
@@ -232,7 +250,8 @@ class JdbcTaskRepositoryTest {
         JdbcClient.MappedQuerySpec<Task> rows = mappedQuery(List.of());
         doReturn(rows).when(spec).query(any(RowMapper.class));
 
-        PageResponse<Task> page = repository.search(canvasId, Set.of(), PageRequest.of(1, 10));
+        PageResponse<Task> page = repository.search(new TaskSearchCriteria(canvasId, Set.of(), null, null),
+                PageRequest.of(1, 10));
 
         assertEquals(List.of(), page.items());
         assertEquals(0, page.total());
@@ -247,13 +266,50 @@ class JdbcTaskRepositoryTest {
     void searchRejectsMissingArguments() {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
                 assertThrows(BizException.class,
-                        () -> repository.search(null, Set.of(), PageRequest.of(0, 20))).errorCode());
+                        () -> repository.search(null, PageRequest.of(0, 20))).errorCode());
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
                 assertThrows(BizException.class,
-                        () -> repository.search(Id.generate(), null, PageRequest.of(0, 20))).errorCode());
-        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
-                assertThrows(BizException.class,
-                        () -> repository.search(Id.generate(), Set.of(), null)).errorCode());
+                        () -> repository.search(new TaskSearchCriteria(Id.generate(), Set.of(), null, null),
+                                null)).errorCode());
+    }
+
+    @Test
+    void summarizeFiltersByTheRequestedCanvas() {
+        Id canvasId = Id.generate();
+        TaskStatusSummary summary = new TaskStatusSummary(1, 2, 3, 4, 5, 6, 21);
+        JdbcClient.MappedQuerySpec<TaskStatusSummary> query = mock(JdbcClient.MappedQuerySpec.class);
+        when(query.single()).thenReturn(summary);
+        doReturn(query).when(spec).query(any(RowMapper.class));
+
+        assertEquals(summary, repository.summarize(canvasId));
+
+        verify(spec).param("canvasId", UUID.fromString(canvasId.value()));
+    }
+
+    @Test
+    void summarizeWithoutACanvasCountsEveryTask() {
+        TaskStatusSummary summary = new TaskStatusSummary(0, 0, 0, 0, 0, 0, 0);
+        JdbcClient.MappedQuerySpec<TaskStatusSummary> query = mock(JdbcClient.MappedQuerySpec.class);
+        when(query.single()).thenReturn(summary);
+        doReturn(query).when(spec).query(any(RowMapper.class));
+
+        assertEquals(summary, repository.summarize(null));
+
+        verify(spec, never()).param(eq("canvasId"), any());
+    }
+
+    @Test
+    void mapSummaryReadsTheStatusCounts() throws Exception {
+        ResultSet resultSet = mock(ResultSet.class);
+        when(resultSet.getLong("pending")).thenReturn(1L);
+        when(resultSet.getLong("running")).thenReturn(2L);
+        when(resultSet.getLong("retrying")).thenReturn(3L);
+        when(resultSet.getLong("succeeded")).thenReturn(4L);
+        when(resultSet.getLong("failed")).thenReturn(5L);
+        when(resultSet.getLong("cancelled")).thenReturn(6L);
+        when(resultSet.getLong("total")).thenReturn(21L);
+
+        assertEquals(new TaskStatusSummary(1, 2, 3, 4, 5, 6, 21), JdbcTaskRepository.mapSummary(resultSet));
     }
 
     private static TaskCheckpoint checkpoint() {

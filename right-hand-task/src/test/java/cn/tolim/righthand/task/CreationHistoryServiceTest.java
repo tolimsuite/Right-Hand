@@ -10,6 +10,8 @@ import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.domain.task.TaskSearchCriteria;
+import cn.tolim.righthand.domain.task.TaskStatusSummary;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -139,15 +141,20 @@ class CreationHistoryServiceTest {
         }
 
         @Override
-        public PageResponse<Task> search(Id canvasId, Set<TaskStatus> statuses, PageRequest page) {
+        public PageResponse<Task> search(TaskSearchCriteria criteria, PageRequest page) {
             requestedPage = page;
             List<Task> matches = tasks.stream()
-                    .filter(task -> task.canvasId().equals(canvasId))
-                    .filter(task -> statuses.isEmpty() || statuses.contains(task.status()))
+                    .filter(task -> task.canvasId().equals(criteria.canvasId()))
+                    .filter(task -> criteria.statuses().isEmpty() || criteria.statuses().contains(task.status()))
                     .sorted(Comparator.comparing(Task::createdAt).reversed())
                     .toList();
             List<Task> items = matches.stream().skip(page.offset()).limit(page.size()).toList();
             return PageResponse.of(items, matches.size(), page);
+        }
+
+        @Override
+        public TaskStatusSummary summarize(Id canvasId) {
+            throw new AssertionError("summarize must not be called");
         }
 
         @Override

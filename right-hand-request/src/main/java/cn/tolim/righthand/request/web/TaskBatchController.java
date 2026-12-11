@@ -1,0 +1,45 @@
+package cn.tolim.righthand.request.web;
+
+import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.domain.task.Task;
+import cn.tolim.righthand.request.api.CreateTaskRequest;
+import cn.tolim.righthand.request.api.TaskAcceptedView;
+import cn.tolim.righthand.request.api.TaskBatchAcceptedView;
+import cn.tolim.righthand.request.api.TaskBatchCreateRequest;
+import cn.tolim.righthand.task.TaskSubmission;
+import cn.tolim.righthand.task.TaskSubmissionService;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.net.URI;
+import java.util.List;
+
+@RestController
+public class TaskBatchController {
+
+    private final TaskSubmissionService submissionService;
+
+    public TaskBatchController(TaskSubmissionService submissionService) {
+        this.submissionService = submissionService;
+    }
+
+    @PostMapping(ApiRoutes.TASKS_BATCH)
+    public ResponseEntity<TaskBatchAcceptedView> createBatch(
+            @Valid @RequestBody TaskBatchCreateRequest request) {
+        List<Task> created = submissionService.submitBatch(
+                request.tasks().stream().map(TaskBatchController::toSubmission).toList());
+        List<TaskAcceptedView> accepted = created.stream()
+                .map(task -> new TaskAcceptedView(task.taskId().value(), task.status().code()))
+                .toList();
+        return ResponseEntity.created(URI.create(ApiRoutes.TASKS))
+                .body(new TaskBatchAcceptedView(accepted.size(), accepted));
+    }
+
+    private static TaskSubmission toSubmission(CreateTaskRequest request) {
+        return new TaskSubmission(Id.of(request.canvasId()), request.canvasVersion(), request.prompt(),
+                request.providerId(), request.modelId(), request.options());
+    }
+}

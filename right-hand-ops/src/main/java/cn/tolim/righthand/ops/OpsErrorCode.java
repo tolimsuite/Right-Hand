@@ -10,7 +10,8 @@ public enum OpsErrorCode implements ErrorCode {
     RESERVATION_EXISTS(6001, HttpStatus.CONFLICT, "ops.reservation_exists", false),
     RESERVATION_MISSING(6002, HttpStatus.CONFLICT, "ops.reservation_missing", false),
     INVALID_AMOUNT(6003, HttpStatus.BAD_REQUEST, "ops.invalid_amount", false),
-    INSUFFICIENT_FUNDS(6004, HttpStatus.CONFLICT, "ops.insufficient_funds", false);
+    INSUFFICIENT_FUNDS(6004, HttpStatus.CONFLICT, "ops.insufficient_funds", false),
+    QUOTA_EXCEEDED(6005, HttpStatus.CONFLICT, "ops.quota_exceeded", false);
 
     private final int number;
     private final HttpStatus httpStatus;

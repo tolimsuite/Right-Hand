@@ -38,6 +38,9 @@ class OpsErrorCodeTest {
         assertEquals(HttpStatus.CONFLICT, OpsErrorCode.RESERVATION_MISSING.httpStatus());
         assertEquals(HttpStatus.BAD_REQUEST, OpsErrorCode.INVALID_AMOUNT.httpStatus());
         assertEquals(HttpStatus.CONFLICT, OpsErrorCode.INSUFFICIENT_FUNDS.httpStatus());
+        assertEquals(HttpStatus.CONFLICT, OpsErrorCode.QUOTA_EXCEEDED.httpStatus());
+        assertEquals(409, OpsErrorCode.QUOTA_EXCEEDED.httpStatus().code());
+        assertEquals("OPS_6005", OpsErrorCode.QUOTA_EXCEEDED.code());
     }
 
     @Test
@@ -58,5 +61,8 @@ class OpsErrorCodeTest {
         assertEquals("Insufficient funds for wallet: wallet-1",
                 ErrorMessageResolver.DEFAULT.resolve(Locale.ENGLISH,
                         OpsErrorCode.INSUFFICIENT_FUNDS, "wallet-1"));
+        assertEquals("Wallet quota exceeded for the DAILY period: limit 10.00",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.ENGLISH,
+                        OpsErrorCode.QUOTA_EXCEEDED, "DAILY", "10.00"));
     }
 }

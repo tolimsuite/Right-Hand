@@ -84,6 +84,37 @@ class TaskListControllerTest {
     }
 
     @Test
+    void filtersByProviderAndModel() throws Exception {
+        Task openai = task(TaskStatus.SUCCEEDED, "2026-12-11T00:00:00Z", "openai", "gpt-image-1");
+        Task stability = task(TaskStatus.SUCCEEDED, "2026-12-11T01:00:00Z", "stability", "sdxl");
+        repository.save(openai);
+        repository.save(stability);
+
+        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("providerId", "openai"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].taskId").value(openai.taskId().value()));
+
+        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("modelId", "sdxl"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(1))
+                .andExpect(jsonPath("$.items[0].taskId").value(stability.taskId().value()));
+
+        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("providerId", "openai")
+                        .param("modelId", "sdxl").param("status", "SUCCEEDED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(0))
+                .andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
+    void rejectsABlankProviderFilter() throws Exception {
+        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("providerId", " "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
+    }
+
+    @Test
     void listsOnlyTasksOfTheRequestedCanvas() throws Exception {
         repository.save(task(TaskStatus.RUNNING, "2026-12-11T00:00:00Z"));
         repository.save(new Task(Id.generate(), Id.of(OTHER_CANVAS_ID), 2, "draw", "openai", "gpt-image-1",
@@ -147,10 +178,14 @@ class TaskListControllerTest {
     }
 
     private static Task task(TaskStatus status, String createdAt) {
+        return task(status, createdAt, "openai", "gpt-image-1");
+    }
+
+    private static Task task(TaskStatus status, String createdAt, String providerId, String modelId) {
         TaskFailure failure = status == TaskStatus.FAILED
                 ? new TaskFailure("AGENT_FAILED", "Agent run failed")
                 : null;
-        return new Task(Id.generate(), Id.of(CANVAS_ID), 2, "draw", "openai", "gpt-image-1", Map.of(), status,
+        return new Task(Id.generate(), Id.of(CANVAS_ID), 2, "draw", providerId, modelId, Map.of(), status,
                 failure, null, 1, Instant.parse(createdAt));
     }
 }

@@ -11,6 +11,8 @@ import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskCheckpoint;
 import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.domain.task.TaskSearchCriteria;
+import cn.tolim.righthand.domain.task.TaskStatusSummary;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -23,7 +25,6 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 
 public final class JdbcTaskRepository implements TaskRepository {
@@ -69,33 +70,68 @@ public final class JdbcTaskRepository implements TaskRepository {
     }
 
     @Override
-    public PageResponse<Task> search(Id canvasId, Set<TaskStatus> statuses, PageRequest page) {
-        Validate.notNull(canvasId, "canvasId");
-        Validate.notNull(statuses, "statuses");
+    public PageResponse<Task> search(TaskSearchCriteria criteria, PageRequest page) {
+        Validate.notNull(criteria, "criteria");
         Validate.notNull(page, "page");
-        String statusFilter = statuses.isEmpty() ? "" : " and status in (:statuses)";
-        JdbcClient.StatementSpec count = jdbc.sql(
-                        "select count(*) from tasks where canvas_id = :canvasId" + statusFilter)
-                .param("canvasId", UUID.fromString(canvasId.value()));
-        JdbcClient.StatementSpec rows = jdbc.sql("""
-                        select task_id, canvas_id, canvas_version, prompt, provider_id, model_id, options, status,
-                               failure_code, failure_message, checkpoint, attempt_count, created_at
-                        from tasks
-                        where canvas_id = :canvasId""" + statusFilter + """
-                        order by created_at desc
-                        limit :limit offset :offset
-                        """)
-                .param("canvasId", UUID.fromString(canvasId.value()))
+        String filter = searchFilter(criteria);
+        JdbcClient.StatementSpec count = bindSearchFilter(
+                jdbc.sql("select count(*) from tasks where " + filter), criteria);
+        JdbcClient.StatementSpec rows = bindSearchFilter(jdbc.sql(
+                        "select task_id, canvas_id, canvas_version, prompt, provider_id, model_id, options, status,"
+                                + " failure_code, failure_message, checkpoint, attempt_count, created_at"
+                                + " from tasks where " + filter
+                                + " order by created_at desc limit :limit offset :offset"), criteria)
                 .param("limit", page.size())
                 .param("offset", page.offset());
-        if (!statuses.isEmpty()) {
-            List<String> codes = statuses.stream().map(TaskStatus::code).sorted().toList();
-            count = count.param("statuses", codes);
-            rows = rows.param("statuses", codes);
-        }
         long total = count.query(Long.class).single();
         List<Task> items = rows.query((resultSet, rowNumber) -> mapTask(resultSet, mapper)).list();
         return PageResponse.of(items, total, page);
+    }
+
+    @Override
+    public TaskStatusSummary summarize(Id canvasId) {
+        JdbcClient.StatementSpec statement = jdbc.sql("""
+                        select count(*) as total,
+                               count(*) filter (where status = 'PENDING') as pending,
+                               count(*) filter (where status = 'RUNNING') as running,
+                               count(*) filter (where status = 'RETRYING') as retrying,
+                               count(*) filter (where status = 'SUCCEEDED') as succeeded,
+                               count(*) filter (where status = 'FAILED') as failed,
+                               count(*) filter (where status = 'CANCELLED') as cancelled
+                        from tasks""" + (canvasId == null ? "" : " where canvas_id = :canvasId"));
+        if (canvasId != null) {
+            statement = statement.param("canvasId", UUID.fromString(canvasId.value()));
+        }
+        return statement.query((resultSet, rowNumber) -> mapSummary(resultSet)).single();
+    }
+
+    private static String searchFilter(TaskSearchCriteria criteria) {
+        StringBuilder filter = new StringBuilder("canvas_id = :canvasId");
+        if (!criteria.statuses().isEmpty()) {
+            filter.append(" and status in (:statuses)");
+        }
+        if (criteria.providerId() != null) {
+            filter.append(" and provider_id = :providerId");
+        }
+        if (criteria.modelId() != null) {
+            filter.append(" and model_id = :modelId");
+        }
+        return filter.toString();
+    }
+
+    private static JdbcClient.StatementSpec bindSearchFilter(JdbcClient.StatementSpec statement,
+                                                             TaskSearchCriteria criteria) {
+        JdbcClient.StatementSpec bound = statement.param("canvasId", UUID.fromString(criteria.canvasId().value()));
+        if (!criteria.statuses().isEmpty()) {
+            bound = bound.param("statuses", criteria.statuses().stream().map(TaskStatus::code).sorted().toList());
+        }
+        if (criteria.providerId() != null) {
+            bound = bound.param("providerId", criteria.providerId());
+        }
+        if (criteria.modelId() != null) {
+            bound = bound.param("modelId", criteria.modelId());
+        }
+        return bound;
     }
 
     @Override
@@ -137,6 +173,17 @@ public final class JdbcTaskRepository implements TaskRepository {
                 .param("attemptCount", task.attemptCount())
                 .param("createdAt", task.createdAt().atOffset(ZoneOffset.UTC))
                 .update();
+    }
+
+    static TaskStatusSummary mapSummary(ResultSet resultSet) throws SQLException {
+        return new TaskStatusSummary(
+                resultSet.getLong("pending"),
+                resultSet.getLong("running"),
+                resultSet.getLong("retrying"),
+                resultSet.getLong("succeeded"),
+                resultSet.getLong("failed"),
+                resultSet.getLong("cancelled"),
+                resultSet.getLong("total"));
     }
 
     static Task mapTask(ResultSet resultSet, ObjectMapper mapper) throws SQLException {

@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.domain.task.TaskSearchCriteria;
 import cn.tolim.righthand.request.api.TaskPageView;
 import cn.tolim.righthand.request.api.TaskView;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,9 +38,13 @@ public class TaskListController {
     @GetMapping
     public TaskPageView list(@RequestParam(name = "canvasId", required = false) String canvasId,
                              @RequestParam(name = "status", required = false) List<String> statuses,
+                             @RequestParam(name = "providerId", required = false) String providerId,
+                             @RequestParam(name = "modelId", required = false) String modelId,
                              @RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
                              @RequestParam(name = "size", defaultValue = DEFAULT_SIZE) String size) {
-        PageResponse<Task> found = taskRepository.search(Id.of(canvasId), statusesOf(statuses),
+        TaskSearchCriteria criteria = new TaskSearchCriteria(Id.of(canvasId), statusesOf(statuses), providerId,
+                modelId);
+        PageResponse<Task> found = taskRepository.search(criteria,
                 PageRequest.of(parseNumber(page, "page", Integer::parseInt),
                         parseNumber(size, "size", Integer::parseInt)));
         return new TaskPageView(found.items().stream().map(TaskListController::toView).toList(),

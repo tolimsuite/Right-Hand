@@ -6,6 +6,7 @@ import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.domain.task.TaskSearchCriteria;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -40,7 +41,8 @@ public final class CreationHistoryService {
     }
 
     private List<CreationHistoryEntry> taskEntries(Id canvasId, int limit) {
-        List<Task> tasks = taskRepository.search(canvasId, Set.of(), PageRequest.firstPage(limit)).items();
+        List<Task> tasks = taskRepository.search(new TaskSearchCriteria(canvasId, Set.of(), null, null),
+                PageRequest.firstPage(limit)).items();
         return tasks.stream()
                 .map(task -> new CreationHistoryEntry(CreationHistoryType.TASK, task.createdAt(),
                         task.taskId().value(), summarize(task.prompt())))

@@ -2,12 +2,15 @@ package cn.tolim.righthand.ops;
 
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.id.TimeRange;
 import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.audit.AuditEvent;
 import cn.tolim.righthand.domain.audit.AuditRepository;
 import cn.tolim.righthand.domain.billing.BillingGateway;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import cn.tolim.righthand.domain.billing.BillingLimit;
+import cn.tolim.righthand.domain.billing.BillingLimitRepository;
+import cn.tolim.righthand.domain.usage.UsageQuery;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -15,8 +18,10 @@ import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -33,15 +38,18 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
 
     private final JdbcClient jdbc;
     private final AuditRepository auditRepository;
+    private final BillingLimitRepository limitRepository;
+    private final UsageQuery usageQuery;
+    private final Clock clock;
     private final Id walletId;
 
-    public JdbcBillingService(JdbcClient jdbc, Id walletId) {
-        this(jdbc, new JdbcAuditRepository(jdbc, new ObjectMapper()), walletId);
-    }
-
-    public JdbcBillingService(JdbcClient jdbc, AuditRepository auditRepository, Id walletId) {
+    public JdbcBillingService(JdbcClient jdbc, AuditRepository auditRepository, BillingLimitRepository limitRepository,
+                              UsageQuery usageQuery, Clock clock, Id walletId) {
         this.jdbc = Validate.notNull(jdbc, "jdbc");
         this.auditRepository = Validate.notNull(auditRepository, "auditRepository");
+        this.limitRepository = Validate.notNull(limitRepository, "limitRepository");
+        this.usageQuery = Validate.notNull(usageQuery, "usageQuery");
+        this.clock = Validate.notNull(clock, "clock");
         this.walletId = Validate.notNull(walletId, "walletId");
     }
 
@@ -81,6 +89,7 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
         if (reservationExists(taskId)) {
             throw new BizException(OpsErrorCode.RESERVATION_EXISTS, taskId.value());
         }
+        requireWithinLimits(amountMinor);
         debitWallet(amountMinor);
         try {
             insertReservation(taskId, amountMinor, estimatedCost.currency().getCurrencyCode(), hash);
@@ -315,6 +324,22 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
         Map<String, Object> payload = new LinkedHashMap<>(details);
         payload.put("taskId", taskId.value());
         auditRepository.append(new AuditEvent(Id.generate(), code, null, Instant.now(), payload));
+    }
+
+    private void requireWithinLimits(long scheduledMinor) {
+        List<BillingLimit> limits = limitRepository.findByWallet(walletId);
+        if (limits.isEmpty()) {
+            return;
+        }
+        Instant now = clock.instant();
+        for (BillingLimit limit : limits) {
+            TimeRange window = limit.period().window(now);
+            long spentMinor = usageQuery.spentMinor(walletId, window.startInclusive(), window.endExclusive());
+            if (limit.wouldExceed(spentMinor, scheduledMinor)) {
+                throw new BizException(OpsErrorCode.QUOTA_EXCEEDED, limit.period().name(),
+                        limit.amount().toPlainString());
+            }
+        }
     }
 
     private void requireWalletCurrency(Money amount) {
