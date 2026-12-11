@@ -1,0 +1,111 @@
+package cn.tolim.righthand.infra.task;
+
+import cn.tolim.righthand.communal.dictionary.TaskStatus;
+import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.error.CommunalErrorCode;
+import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.task.Task;
+import cn.tolim.righthand.domain.task.TaskFailure;
+import cn.tolim.righthand.domain.task.TaskRepository;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.Map;
+import java.util.Optional;
+
+public final class JdbcTaskRepository implements TaskRepository {
+
+    private static final TypeReference<Map<String, Object>> OPTIONS_TYPE = new TypeReference<>() {
+    };
+
+    private final JdbcClient jdbc;
+    private final ObjectMapper mapper;
+
+    public JdbcTaskRepository(JdbcClient jdbc, ObjectMapper mapper) {
+        this.jdbc = Validate.notNull(jdbc, "jdbc");
+        this.mapper = Validate.notNull(mapper, "mapper");
+    }
+
+    @Override
+    public Optional<Task> findById(Id taskId) {
+        Validate.notNull(taskId, "taskId");
+        return jdbc.sql("""
+                        select task_id, canvas_id, canvas_version, prompt, options, status,
+                               failure_code, failure_message, created_at
+                        from tasks where task_id = :taskId
+                        """)
+                .param("taskId", taskId.value())
+                .query((resultSet, rowNumber) -> mapTask(resultSet, mapper))
+                .optional();
+    }
+
+    @Override
+    public void save(Task task) {
+        Validate.notNull(task, "task");
+        TaskFailure failure = task.failure();
+        jdbc.sql("""
+                        insert into tasks (task_id, canvas_id, canvas_version, prompt, options, status,
+                                           failure_code, failure_message, checkpoint, created_at, updated_at)
+                        values (:taskId, :canvasId, :canvasVersion, :prompt, cast(:options as jsonb),
+                                :status, :failureCode, :failureMessage, null, :createdAt, now())
+                        on conflict (task_id) do update
+                        set canvas_id = excluded.canvas_id,
+                            canvas_version = excluded.canvas_version,
+                            prompt = excluded.prompt,
+                            options = excluded.options,
+                            status = excluded.status,
+                            failure_code = excluded.failure_code,
+                            failure_message = excluded.failure_message,
+                            updated_at = now()
+                        """)
+                .param("taskId", task.taskId().value())
+                .param("canvasId", task.canvasId().value())
+                .param("canvasVersion", task.canvasVersion())
+                .param("prompt", task.prompt())
+                .param("options", writeOptions(task.options()))
+                .param("status", task.status().code())
+                .param("failureCode", failure == null ? null : failure.code())
+                .param("failureMessage", failure == null ? null : failure.message())
+                .param("createdAt", task.createdAt().atOffset(ZoneOffset.UTC))
+                .update();
+    }
+
+    static Task mapTask(ResultSet resultSet, ObjectMapper mapper) throws SQLException {
+        TaskStatus status = TaskStatus.fromCode(resultSet.getString("status"));
+        TaskFailure failure = status == TaskStatus.FAILED
+                ? new TaskFailure(resultSet.getString("failure_code"), resultSet.getString("failure_message"))
+                : null;
+        return new Task(
+                Id.of(resultSet.getString("task_id")),
+                Id.of(resultSet.getString("canvas_id")),
+                resultSet.getLong("canvas_version"),
+                resultSet.getString("prompt"),
+                readOptions(resultSet.getString("options"), mapper),
+                status,
+                failure,
+                resultSet.getObject("created_at", OffsetDateTime.class).toInstant());
+    }
+
+    private String writeOptions(Map<String, Object> options) {
+        try {
+            return mapper.writeValueAsString(options);
+        } catch (JsonProcessingException exception) {
+            throw new BizException(CommunalErrorCode.INTERNAL_ERROR, exception);
+        }
+    }
+
+    private static Map<String, Object> readOptions(String json, ObjectMapper mapper) {
+        try {
+            return mapper.readValue(json, OPTIONS_TYPE);
+        } catch (JsonProcessingException exception) {
+            throw new BizException(CommunalErrorCode.INTERNAL_ERROR, exception);
+        }
+    }
+}
