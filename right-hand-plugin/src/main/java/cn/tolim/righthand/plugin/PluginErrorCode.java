@@ -13,7 +13,15 @@ public enum PluginErrorCode implements ErrorCode {
     PLANNING_FAILED(4004, HttpStatus.INTERNAL_SERVER_ERROR, "plugin.planning_failed", false),
     PROVIDER_FAILED(4005, HttpStatus.BAD_GATEWAY, "plugin.provider_failed", false),
     MEDIA_PROCESSING_FAILED(4006, HttpStatus.INTERNAL_SERVER_ERROR, "plugin.media_processing_failed", false),
-    LLM_CLIENT_NOT_CONFIGURED(4007, HttpStatus.SERVICE_UNAVAILABLE, "plugin.llm_client_not_configured", false);
+    LLM_CLIENT_NOT_CONFIGURED(4007, HttpStatus.SERVICE_UNAVAILABLE, "plugin.llm_client_not_configured", false),
+    PROTOCOL_NOT_FOUND(4008, HttpStatus.NOT_FOUND, "plugin.protocol_not_found", false),
+    PROTOCOL_DUPLICATE(4009, HttpStatus.CONFLICT, "plugin.protocol_duplicate", false),
+    PROTOCOL_STATE_CONFLICT(4010, HttpStatus.CONFLICT, "plugin.protocol_state_conflict", false),
+    PACKAGE_NOT_FOUND(4011, HttpStatus.NOT_FOUND, "plugin.package_not_found", false),
+    PACKAGE_VERSION_CONFLICT(4012, HttpStatus.CONFLICT, "plugin.package_version_conflict", false),
+    PACKAGE_CHECKSUM_MISMATCH(4013, HttpStatus.UNPROCESSABLE_ENTITY, "plugin.package_checksum_mismatch", false),
+    PACKAGE_ROLLBACK_UNAVAILABLE(4014, HttpStatus.CONFLICT, "plugin.package_rollback_unavailable", false),
+    PACKAGE_IO_FAILED(4015, HttpStatus.INTERNAL_SERVER_ERROR, "plugin.package_io_failed", false);
 
     private final int number;
     private final HttpStatus httpStatus;
