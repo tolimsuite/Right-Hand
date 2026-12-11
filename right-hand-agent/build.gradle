@@ -1,4 +1,11 @@
 dependencies {
     implementation project(':right-hand-communal')
     implementation project(':right-hand-domain')
+
+    implementation libs.spring.web
+    implementation libs.jackson.databind
+
+    testImplementation libs.junit.jupiter
+    testImplementation libs.spring.boot.starter.test
+    testRuntimeOnly libs.junit.platform.launcher
 }

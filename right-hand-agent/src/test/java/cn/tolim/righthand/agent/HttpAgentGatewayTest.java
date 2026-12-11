@@ -1,0 +1,222 @@
+package cn.tolim.righthand.agent;
+
+import cn.tolim.righthand.communal.dictionary.TaskStatus;
+import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.error.CommunalErrorCode;
+import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.domain.canvas.Operation;
+import cn.tolim.righthand.domain.task.AgentRunResult;
+import cn.tolim.righthand.domain.task.CheckpointArtifact;
+import cn.tolim.righthand.domain.task.Task;
+import cn.tolim.righthand.domain.task.TaskCheckpoint;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+import java.io.IOException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+class HttpAgentGatewayTest {
+
+    private static final String BASE_URL = "http://agent.test";
+    private static final String TASK_ID = "11111111-1111-4111-8111-111111111111";
+    private static final String CANVAS_ID = "22222222-2222-4222-8222-222222222222";
+    private static final String OPERATION_ID = "33333333-3333-4333-8333-333333333333";
+    private static final String SHA = "a".repeat(64);
+    private static final Instant NOW = Instant.parse("2026-12-11T00:00:00Z");
+
+    private MockRestServiceServer server;
+    private HttpAgentGateway gateway;
+
+    @BeforeEach
+    void setUp() {
+        RestClient.Builder builder = RestClient.builder();
+        server = MockRestServiceServer.bindTo(builder).build();
+        gateway = new HttpAgentGateway(builder.build(), BASE_URL);
+    }
+
+    @Test
+    void postsTheRunRequestAndParsesTheSuccessfulResponse() {
+        server.expect(requestTo(BASE_URL + "/v1/runs"))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(content().json("""
+                        {
+                          "taskId": "11111111-1111-4111-8111-111111111111",
+                          "canvasId": "22222222-2222-4222-8222-222222222222",
+                          "canvasVersion": 7,
+                          "prompt": "draw a chart",
+                          "options": {"model": "fast"}
+                        }
+                        """))
+                .andRespond(withSuccess("""
+                        {
+                          "taskId": "11111111-1111-4111-8111-111111111111",
+                          "status": "SUCCEEDED",
+                          "operations": [
+                            {
+                              "operationId": "33333333-3333-4333-8333-333333333333",
+                              "taskId": "11111111-1111-4111-8111-111111111111",
+                              "type": "element.add",
+                              "target": {"canvasId": "22222222-2222-4222-8222-222222222222"},
+                              "params": {"text": "hello"},
+                              "idempotencyKey": "task-1-op-1",
+                              "canvasVersion": 7
+                            }
+                          ],
+                          "replayed": true
+                        }
+                        """, MediaType.APPLICATION_JSON));
+
+        AgentRunResult result = gateway.run(task(), null);
+
+        assertTrue(result.succeeded());
+        assertTrue(result.replayed());
+        assertEquals(1, result.operations().size());
+        Operation operation = result.operations().getFirst();
+        assertEquals(OPERATION_ID, operation.operationId().value());
+        assertEquals("element.add", operation.type());
+        assertEquals(CANVAS_ID, operation.target().canvasId().value());
+        assertNull(operation.target().elementId());
+        server.verify();
+    }
+
+    @Test
+    void sendsTheResumeCheckpointWithCanonicalIdentifiers() {
+        TaskCheckpoint resumeFrom = new TaskCheckpoint(List.of("provider-1"),
+                List.of(new CheckpointArtifact("file:///artifact.md", SHA, null)), "resume-1", NOW);
+        server.expect(requestTo(BASE_URL + "/v1/runs"))
+                .andExpect(content().json("""
+                        {
+                          "taskId": "11111111-1111-4111-8111-111111111111",
+                          "canvasId": "22222222-2222-4222-8222-222222222222",
+                          "canvasVersion": 7,
+                          "prompt": "draw a chart",
+                          "checkpoint": {
+                            "providerTaskIds": ["provider-1"],
+                            "artifacts": [{"uri": "file:///artifact.md", "sha256": "%s"}],
+                            "resumeToken": "resume-1",
+                            "updatedAt": "2026-12-11T00:00:00Z"
+                          }
+                        }
+                        """.formatted(SHA)))
+                .andRespond(withSuccess(succeededResponse(), MediaType.APPLICATION_JSON));
+
+        AgentRunResult result = gateway.run(task(), resumeFrom);
+
+        assertTrue(result.succeeded());
+        assertEquals(List.of(), result.operations());
+        server.verify();
+    }
+
+    @Test
+    void mapsConflictToRunInProgress() {
+        server.expect(requestTo(BASE_URL + "/v1/runs"))
+                .andRespond(withStatus(HttpStatus.CONFLICT));
+
+        BizException exception = assertThrows(BizException.class, () -> gateway.run(task(), null));
+
+        assertEquals(AgentErrorCode.RUN_IN_PROGRESS, exception.errorCode());
+        assertEquals(List.of(TASK_ID), exception.arguments());
+        assertNull(exception.getCause());
+        server.verify();
+    }
+
+    @Test
+    void mapsUnhandledStatusToRequestFailed() {
+        server.expect(requestTo(BASE_URL + "/v1/runs"))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+
+        BizException exception = assertThrows(BizException.class, () -> gateway.run(task(), null));
+
+        assertEquals(AgentErrorCode.REQUEST_FAILED, exception.errorCode());
+        assertEquals(List.of(500), exception.arguments());
+        server.verify();
+    }
+
+    @Test
+    void wrapsTransportFailureAsRequestFailedWithCause() {
+        HttpAgentGateway unavailable = new HttpAgentGateway(RestClient.builder()
+                .requestFactory((uri, requestMethod) -> {
+                    throw new IOException("connection refused");
+                })
+                .build(), BASE_URL);
+
+        BizException exception = assertThrows(BizException.class, () -> unavailable.run(task(), null));
+
+        assertEquals(AgentErrorCode.REQUEST_FAILED, exception.errorCode());
+        assertInstanceOf(RestClientException.class, exception.getCause());
+        assertInstanceOf(IOException.class, exception.getCause().getCause());
+    }
+
+    @Test
+    void rejectsMalformedSuccessBody() {
+        server.expect(requestTo(BASE_URL + "/v1/runs"))
+                .andRespond(withSuccess("not-json", MediaType.APPLICATION_JSON));
+
+        BizException exception = assertThrows(BizException.class, () -> gateway.run(task(), null));
+
+        assertEquals(AgentErrorCode.INVALID_RESPONSE, exception.errorCode());
+        assertNotNull(exception.getCause());
+        server.verify();
+    }
+
+    @Test
+    void normalizesTrailingSlashInBaseUrl() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer trailingSlashServer = MockRestServiceServer.bindTo(builder).build();
+        HttpAgentGateway trailingSlashGateway = new HttpAgentGateway(builder.build(), BASE_URL + "/");
+        trailingSlashServer.expect(requestTo(BASE_URL + "/v1/runs"))
+                .andRespond(withSuccess(succeededResponse(), MediaType.APPLICATION_JSON));
+
+        AgentRunResult result = trailingSlashGateway.run(task(), null);
+
+        assertTrue(result.succeeded());
+        assertFalse(result.replayed());
+        trailingSlashServer.verify();
+    }
+
+    @Test
+    void rejectsBlankBaseUrl() {
+        BizException exception = assertThrows(BizException.class,
+                () -> new HttpAgentGateway(RestClient.create(), " "));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+    }
+
+    private static Task task() {
+        Map<String, Object> options = Map.of("model", "fast");
+        return new Task(Id.of(TASK_ID), Id.of(CANVAS_ID), 7, "draw a chart", options,
+                TaskStatus.PENDING, null, null, 0, NOW);
+    }
+
+    private static String succeededResponse() {
+        return """
+                {
+                  "taskId": "11111111-1111-4111-8111-111111111111",
+                  "status": "SUCCEEDED",
+                  "operations": []
+                }
+                """;
+    }
+}

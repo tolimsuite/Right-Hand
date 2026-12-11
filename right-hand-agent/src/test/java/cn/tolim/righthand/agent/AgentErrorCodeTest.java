@@ -1,0 +1,62 @@
+package cn.tolim.righthand.agent;
+
+import cn.tolim.righthand.communal.error.ErrorCode;
+import cn.tolim.righthand.communal.error.ErrorCodeDomain;
+import cn.tolim.righthand.communal.error.ErrorMessageResolver;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.ResourceBundle;
+import java.util.Set;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class AgentErrorCodeTest {
+
+    private static final List<Locale> SUPPORTED_LOCALES =
+            List.of(Locale.SIMPLIFIED_CHINESE, Locale.ENGLISH);
+
+    @Test
+    void codesAreValidAndUniqueWithinTheAgentDomain() {
+        Set<String> codes = new HashSet<>();
+        Set<Integer> numbers = new HashSet<>();
+        for (AgentErrorCode errorCode : AgentErrorCode.values()) {
+            ErrorCode.validate(errorCode);
+            assertEquals(ErrorCodeDomain.AGENT, errorCode.domain());
+            assertTrue(codes.add(errorCode.code()), "duplicate code: " + errorCode.code());
+            assertTrue(numbers.add(errorCode.number()), "duplicate number: " + errorCode.number());
+            assertTrue(errorCode.code().matches("AGENT_5\\d{3}"));
+        }
+    }
+
+    @Test
+    void mapsCodesToTheRecordedHttpStatuses() {
+        assertEquals(502, AgentErrorCode.INVALID_RESPONSE.httpStatus().code());
+        assertEquals(409, AgentErrorCode.RUN_IN_PROGRESS.httpStatus().code());
+        assertEquals(503, AgentErrorCode.AGENT_UNAVAILABLE.httpStatus().code());
+        assertEquals(502, AgentErrorCode.REQUEST_FAILED.httpStatus().code());
+    }
+
+    @Test
+    void messagesResolveFromTheAgentBundlePerLocale() {
+        for (Locale locale : SUPPORTED_LOCALES) {
+            ResourceBundle bundle = ResourceBundle.getBundle("i18n.agent.messages", locale);
+            for (AgentErrorCode errorCode : AgentErrorCode.values()) {
+                assertTrue(bundle.containsKey(errorCode.messageKey()),
+                        "missing " + errorCode.messageKey() + " for " + locale);
+            }
+        }
+        assertEquals("Agent 返回的响应不合法：operations",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.SIMPLIFIED_CHINESE,
+                        AgentErrorCode.INVALID_RESPONSE, "operations"));
+        assertEquals("Agent response is invalid: operations",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.ENGLISH,
+                        AgentErrorCode.INVALID_RESPONSE, "operations"));
+        assertEquals("任务 11111111-1111-4111-8111-111111111111 的 Agent 运行正在进行中",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.SIMPLIFIED_CHINESE,
+                        AgentErrorCode.RUN_IN_PROGRESS, "11111111-1111-4111-8111-111111111111"));
+    }
+}
