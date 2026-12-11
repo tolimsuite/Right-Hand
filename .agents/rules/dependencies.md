@@ -13,7 +13,8 @@ These rules apply whenever a dependency or third-party library is added, replace
   explicit decision recorded in `AGENTS.md`.
 - Python dependencies are declared per workspace member in its `pyproject.toml`; member-to-member
   references use `{ workspace = true }` sources. Approved so far: FastAPI, uvicorn,
-  pydantic / pydantic-settings, httpx, and LangGraph. Anything else needs a recorded decision.
+  pydantic / pydantic-settings, httpx, LangGraph, and websockets (agent member, CDP browser
+  automation). Anything else needs a recorded decision.
 - Java model channels: `cn.tolim:cuckoo4j-contract`, `cuckoo4j-core`, `cuckoo4j-provider`, and
   the `cuckoo4j-media-*` modules at 0.1.x are approved for `right-hand-plugin` only (multimodal
   generation planning and execution). LangChain4j (`dev.langchain4j:langchain4j-open-ai`, version

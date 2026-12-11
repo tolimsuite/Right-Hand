@@ -6,6 +6,7 @@ requires-python = ">=3.11"
 dependencies = [
     "langgraph>=1.0",
     "right-hand-core-inference",
+    "websockets>=14.0",
 ]
 
 [build-system]
@@ -17,6 +18,7 @@ right-hand-core-inference = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = [
+    "src/browser",
     "src/graph",
     "src/skills",
     "src/sessions",
@@ -27,4 +29,5 @@ packages = [
     "src/tools",
     "src/prompts",
     "src/mcp",
+    "src/moderation",
 ]
