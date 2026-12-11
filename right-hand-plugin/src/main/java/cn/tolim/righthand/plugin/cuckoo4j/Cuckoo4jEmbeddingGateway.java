@@ -48,7 +48,7 @@ public final class Cuckoo4jEmbeddingGateway implements ChannelGateway {
     MediaIntent toIntent(ChannelCapability capability, Channel channel, ChannelRequest request) {
         Validate.notNull(channel, "channel");
         Validate.notNull(request, "request");
-        String modelId = Cuckoo4jSupport.resolveModelId(capability, channel, request);
+        String modelId = cn.tolim.righthand.plugin.ChannelModels.resolveModelId(capability, channel, request);
         RequestContext context = RequestContext.of(Id.generate().value())
                 .withAttribute(RequestContext.PREFERRED_PROVIDER, channel.name())
                 .withAttribute(RequestContext.PREFERRED_MODEL, modelId);

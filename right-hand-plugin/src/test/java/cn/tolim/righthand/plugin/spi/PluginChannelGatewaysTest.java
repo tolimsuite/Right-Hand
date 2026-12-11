@@ -13,9 +13,12 @@ import cn.tolim.righthand.domain.channel.Channel;
 import cn.tolim.righthand.domain.channel.ChannelModel;
 import cn.tolim.righthand.domain.channel.ChannelRequest;
 import cn.tolim.righthand.plugin.ChannelGatewayRouter;
+import cn.tolim.righthand.plugin.llm.LlmChatClient;
+import cn.tolim.righthand.plugin.llm.LlmChatResult;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -40,6 +43,17 @@ class PluginChannelGatewaysTest {
         assertTrue(router.supports(ChannelCapability.VIDEO));
         assertTrue(router.supports(ChannelCapability.EMBEDDING));
         assertTrue(router.supports(ChannelCapability.LLM));
+    }
+
+    @Test
+    void prefersConfiguredLlmClientsOverSpiProvidersForLlm() {
+        Map<String, LlmChatClient> clients = Map.of("demo",
+                (modelId, request) -> new LlmChatResult("llm:" + request.prompt(), 1, 1));
+        ChannelGatewayRouter router = PluginChannelGateways.load(cuckoo(), clients);
+        Channel channel = new Channel(Id.generate(), "demo", true,
+                List.of(new ChannelModel("chat-1", ChannelCapability.LLM)));
+        assertEquals("llm:hi",
+                router.invoke(ChannelCapability.LLM, channel, ChannelRequest.of("hi")).output());
     }
 
     private static Cuckoo4j cuckoo() {

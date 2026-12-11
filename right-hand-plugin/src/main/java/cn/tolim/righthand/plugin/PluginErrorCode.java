@@ -12,7 +12,8 @@ public enum PluginErrorCode implements ErrorCode {
     INVALID_OPTION(4003, HttpStatus.BAD_REQUEST, "plugin.invalid_option", false),
     PLANNING_FAILED(4004, HttpStatus.INTERNAL_SERVER_ERROR, "plugin.planning_failed", false),
     PROVIDER_FAILED(4005, HttpStatus.BAD_GATEWAY, "plugin.provider_failed", false),
-    MEDIA_PROCESSING_FAILED(4006, HttpStatus.INTERNAL_SERVER_ERROR, "plugin.media_processing_failed", false);
+    MEDIA_PROCESSING_FAILED(4006, HttpStatus.INTERNAL_SERVER_ERROR, "plugin.media_processing_failed", false),
+    LLM_CLIENT_NOT_CONFIGURED(4007, HttpStatus.SERVICE_UNAVAILABLE, "plugin.llm_client_not_configured", false);
 
     private final int number;
     private final HttpStatus httpStatus;
