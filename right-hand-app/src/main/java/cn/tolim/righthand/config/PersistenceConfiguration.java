@@ -13,6 +13,7 @@ import cn.tolim.righthand.infra.canvas.JdbcCanvasRepository;
 import cn.tolim.righthand.infra.canvas.JdbcCanvasSnapshotRepository;
 import cn.tolim.righthand.infra.canvas.JdbcEditLeaseRepository;
 import cn.tolim.righthand.infra.canvas.JdbcOperationLogRepository;
+import cn.tolim.righthand.infra.canvas.JdbcShareRepository;
 import cn.tolim.righthand.infra.channel.JdbcChannelRepository;
 import cn.tolim.righthand.infra.channel.JdbcChannelSettingsRepository;
 import cn.tolim.righthand.infra.queue.RedisDelayedTaskScheduler;
@@ -83,6 +84,11 @@ public class PersistenceConfiguration {
     @Bean
     public JdbcAssetRepository assetRepository(JdbcClient jdbcClient) {
         return new JdbcAssetRepository(jdbcClient);
+    }
+
+    @Bean
+    public JdbcShareRepository shareRepository(JdbcClient jdbcClient) {
+        return new JdbcShareRepository(jdbcClient);
     }
 
     @Bean
