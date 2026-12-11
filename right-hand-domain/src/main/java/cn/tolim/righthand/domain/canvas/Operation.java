@@ -10,7 +10,8 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 public record Operation(Id operationId, Id taskId, String type, OperationTarget target,
-                        Map<String, Object> params, MutationId idempotencyKey, long canvasVersion) {
+                        Map<String, Object> params, OperationPreconditions preconditions,
+                        MutationId idempotencyKey, long canvasVersion) {
 
     public static final Pattern TYPE_PATTERN = Pattern.compile("^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$");
 
