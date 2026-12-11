@@ -1,0 +1,254 @@
+package cn.tolim.righthand.ops;
+
+import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.money.Money;
+import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.audit.AuditEvent;
+import cn.tolim.righthand.domain.audit.AuditRepository;
+import cn.tolim.righthand.domain.billing.BillingGateway;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.dao.DataAccessException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.UUID;
+
+// Ported from Toonflow (MIT), apps/server/src/utils/multiTenant/billing/index.ts
+public final class JdbcBillingService implements BillingGateway {
+
+    static final String EVENT_RESERVED = "BILLING_RESERVED";
+    static final String EVENT_SETTLED = "BILLING_SETTLED";
+    static final String EVENT_RELEASED = "BILLING_RELEASED";
+    static final String EVENT_SETTLEMENT_HELD = "BILLING_SETTLEMENT_HELD";
+
+    private final JdbcClient jdbc;
+    private final AuditRepository auditRepository;
+    private final Id walletId;
+
+    public JdbcBillingService(JdbcClient jdbc, Id walletId) {
+        this(jdbc, new JdbcAuditRepository(jdbc, new ObjectMapper()), walletId);
+    }
+
+    public JdbcBillingService(JdbcClient jdbc, AuditRepository auditRepository, Id walletId) {
+        this.jdbc = Validate.notNull(jdbc, "jdbc");
+        this.auditRepository = Validate.notNull(auditRepository, "auditRepository");
+        this.walletId = Validate.notNull(walletId, "walletId");
+    }
+
+    @Override
+    public void reserve(Id taskId, Money estimatedCost) {
+        Validate.notNull(taskId, "taskId");
+        long amountMinor = toMinorUnits(estimatedCost);
+        requireWalletCurrency(estimatedCost);
+        // task_id uniqueness is the reservation idempotency key, the fence Toonflow builds from requestId and requestHash.
+        if (reservationExists(taskId)) {
+            throw new BizException(OpsErrorCode.RESERVATION_EXISTS, taskId.value());
+        }
+        debitWallet(amountMinor);
+        try {
+            insertReservation(taskId, amountMinor, estimatedCost.currency().getCurrencyCode());
+        } catch (DataAccessException exception) {
+            // The debit and the ledger insert are not one transaction, so a failed insert restores the wallet.
+            creditWallet(amountMinor);
+            throw exception;
+        }
+        audit(EVENT_RESERVED, taskId, Map.of(
+                "walletId", walletId.value(),
+                "amountMinor", amountMinor,
+                "currency", estimatedCost.currency().getCurrencyCode(),
+                "state", LedgerState.RESERVED.name()));
+    }
+
+    @Override
+    public void settle(Id taskId, Money actualCost) {
+        Validate.notNull(taskId, "taskId");
+        LedgerEntry entry = requireLedgerEntry(taskId);
+        if (entry.state() == LedgerState.RELEASED) {
+            throw new BizException(OpsErrorCode.RESERVATION_MISSING, taskId.value());
+        }
+        if (entry.state() == LedgerState.SETTLED) {
+            // Repeat settlement is a no-op; a different amount is a conflicting state.
+            if (actualCost == null) {
+                return;
+            }
+            requireWalletCurrency(actualCost);
+            if (toMinorUnits(actualCost) != entry.amountMinor()) {
+                throw new BizException(OpsErrorCode.RESERVATION_EXISTS, taskId.value());
+            }
+            return;
+        }
+        if (actualCost == null) {
+            // An unknown settlement amount keeps the reservation held, the same outcome as Toonflow's pendingReview charge.
+            audit(EVENT_SETTLEMENT_HELD, taskId, Map.of(
+                    "walletId", walletId.value(),
+                    "amountMinor", entry.amountMinor(),
+                    "reason", "settlement_amount_unknown"));
+            return;
+        }
+        requireWalletCurrency(actualCost);
+        long requestedMinor = toMinorUnits(actualCost);
+        // The charge never exceeds the reserved amount; Toonflow caps the settlement and records the excess.
+        long chargedMinor = Math.min(requestedMinor, entry.amountMinor());
+        markSettled(taskId, entry.ledgerId(), chargedMinor);
+        long refundMinor = entry.amountMinor() - chargedMinor;
+        if (refundMinor > 0) {
+            creditWallet(refundMinor);
+        }
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("walletId", walletId.value());
+        details.put("amountMinor", chargedMinor);
+        details.put("requestedAmountMinor", requestedMinor);
+        details.put("currency", actualCost.currency().getCurrencyCode());
+        details.put("capped", requestedMinor > entry.amountMinor());
+        audit(EVENT_SETTLED, taskId, details);
+    }
+
+    @Override
+    public void release(Id taskId) {
+        Validate.notNull(taskId, "taskId");
+        LedgerEntry entry = requireLedgerEntry(taskId);
+        // Repeat release is a no-op; a settled charge is no longer an open reservation.
+        if (entry.state() == LedgerState.RELEASED) {
+            return;
+        }
+        if (entry.state() == LedgerState.SETTLED) {
+            throw new BizException(OpsErrorCode.RESERVATION_MISSING, taskId.value());
+        }
+        markReleased(taskId, entry.ledgerId());
+        creditWallet(entry.amountMinor());
+        audit(EVENT_RELEASED, taskId, Map.of(
+                "walletId", walletId.value(),
+                "amountMinor", entry.amountMinor(),
+                "state", LedgerState.RELEASED.name()));
+    }
+
+    static long toMinorUnits(Money amount) {
+        Validate.notNull(amount, "amount");
+        long minor;
+        try {
+            minor = amount.amount().movePointRight(2).longValueExact();
+        } catch (ArithmeticException overflow) {
+            throw new BizException(OpsErrorCode.INVALID_AMOUNT, overflow, amount.toWire());
+        }
+        if (minor < 0) {
+            throw new BizException(OpsErrorCode.INVALID_AMOUNT, amount.toWire());
+        }
+        return minor;
+    }
+
+    static LedgerEntry mapLedgerEntry(ResultSet resultSet) throws SQLException {
+        return new LedgerEntry(
+                Id.of(resultSet.getString("ledger_id")),
+                resultSet.getLong("amount_minor"),
+                LedgerState.fromDatabase(resultSet.getString("state")));
+    }
+
+    private void insertReservation(Id taskId, long amountMinor, String currency) {
+        jdbc.sql("""
+                        insert into wallet_ledger (ledger_id, wallet_id, task_id, amount_minor, currency, state,
+                                                   created_at, updated_at)
+                        values (:ledgerId, :walletId, :taskId, :amountMinor, :currency, :state, now(), now())
+                        """)
+                .param("ledgerId", UUID.randomUUID())
+                .param("walletId", walletUuid())
+                .param("taskId", UUID.fromString(taskId.value()))
+                .param("amountMinor", amountMinor)
+                .param("currency", currency)
+                .param("state", LedgerState.RESERVED.name())
+                .update();
+    }
+
+    private void markSettled(Id taskId, Id ledgerId, long amountMinor) {
+        int updated = jdbc.sql("""
+                        update wallet_ledger set amount_minor = :amountMinor, state = :state, updated_at = now()
+                        where ledger_id = :ledgerId and state = 'RESERVED'
+                        """)
+                .param("amountMinor", amountMinor)
+                .param("state", LedgerState.SETTLED.name())
+                .param("ledgerId", UUID.fromString(ledgerId.value()))
+                .update();
+        if (updated == 0) {
+            throw new BizException(OpsErrorCode.RESERVATION_MISSING, taskId.value());
+        }
+    }
+
+    private void markReleased(Id taskId, Id ledgerId) {
+        int updated = jdbc.sql("""
+                        update wallet_ledger set state = :state, updated_at = now()
+                        where ledger_id = :ledgerId and state = 'RESERVED'
+                        """)
+                .param("state", LedgerState.RELEASED.name())
+                .param("ledgerId", UUID.fromString(ledgerId.value()))
+                .update();
+        if (updated == 0) {
+            throw new BizException(OpsErrorCode.RESERVATION_MISSING, taskId.value());
+        }
+    }
+
+    private void audit(String code, Id taskId, Map<String, Object> details) {
+        Map<String, Object> payload = new LinkedHashMap<>(details);
+        payload.put("taskId", taskId.value());
+        auditRepository.append(new AuditEvent(Id.generate(), code, null, Instant.now(), payload));
+    }
+
+    private void requireWalletCurrency(Money amount) {
+        String stored = jdbc.sql("select currency from wallets where wallet_id = :walletId")
+                .param("walletId", walletUuid())
+                .query(String.class)
+                .optional()
+                .orElseThrow(() -> new BizException(OpsErrorCode.WALLET_NOT_FOUND, walletId.value()));
+        if (!stored.equals(amount.currency().getCurrencyCode())) {
+            throw new BizException(OpsErrorCode.INVALID_AMOUNT, amount.toWire());
+        }
+    }
+
+    private boolean reservationExists(Id taskId) {
+        return jdbc.sql("select exists(select 1 from wallet_ledger where task_id = :taskId)")
+                .param("taskId", UUID.fromString(taskId.value()))
+                .query(Boolean.class)
+                .single();
+    }
+
+    private LedgerEntry requireLedgerEntry(Id taskId) {
+        return jdbc.sql("""
+                        select ledger_id, amount_minor, state from wallet_ledger
+                        where task_id = :taskId
+                        """)
+                .param("taskId", UUID.fromString(taskId.value()))
+                .query((resultSet, rowNumber) -> mapLedgerEntry(resultSet))
+                .optional()
+                .orElseThrow(() -> new BizException(OpsErrorCode.RESERVATION_MISSING, taskId.value()));
+    }
+
+    private void creditWallet(long amountMinor) {
+        jdbc.sql("""
+                        update wallets set balance_minor = balance_minor + :amount, updated_at = now()
+                        where wallet_id = :walletId
+                        """)
+                .param("amount", amountMinor)
+                .param("walletId", walletUuid())
+                .update();
+    }
+
+    private void debitWallet(long amountMinor) {
+        int debited = jdbc.sql("""
+                        update wallets set balance_minor = balance_minor - :amount, updated_at = now()
+                        where wallet_id = :walletId and balance_minor >= :amount
+                        """)
+                .param("amount", amountMinor)
+                .param("walletId", walletUuid())
+                .update();
+        if (debited == 0) {
+            throw new BizException(OpsErrorCode.INSUFFICIENT_FUNDS, walletId.value());
+        }
+    }
+
+    private UUID walletUuid() {
+        return UUID.fromString(walletId.value());
+    }
+}
