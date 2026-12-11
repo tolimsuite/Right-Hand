@@ -42,6 +42,8 @@ class TaskErrorCodeTest {
         assertEquals(400, TaskErrorCode.INVALID_ESTIMATE.httpStatus().code());
         assertEquals(HttpStatus.CONFLICT, TaskErrorCode.CANCEL_CONFLICT.httpStatus());
         assertEquals(409, TaskErrorCode.CANCEL_CONFLICT.httpStatus().code());
+        assertEquals(HttpStatus.CONFLICT, TaskErrorCode.APPROVAL_CONFLICT.httpStatus());
+        assertEquals(409, TaskErrorCode.APPROVAL_CONFLICT.httpStatus().code());
     }
 
     @Test
@@ -65,5 +67,10 @@ class TaskErrorCodeTest {
                         TaskErrorCode.CANCEL_CONFLICT, "SUCCEEDED"));
         assertEquals("Task already finished and cannot be cancelled: SUCCEEDED",
                 ErrorMessageResolver.DEFAULT.resolve(Locale.ENGLISH, TaskErrorCode.CANCEL_CONFLICT, "SUCCEEDED"));
+        assertEquals("审批无法处理，审批已决策或任务不在运行中：SUCCEEDED",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.SIMPLIFIED_CHINESE,
+                        TaskErrorCode.APPROVAL_CONFLICT, "SUCCEEDED"));
+        assertEquals("Approval cannot be processed, already decided or task not running: SUCCEEDED",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.ENGLISH, TaskErrorCode.APPROVAL_CONFLICT, "SUCCEEDED"));
     }
 }

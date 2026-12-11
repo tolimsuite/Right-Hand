@@ -10,7 +10,8 @@ public enum TaskErrorCode implements ErrorCode {
     INVALID_TRANSITION(3001, HttpStatus.CONFLICT, "task.invalid_transition", false),
     ATTEMPTS_EXHAUSTED(3002, HttpStatus.UNPROCESSABLE_ENTITY, "task.attempts_exhausted", false),
     INVALID_ESTIMATE(3003, HttpStatus.BAD_REQUEST, "task.invalid_estimate", false),
-    CANCEL_CONFLICT(3004, HttpStatus.CONFLICT, "task.cancel_conflict", false);
+    CANCEL_CONFLICT(3004, HttpStatus.CONFLICT, "task.cancel_conflict", false),
+    APPROVAL_CONFLICT(3005, HttpStatus.CONFLICT, "task.approval_conflict", false);
 
     private final int number;
     private final HttpStatus httpStatus;

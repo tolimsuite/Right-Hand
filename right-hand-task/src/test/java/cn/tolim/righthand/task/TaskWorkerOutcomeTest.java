@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class TaskWorkerOutcomeTest {
@@ -22,7 +23,19 @@ class TaskWorkerOutcomeTest {
         assertThrows(BizException.class,
                 () -> new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, taskId, Duration.ofSeconds(1)));
         assertThrows(BizException.class,
+                () -> new TaskWorkerOutcome(TaskWorkerOutcome.State.APPROVAL_PENDING, taskId, Duration.ofSeconds(1)));
+        assertThrows(BizException.class,
                 () -> new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, taskId, Duration.ofSeconds(1)));
+    }
+
+    @Test
+    void carriesAnApprovalPendingOutcomeWithoutADelay() {
+        Id taskId = Id.generate();
+        TaskWorkerOutcome outcome = new TaskWorkerOutcome(TaskWorkerOutcome.State.APPROVAL_PENDING, taskId, null);
+
+        assertEquals(TaskWorkerOutcome.State.APPROVAL_PENDING, outcome.state());
+        assertEquals(taskId, outcome.taskId());
+        assertNull(outcome.retryDelay());
     }
 
     @Test

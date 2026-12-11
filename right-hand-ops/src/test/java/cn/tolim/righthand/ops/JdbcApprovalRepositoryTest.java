@@ -3,10 +3,18 @@ package cn.tolim.righthand.ops;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.web.MutationId;
 import cn.tolim.righthand.domain.approval.ApprovalStatus;
 import cn.tolim.righthand.domain.approval.OperationApproval;
+import cn.tolim.righthand.domain.canvas.FieldPrecondition;
+import cn.tolim.righthand.domain.canvas.Operation;
+import cn.tolim.righthand.domain.canvas.OperationPreconditions;
+import cn.tolim.righthand.domain.canvas.OperationTarget;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,6 +23,8 @@ import java.sql.ResultSet;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,10 +48,11 @@ class JdbcApprovalRepositoryTest {
     private static final String HASH = "c".repeat(64);
     private static final Instant REQUESTED_AT = Instant.parse("2026-12-12T00:00:00Z");
     private static final Instant DECIDED_AT = Instant.parse("2026-12-12T01:00:00Z");
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private final JdbcClient jdbc = mock(JdbcClient.class);
     private final JdbcClient.StatementSpec spec = mock(JdbcClient.StatementSpec.class);
-    private final JdbcApprovalRepository repository = new JdbcApprovalRepository(jdbc);
+    private final JdbcApprovalRepository repository = new JdbcApprovalRepository(jdbc, MAPPER);
 
     @BeforeEach
     void stubStatement() {
@@ -52,7 +63,7 @@ class JdbcApprovalRepositoryTest {
     @Test
     void saveWritesTheApprovalRow() {
         when(spec.update()).thenReturn(1);
-        OperationApproval approval = new OperationApproval(Id.generate(), Id.generate(), HASH,
+        OperationApproval approval = new OperationApproval(Id.generate(), Id.generate(), HASH, List.of(),
                 ApprovalStatus.PENDING, REQUESTED_AT, null, null);
 
         repository.save(approval);
@@ -60,6 +71,7 @@ class JdbcApprovalRepositoryTest {
         verify(spec).param("approvalId", UUID.fromString(approval.approvalId().value()));
         verify(spec).param("taskId", UUID.fromString(approval.taskId().value()));
         verify(spec).param("operationsHash", HASH);
+        verify(spec).param("operations", "[]");
         verify(spec).param("status", "PENDING");
         verify(spec).param("requestedAt", REQUESTED_AT.atOffset(ZoneOffset.UTC));
         verify(spec).param(eq("decidedAt"), isNull());
@@ -70,7 +82,7 @@ class JdbcApprovalRepositoryTest {
     @Test
     void saveTranslatesADuplicateTaskHashToAConflict() {
         when(spec.update()).thenThrow(new DuplicateKeyException("uq_agent_approvals_task_hash"));
-        OperationApproval approval = new OperationApproval(Id.generate(), Id.generate(), HASH,
+        OperationApproval approval = new OperationApproval(Id.generate(), Id.generate(), HASH, List.of(),
                 ApprovalStatus.PENDING, REQUESTED_AT, null, null);
 
         BizException exception = assertThrows(BizException.class, () -> repository.save(approval));
@@ -79,9 +91,29 @@ class JdbcApprovalRepositoryTest {
     }
 
     @Test
+    void operationsSurviveTheJsonbRoundTrip() throws Exception {
+        when(spec.update()).thenReturn(1);
+        Operation operation = operation();
+        OperationApproval approval = new OperationApproval(Id.generate(), operation.taskId(), HASH,
+                List.of(operation), ApprovalStatus.PENDING, REQUESTED_AT, null, null);
+
+        repository.save(approval);
+
+        ArgumentCaptor<Object> persisted = ArgumentCaptor.forClass(Object.class);
+        verify(spec).param(eq("operations"), persisted.capture());
+        String json = (String) persisted.getValue();
+        assertEquals(List.of(operation), MAPPER.readValue(json, new TypeReference<List<Operation>>() {
+        }));
+        ResultSet resultSet = pendingRow();
+        when(resultSet.getString("operations")).thenReturn(json);
+
+        assertEquals(List.of(operation), JdbcApprovalRepository.mapApproval(resultSet, MAPPER).operations());
+    }
+
+    @Test
     @SuppressWarnings({"unchecked", "rawtypes"})
     void findByIdMapsTheRow() {
-        OperationApproval approval = new OperationApproval(Id.generate(), Id.generate(), HASH,
+        OperationApproval approval = new OperationApproval(Id.generate(), Id.generate(), HASH, List.of(),
                 ApprovalStatus.PENDING, REQUESTED_AT, null, null);
         JdbcClient.MappedQuerySpec<OperationApproval> query = mock(JdbcClient.MappedQuerySpec.class);
         doReturn(query).when(spec).query(any(RowMapper.class));
@@ -96,7 +128,7 @@ class JdbcApprovalRepositoryTest {
     @SuppressWarnings({"unchecked", "rawtypes"})
     void findPendingByTaskMapsTheRow() {
         Id taskId = Id.generate();
-        OperationApproval approval = new OperationApproval(Id.generate(), taskId, HASH,
+        OperationApproval approval = new OperationApproval(Id.generate(), taskId, HASH, List.of(),
                 ApprovalStatus.PENDING, REQUESTED_AT, null, null);
         JdbcClient.MappedQuerySpec<OperationApproval> query = mock(JdbcClient.MappedQuerySpec.class);
         doReturn(query).when(spec).query(any(RowMapper.class));
@@ -149,10 +181,11 @@ class JdbcApprovalRepositoryTest {
     void mapApprovalReadsAPendingRow() throws Exception {
         ResultSet resultSet = pendingRow();
 
-        OperationApproval approval = JdbcApprovalRepository.mapApproval(resultSet);
+        OperationApproval approval = JdbcApprovalRepository.mapApproval(resultSet, MAPPER);
 
         assertEquals(ApprovalStatus.PENDING, approval.status());
         assertEquals(REQUESTED_AT, approval.requestedAt());
+        assertEquals(List.of(), approval.operations());
         assertNull(approval.decidedAt());
         assertNull(approval.decidedBy());
     }
@@ -165,11 +198,22 @@ class JdbcApprovalRepositoryTest {
                 .thenReturn(DECIDED_AT.atOffset(ZoneOffset.UTC));
         when(resultSet.getString("decided_by")).thenReturn("reviewer-1");
 
-        OperationApproval approval = JdbcApprovalRepository.mapApproval(resultSet);
+        OperationApproval approval = JdbcApprovalRepository.mapApproval(resultSet, MAPPER);
 
         assertEquals(ApprovalStatus.REJECTED, approval.status());
         assertEquals(DECIDED_AT, approval.decidedAt());
         assertEquals("reviewer-1", approval.decidedBy());
+    }
+
+    @Test
+    void mapApprovalRejectsMalformedOperationsJson() throws Exception {
+        ResultSet resultSet = pendingRow();
+        when(resultSet.getString("operations")).thenReturn("not-json");
+
+        BizException exception = assertThrows(BizException.class,
+                () -> JdbcApprovalRepository.mapApproval(resultSet, MAPPER));
+
+        assertEquals(CommunalErrorCode.INTERNAL_ERROR, exception.errorCode());
     }
 
     @Test
@@ -181,8 +225,17 @@ class JdbcApprovalRepositoryTest {
     }
 
     @Test
-    void rejectsANullJdbcClient() {
-        assertThrows(BizException.class, () -> new JdbcApprovalRepository(null));
+    void rejectsANullJdbcClientOrMapper() {
+        assertThrows(BizException.class, () -> new JdbcApprovalRepository(null, MAPPER));
+        assertThrows(BizException.class, () -> new JdbcApprovalRepository(jdbc, null));
+    }
+
+    private static Operation operation() {
+        return new Operation(Id.generate(), Id.generate(), "element.update",
+                new OperationTarget(Id.generate(), Id.generate()),
+                Map.of("nested", Map.of("sizes", List.of(1, 2))),
+                new OperationPreconditions("a".repeat(64), List.of(new FieldPrecondition("content.text", "hello"))),
+                MutationId.of("task-1-op-1"), 7);
     }
 
     private static ResultSet pendingRow() throws Exception {
@@ -190,6 +243,7 @@ class JdbcApprovalRepositoryTest {
         when(resultSet.getString("approval_id")).thenReturn(Id.generate().value());
         when(resultSet.getString("task_id")).thenReturn(Id.generate().value());
         when(resultSet.getString("operations_hash")).thenReturn(HASH);
+        when(resultSet.getString("operations")).thenReturn("[]");
         when(resultSet.getString("status")).thenReturn("PENDING");
         when(resultSet.getObject("requested_at", OffsetDateTime.class))
                 .thenReturn(REQUESTED_AT.atOffset(ZoneOffset.UTC));

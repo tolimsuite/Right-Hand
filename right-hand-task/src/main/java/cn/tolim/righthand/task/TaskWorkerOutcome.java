@@ -10,6 +10,7 @@ public record TaskWorkerOutcome(State state, Id taskId, Duration retryDelay) {
 
     public enum State {
         SUCCEEDED,
+        APPROVAL_PENDING,
         RETRY_SCHEDULED,
         FAILED,
         CANCELLED

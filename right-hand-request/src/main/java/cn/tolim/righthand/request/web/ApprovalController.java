@@ -9,6 +9,7 @@ import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.request.api.ApprovalCreateRequest;
 import cn.tolim.righthand.request.api.ApprovalDecisionRequest;
 import cn.tolim.righthand.request.api.ApprovalView;
+import cn.tolim.righthand.task.ApprovalExecutionService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,8 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.time.Instant;
+import java.util.List;
 
-// Ported from zhush-boot4-ai-parent, agent approval compare-and-set; decisions are not yet wired into the task worker.
+// Ported from zhush-boot4-ai-parent, agent approval compare-and-set; decisions execute the parked task.
 @RestController
 @RequestMapping(ApiRoutes.V1 + "/approvals")
 public class ApprovalController {
@@ -29,15 +31,18 @@ public class ApprovalController {
     private static final String BASE_PATH = ApiRoutes.V1 + "/approvals";
 
     private final ApprovalRepository approvalRepository;
+    private final ApprovalExecutionService approvalExecutionService;
 
-    public ApprovalController(ApprovalRepository approvalRepository) {
+    public ApprovalController(ApprovalRepository approvalRepository,
+                              ApprovalExecutionService approvalExecutionService) {
         this.approvalRepository = approvalRepository;
+        this.approvalExecutionService = approvalExecutionService;
     }
 
     @PostMapping
     public ResponseEntity<ApprovalView> create(@Valid @RequestBody ApprovalCreateRequest request) {
         OperationApproval approval = new OperationApproval(Id.generate(), Id.of(request.taskId()),
-                request.operationsHash(), ApprovalStatus.PENDING, Instant.now(), null, null);
+                request.operationsHash(), List.of(), ApprovalStatus.PENDING, Instant.now(), null, null);
         approvalRepository.save(approval);
         return ResponseEntity.created(URI.create(BASE_PATH + "/" + approval.approvalId().value()))
                 .body(toView(approval));
@@ -51,21 +56,13 @@ public class ApprovalController {
     @PostMapping("/{approvalId}/approve")
     public ApprovalView approve(@PathVariable("approvalId") String approvalId,
                                 @Valid @RequestBody ApprovalDecisionRequest request) {
-        return decide(approvalId, ApprovalStatus.APPROVED, request.decidedBy());
+        return toView(approvalExecutionService.approve(Id.of(approvalId), request.decidedBy()));
     }
 
     @PostMapping("/{approvalId}/reject")
     public ApprovalView reject(@PathVariable("approvalId") String approvalId,
                                @Valid @RequestBody ApprovalDecisionRequest request) {
-        return decide(approvalId, ApprovalStatus.REJECTED, request.decidedBy());
-    }
-
-    private ApprovalView decide(String approvalId, ApprovalStatus status, String decidedBy) {
-        if (!approvalRepository.decide(Id.of(approvalId), status, decidedBy)) {
-            OperationApproval current = requireApproval(approvalId);
-            throw new BizException(CommunalErrorCode.CONFLICT, current.status().name());
-        }
-        return toView(requireApproval(approvalId));
+        return toView(approvalExecutionService.reject(Id.of(approvalId), request.decidedBy()));
     }
 
     private OperationApproval requireApproval(String approvalId) {

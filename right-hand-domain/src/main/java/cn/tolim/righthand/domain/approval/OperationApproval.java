@@ -3,12 +3,14 @@ package cn.tolim.righthand.domain.approval;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.canvas.Operation;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.regex.Pattern;
 
-public record OperationApproval(Id approvalId, Id taskId, String operationsHash, ApprovalStatus status,
-                                Instant requestedAt, Instant decidedAt, String decidedBy) {
+public record OperationApproval(Id approvalId, Id taskId, String operationsHash, List<Operation> operations,
+                                ApprovalStatus status, Instant requestedAt, Instant decidedAt, String decidedBy) {
 
     private static final Pattern OPERATIONS_HASH = Pattern.compile("^[0-9a-f]{64}$");
 
@@ -16,6 +18,7 @@ public record OperationApproval(Id approvalId, Id taskId, String operationsHash,
         Validate.notNull(approvalId, "approvalId");
         Validate.notNull(taskId, "taskId");
         Validate.matches(operationsHash, "operationsHash", OPERATIONS_HASH);
+        operations = List.copyOf(Validate.notNull(operations, "operations"));
         Validate.notNull(status, "status");
         Validate.notNull(requestedAt, "requestedAt");
         boolean decided = status != ApprovalStatus.PENDING;

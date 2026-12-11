@@ -1,15 +1,18 @@
 package cn.tolim.righthand.task;
 
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
-import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.communal.retry.BackoffPolicy;
 import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.approval.ApprovalRepository;
+import cn.tolim.righthand.domain.approval.ApprovalStatus;
+import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
+import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.AgentRunResult;
@@ -30,9 +33,7 @@ import java.util.Optional;
 // Ported from Toonflow (MIT), apps/server/src/utils/media/tasks.ts
 public final class TaskWorker {
 
-    private static final String ESTIMATED_COST = "estimatedCost";
-    private static final String CURRENCY = "currency";
-    private static final String DEFAULT_CURRENCY = "CNY";
+    private static final String REQUIRE_APPROVAL = "requireApproval";
     private static final String ARTIFACT_MEDIA_TYPE = "application/octet-stream";
     private static final TaskFailure AGENT_FAILURE = new TaskFailure("AGENT_FAILED", "Agent run failed");
 
@@ -43,6 +44,7 @@ public final class TaskWorker {
     private final TaskProgressPublisher progressPublisher;
     private final BillingGateway billingGateway;
     private final AssetRepository assetRepository;
+    private final ApprovalRepository approvalRepository;
     private final BackoffPolicy backoffPolicy;
     private final DelayedTaskScheduler scheduler;
     private final int maxAttempts;
@@ -50,7 +52,8 @@ public final class TaskWorker {
     public TaskWorker(TaskQueue queue, TaskRepository repository, AgentGateway agentGateway,
                       CanvasOperationApplier operationApplier, TaskProgressPublisher progressPublisher,
                       BillingGateway billingGateway, AssetRepository assetRepository,
-                      BackoffPolicy backoffPolicy, DelayedTaskScheduler scheduler, int maxAttempts) {
+                      ApprovalRepository approvalRepository, BackoffPolicy backoffPolicy,
+                      DelayedTaskScheduler scheduler, int maxAttempts) {
         this.queue = Validate.notNull(queue, "queue");
         this.repository = Validate.notNull(repository, "repository");
         this.agentGateway = Validate.notNull(agentGateway, "agentGateway");
@@ -58,6 +61,7 @@ public final class TaskWorker {
         this.progressPublisher = Validate.notNull(progressPublisher, "progressPublisher");
         this.billingGateway = Validate.notNull(billingGateway, "billingGateway");
         this.assetRepository = Validate.notNull(assetRepository, "assetRepository");
+        this.approvalRepository = Validate.notNull(approvalRepository, "approvalRepository");
         this.backoffPolicy = Validate.notNull(backoffPolicy, "backoffPolicy");
         this.scheduler = Validate.notNull(scheduler, "scheduler");
         this.maxAttempts = Validate.range(maxAttempts, "maxAttempts", 1, Integer.MAX_VALUE);
@@ -75,7 +79,7 @@ public final class TaskWorker {
             return Optional.empty();
         }
         Task task = found.get();
-        Money estimate = estimateOf(task);
+        Money estimate = ApprovalExecutionService.estimateOf(task);
         // Reserve once per task; a retry reuses the open reservation instead of reserving again.
         if (task.attemptCount() == 0) {
             billingGateway.reserve(task.taskId(), estimate);
@@ -90,6 +94,9 @@ public final class TaskWorker {
             return Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.CANCELLED, task.taskId(), null));
         }
         if (result.succeeded()) {
+            if (requiresApproval(task)) {
+                return Optional.of(parkForApproval(task, result, message));
+            }
             return Optional.of(succeed(task, result, estimate, message));
         }
         return Optional.of(fail(task, result, message));
@@ -107,6 +114,24 @@ public final class TaskWorker {
         } catch (RuntimeException exception) {
             return AgentRunResult.failed(AGENT_FAILURE, task.checkpoint());
         }
+    }
+
+    private TaskWorkerOutcome parkForApproval(Task task, AgentRunResult result, TaskMessage message) {
+        List<Operation> operations = result.operations();
+        OperationApproval approval = new OperationApproval(Id.generate(), task.taskId(),
+                ApprovalOperationsHash.of(operations), operations, ApprovalStatus.PENDING, Instant.now(), null, null);
+        approvalRepository.save(approval);
+        // The task stays RUNNING and keeps its reservation until a reviewer approves or rejects it.
+        queue.acknowledge(message);
+        return new TaskWorkerOutcome(TaskWorkerOutcome.State.APPROVAL_PENDING, task.taskId(), null);
+    }
+
+    private static boolean requiresApproval(Task task) {
+        Object value = task.options().get(REQUIRE_APPROVAL);
+        if (value instanceof Boolean flag) {
+            return flag;
+        }
+        return value != null && "true".equalsIgnoreCase(String.valueOf(value).strip());
     }
 
     private TaskWorkerOutcome succeed(Task task, AgentRunResult result, Money estimate, TaskMessage message) {
@@ -165,18 +190,5 @@ public final class TaskWorker {
 
     private static boolean isTerminal(TaskStatus status) {
         return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED || status == TaskStatus.CANCELLED;
-    }
-
-    private static Money estimateOf(Task task) {
-        Money estimate;
-        try {
-            String amount = String.valueOf(Validate.notNull(task.options().get(ESTIMATED_COST), ESTIMATED_COST));
-            String currency = String.valueOf(task.options().getOrDefault(CURRENCY, DEFAULT_CURRENCY));
-            estimate = Money.of(amount, currency);
-        } catch (BizException exception) {
-            throw new BizException(TaskErrorCode.INVALID_ESTIMATE, exception);
-        }
-        Validate.isTrue(!estimate.isNegative(), TaskErrorCode.INVALID_ESTIMATE);
-        return estimate;
     }
 }

@@ -122,8 +122,8 @@ public class ServiceConfiguration {
     }
 
     @Bean
-    public ApprovalRepository approvalRepository(JdbcClient jdbcClient) {
-        return new JdbcApprovalRepository(jdbcClient);
+    public ApprovalRepository approvalRepository(JdbcClient jdbcClient, ObjectMapper objectMapper) {
+        return new JdbcApprovalRepository(jdbcClient, objectMapper);
     }
 
     @Bean

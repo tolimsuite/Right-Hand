@@ -8,6 +8,9 @@ import cn.tolim.righthand.communal.pagination.PageRequest;
 import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.communal.retry.FixedBackoff;
 import cn.tolim.righthand.communal.web.MutationId;
+import cn.tolim.righthand.domain.approval.ApprovalRepository;
+import cn.tolim.righthand.domain.approval.ApprovalStatus;
+import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.billing.BillingGateway;
@@ -56,6 +59,7 @@ class TaskWorkerTest {
     private final RecordingPublisher publisher = new RecordingPublisher();
     private final RecordingBilling billing = new RecordingBilling();
     private final RecordingAssetRepository assets = new RecordingAssetRepository();
+    private final RecordingApprovalRepository approvals = new RecordingApprovalRepository();
 
     @Test
     void returnsEmptyWhenQueueIsEmpty() {
@@ -400,6 +404,84 @@ class TaskWorkerTest {
     }
 
     @Test
+    void parksAPendingApprovalAfterASuccessfulRunWhenApprovalIsRequired() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-17", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0,
+                Map.of("estimatedCost", "0.10", "requireApproval", true)));
+        Operation operation = operation(taskId);
+        TaskWorker worker = worker(agent((running, resume) ->
+                AgentRunResult.succeeded(List.of(operation), checkpoint(), false)), 3);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.APPROVAL_PENDING, taskId, null)),
+                outcome);
+        assertEquals(1, approvals.saved.size());
+        OperationApproval approval = approvals.saved.get(0);
+        assertEquals(ApprovalStatus.PENDING, approval.status());
+        assertEquals(taskId, approval.taskId());
+        assertEquals(ApprovalOperationsHash.of(List.of(operation)), approval.operationsHash());
+        assertEquals(List.of(operation), approval.operations());
+        assertNull(approval.decidedAt());
+        assertNull(approval.decidedBy());
+        assertEquals(TaskStatus.RUNNING, repository.get(taskId).status());
+        assertEquals(List.of(), applier.batches);
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.reserved);
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of(), billing.released);
+        assertEquals(List.of(TaskStatus.RUNNING), publisher.statuses);
+        assertEquals(List.of(), publisher.results);
+        assertEquals(List.of(), publisher.errors);
+        assertEquals(List.of(message), queue.acknowledged);
+        assertEquals(List.of(), assets.saved);
+    }
+
+    @Test
+    void readsRequireApprovalFromItsStringForm() {
+        Id taskId = Id.generate();
+        queue.deliver(new TaskMessage("receipt-18", taskId));
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0,
+                Map.of("estimatedCost", "0.10", "requireApproval", "true")));
+        TaskWorker worker = worker(agent((running, resume) ->
+                AgentRunResult.succeeded(List.of(operation(taskId)), null, false)), 2);
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.APPROVAL_PENDING, taskId, null)),
+                worker.runOnce());
+        assertEquals(1, approvals.saved.size());
+    }
+
+    @Test
+    void completesNormallyWhenRequireApprovalIsFalse() {
+        Id taskId = Id.generate();
+        queue.deliver(new TaskMessage("receipt-19", taskId));
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0,
+                Map.of("estimatedCost", "0.10", "requireApproval", false)));
+        TaskWorker worker = worker(agent((running, resume) ->
+                AgentRunResult.succeeded(List.of(), null, false)), 2);
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, taskId, null)),
+                worker.runOnce());
+        assertEquals(List.of(), approvals.saved);
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.settled);
+    }
+
+    @Test
+    void completesNormallyWhenTheStringRequireApprovalFlagIsFalse() {
+        Id taskId = Id.generate();
+        queue.deliver(new TaskMessage("receipt-20", taskId));
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0,
+                Map.of("estimatedCost", "0.10", "requireApproval", "false")));
+        TaskWorker worker = worker(agent((running, resume) ->
+                AgentRunResult.succeeded(List.of(), null, false)), 2);
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, taskId, null)),
+                worker.runOnce());
+        assertEquals(List.of(), approvals.saved);
+    }
+
+    @Test
     void rejectsInvalidEstimates() {
         assertRejectedEstimate(Map.of());
         assertRejectedEstimate(Map.of("estimatedCost", "ten dollars"));
@@ -412,16 +494,19 @@ class TaskWorkerTest {
     void rejectsInvalidConstruction() {
         AgentGateway agent = agentNeverCalled();
         assertThrows(BizException.class,
-                () -> new TaskWorker(null, repository, agent, applier, publisher, billing, assets,
+                () -> new TaskWorker(null, repository, agent, applier, publisher, billing, assets, approvals,
                         FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
         assertThrows(BizException.class,
-                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, null,
+                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, null, approvals,
                         FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
         assertThrows(BizException.class,
-                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets,
+                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets, null,
+                        FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 3));
+        assertThrows(BizException.class,
+                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets, approvals,
                         FixedBackoff.of(Duration.ofSeconds(30)), null, 3));
         assertThrows(BizException.class,
-                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets,
+                () -> new TaskWorker(queue, repository, agent, applier, publisher, billing, assets, approvals,
                         FixedBackoff.of(Duration.ofSeconds(30)), scheduler, 0));
     }
 
@@ -442,7 +527,7 @@ class TaskWorkerTest {
     }
 
     private TaskWorker worker(AgentGateway agent, int maxAttempts) {
-        return new TaskWorker(queue, repository, agent, applier, publisher, billing, assets,
+        return new TaskWorker(queue, repository, agent, applier, publisher, billing, assets, approvals,
                 FixedBackoff.of(Duration.ofSeconds(30)), scheduler, maxAttempts);
     }
 
@@ -681,6 +766,36 @@ class TaskWorkerTest {
             return assets.values().stream()
                     .filter(asset -> canvasId.equals(asset.canvasId()))
                     .toList();
+        }
+    }
+
+    private static final class RecordingApprovalRepository implements ApprovalRepository {
+
+        private final List<OperationApproval> saved = new ArrayList<>();
+
+        @Override
+        public void save(OperationApproval approval) {
+            saved.add(approval);
+        }
+
+        @Override
+        public Optional<OperationApproval> findById(Id approvalId) {
+            return saved.stream()
+                    .filter(approval -> approval.approvalId().equals(approvalId))
+                    .findFirst();
+        }
+
+        @Override
+        public Optional<OperationApproval> findPendingByTask(Id taskId) {
+            return saved.stream()
+                    .filter(approval -> approval.taskId().equals(taskId)
+                            && approval.status() == ApprovalStatus.PENDING)
+                    .findFirst();
+        }
+
+        @Override
+        public boolean decide(Id approvalId, ApprovalStatus status, String decidedBy) {
+            throw new AssertionError("decide must not be called");
         }
     }
 }
