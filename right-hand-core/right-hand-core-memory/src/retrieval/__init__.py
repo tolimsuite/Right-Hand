@@ -1,1 +1,1 @@
-"""Memory retrieval package: hybrid recall and per-turn search budgets."""
+"""Memory retrieval package: hybrid recall, agent tools, and per-turn search budgets."""

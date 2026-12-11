@@ -1,9 +1,11 @@
-"""Retention cleaner for the L0 log and the L1 atom store."""
+"""Retention cleaner for the L0 log, the L1 atom store, and the derived L2/L3 documents."""
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from write import atoms as atom_store
+from write import persona as persona_store
+from write import scenes as scene_store
 from write import store as message_log
 
 MIN_RETAIN_L0 = 50
@@ -17,6 +19,8 @@ class RetentionReport:
     removed_l1: int
     skipped_l0: bool
     skipped_l1: bool
+    removed_scenes: int = 0
+    persona_rebuilt: bool = False
 
 
 def clean(
@@ -38,6 +42,8 @@ def clean(
     )
     removed_l0 = 0
     removed_l1 = 0
+    removed_scenes = 0
+    persona_rebuilt = False
     skipped_l0 = False
     skipped_l1 = False
     for target in targets:
@@ -51,12 +57,16 @@ def clean(
             skipped_l1 = True
         else:
             removed_l1 += atom_store.drop_older_than(target, cutoff)
+        removed_scenes += scene_store.prune(target, now=current)
+        persona_rebuilt = persona_store.reconcile(target, now=current) or persona_rebuilt
     return RetentionReport(
         cutoff=cutoff,
         removed_l0=removed_l0,
         removed_l1=removed_l1,
         skipped_l0=skipped_l0,
         skipped_l1=skipped_l1,
+        removed_scenes=removed_scenes,
+        persona_rebuilt=persona_rebuilt,
     )
 
 

@@ -2,13 +2,20 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
 AtomKind = Literal["persona", "episodic", "instruction"]
 ATOM_KINDS: tuple[AtomKind, ...] = ("persona", "episodic", "instruction")
 
 _store: dict[str, dict[str, "MemoryAtom"]] = {}
+
+
+def timestamp_or_now(now: datetime | None) -> datetime:
+    stamp = datetime.now(UTC) if now is None else now
+    if stamp.tzinfo is None:
+        raise ValueError(f"timestamp must be timezone-aware: {now!r}")
+    return stamp
 
 
 @dataclass(frozen=True, slots=True)

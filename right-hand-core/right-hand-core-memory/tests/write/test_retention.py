@@ -1,4 +1,4 @@
-"""Behavior checks for retention cutoffs and minimum-retain floors."""
+"""Behavior checks for retention cutoffs, minimum-retain floors, and derived document cleanup."""
 
 import unittest
 from datetime import UTC, datetime, timedelta
@@ -6,21 +6,31 @@ from datetime import UTC, datetime, timedelta
 from write import atoms as atom_store
 from write import store as message_log
 from write.atoms import MemoryAtom
+from write.persona import persona, rebuild_persona
 from write.retention import clean
+from write.scenes import rebuild_scenes, scenes
 from write.store import append
 
 NOW = datetime(2026, 3, 10, 9, 0, tzinfo=UTC)
 
 
-def store_atom(session, atom_id, *, updated_at):
+def store_atom(
+    session,
+    atom_id,
+    *,
+    updated_at,
+    kind="episodic",
+    scene="studio",
+    content=None,
+):
     atom_store.put(
         MemoryAtom(
             atom_id=atom_id,
             session_id=session,
-            kind="episodic",
-            content=f"gradient brushes note {atom_id}",
+            kind=kind,
+            content=f"gradient brushes note {atom_id}" if content is None else content,
             priority=70,
-            scene_name="studio",
+            scene_name=scene,
             source_message_ids=(f"src-{atom_id}",),
             timestamps=(updated_at.isoformat(),),
             version=1,
@@ -86,6 +96,43 @@ class RetentionTest(unittest.TestCase):
             clean(0)
         with self.assertRaises(ValueError):
             clean(-3)
+
+
+class DerivedDocumentRetentionTest(unittest.TestCase):
+    def test_cleanup_removes_orphan_scenes_and_keeps_persona_consistent(self):
+        session = "retain-scene-orphan"
+        store_atom(session, "a-archive", updated_at=NOW - timedelta(days=5), scene="archive")
+        store_atom(session, "a-fresh", updated_at=NOW - timedelta(hours=1))
+        store_atom(
+            session,
+            "a-pref",
+            updated_at=NOW - timedelta(hours=1),
+            kind="persona",
+            content="I prefer muted palettes",
+        )
+        rebuild_scenes(session, now=NOW)
+        rebuild_persona(session, now=NOW)
+
+        report = clean(2, session_id=session, now=NOW, min_retain_l1=0)
+
+        self.assertEqual(report.removed_l1, 1)
+        self.assertEqual(report.removed_scenes, 1)
+        self.assertEqual([record.scene_name for record in scenes(session)], ["studio"])
+        self.assertFalse(report.persona_rebuilt)
+        self.assertIn("muted palettes", persona(session).content)
+
+    def test_cleanup_drops_persona_when_its_source_atoms_expire(self):
+        session = "retain-persona-drop"
+        store_atom(session, "a-old-pref", updated_at=NOW - timedelta(days=5), kind="persona")
+        store_atom(session, "a-fresh", updated_at=NOW - timedelta(hours=1))
+        rebuild_persona(session, now=NOW)
+        self.assertIsNotNone(persona(session))
+
+        report = clean(2, session_id=session, now=NOW, min_retain_l1=0)
+
+        self.assertTrue(report.persona_rebuilt)
+        self.assertIsNone(persona(session))
+        self.assertEqual(report.removed_l1, 1)
 
 
 if __name__ == "__main__":
