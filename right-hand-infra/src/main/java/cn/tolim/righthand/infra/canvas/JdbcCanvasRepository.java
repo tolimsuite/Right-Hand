@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
+import java.util.UUID;
 
 public final class JdbcCanvasRepository implements CanvasRepository {
 
@@ -26,7 +27,7 @@ public final class JdbcCanvasRepository implements CanvasRepository {
     public Optional<Canvas> findById(Id canvasId) {
         Validate.notNull(canvasId, "canvasId");
         return jdbc.sql("select canvas_id, version, nodes, edges from canvases where canvas_id = :canvasId")
-                .param("canvasId", canvasId.value())
+                .param("canvasId", UUID.fromString(canvasId.value()))
                 .query((resultSet, rowNumber) -> mapCanvas(resultSet, codec))
                 .optional();
     }
@@ -42,7 +43,7 @@ public final class JdbcCanvasRepository implements CanvasRepository {
                             values (:canvasId, :version, cast(:nodes as jsonb), cast(:edges as jsonb), now(), now())
                             on conflict (canvas_id) do nothing
                             """)
-                    .param("canvasId", canvas.id().value())
+                    .param("canvasId", UUID.fromString(canvas.id().value()))
                     .param("version", canvas.version())
                     .param("nodes", nodes)
                     .param("edges", edges)
@@ -58,7 +59,7 @@ public final class JdbcCanvasRepository implements CanvasRepository {
                             updated_at = now()
                         where canvas_id = :canvasId and version = :expectedVersion
                         """)
-                .param("canvasId", canvas.id().value())
+                .param("canvasId", UUID.fromString(canvas.id().value()))
                 .param("version", canvas.version())
                 .param("nodes", nodes)
                 .param("edges", edges)

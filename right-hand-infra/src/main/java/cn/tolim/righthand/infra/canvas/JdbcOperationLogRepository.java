@@ -6,6 +6,8 @@ import cn.tolim.righthand.communal.web.MutationId;
 import cn.tolim.righthand.domain.canvas.OperationLogRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import java.util.UUID;
+
 public final class JdbcOperationLogRepository implements OperationLogRepository {
 
     private final JdbcClient jdbc;
@@ -22,7 +24,7 @@ public final class JdbcOperationLogRepository implements OperationLogRepository 
                         select exists(select 1 from mutation_receipts
                                       where canvas_id = :canvasId and idempotency_key = :idempotencyKey)
                         """)
-                .param("canvasId", canvasId.value())
+                .param("canvasId", UUID.fromString(canvasId.value()))
                 .param("idempotencyKey", idempotencyKey.value())
                 .query(Boolean.class)
                 .single();
@@ -38,9 +40,9 @@ public final class JdbcOperationLogRepository implements OperationLogRepository 
                         values (:canvasId, :idempotencyKey, :operationId, now())
                         on conflict (canvas_id, idempotency_key) do nothing
                         """)
-                .param("canvasId", canvasId.value())
+                .param("canvasId", UUID.fromString(canvasId.value()))
                 .param("idempotencyKey", idempotencyKey.value())
-                .param("operationId", operationId.value())
+                .param("operationId", UUID.fromString(operationId.value()))
                 .update();
     }
 }

@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import java.sql.ResultSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -70,7 +71,7 @@ class JdbcCanvasRepositoryTest {
         Canvas canvas = canvas(1);
         repository.save(canvas, -1);
         verify(spec).update();
-        verify(spec).param("canvasId", canvas.id().value());
+        verify(spec).param("canvasId", UUID.fromString(canvas.id().value()));
         verify(spec).param("version", 1L);
     }
 

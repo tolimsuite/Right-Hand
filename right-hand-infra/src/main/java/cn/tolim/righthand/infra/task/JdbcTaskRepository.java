@@ -19,6 +19,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 public final class JdbcTaskRepository implements TaskRepository {
 
@@ -41,7 +42,7 @@ public final class JdbcTaskRepository implements TaskRepository {
                                failure_code, failure_message, created_at
                         from tasks where task_id = :taskId
                         """)
-                .param("taskId", taskId.value())
+                .param("taskId", UUID.fromString(taskId.value()))
                 .query((resultSet, rowNumber) -> mapTask(resultSet, mapper))
                 .optional();
     }
@@ -65,8 +66,8 @@ public final class JdbcTaskRepository implements TaskRepository {
                             failure_message = excluded.failure_message,
                             updated_at = now()
                         """)
-                .param("taskId", task.taskId().value())
-                .param("canvasId", task.canvasId().value())
+                .param("taskId", UUID.fromString(task.taskId().value()))
+                .param("canvasId", UUID.fromString(task.canvasId().value()))
                 .param("canvasVersion", task.canvasVersion())
                 .param("prompt", task.prompt())
                 .param("options", writeOptions(task.options()))
