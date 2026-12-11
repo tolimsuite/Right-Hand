@@ -44,6 +44,10 @@ class TaskErrorCodeTest {
         assertEquals(409, TaskErrorCode.CANCEL_CONFLICT.httpStatus().code());
         assertEquals(HttpStatus.CONFLICT, TaskErrorCode.APPROVAL_CONFLICT.httpStatus());
         assertEquals(409, TaskErrorCode.APPROVAL_CONFLICT.httpStatus().code());
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, TaskErrorCode.MODEL_ADMISSION_REJECTED.httpStatus());
+        assertEquals(429, TaskErrorCode.MODEL_ADMISSION_REJECTED.httpStatus().code());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, TaskErrorCode.MEDIA_MODEL_UNAVAILABLE.httpStatus());
+        assertEquals(503, TaskErrorCode.MEDIA_MODEL_UNAVAILABLE.httpStatus().code());
     }
 
     @Test
