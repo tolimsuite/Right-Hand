@@ -7,20 +7,28 @@ import cn.tolim.righthand.infra.asset.JdbcAssetRepository;
 import cn.tolim.righthand.infra.asset.LocalFileObjectStorage;
 import cn.tolim.righthand.infra.asset.S3ObjectStorage;
 import cn.tolim.righthand.infra.asset.S3ObjectStorageConfig;
+import cn.tolim.righthand.infra.billing.JdbcBillingLimitRepository;
 import cn.tolim.righthand.infra.canvas.CanvasCodec;
+import cn.tolim.righthand.infra.canvas.JdbcCanvasCommentRepository;
 import cn.tolim.righthand.infra.canvas.JdbcCanvasDocumentRepository;
 import cn.tolim.righthand.infra.canvas.JdbcCanvasRepository;
 import cn.tolim.righthand.infra.canvas.JdbcCanvasSnapshotRepository;
+import cn.tolim.righthand.infra.canvas.JdbcCanvasTemplateRepository;
 import cn.tolim.righthand.infra.canvas.JdbcEditLeaseRepository;
+import cn.tolim.righthand.infra.canvas.JdbcNodeMediaVersionRepository;
 import cn.tolim.righthand.infra.canvas.JdbcOperationLogRepository;
 import cn.tolim.righthand.infra.canvas.JdbcShareRepository;
+import cn.tolim.righthand.infra.canvas.RedisCanvasPresenceRepository;
 import cn.tolim.righthand.infra.channel.JdbcChannelRepository;
 import cn.tolim.righthand.infra.channel.JdbcChannelSettingsRepository;
+import cn.tolim.righthand.infra.media.JdbcSubjectProfileRepository;
+import cn.tolim.righthand.infra.media.JdbcVoiceProfileRepository;
 import cn.tolim.righthand.infra.queue.RedisDelayedTaskScheduler;
 import cn.tolim.righthand.infra.queue.RedisStreamTaskQueue;
 import cn.tolim.righthand.infra.queue.RedisStreamTaskReclaimer;
 import cn.tolim.righthand.infra.queue.SpringStreamGateway;
 import cn.tolim.righthand.infra.task.JdbcTaskRepository;
+import cn.tolim.righthand.infra.usage.JdbcUsageQuery;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -82,6 +90,16 @@ public class PersistenceConfiguration {
     }
 
     @Bean
+    public JdbcUsageQuery usageQuery(JdbcClient jdbcClient) {
+        return new JdbcUsageQuery(jdbcClient);
+    }
+
+    @Bean
+    public JdbcBillingLimitRepository billingLimitRepository(JdbcClient jdbcClient) {
+        return new JdbcBillingLimitRepository(jdbcClient);
+    }
+
+    @Bean
     public JdbcAssetRepository assetRepository(JdbcClient jdbcClient) {
         return new JdbcAssetRepository(jdbcClient);
     }
@@ -89,6 +107,37 @@ public class PersistenceConfiguration {
     @Bean
     public JdbcShareRepository shareRepository(JdbcClient jdbcClient) {
         return new JdbcShareRepository(jdbcClient);
+    }
+
+    @Bean
+    public JdbcVoiceProfileRepository voiceProfileRepository(JdbcClient jdbcClient) {
+        return new JdbcVoiceProfileRepository(jdbcClient);
+    }
+
+    @Bean
+    public JdbcSubjectProfileRepository subjectProfileRepository(JdbcClient jdbcClient) {
+        return new JdbcSubjectProfileRepository(jdbcClient);
+    }
+
+    @Bean
+    public JdbcCanvasCommentRepository canvasCommentRepository(JdbcClient jdbcClient) {
+        return new JdbcCanvasCommentRepository(jdbcClient);
+    }
+
+    @Bean
+    public JdbcNodeMediaVersionRepository nodeMediaVersionRepository(JdbcClient jdbcClient) {
+        return new JdbcNodeMediaVersionRepository(jdbcClient);
+    }
+
+    @Bean
+    public JdbcCanvasTemplateRepository canvasTemplateRepository(JdbcClient jdbcClient, CanvasCodec canvasCodec) {
+        return new JdbcCanvasTemplateRepository(jdbcClient, canvasCodec);
+    }
+
+    @Bean
+    public RedisCanvasPresenceRepository canvasPresenceRepository(StringRedisTemplate redisTemplate,
+                                                                 ObjectMapper objectMapper) {
+        return new RedisCanvasPresenceRepository(redisTemplate, objectMapper);
     }
 
     @Bean

@@ -1,29 +1,52 @@
 package cn.tolim.righthand.request.config;
 
 import cn.tolim.righthand.agent.HttpAgentGateway;
+import cn.tolim.righthand.canvas.CanvasCommentService;
+import cn.tolim.righthand.canvas.CanvasNodeTypeCatalog;
 import cn.tolim.righthand.canvas.CanvasPreflightService;
+import cn.tolim.righthand.canvas.CanvasPresenceService;
 import cn.tolim.righthand.canvas.CanvasRestoreService;
 import cn.tolim.righthand.canvas.CanvasSyncStatusService;
+import cn.tolim.righthand.canvas.CanvasTemplateService;
 import cn.tolim.righthand.canvas.EditLeaseService;
+import cn.tolim.righthand.canvas.NodeMediaVersionService;
 import cn.tolim.righthand.canvas.OperationApplicationService;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.approval.ApprovalRepository;
 import cn.tolim.righthand.domain.asset.AssetRepository;
+import cn.tolim.righthand.domain.asset.ObjectStorage;
 import cn.tolim.righthand.domain.audit.AuditRepository;
 import cn.tolim.righthand.domain.billing.BillingGateway;
+import cn.tolim.righthand.domain.billing.BillingLimitRepository;
+import cn.tolim.righthand.domain.canvas.CanvasCommentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasEditLeaseRepository;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
+import cn.tolim.righthand.domain.canvas.CanvasPresenceRepository;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
+import cn.tolim.righthand.domain.canvas.CanvasTemplateRepository;
+import cn.tolim.righthand.domain.canvas.NodeMediaVersionRepository;
 import cn.tolim.righthand.domain.canvas.OperationLogRepository;
+import cn.tolim.righthand.domain.media.SubjectProfileRepository;
+import cn.tolim.righthand.domain.media.VoiceProfileRepository;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
+import cn.tolim.righthand.domain.task.TaskQueue;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.domain.usage.UsageQuery;
+import cn.tolim.righthand.ops.BillingLimitService;
 import cn.tolim.righthand.ops.JdbcApprovalRepository;
 import cn.tolim.righthand.ops.JdbcAuditRepository;
 import cn.tolim.righthand.ops.JdbcBillingService;
 import cn.tolim.righthand.ops.SlidingWindowRateLimiter;
+import cn.tolim.righthand.ops.UsageService;
+import cn.tolim.righthand.plugin.image.ImageDerivativeService;
+import cn.tolim.righthand.plugin.profile.SubjectProfileService;
+import cn.tolim.righthand.plugin.profile.VoiceProfileService;
+import cn.tolim.righthand.plugin.video.FfmpegExecutable;
+import cn.tolim.righthand.plugin.video.FfmpegRunner;
+import cn.tolim.righthand.plugin.video.VideoCompositionService;
 import cn.tolim.righthand.sse.InMemorySseEventStore;
 import cn.tolim.righthand.sse.RedisSseEventStore;
 import cn.tolim.righthand.sse.SseBroadcastService;
@@ -33,6 +56,7 @@ import cn.tolim.righthand.sse.SseReplay;
 import cn.tolim.righthand.sse.SseTaskProgressPublisher;
 import cn.tolim.righthand.task.CreationHistoryService;
 import cn.tolim.righthand.task.TaskCancellationService;
+import cn.tolim.righthand.task.TaskSubmissionService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -41,6 +65,7 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.client.RestClient;
 
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 
@@ -57,6 +82,11 @@ public class ServiceConfiguration {
                                                          CanvasSnapshotRepository canvasSnapshotRepository) {
         return new OperationApplicationService(canvasRepository, documentRepository, operationLogRepository,
                 canvasSnapshotRepository);
+    }
+
+    @Bean
+    public CanvasNodeTypeCatalog canvasNodeTypeCatalog() {
+        return new CanvasNodeTypeCatalog();
     }
 
     @Bean
@@ -82,8 +112,41 @@ public class ServiceConfiguration {
     }
 
     @Bean
+    public CanvasCommentService canvasCommentService(CanvasRepository canvasRepository,
+                                                     CanvasCommentRepository commentRepository) {
+        return new CanvasCommentService(canvasRepository, commentRepository, Clock.systemUTC());
+    }
+
+    @Bean
+    public CanvasPresenceService canvasPresenceService(CanvasRepository canvasRepository,
+                                                       CanvasPresenceRepository presenceRepository,
+                                                       @Value("${right-hand.canvas.presence-ttl:30s}")
+                                                       Duration presenceTtl) {
+        return new CanvasPresenceService(canvasRepository, presenceRepository, Clock.systemUTC(), presenceTtl);
+    }
+
+    @Bean
+    public NodeMediaVersionService nodeMediaVersionService(CanvasRepository canvasRepository,
+                                                           NodeMediaVersionRepository versionRepository) {
+        return new NodeMediaVersionService(canvasRepository, versionRepository, Clock.systemUTC());
+    }
+
+    @Bean
+    public CanvasTemplateService canvasTemplateService(CanvasRepository canvasRepository,
+                                                       CanvasDocumentRepository documentRepository,
+                                                       CanvasTemplateRepository templateRepository) {
+        return new CanvasTemplateService(canvasRepository, documentRepository, templateRepository,
+                Clock.systemUTC());
+    }
+
+    @Bean
     public AgentGateway agentGateway(@Value("${right-hand.agent.base-url:http://localhost:8000}") String baseUrl) {
         return new HttpAgentGateway(RestClient.builder().build(), baseUrl);
+    }
+
+    @Bean
+    public TaskSubmissionService taskSubmissionService(TaskRepository taskRepository, TaskQueue taskQueue) {
+        return new TaskSubmissionService(taskRepository, taskQueue);
     }
 
     @Bean
@@ -123,15 +186,32 @@ public class ServiceConfiguration {
     }
 
     @Bean
-    public SseTaskProgressPublisher sseTaskProgressPublisher(SseEventStore sseEventStore) {
-        return new SseTaskProgressPublisher(sseEventStore);
+    public SseTaskProgressPublisher sseTaskProgressPublisher(SseBroadcastService sseBroadcastService) {
+        return new SseTaskProgressPublisher(sseBroadcastService);
     }
 
     @Bean
-    public JdbcBillingService billingGateway(JdbcClient jdbcClient,
-                                             @Value("${right-hand.billing.wallet-id:"
-                                                     + "00000000-0000-0000-0000-000000000001}") String walletId) {
-        return new JdbcBillingService(jdbcClient, new Id(walletId));
+    public JdbcBillingService billingGateway(JdbcClient jdbcClient, AuditRepository auditRepository,
+                                            BillingLimitRepository billingLimitRepository, UsageQuery usageQuery,
+                                            @Value("${right-hand.billing.wallet-id:"
+                                                    + "00000000-0000-0000-0000-000000000001}") String walletId) {
+        return new JdbcBillingService(jdbcClient, auditRepository, billingLimitRepository, usageQuery,
+                Clock.systemUTC(), new Id(walletId));
+    }
+
+    @Bean
+    public BillingLimitService billingLimitService(BillingLimitRepository billingLimitRepository,
+                                                   @Value("${right-hand.billing.wallet-id:"
+                                                           + "00000000-0000-0000-0000-000000000001}")
+                                                   String walletId) {
+        return new BillingLimitService(billingLimitRepository, new Id(walletId), Clock.systemUTC());
+    }
+
+    @Bean
+    public UsageService usageService(UsageQuery usageQuery,
+                                     @Value("${right-hand.billing.wallet-id:"
+                                             + "00000000-0000-0000-0000-000000000001}") String walletId) {
+        return new UsageService(usageQuery, new Id(walletId), Clock.systemUTC());
     }
 
     @Bean
@@ -155,5 +235,41 @@ public class ServiceConfiguration {
     public CreationHistoryService creationHistoryService(TaskRepository taskRepository,
                                                          AssetRepository assetRepository) {
         return new CreationHistoryService(taskRepository, assetRepository);
+    }
+
+    @Bean
+    public ImageDerivativeService imageDerivativeService(
+            AssetRepository assetRepository,
+            ObjectStorage objectStorage,
+            @Value("${right-hand.image-derivative.max-source-bytes:33554432}") long maxSourceBytes,
+            @Value("${right-hand.image-derivative.max-source-pixels:40000000}") long maxSourcePixels) {
+        return new ImageDerivativeService(assetRepository, objectStorage, Clock.systemUTC(), maxSourceBytes,
+                maxSourcePixels);
+    }
+
+    @Bean
+    public VoiceProfileService voiceProfileService(VoiceProfileRepository voiceProfileRepository,
+                                                   AssetRepository assetRepository) {
+        return new VoiceProfileService(voiceProfileRepository, assetRepository, Clock.systemUTC());
+    }
+
+    @Bean
+    public VideoCompositionService videoCompositionService(
+            AssetRepository assetRepository,
+            ObjectStorage objectStorage,
+            @Value("${right-hand.media.ffmpeg-path:ffmpeg}") String ffmpegPath,
+            @Value("${right-hand.media.video-timeout:120s}") Duration videoTimeout,
+            @Value("${right-hand.media.video-work-dir:${java.io.tmpdir}}") String videoWorkDir,
+            @Value("${right-hand.media.video-max-input-bytes:268435456}") long maxInputBytes,
+            @Value("${right-hand.media.video-max-output-bytes:268435456}") long maxOutputBytes) {
+        FfmpegRunner ffmpegRunner = new FfmpegRunner(FfmpegExecutable.resolve(ffmpegPath), videoTimeout);
+        return new VideoCompositionService(assetRepository, objectStorage, Clock.systemUTC(), ffmpegRunner,
+                Path.of(videoWorkDir), maxInputBytes, maxOutputBytes);
+    }
+
+    @Bean
+    public SubjectProfileService subjectProfileService(SubjectProfileRepository subjectProfileRepository,
+                                                       AssetRepository assetRepository) {
+        return new SubjectProfileService(subjectProfileRepository, assetRepository, Clock.systemUTC());
     }
 }

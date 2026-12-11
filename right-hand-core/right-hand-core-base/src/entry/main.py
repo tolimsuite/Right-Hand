@@ -14,7 +14,13 @@ from pydantic import BaseModel, Field, ValidationError
 from graph.build import RunCancelled, run_task
 from config.settings import Settings
 from contracts.agent_api import ErrorResponse, HealthResponse, RunRequest, RunResponse, TaskStatus
+from entry.knowledge_routes import create_knowledge_router
+from entry.mcp_routes import create_mcp_router
+from entry.run_stream_routes import create_run_stream_router
+from entry.trace_hooks import emit_run_trace
+from moderation.gate import AgentRejected
 from observability.logging import configure_logging
+from observability.tracing import TraceExporter
 from retrieval.embedder import Embedder, MemoryRecallError, build_embedder
 from retrieval.hybrid import RecallStrategy, SearchHit, search
 from retrieval.metrics import RecallMetrics
@@ -28,6 +34,7 @@ from write.persistence import MemoryStore, StoreConflictError, open_store
 configure_logging()
 _logger = logging.getLogger(__name__)
 _settings = Settings()
+_trace_exporter = TraceExporter.from_settings(_settings)
 
 
 class _RunState:
@@ -42,6 +49,10 @@ class _RunState:
 
 
 _runs: dict[str, _RunState] = {}
+
+
+def _run_state(task_id: uuid.UUID) -> _RunState:
+    return _runs.setdefault(str(task_id), _RunState())
 
 
 class SkillDescriptor(BaseModel):
@@ -73,10 +84,27 @@ async def create_run(request: RunRequest) -> RunResponse:
     with state.lock:
         if state.response is not None:
             return state.response.model_copy(update={"replayed": True})
+    started = perf_counter()
+    usage = {"prompt": 0, "completion": 0}
+
+    def usage_sink(prompt_tokens: int, completion_tokens: int) -> None:
+        usage["prompt"] = prompt_tokens
+        usage["completion"] = completion_tokens
+
     try:
-        operations = await run_task(request, _settings, is_cancelled=state.is_cancelled)
+        operations = await run_task(request, _settings, is_cancelled=state.is_cancelled,
+                                    usage_sink=usage_sink)
     except RunCancelled:
         response = _cancelled(request.taskId)
+    except AgentRejected as rejected:
+        _logger.info("run rejected taskId=%s code=%s", request.taskId, rejected.code)
+        response = RunResponse(
+            taskId=request.taskId,
+            status=TaskStatus.FAILED,
+            operations=[],
+            error=ErrorResponse(code=rejected.code, message=rejected.message),
+            checkpoint=request.checkpoint,
+        )
     except ValidationError:
         # A ValidationError renders its input values; log the failure code without the traceback.
         _logger.warning("run rejected taskId=%s code=AGENT_INVALID_INPUT", request.taskId)
@@ -107,6 +135,8 @@ async def create_run(request: RunRequest) -> RunResponse:
         if state.cancelled:
             response = _cancelled(request.taskId)
         state.response = response
+    emit_run_trace(_trace_exporter, _settings, request.taskId, response.status.value,
+                   usage["prompt"], usage["completion"], (perf_counter() - started) * 1000)
     return response
 
 
@@ -472,3 +502,6 @@ def _persona_view(record: memory_persona.PersonaRecord) -> MemoryPersonaView:
 
 
 app.include_router(_memory_router)
+app.include_router(create_knowledge_router(memory_scope, memory_store))
+app.include_router(create_mcp_router(memory_scope, memory_store, _configured_embedder, lambda: _settings))
+app.include_router(create_run_stream_router(_settings, _run_state, _trace_exporter))

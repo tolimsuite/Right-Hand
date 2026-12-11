@@ -1,5 +1,6 @@
 package cn.tolim.righthand.request.config;
 
+import cn.tolim.righthand.canvas.CanvasImportService;
 import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.asset.ObjectStorage;
 import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
@@ -25,6 +26,19 @@ public class TransferConfiguration {
                                                  ShareRepository shareRepository,
                                                  CanvasDocumentRepository documentRepository) {
         return new CanvasShareService(canvasRepository, shareRepository, documentRepository, Clock.systemUTC());
+    }
+
+    @Bean
+    public CanvasImportService canvasImportService(
+            CanvasRepository canvasRepository,
+            CanvasDocumentRepository documentRepository,
+            AssetRepository assetRepository,
+            ObjectStorage objectStorage,
+            ObjectMapper objectMapper,
+            @Value("${right-hand.import.max-entry-bytes:134217728}") long maxEntryBytes,
+            @Value("${right-hand.import.max-total-bytes:268435456}") long maxTotalBytes) {
+        return new CanvasImportService(canvasRepository, documentRepository, assetRepository, objectStorage,
+                objectMapper, Clock.systemUTC(), maxEntryBytes, maxTotalBytes);
     }
 
     @Bean

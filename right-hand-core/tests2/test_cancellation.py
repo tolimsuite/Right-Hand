@@ -52,7 +52,7 @@ class CancelRunRouteTest(unittest.TestCase):
         main._runs[str(task_id)] = main._RunState()
         observed_cancel_flags: list[bool] = []
 
-        async def cancel_aware_run(request, settings, is_cancelled=None):
+        async def cancel_aware_run(request, settings, is_cancelled=None, usage_sink=None):
             observed_cancel_flags.append(is_cancelled())
             raise RunCancelled
 
