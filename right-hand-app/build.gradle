@@ -7,6 +7,11 @@ dependencies {
     implementation project(':right-hand-infra')
 
     implementation libs.spring.boot.starter
+    implementation libs.spring.boot.starter.jdbc
+    implementation libs.spring.boot.starter.data.redis
+    implementation libs.spring.web
+    implementation libs.jackson.databind
+    implementation libs.jackson.datatype.jsr310
 
     testImplementation libs.spring.boot.starter.test
     testRuntimeOnly libs.junit.platform.launcher
