@@ -11,11 +11,15 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 
 import java.net.URI;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -26,14 +30,20 @@ public final class S3ObjectStorage implements ObjectStorage {
 
     private final S3ObjectStorageConfig config;
     private final S3Client client;
+    private final S3Presigner presigner;
 
     public S3ObjectStorage(S3ObjectStorageConfig config) {
-        this(config, buildClient(config));
+        this(config, buildClient(config), buildPresigner(config));
     }
 
     S3ObjectStorage(S3ObjectStorageConfig config, S3Client client) {
-        this.config = config;
-        this.client = client;
+        this(config, client, buildPresigner(config));
+    }
+
+    S3ObjectStorage(S3ObjectStorageConfig config, S3Client client, S3Presigner presigner) {
+        this.config = Validate.notNull(config, "config");
+        this.client = Validate.notNull(client, "client");
+        this.presigner = Validate.notNull(presigner, "presigner");
     }
 
     @Override
@@ -70,6 +80,60 @@ public final class S3ObjectStorage implements ObjectStorage {
         }
     }
 
+    @Override
+    public Optional<byte[]> getRange(String uri, long offset, int length) {
+        Validate.range(offset, "offset", 0, Long.MAX_VALUE);
+        Validate.range(length, "length", 1, Integer.MAX_VALUE);
+        long lastByte = offset + length - 1;
+        Validate.isTrue(lastByte >= offset, CommunalErrorCode.INVALID_ARGUMENT, "length");
+        String key = resolveKey(uri);
+        try {
+            return Optional.of(client.getObjectAsBytes(GetObjectRequest.builder()
+                            .bucket(config.bucket())
+                            .key(key)
+                            .range("bytes=" + offset + "-" + lastByte)
+                            .build())
+                    .asByteArray());
+        } catch (NoSuchKeyException missing) {
+            return Optional.empty();
+        } catch (SdkException exception) {
+            throw new BizException(CommunalErrorCode.SERVICE_UNAVAILABLE, exception);
+        }
+    }
+
+    @Override
+    public boolean delete(String uri) {
+        String key = resolveKey(uri);
+        try {
+            client.deleteObject(DeleteObjectRequest.builder()
+                    .bucket(config.bucket())
+                    .key(key)
+                    .build());
+        } catch (SdkException exception) {
+            throw new BizException(CommunalErrorCode.SERVICE_UNAVAILABLE, exception);
+        }
+        return true;
+    }
+
+    @Override
+    public Optional<String> presign(String uri, Duration ttl) {
+        ValidateTtl.requirePositive(ttl);
+        String key = resolveKey(uri);
+        try {
+            return Optional.of(presigner.presignGetObject(GetObjectPresignRequest.builder()
+                            .signatureDuration(ttl)
+                            .getObjectRequest(GetObjectRequest.builder()
+                                    .bucket(config.bucket())
+                                    .key(key)
+                                    .build())
+                            .build())
+                    .url()
+                    .toString());
+        } catch (SdkException exception) {
+            throw new BizException(CommunalErrorCode.SERVICE_UNAVAILABLE, exception);
+        }
+    }
+
     private String resolveKey(String uri) {
         Validate.notBlank(uri, "uri");
         URI parsed;
@@ -97,11 +161,29 @@ public final class S3ObjectStorage implements ObjectStorage {
         return S3Client.builder()
                 .endpointOverride(endpointUri(config.endpoint()))
                 .region(Region.of(config.region()))
-                .credentialsProvider(StaticCredentialsProvider.create(
-                        AwsBasicCredentials.create(config.accessKey(), config.secretKey())))
-                .serviceConfiguration(S3Configuration.builder()
-                        .pathStyleAccessEnabled(config.pathStyle())
-                        .build())
+                .credentialsProvider(credentials(config))
+                .serviceConfiguration(serviceConfiguration(config))
+                .build();
+    }
+
+    private static S3Presigner buildPresigner(S3ObjectStorageConfig config) {
+        Validate.notNull(config, "config");
+        return S3Presigner.builder()
+                .endpointOverride(endpointUri(config.endpoint()))
+                .region(Region.of(config.region()))
+                .credentialsProvider(credentials(config))
+                .serviceConfiguration(serviceConfiguration(config))
+                .build();
+    }
+
+    private static StaticCredentialsProvider credentials(S3ObjectStorageConfig config) {
+        return StaticCredentialsProvider.create(
+                AwsBasicCredentials.create(config.accessKey(), config.secretKey()));
+    }
+
+    private static S3Configuration serviceConfiguration(S3ObjectStorageConfig config) {
+        return S3Configuration.builder()
+                .pathStyleAccessEnabled(config.pathStyle())
                 .build();
     }
 

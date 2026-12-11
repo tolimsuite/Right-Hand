@@ -60,6 +60,19 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void mapsRangeNotSatisfiableToItsOwnEnvelope() {
+        ResponseEntity<ApiResponse<Void>> response = handler.handleRangeNotSatisfiable(
+                new RangeNotSatisfiableException(),
+                new MockHttpServletRequest("GET", "/v1/assets/abc/content"));
+
+        assertEquals(416, response.getStatusCode().value());
+        assertNotNull(response.getBody());
+        assertEquals("RANGE_NOT_SATISFIABLE", response.getBody().code());
+        assertNotNull(response.getBody().message());
+        assertNull(response.getBody().data());
+    }
+
+    @Test
     void mapsUnexpectedExceptionsToAFixedServerError() {
         ResponseEntity<ApiResponse<Void>> response = handler.handleUnexpectedException(
                 new IllegalStateException("SQL select * from tasks at cn.tolim.Secret"),

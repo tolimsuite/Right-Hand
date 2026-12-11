@@ -6,6 +6,7 @@ import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.web.MutationId;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.OperationReceipt;
 import cn.tolim.righthand.domain.task.CheckpointArtifact;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskCheckpoint;
@@ -39,7 +40,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -112,10 +112,16 @@ class JdbcRepositoriesPostgresTest {
         JdbcOperationLogRepository repository = new JdbcOperationLogRepository(jdbc);
         Id canvasId = Id.generate();
         MutationId idempotencyKey = MutationId.of("mutation-" + UUID.randomUUID());
+        OperationReceipt receipt = new OperationReceipt(canvasId, idempotencyKey, Id.generate(), SHA,
+                Map.of("canvasVersion", 1), 0, Instant.now());
 
-        assertFalse(repository.isApplied(canvasId, idempotencyKey));
-        repository.markApplied(canvasId, idempotencyKey, Id.generate());
-        assertTrue(repository.isApplied(canvasId, idempotencyKey));
+        assertTrue(repository.findReceipt(canvasId, idempotencyKey).isEmpty());
+        repository.markApplied(receipt);
+        OperationReceipt stored = repository.findReceipt(canvasId, idempotencyKey).orElseThrow();
+        assertEquals(idempotencyKey, stored.idempotencyKey());
+        assertEquals(SHA, stored.digest());
+        assertEquals(Map.of("canvasVersion", 1), stored.result());
+        assertEquals(0, stored.baseRevision());
     }
 
     private static TaskCheckpoint checkpoint() {

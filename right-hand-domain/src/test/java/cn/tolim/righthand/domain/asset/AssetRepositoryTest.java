@@ -46,6 +46,7 @@ class AssetRepositoryTest {
     private static final class InMemoryAssetRepository implements AssetRepository {
 
         private final Map<Id, MediaAsset> assets = new HashMap<>();
+        private final Map<Id, Instant> deletedAt = new HashMap<>();
 
         @Override
         public void save(MediaAsset asset) {
@@ -69,6 +70,27 @@ class AssetRepositoryTest {
             return assets.values().stream()
                     .filter(asset -> canvasId.equals(asset.canvasId()))
                     .toList();
+        }
+
+        @Override
+        public void softDelete(Id assetId, Instant at) {
+            deletedAt.put(assetId, at);
+        }
+
+        @Override
+        public List<MediaAsset> findDeletedBefore(Instant cutoff, int limit) {
+            return deletedAt.entrySet().stream()
+                    .filter(entry -> entry.getValue().isBefore(cutoff))
+                    .map(entry -> assets.get(entry.getKey()))
+                    .filter(asset -> asset != null)
+                    .limit(limit)
+                    .toList();
+        }
+
+        @Override
+        public void purge(Id assetId) {
+            assets.remove(assetId);
+            deletedAt.remove(assetId);
         }
     }
 }

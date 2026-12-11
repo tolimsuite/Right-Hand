@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -15,6 +16,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public final class JdbcAssetRepository implements AssetRepository {
+
+    private static final int MAX_GC_BATCH = 1000;
 
     private final JdbcClient jdbc;
 
@@ -86,6 +89,42 @@ public final class JdbcAssetRepository implements AssetRepository {
                 .param("canvasId", UUID.fromString(canvasId.value()))
                 .query((resultSet, rowNumber) -> mapAsset(resultSet))
                 .list();
+    }
+
+    @Override
+    public void softDelete(Id assetId, Instant at) {
+        Validate.notNull(assetId, "assetId");
+        Validate.notNull(at, "at");
+        jdbc.sql("update media_assets set deleted_at = :deletedAt where asset_id = :assetId")
+                .param("assetId", UUID.fromString(assetId.value()))
+                .param("deletedAt", at.atOffset(ZoneOffset.UTC))
+                .update();
+    }
+
+    @Override
+    public List<MediaAsset> findDeletedBefore(Instant cutoff, int limit) {
+        Validate.notNull(cutoff, "cutoff");
+        Validate.range(limit, "limit", 1, MAX_GC_BATCH);
+        return jdbc.sql("""
+                        select asset_id, task_id, canvas_id, uri, mime_type, size_bytes,
+                               width, height, duration_ms, sha256, created_at
+                        from media_assets
+                        where deleted_at is not null and deleted_at < :cutoff
+                        order by deleted_at
+                        limit :limit
+                        """)
+                .param("cutoff", cutoff.atOffset(ZoneOffset.UTC))
+                .param("limit", limit)
+                .query((resultSet, rowNumber) -> mapAsset(resultSet))
+                .list();
+    }
+
+    @Override
+    public void purge(Id assetId) {
+        Validate.notNull(assetId, "assetId");
+        jdbc.sql("delete from media_assets where asset_id = :assetId")
+                .param("assetId", UUID.fromString(assetId.value()))
+                .update();
     }
 
     static MediaAsset mapAsset(ResultSet resultSet) throws SQLException {

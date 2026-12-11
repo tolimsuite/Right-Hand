@@ -5,11 +5,18 @@ import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.asset.ObjectStorage;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,20 +24,28 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class AssetControllerTest {
 
     private static final Instant CREATED_AT = Instant.parse("2026-12-11T00:00:00Z");
+    private static final Instant DELETED_AT = Instant.parse("2027-01-01T00:00:00Z");
     private static final String SHA256 = "a".repeat(64);
+    private static final byte[] CONTENT = "0123".getBytes(StandardCharsets.UTF_8);
 
     private final InMemoryAssetRepository assets = new InMemoryAssetRepository();
     private final InMemoryObjectStorage storage = new InMemoryObjectStorage();
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new AssetController(assets, storage))
+            .standaloneSetup(new AssetController(assets, storage, Clock.fixed(DELETED_AT, ZoneOffset.UTC)))
             .setControllerAdvice(new GlobalExceptionHandler())
             .addFilters(new RequestContextFilter())
             .build();
@@ -84,16 +99,157 @@ class AssetControllerTest {
 
     @Test
     void contentStreamsTheStoredBytesWithTheStoredMediaType() throws Exception {
-        MediaAsset asset = new MediaAsset(Id.generate(), null, null, "memory://assets/a.png", "image/png",
-                4L, null, null, null, null, CREATED_AT);
-        assets.save(asset);
-        byte[] bytes = {1, 2, 3, 4};
-        storage.contents.put(asset.uri(), bytes);
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
         mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
-                .andExpect(content().bytes(bytes));
+                .andExpect(header().string(HttpHeaders.ACCEPT_RANGES, "bytes"))
+                .andExpect(content().bytes(CONTENT));
+    }
+
+    @Test
+    void contentReturnsTheRequestedByteRange() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+
+        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+                        .header(HttpHeaders.RANGE, "bytes=1-2"))
+                .andExpect(status().isPartialContent())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(header().string(HttpHeaders.ACCEPT_RANGES, "bytes"))
+                .andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 1-2/4"))
+                .andExpect(content().bytes("12".getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void contentSupportsSuffixAndOpenEndedRanges() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+
+        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+                        .header(HttpHeaders.RANGE, "bytes=-2"))
+                .andExpect(status().isPartialContent())
+                .andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 2-3/4"))
+                .andExpect(content().bytes("23".getBytes(StandardCharsets.UTF_8)));
+
+        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+                        .header(HttpHeaders.RANGE, "bytes=2-"))
+                .andExpect(status().isPartialContent())
+                .andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 2-3/4"))
+                .andExpect(content().bytes("23".getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test
+    void contentRejectsARangeOutsideTheStoredContent() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+
+        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+                        .header(HttpHeaders.RANGE, "bytes=10-20"))
+                .andExpect(status().isRequestedRangeNotSatisfiable())
+                .andExpect(jsonPath("$.code").value("RANGE_NOT_SATISFIABLE"));
+    }
+
+    @Test
+    void contentRejectsAMalformedOrMultiPartRange() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+
+        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+                        .header(HttpHeaders.RANGE, "bytes=abc"))
+                .andExpect(status().isRequestedRangeNotSatisfiable());
+        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+                        .header(HttpHeaders.RANGE, "bytes=0-1,3-4"))
+                .andExpect(status().isRequestedRangeNotSatisfiable());
+        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+                        .header(HttpHeaders.RANGE, "items=0-1"))
+                .andExpect(status().isRequestedRangeNotSatisfiable());
+    }
+
+    @Test
+    void headReportsTheStoredLengthWithoutABody() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+
+        mockMvc.perform(head("/v1/assets/{assetId}/content", asset.assetId().value()))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(header().string(HttpHeaders.CONTENT_LENGTH, "4"))
+                .andExpect(header().string(HttpHeaders.ACCEPT_RANGES, "bytes"))
+                .andExpect(content().string(""));
+    }
+
+    @Test
+    void headOfAnUnknownAssetReturns404() throws Exception {
+        mockMvc.perform(head("/v1/assets/{assetId}/content", Id.generate().value()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deleteSoftDeletesTheAssetAndReturnsNoContent() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+
+        mockMvc.perform(delete("/v1/assets/{assetId}", asset.assetId().value()))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        assertEquals(asset.assetId(), assets.softDeletedId);
+        assertEquals(DELETED_AT, assets.softDeletedAt);
+    }
+
+    @Test
+    void deleteRejectsAnInvalidAssetId() throws Exception {
+        mockMvc.perform(delete("/v1/assets/{assetId}", "not-an-id"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
+    }
+
+    @Test
+    void presignReturnsTheAdapterUrlWithTheDefaultTtl() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+        storage.presignedUrl = "https://canvas-assets.example/a.png?sig=abc";
+
+        mockMvc.perform(post("/v1/assets/{assetId}/presign", asset.assetId().value()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value("https://canvas-assets.example/a.png?sig=abc"));
+
+        assertEquals(List.of(Duration.ofMinutes(5)), storage.requestedTtls);
+    }
+
+    @Test
+    void presignUsesTheRequestedTtl() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+        storage.presignedUrl = "https://canvas-assets.example/a.png?sig=abc";
+
+        mockMvc.perform(post("/v1/assets/{assetId}/presign", asset.assetId().value())
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"ttlSeconds\":60}"))
+                .andExpect(status().isOk());
+
+        assertEquals(List.of(Duration.ofSeconds(60)), storage.requestedTtls);
+    }
+
+    @Test
+    void presignRejectsAnOutOfRangeTtl() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+
+        mockMvc.perform(post("/v1/assets/{assetId}/presign", asset.assetId().value())
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"ttlSeconds\":0}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
+    }
+
+    @Test
+    void presignOfAnAdapterWithoutSignedUrlsReturnsServiceUnavailable() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+
+        mockMvc.perform(post("/v1/assets/{assetId}/presign", asset.assetId().value()))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1012"));
+    }
+
+    @Test
+    void presignOfAnUnknownAssetReturns404() throws Exception {
+        mockMvc.perform(post("/v1/assets/{assetId}/presign", Id.generate().value()))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
 
     @Test
@@ -121,9 +277,19 @@ class AssetControllerTest {
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
+    private MediaAsset storedAsset(String uri, byte[] content) {
+        MediaAsset asset = new MediaAsset(Id.generate(), null, null, uri, "image/png", content.length,
+                null, null, null, null, CREATED_AT);
+        assets.save(asset);
+        storage.contents.put(uri, content);
+        return asset;
+    }
+
     private static final class InMemoryAssetRepository implements AssetRepository {
 
         private final Map<Id, MediaAsset> assets = new LinkedHashMap<>();
+        private Id softDeletedId;
+        private Instant softDeletedAt;
 
         @Override
         public void save(MediaAsset asset) {
@@ -148,11 +314,29 @@ class AssetControllerTest {
                     .filter(asset -> canvasId.equals(asset.canvasId()))
                     .toList();
         }
+
+        @Override
+        public void softDelete(Id assetId, Instant at) {
+            softDeletedId = assetId;
+            softDeletedAt = at;
+        }
+
+        @Override
+        public List<MediaAsset> findDeletedBefore(Instant cutoff, int limit) {
+            return List.of();
+        }
+
+        @Override
+        public void purge(Id assetId) {
+            assets.remove(assetId);
+        }
     }
 
     private static final class InMemoryObjectStorage implements ObjectStorage {
 
         private final Map<String, byte[]> contents = new HashMap<>();
+        private final List<Duration> requestedTtls = new ArrayList<>();
+        private String presignedUrl;
 
         @Override
         public String put(byte[] content, String mediaType) {
@@ -164,6 +348,27 @@ class AssetControllerTest {
         @Override
         public Optional<byte[]> get(String uri) {
             return Optional.ofNullable(contents.get(uri));
+        }
+
+        @Override
+        public Optional<byte[]> getRange(String uri, long offset, int length) {
+            byte[] content = contents.get(uri);
+            if (content == null || offset >= content.length) {
+                return Optional.empty();
+            }
+            int end = (int) Math.min(content.length, offset + length);
+            return Optional.of(Arrays.copyOfRange(content, (int) offset, end));
+        }
+
+        @Override
+        public boolean delete(String uri) {
+            return contents.remove(uri) != null;
+        }
+
+        @Override
+        public Optional<String> presign(String uri, Duration ttl) {
+            requestedTtls.add(ttl);
+            return Optional.ofNullable(presignedUrl);
         }
     }
 }

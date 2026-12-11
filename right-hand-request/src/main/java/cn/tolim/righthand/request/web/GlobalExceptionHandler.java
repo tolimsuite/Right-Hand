@@ -47,6 +47,15 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.failure(SseCursorGoneException.CODE, exception.getMessage()));
     }
 
+    @ExceptionHandler(RangeNotSatisfiableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRangeNotSatisfiable(RangeNotSatisfiableException exception,
+                                                                       HttpServletRequest request) {
+        log.info("request failed method={} path={} code={} traceId={}", request.getMethod(),
+                request.getRequestURI(), RangeNotSatisfiableException.CODE, traceId());
+        return ResponseEntity.status(org.springframework.http.HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
+                .body(ApiResponse.failure(RangeNotSatisfiableException.CODE, exception.getMessage()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleUnexpectedException(Exception exception,
                                                                       HttpServletRequest request) {

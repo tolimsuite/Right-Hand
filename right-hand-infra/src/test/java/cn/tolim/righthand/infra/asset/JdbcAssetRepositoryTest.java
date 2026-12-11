@@ -1,5 +1,7 @@
 package cn.tolim.righthand.infra.asset;
 
+import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +19,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
@@ -25,6 +28,7 @@ import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class JdbcAssetRepositoryTest {
@@ -120,6 +124,58 @@ class JdbcAssetRepositoryTest {
         verify(spec).param(eq("height"), isNull());
         verify(spec).param(eq("durationMillis"), isNull());
         verify(spec).param(eq("sha256"), isNull());
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void findDeletedBeforeSelectsSoftDeletedRowsOlderThanTheCutoff() {
+        MediaAsset asset = asset(Id.generate(), null);
+        JdbcClient.MappedQuerySpec query = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(query).when(spec).query(any(RowMapper.class));
+        when(query.list()).thenReturn(List.of(asset));
+
+        assertEquals(List.of(asset), repository.findDeletedBefore(CREATED_AT, 25));
+
+        verify(jdbc).sql(contains("deleted_at is not null and deleted_at < :cutoff"));
+        verify(jdbc).sql(contains("order by deleted_at"));
+        verify(spec).param("cutoff", CREATED_AT.atOffset(ZoneOffset.UTC));
+        verify(spec).param("limit", 25);
+    }
+
+    @Test
+    void findDeletedBeforeRejectsAnOutOfRangeBatchSizeOrMissingCutoff() {
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> repository.findDeletedBefore(CREATED_AT, 0)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> repository.findDeletedBefore(CREATED_AT, 1001)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> repository.findDeletedBefore(null, 10)).errorCode());
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void softDeleteMarksTheAssetWithTheGivenInstant() {
+        when(spec.update()).thenReturn(1);
+        Id assetId = Id.generate();
+
+        repository.softDelete(assetId, CREATED_AT);
+
+        verify(jdbc).sql(contains("set deleted_at = :deletedAt"));
+        verify(spec).param("assetId", UUID.fromString(assetId.value()));
+        verify(spec).param("deletedAt", CREATED_AT.atOffset(ZoneOffset.UTC));
+        verify(spec).update();
+    }
+
+    @Test
+    void purgeDeletesTheAssetRow() {
+        when(spec.update()).thenReturn(1);
+        Id assetId = Id.generate();
+
+        repository.purge(assetId);
+
+        verify(jdbc).sql(contains("delete from media_assets"));
+        verify(spec).param("assetId", UUID.fromString(assetId.value()));
+        verify(spec).update();
     }
 
     @Test

@@ -94,6 +94,28 @@ class PostgresSchemaTest {
         }
     }
 
+    @Test
+    void mediaAssetsCarryASoftDeleteMarkerAndItsIndex() throws SQLException {
+        try (Connection connection = open();
+             PreparedStatement query = connection.prepareStatement("""
+                     select data_type from information_schema.columns
+                     where table_schema = 'public' and table_name = 'media_assets' and column_name = 'deleted_at'
+                     """);
+             ResultSet resultSet = query.executeQuery()) {
+            assertTrue(resultSet.next(), "media_assets.deleted_at must exist");
+            assertEquals("timestamp with time zone", resultSet.getString("data_type"));
+        }
+        try (Connection connection = open();
+             PreparedStatement query = connection.prepareStatement("""
+                     select count(*) from pg_indexes
+                     where schemaname = 'public' and indexname = 'idx_media_assets_deleted_at'
+                     """);
+             ResultSet resultSet = query.executeQuery()) {
+            assertTrue(resultSet.next());
+            assertEquals(1, resultSet.getInt(1));
+        }
+    }
+
     private static Connection open() throws SQLException {
         return DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
     }

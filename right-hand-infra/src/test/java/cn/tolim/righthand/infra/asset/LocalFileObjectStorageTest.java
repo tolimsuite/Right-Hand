@@ -9,15 +9,20 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class LocalFileObjectStorageTest {
+
+    private static final byte[] TEN_BYTES = "0123456789".getBytes(StandardCharsets.UTF_8);
+    private static final Duration TTL = Duration.ofMinutes(5);
 
     @TempDir
     Path tempDir;
@@ -57,6 +62,46 @@ class LocalFileObjectStorageTest {
         LocalFileObjectStorage storage = new LocalFileObjectStorage(tempDir);
 
         assertEquals(Optional.empty(), storage.get(tempDir.resolve("missing.bin").toUri().toString()));
+    }
+
+    @Test
+    void slicesTheRequestedRangeFromStoredContent() {
+        LocalFileObjectStorage storage = new LocalFileObjectStorage(tempDir);
+        String uri = storage.put(TEN_BYTES, "application/octet-stream");
+
+        assertArrayEquals("234".getBytes(StandardCharsets.UTF_8),
+                storage.getRange(uri, 2, 3).orElseThrow());
+    }
+
+    @Test
+    void clampsARangeThatRunsPastTheEndOfFile() {
+        LocalFileObjectStorage storage = new LocalFileObjectStorage(tempDir);
+        String uri = storage.put(TEN_BYTES, "application/octet-stream");
+
+        assertArrayEquals("89".getBytes(StandardCharsets.UTF_8),
+                storage.getRange(uri, 8, 10).orElseThrow());
+    }
+
+    @Test
+    void returnsEmptyForARangeStartingAtOrBeyondTheEndOfFile() {
+        LocalFileObjectStorage storage = new LocalFileObjectStorage(tempDir);
+        String uri = storage.put(TEN_BYTES, "application/octet-stream");
+
+        assertEquals(Optional.empty(), storage.getRange(uri, 10, 1));
+        assertEquals(Optional.empty(), storage.getRange(uri, 42, 1));
+        assertEquals(Optional.empty(),
+                storage.getRange(tempDir.resolve("missing.bin").toUri().toString(), 0, 1));
+    }
+
+    @Test
+    void rejectsNonPositiveLengthAndNegativeOffset() {
+        LocalFileObjectStorage storage = new LocalFileObjectStorage(tempDir);
+        String uri = storage.put(TEN_BYTES, "application/octet-stream");
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> storage.getRange(uri, 0, 0)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> storage.getRange(uri, -1, 1)).errorCode());
     }
 
     @Test
@@ -124,5 +169,47 @@ class LocalFileObjectStorageTest {
     void rejectsNullRootDirectory() {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
                 assertThrows(BizException.class, () -> new LocalFileObjectStorage(null)).errorCode());
+    }
+
+    @Test
+    void deletesStoredContent() {
+        LocalFileObjectStorage storage = new LocalFileObjectStorage(tempDir);
+        String uri = storage.put(TEN_BYTES, "application/octet-stream");
+
+        assertTrue(storage.delete(uri));
+        assertEquals(Optional.empty(), storage.get(uri));
+        assertFalse(storage.delete(uri));
+    }
+
+    @Test
+    void deleteRejectsUrisOutsideRootAndBlankValues() {
+        LocalFileObjectStorage storage = new LocalFileObjectStorage(tempDir.resolve("store"));
+        Path outside = tempDir.resolve("outside.bin");
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> storage.delete(outside.toUri().toString())).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> storage.delete(" ")).errorCode());
+    }
+
+    @Test
+    void presignIsUnsupportedForLocalStorage() {
+        LocalFileObjectStorage storage = new LocalFileObjectStorage(tempDir);
+        String uri = storage.put(TEN_BYTES, "application/octet-stream");
+
+        assertEquals(Optional.empty(), storage.presign(uri, TTL));
+    }
+
+    @Test
+    void presignRejectsABlankUriOrNonPositiveTtl() {
+        LocalFileObjectStorage storage = new LocalFileObjectStorage(tempDir);
+        String uri = storage.put(TEN_BYTES, "application/octet-stream");
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> storage.presign(" ", TTL)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> storage.presign(uri, null)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> storage.presign(uri, Duration.ZERO)).errorCode());
     }
 }
