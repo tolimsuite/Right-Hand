@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,6 +31,34 @@ public final class JdbcCanvasRepository implements CanvasRepository {
                 .param("canvasId", UUID.fromString(canvasId.value()))
                 .query((resultSet, rowNumber) -> mapCanvas(resultSet, codec))
                 .optional();
+    }
+
+    @Override
+    public List<Canvas> findAll(int limit, int offset) {
+        Validate.range(limit, "limit", 1, Integer.MAX_VALUE);
+        Validate.range(offset, "offset", 0, Integer.MAX_VALUE);
+        return jdbc.sql("""
+                        select canvas_id, version, nodes, edges from canvases
+                        order by created_at desc, canvas_id desc
+                        limit :limit offset :offset
+                        """)
+                .param("limit", limit)
+                .param("offset", offset)
+                .query((resultSet, rowNumber) -> mapCanvas(resultSet, codec))
+                .list();
+    }
+
+    @Override
+    public long count() {
+        return jdbc.sql("select count(*) from canvases").query(Long.class).single();
+    }
+
+    @Override
+    public void delete(Id canvasId) {
+        Validate.notNull(canvasId, "canvasId");
+        jdbc.sql("delete from canvases where canvas_id = :canvasId")
+                .param("canvasId", UUID.fromString(canvasId.value()))
+                .update();
     }
 
     @Override

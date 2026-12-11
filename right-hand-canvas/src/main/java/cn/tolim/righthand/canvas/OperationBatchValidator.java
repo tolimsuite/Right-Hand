@@ -5,6 +5,7 @@ import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.FieldPrecondition;
@@ -105,8 +106,13 @@ final class OperationBatchValidator {
             case "connection.add" -> addConnection(operation, nodes, edges);
             case "connection.update" -> updateConnection(operation, edges);
             case "connection.remove" -> removeConnection(operation, edges);
+            case "canvas.update" -> CanvasDocumentPatch.requireShape(operation);
             default -> throw new BizException(CanvasErrorCode.UNKNOWN_OPERATION_TYPE, operation.type());
         }
+    }
+
+    CanvasDocument applyDocumentUpdate(Operation operation, CanvasDocument document) {
+        return CanvasDocumentPatch.apply(operation, document);
     }
 
     private static void addElement(Operation operation, List<CanvasNode> nodes) {

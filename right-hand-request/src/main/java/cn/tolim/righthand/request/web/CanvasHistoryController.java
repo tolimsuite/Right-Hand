@@ -5,6 +5,8 @@ import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasDocument;
+import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.request.api.CanvasView;
@@ -25,9 +27,12 @@ public class CanvasHistoryController {
     private static final String DEFAULT_LIMIT = "20";
 
     private final CanvasRestoreService restoreService;
+    private final CanvasDocumentRepository documentRepository;
 
-    public CanvasHistoryController(CanvasRestoreService restoreService) {
+    public CanvasHistoryController(CanvasRestoreService restoreService,
+                                   CanvasDocumentRepository documentRepository) {
         this.restoreService = restoreService;
+        this.documentRepository = documentRepository;
     }
 
     @GetMapping("/{canvasId}/history")
@@ -56,8 +61,10 @@ public class CanvasHistoryController {
         }
     }
 
-    private static CanvasView toView(Canvas canvas) {
-        return new CanvasView(canvas.id().value(), canvas.version(),
+    private CanvasView toView(Canvas canvas) {
+        CanvasDocument document = documentRepository.findByCanvasId(canvas.id())
+                .orElseGet(CanvasDocument::empty);
+        return new CanvasView(canvas.id().value(), document.title(), canvas.version(), document.viewport(),
                 canvas.nodes().stream().map(CanvasHistoryController::toView).toList(),
                 canvas.edges().stream().map(CanvasHistoryController::toView).toList());
     }

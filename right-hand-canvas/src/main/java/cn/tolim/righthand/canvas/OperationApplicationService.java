@@ -4,7 +4,10 @@ package cn.tolim.righthand.canvas;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.canvas.ApplyResult;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasDocument;
+import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
@@ -12,44 +15,55 @@ import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationLogRepository;
+import cn.tolim.righthand.domain.canvas.OperationReceipt;
 
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public final class OperationApplicationService implements CanvasOperationApplier {
 
+    private static final String DOCUMENT_OPERATION = "canvas.update";
+
     private final CanvasRepository canvasRepository;
+    private final CanvasDocumentRepository documentRepository;
     private final OperationLogRepository operationLogRepository;
     private final CanvasSnapshotRepository snapshotRepository;
     private final SnapshotCadence snapshotCadence;
     private final SnapshotHasher snapshotHasher = new SnapshotHasher();
+    private final OperationDigest operationDigest = new OperationDigest();
     private final OperationBatchValidator batchValidator = new OperationBatchValidator(snapshotHasher);
 
     public OperationApplicationService(CanvasRepository canvasRepository,
+                                       CanvasDocumentRepository documentRepository,
                                        OperationLogRepository operationLogRepository,
                                        CanvasSnapshotRepository snapshotRepository) {
-        this(canvasRepository, operationLogRepository, snapshotRepository, SnapshotCadence.DEFAULT_INTERVAL);
+        this(canvasRepository, documentRepository, operationLogRepository, snapshotRepository,
+                SnapshotCadence.DEFAULT_INTERVAL);
     }
 
     OperationApplicationService(CanvasRepository canvasRepository,
+                                CanvasDocumentRepository documentRepository,
                                 OperationLogRepository operationLogRepository,
                                 CanvasSnapshotRepository snapshotRepository,
                                 Duration snapshotInterval) {
         this.canvasRepository = Validate.notNull(canvasRepository, "canvasRepository");
+        this.documentRepository = Validate.notNull(documentRepository, "documentRepository");
         this.operationLogRepository = Validate.notNull(operationLogRepository, "operationLogRepository");
         this.snapshotRepository = Validate.notNull(snapshotRepository, "snapshotRepository");
         this.snapshotCadence = new SnapshotCadence(snapshotInterval);
     }
 
     @Override
-    public void apply(List<Operation> operations) {
+    public ApplyResult apply(List<Operation> operations) {
         batchValidator.requireUniformBatch(operations);
         Id canvasId = operations.getFirst().target().canvasId();
-        if (isFullyReplayed(canvasId, operations)) {
-            return;
+        Optional<ApplyResult> replay = replay(canvasId, operations);
+        if (replay.isPresent()) {
+            return replay.get();
         }
         Canvas canvas = canvasRepository.findById(canvasId)
                 .orElseThrow(() -> new BizException(CanvasErrorCode.CANVAS_NOT_FOUND, canvasId.value()));
@@ -63,21 +77,52 @@ public final class OperationApplicationService implements CanvasOperationApplier
         for (Operation operation : operations) {
             batchValidator.applyOperation(operation, nodes, edges);
         }
+        Optional<CanvasDocument> document = applyDocumentOperations(canvasId, operations);
         Canvas updated = new Canvas(canvasId, canvas.version() + 1, nodes, edges);
         snapshotIfStale(canvas, updated);
         canvasRepository.save(updated, canvas.version());
+        document.ifPresent(changed -> documentRepository.save(canvasId, changed, updated.version()));
+        Instant appliedAt = Instant.now();
+        List<OperationReceipt> receipts = new ArrayList<>(operations.size());
         for (Operation operation : operations) {
-            operationLogRepository.markApplied(canvasId, operation.idempotencyKey(), operation.operationId());
+            OperationReceipt receipt = receipt(canvasId, operation, updated.version(), appliedAt);
+            operationLogRepository.markApplied(receipt);
+            receipts.add(receipt);
         }
+        return new ApplyResult(false, receipts);
     }
 
-    private boolean isFullyReplayed(Id canvasId, List<Operation> operations) {
-        List<Operation> pending = operations.stream()
-                .filter(operation -> !operationLogRepository.isApplied(canvasId, operation.idempotencyKey()))
+    private Optional<ApplyResult> replay(Id canvasId, List<Operation> operations) {
+        List<Optional<OperationReceipt>> found = operations.stream()
+                .map(operation -> operationLogRepository.findReceipt(canvasId, operation.idempotencyKey()))
                 .toList();
-        Validate.isTrue(pending.isEmpty() || pending.size() == operations.size(),
-                CanvasErrorCode.INVALID_OPERATION_BATCH, "idempotencyKey");
-        return pending.isEmpty();
+        long recorded = found.stream().filter(Optional::isPresent).count();
+        if (recorded == 0) {
+            return Optional.empty();
+        }
+        Validate.isTrue(recorded == operations.size(), CanvasErrorCode.INVALID_OPERATION_BATCH, "idempotencyKey");
+        return Optional.of(new ApplyResult(true, found.stream().map(Optional::orElseThrow).toList()));
+    }
+
+    private Optional<CanvasDocument> applyDocumentOperations(Id canvasId, List<Operation> operations) {
+        List<Operation> documentOperations = operations.stream()
+                .filter(operation -> DOCUMENT_OPERATION.equals(operation.type()))
+                .toList();
+        if (documentOperations.isEmpty()) {
+            return Optional.empty();
+        }
+        CanvasDocument document = documentRepository.findByCanvasId(canvasId).orElseGet(CanvasDocument::empty);
+        CanvasDocument patched = document;
+        for (Operation operation : documentOperations) {
+            patched = batchValidator.applyDocumentUpdate(operation, patched);
+        }
+        return Optional.of(patched);
+    }
+
+    private OperationReceipt receipt(Id canvasId, Operation operation, long canvasVersion, Instant appliedAt) {
+        return new OperationReceipt(canvasId, operation.idempotencyKey(), operation.operationId(),
+                operationDigest.digest(operation), Map.of("canvasVersion", canvasVersion),
+                operation.canvasVersion(), appliedAt);
     }
 
     private void snapshotIfStale(Canvas canvas, Canvas updated) {

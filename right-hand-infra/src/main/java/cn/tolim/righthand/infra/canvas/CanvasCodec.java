@@ -11,12 +11,15 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Map;
 
 public final class CanvasCodec {
 
     private static final TypeReference<List<CanvasNode>> NODE_LIST = new TypeReference<>() {
     };
     private static final TypeReference<List<CanvasEdge>> EDGE_LIST = new TypeReference<>() {
+    };
+    private static final TypeReference<Map<String, Object>> VIEWPORT = new TypeReference<>() {
     };
 
     private final ObjectMapper mapper;
@@ -39,6 +42,14 @@ public final class CanvasCodec {
 
     public List<CanvasEdge> edgesFromJson(String json) {
         return read(json, EDGE_LIST);
+    }
+
+    public String viewportToJson(Map<String, Object> viewport) {
+        return write(viewport);
+    }
+
+    public Map<String, Object> viewportFromJson(String json) {
+        return read(json, VIEWPORT);
     }
 
     private String write(Object value) {

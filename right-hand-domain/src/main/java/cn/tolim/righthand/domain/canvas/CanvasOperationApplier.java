@@ -4,5 +4,5 @@ import java.util.List;
 
 public interface CanvasOperationApplier {
 
-    void apply(List<Operation> operations);
+    ApplyResult apply(List<Operation> operations);
 }

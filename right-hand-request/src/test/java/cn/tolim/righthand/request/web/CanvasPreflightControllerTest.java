@@ -191,8 +191,23 @@ class CanvasPreflightControllerTest {
         }
 
         @Override
+        public List<Canvas> findAll(int limit, int offset) {
+            return canvas == null ? List.of() : List.of(canvas);
+        }
+
+        @Override
+        public long count() {
+            return canvas == null ? 0 : 1;
+        }
+
+        @Override
         public void save(Canvas canvas, long expectedVersion) {
             this.canvas = canvas;
+        }
+
+        @Override
+        public void delete(Id canvasId) {
+            canvas = null;
         }
     }
 }

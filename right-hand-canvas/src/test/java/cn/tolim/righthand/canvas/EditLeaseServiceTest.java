@@ -3,6 +3,8 @@ package cn.tolim.righthand.canvas;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.domain.canvas.CanvasEditLeaseRepository;
+import cn.tolim.righthand.domain.canvas.LeaseRecord;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -10,6 +12,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -24,7 +30,8 @@ class EditLeaseServiceTest {
     private static final Duration TTL = Duration.ofSeconds(30);
 
     private final MutableClock clock = new MutableClock(Instant.parse("2026-01-02T03:04:05Z"));
-    private final EditLeaseService service = new EditLeaseService(clock);
+    private final InMemoryLeaseRepository leaseRepository = new InMemoryLeaseRepository();
+    private final EditLeaseService service = new EditLeaseService(leaseRepository, clock);
     private final Id canvasId = Id.generate();
     private final Id nodeId = Id.generate();
 
@@ -130,6 +137,26 @@ class EditLeaseServiceTest {
     }
 
     @Test
+    void persistsTheLeaseWithItsExpiry() {
+        grantedToken("session-a");
+
+        LeaseRecord stored = leaseRepository.find(canvasId, nodeId).orElseThrow();
+        assertEquals(canvasId, stored.canvasId());
+        assertEquals(nodeId, stored.nodeId());
+        assertEquals("session-a", stored.holder());
+        assertEquals(clock.instant().plus(TTL), stored.expiresAt());
+        assertEquals(1, leaseRepository.findByCanvas(canvasId).size());
+    }
+
+    @Test
+    void releaseDeletesThePersistedLease() {
+        String token = grantedToken("session-a");
+
+        assertTrue(service.release(token));
+        assertTrue(leaseRepository.find(canvasId, nodeId).isEmpty());
+    }
+
+    @Test
     void rejectsInvalidHolderAndTtl() {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
                 () -> service.acquire(canvasId, nodeId, "", TTL)).errorCode());
@@ -148,6 +175,34 @@ class EditLeaseServiceTest {
     private String grantedToken(String holder) {
         return assertInstanceOf(LeaseToken.Granted.class,
                 service.acquire(canvasId, nodeId, holder, TTL)).token();
+    }
+
+    private static final class InMemoryLeaseRepository implements CanvasEditLeaseRepository {
+
+        private final Map<LeaseKey, LeaseRecord> leases = new HashMap<>();
+
+        @Override
+        public Optional<LeaseRecord> find(Id canvasId, Id nodeId) {
+            return Optional.ofNullable(leases.get(new LeaseKey(canvasId, nodeId)));
+        }
+
+        @Override
+        public List<LeaseRecord> findByCanvas(Id canvasId) {
+            return leases.values().stream().filter(lease -> lease.canvasId().equals(canvasId)).toList();
+        }
+
+        @Override
+        public void save(LeaseRecord lease) {
+            leases.put(new LeaseKey(lease.canvasId(), lease.nodeId()), lease);
+        }
+
+        @Override
+        public void delete(Id canvasId, Id nodeId) {
+            leases.remove(new LeaseKey(canvasId, nodeId));
+        }
+    }
+
+    private record LeaseKey(Id canvasId, Id nodeId) {
     }
 
     private static final class MutableClock extends Clock {

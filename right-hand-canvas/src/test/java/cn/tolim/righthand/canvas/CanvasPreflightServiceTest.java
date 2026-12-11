@@ -211,9 +211,23 @@ class CanvasPreflightServiceTest {
         }
 
         @Override
+        public List<Canvas> findAll(int limit, int offset) {
+            return List.of();
+        }
+
+        @Override
+        public long count() {
+            return 0;
+        }
+
+        @Override
         public void save(Canvas canvas, long expectedVersion) {
             saves++;
             this.canvas = canvas;
+        }
+
+        @Override
+        public void delete(Id canvasId) {
         }
     }
 }

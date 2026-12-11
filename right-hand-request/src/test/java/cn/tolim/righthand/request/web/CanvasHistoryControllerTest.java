@@ -3,6 +3,8 @@ package cn.tolim.righthand.request.web;
 import cn.tolim.righthand.canvas.CanvasRestoreService;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasDocument;
+import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotMeta;
@@ -31,7 +33,7 @@ class CanvasHistoryControllerTest {
     private final HistoryFixture fixture = new HistoryFixture();
     private final MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new CanvasHistoryController(
-                    new CanvasRestoreService(fixture, fixture)))
+                    new CanvasRestoreService(fixture, fixture), fixture))
             .setControllerAdvice(new GlobalExceptionHandler())
             .addFilters(new RequestContextFilter())
             .build();
@@ -143,7 +145,8 @@ class CanvasHistoryControllerTest {
     private record Snapshot(Canvas canvas, Instant takenAt) {
     }
 
-    private static final class HistoryFixture implements CanvasRepository, CanvasSnapshotRepository {
+    private static final class HistoryFixture implements CanvasRepository, CanvasSnapshotRepository,
+            CanvasDocumentRepository {
 
         private Canvas canvas;
         private final List<Snapshot> snapshots = new ArrayList<>();
@@ -156,9 +159,34 @@ class CanvasHistoryControllerTest {
         }
 
         @Override
+        public List<Canvas> findAll(int limit, int offset) {
+            return canvas == null ? List.of() : List.of(canvas);
+        }
+
+        @Override
+        public long count() {
+            return canvas == null ? 0 : 1;
+        }
+
+        @Override
         public void save(Canvas canvas, long expectedVersion) {
             savedExpectedVersions.add(expectedVersion);
             this.canvas = canvas;
+        }
+
+        @Override
+        public void delete(Id canvasId) {
+            canvas = null;
+        }
+
+        @Override
+        public Optional<CanvasDocument> findByCanvasId(Id canvasId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public void save(Id canvasId, CanvasDocument document, long expectedVersion) {
+            savedExpectedVersions.add(expectedVersion);
         }
 
         @Override

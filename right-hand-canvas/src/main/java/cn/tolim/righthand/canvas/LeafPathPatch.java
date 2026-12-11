@@ -202,7 +202,7 @@ final class LeafPathPatch {
         return ((Number) value).doubleValue();
     }
 
-    private static String[] split(String path) {
+    static String[] split(String path) {
         Validate.isTrue(path != null && !path.isBlank(),
                 CanvasErrorCode.INVALID_OPERATION_BATCH, "path");
         String[] segments = path.split("\\.", -1);

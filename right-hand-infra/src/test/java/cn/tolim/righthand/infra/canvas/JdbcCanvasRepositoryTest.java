@@ -89,4 +89,48 @@ class JdbcCanvasRepositoryTest {
                 assertThrows(BizException.class, () -> repository.save(canvas(2), 1)).errorCode());
         verify(spec).param("expectedVersion", 1L);
     }
+
+    @Test
+    void findAllReturnsMappedCanvases() {
+        @SuppressWarnings("unchecked")
+        JdbcClient.MappedQuerySpec<Canvas> query = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(query).when(spec).query(any(RowMapper.class));
+        Canvas canvas = canvas(3);
+        when(query.list()).thenReturn(List.of(canvas));
+
+        assertEquals(List.of(canvas), repository.findAll(20, 40));
+        verify(spec).param("limit", 20);
+        verify(spec).param("offset", 40);
+    }
+
+    @Test
+    void findAllRejectsNonPositiveLimit() {
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> repository.findAll(0, 0)).errorCode());
+    }
+
+    @Test
+    void findAllRejectsNegativeOffset() {
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> repository.findAll(10, -1)).errorCode());
+    }
+
+    @Test
+    void countReturnsTheStoredTotal() {
+        @SuppressWarnings("unchecked")
+        JdbcClient.MappedQuerySpec<Long> query = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(query).when(spec).query(Long.class);
+        when(query.single()).thenReturn(4L);
+
+        assertEquals(4, repository.count());
+    }
+
+    @Test
+    void deleteRemovesTheCanvasRow() {
+        when(spec.update()).thenReturn(1);
+
+        repository.delete(Id.generate());
+
+        verify(spec).update();
+    }
 }

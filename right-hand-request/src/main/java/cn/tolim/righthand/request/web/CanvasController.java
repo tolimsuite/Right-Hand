@@ -1,68 +1,164 @@
 package cn.tolim.righthand.request.web;
 
 import cn.tolim.righthand.canvas.CanvasErrorCode;
+import cn.tolim.righthand.canvas.SnapshotHasher;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.pagination.PageRequest;
+import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.communal.validation.Validate;
-import cn.tolim.righthand.communal.web.ApiResponse;
 import cn.tolim.righthand.communal.web.MutationId;
+import cn.tolim.righthand.domain.canvas.ApplyResult;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasDocument;
+import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationPreconditions;
+import cn.tolim.righthand.domain.canvas.OperationReceipt;
 import cn.tolim.righthand.domain.canvas.OperationTarget;
+import cn.tolim.righthand.request.api.CanvasCreateRequest;
+import cn.tolim.righthand.request.api.CanvasPageView;
+import cn.tolim.righthand.request.api.CanvasSummaryView;
 import cn.tolim.righthand.request.api.CanvasView;
 import cn.tolim.righthand.request.api.FieldPrecondition;
+import cn.tolim.righthand.request.api.OperationBatchView;
 import cn.tolim.righthand.request.api.OperationDto;
 import cn.tolim.righthand.request.api.OperationTargetDto;
 import cn.tolim.righthand.request.api.Preconditions;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 @RestController
 @RequestMapping(ApiRoutes.CANVASES)
 public class CanvasController {
 
     private static final String TARGET_CANVAS_ID = "target.canvasId";
+    private static final String DEFAULT_PAGE = "0";
+    private static final String DEFAULT_SIZE = "20";
 
     private final CanvasRepository canvasRepository;
+    private final CanvasDocumentRepository documentRepository;
     private final CanvasOperationApplier operationApplier;
+    private final SnapshotHasher snapshotHasher = new SnapshotHasher();
 
-    public CanvasController(CanvasRepository canvasRepository, CanvasOperationApplier operationApplier) {
-        this.canvasRepository = canvasRepository;
-        this.operationApplier = operationApplier;
+    public CanvasController(CanvasRepository canvasRepository, CanvasDocumentRepository documentRepository,
+                           CanvasOperationApplier operationApplier) {
+        this.canvasRepository = Validate.notNull(canvasRepository, "canvasRepository");
+        this.documentRepository = Validate.notNull(documentRepository, "documentRepository");
+        this.operationApplier = Validate.notNull(operationApplier, "operationApplier");
+    }
+
+    @PostMapping
+    public ResponseEntity<CanvasView> create(@RequestBody(required = false) CanvasCreateRequest request) {
+        String title = request == null ? null : request.title();
+        Canvas canvas = new Canvas(Id.generate(), 0, List.of(), List.of());
+        CanvasDocument document = new CanvasDocument(title, CanvasDocument.empty().viewport());
+        canvasRepository.save(canvas, -1);
+        documentRepository.save(canvas.id(), document, -1);
+        return ResponseEntity.created(URI.create(ApiRoutes.CANVASES + "/" + canvas.id().value()))
+                .body(toView(canvas, document));
+    }
+
+    @GetMapping
+    public CanvasPageView list(@RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
+                               @RequestParam(name = "size", defaultValue = DEFAULT_SIZE) String size) {
+        PageRequest request = PageRequest.of(parseNumber(page, "page", Integer::parseInt),
+                parseNumber(size, "size", Integer::parseInt));
+        List<Canvas> canvases = canvasRepository.findAll(request.size(), (int) request.offset());
+        PageResponse<Canvas> found = PageResponse.of(canvases, canvasRepository.count(), request);
+        return new CanvasPageView(found.items().stream()
+                .map(canvas -> new CanvasSummaryView(canvas.id().value(),
+                        documentOf(canvas.id()).title(), canvas.version()))
+                .toList(), found.total(), found.page(), found.size(), found.hasNext());
     }
 
     @GetMapping("/{canvasId}")
-    public CanvasView find(@PathVariable("canvasId") String canvasId) {
-        return canvasRepository.findById(Id.of(canvasId))
-                .map(CanvasController::toView)
+    public ResponseEntity<CanvasView> find(@PathVariable("canvasId") String canvasId,
+                                           @RequestHeader(name = HttpHeaders.IF_NONE_MATCH, required = false)
+                                           String ifNoneMatch) {
+        Id canvas = Id.of(canvasId);
+        Canvas found = canvasRepository.findById(canvas)
                 .orElseThrow(() -> new BizException(CanvasErrorCode.CANVAS_NOT_FOUND, canvasId));
+        String etag = etagOf(found);
+        if (matchesNone(ifNoneMatch, etag)) {
+            return ResponseEntity.status(HttpStatus.NOT_MODIFIED).eTag(etag).build();
+        }
+        return ResponseEntity.ok().eTag(etag).body(toView(found, documentOf(canvas)));
+    }
+
+    @DeleteMapping("/{canvasId}")
+    public ResponseEntity<Void> delete(@PathVariable("canvasId") String canvasId) {
+        canvasRepository.delete(Id.of(canvasId));
+        return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{canvasId}/operations")
-    public ResponseEntity<ApiResponse<Void>> applyOperations(@PathVariable("canvasId") String canvasId,
-                                                             @RequestBody List<OperationDto> operations) {
+    public ResponseEntity<OperationBatchView> applyOperations(@PathVariable("canvasId") String canvasId,
+                                                              @RequestBody List<OperationDto> operations) {
         Id canvasIdValue = Id.of(canvasId);
         List<OperationDto> batch = Validate.notNull(operations, "operations");
-        operationApplier.apply(batch.stream().map(dto -> toOperation(canvasIdValue, dto)).toList());
-        return ResponseEntity.accepted().body(ApiResponse.success());
+        ApplyResult result = operationApplier.apply(batch.stream()
+                .map(dto -> toOperation(canvasIdValue, dto)).toList());
+        OperationBatchView view = new OperationBatchView(result.replayed(),
+                result.receipts().stream().map(CanvasController::toView).toList());
+        return result.replayed() ? ResponseEntity.ok(view) : ResponseEntity.accepted().body(view);
     }
 
-    private static CanvasView toView(Canvas canvas) {
-        return new CanvasView(canvas.id().value(), canvas.version(),
+    private CanvasDocument documentOf(Id canvasId) {
+        return documentRepository.findByCanvasId(canvasId).orElseGet(CanvasDocument::empty);
+    }
+
+    private String etagOf(Canvas canvas) {
+        return "\"" + snapshotHasher.hash(canvas) + "\"";
+    }
+
+    private static boolean matchesNone(String ifNoneMatch, String etag) {
+        if (ifNoneMatch == null || ifNoneMatch.isBlank()) {
+            return false;
+        }
+        for (String candidate : ifNoneMatch.split(",")) {
+            String normalized = candidate.trim();
+            if (normalized.startsWith("W/")) {
+                normalized = normalized.substring(2);
+            }
+            if ("*".equals(normalized) || normalized.equals(etag)
+                    || normalized.equals(etag.replace("\"", ""))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static <T> T parseNumber(String raw, String field, Function<String, T> parser) {
+        try {
+            return parser.apply(raw);
+        } catch (NumberFormatException exception) {
+            throw new BizException(CommunalErrorCode.INVALID_ARGUMENT, exception, field);
+        }
+    }
+
+    private static CanvasView toView(Canvas canvas, CanvasDocument document) {
+        return new CanvasView(canvas.id().value(), document.title(), canvas.version(), document.viewport(),
                 canvas.nodes().stream().map(CanvasController::toView).toList(),
                 canvas.edges().stream().map(CanvasController::toView).toList());
     }
@@ -75,6 +171,12 @@ public class CanvasController {
     private static CanvasView.EdgeView toView(CanvasEdge edge) {
         return new CanvasView.EdgeView(edge.id().value(), edge.sourceNodeId().value(),
                 edge.targetNodeId().value(), edge.type(), edge.data());
+    }
+
+    private static OperationBatchView.ReceiptView toView(OperationReceipt receipt) {
+        return new OperationBatchView.ReceiptView(receipt.operationId().value(),
+                receipt.idempotencyKey().value(), receipt.digest(), receipt.result(),
+                receipt.baseRevision(), receipt.appliedAt().toString());
     }
 
     private static Operation toOperation(Id canvasId, OperationDto dto) {

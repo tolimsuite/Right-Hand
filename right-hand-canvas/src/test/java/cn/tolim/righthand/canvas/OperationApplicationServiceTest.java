@@ -3,7 +3,10 @@ package cn.tolim.righthand.canvas;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.web.MutationId;
+import cn.tolim.righthand.domain.canvas.ApplyResult;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasDocument;
+import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
@@ -13,6 +16,7 @@ import cn.tolim.righthand.domain.canvas.FieldPrecondition;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationLogRepository;
 import cn.tolim.righthand.domain.canvas.OperationPreconditions;
+import cn.tolim.righthand.domain.canvas.OperationReceipt;
 import cn.tolim.righthand.domain.canvas.OperationTarget;
 import org.junit.jupiter.api.Test;
 
@@ -28,6 +32,8 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,10 +46,11 @@ class OperationApplicationServiceTest {
     private final Id imageNodeId = Id.generate();
     private final Id edgeId = Id.generate();
     private final FakeCanvasRepository canvasRepository = new FakeCanvasRepository();
+    private final FakeCanvasDocumentRepository documentRepository = new FakeCanvasDocumentRepository();
     private final FakeOperationLogRepository operationLogRepository = new FakeOperationLogRepository();
     private final FakeSnapshotRepository snapshotRepository = new FakeSnapshotRepository();
-    private final OperationApplicationService service =
-            new OperationApplicationService(canvasRepository, operationLogRepository, snapshotRepository);
+    private final OperationApplicationService service = new OperationApplicationService(
+            canvasRepository, documentRepository, operationLogRepository, snapshotRepository);
 
     @Test
     void addAppendsNodeFromParams() {
@@ -205,14 +212,50 @@ class OperationApplicationServiceTest {
         MutationId second = key("idem-rep-0002");
         operationLogRepository.applied.addAll(List.of(first, second));
 
-        service.apply(List.of(
+        ApplyResult result = service.apply(List.of(
                 operation("element.move", textNodeId, Map.of("x", 1, "y", 1), first),
                 operation("element.remove", imageNodeId, Map.of(), second)));
 
+        assertTrue(result.replayed());
+        assertEquals(List.of(first, second),
+                result.receipts().stream().map(OperationReceipt::idempotencyKey).toList());
         assertTrue(canvasRepository.saved.isEmpty());
         assertEquals(0, canvasRepository.findCalls);
         assertTrue(operationLogRepository.marked.isEmpty());
         assertTrue(snapshotRepository.saved.isEmpty());
+        assertTrue(documentRepository.saved.isEmpty());
+    }
+
+    @Test
+    void appliedBatchReportsReceiptsWithoutReplay() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        MutationId key = key("idem-rcp-0001");
+
+        ApplyResult result = service.apply(List.of(
+                operation("element.move", textNodeId, Map.of("x", 1, "y", 1), key)));
+
+        assertFalse(result.replayed());
+        assertEquals(1, result.receipts().size());
+        OperationReceipt receipt = result.receipts().getFirst();
+        assertEquals(key, receipt.idempotencyKey());
+        assertEquals(64, receipt.digest().length());
+        assertEquals(Map.of("canvasVersion", VERSION + 1), receipt.result());
+        assertEquals(VERSION, receipt.baseRevision());
+        assertNotNull(receipt.appliedAt());
+        assertEquals(List.of(key), operationLogRepository.marked);
+    }
+
+    @Test
+    void operationDigestIsStableForEquivalentOperations() {
+        Operation operation = operation("element.move", textNodeId, Map.of("x", 1, "y", 2), key("idem-dgt-0001"));
+        Operation same = new Operation(operation.operationId(), operation.taskId(), operation.type(),
+                operation.target(), Map.of("y", 2, "x", 1), null, operation.idempotencyKey(), VERSION);
+        Operation different = operation("element.move", textNodeId, Map.of("x", 9, "y", 2), key("idem-dgt-0001"));
+
+        OperationDigest digest = new OperationDigest();
+
+        assertEquals(digest.digest(operation), digest.digest(same));
+        assertTrue(!digest.digest(operation).equals(digest.digest(different)));
     }
 
     @Test
@@ -364,7 +407,8 @@ class OperationApplicationServiceTest {
     @Test
     void capturesSnapshotInsideDefaultIntervalWhenConfiguredShorter() {
         OperationApplicationService frequent = new OperationApplicationService(
-                canvasRepository, operationLogRepository, snapshotRepository, Duration.ofMinutes(1));
+                canvasRepository, documentRepository, operationLogRepository, snapshotRepository,
+                Duration.ofMinutes(1));
         canvasRepository.canvases.put(canvasId, canvas(VERSION));
         snapshotRepository.latest.put(canvasId, Instant.now().minus(Duration.ofMinutes(2)));
 
@@ -803,6 +847,90 @@ class OperationApplicationServiceTest {
         assertTrue(snapshotRepository.pruned.isEmpty());
     }
 
+    @Test
+    void canvasUpdatePatchesTitleAndViewport() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        documentRepository.documents.put(canvasId, new CanvasDocument("Draft", Map.of("x", 1, "y", 2, "zoom", 1)));
+
+        service.apply(List.of(documentOperation(Map.of(
+                "patch", Map.of("title", "Final", "viewport.zoom", 2),
+                "before", Map.of("title", "Draft", "viewport.zoom", 1)), key("idem-doc-0001"))));
+
+        SavedDocument saved = documentRepository.saved.getFirst();
+        assertEquals(canvasId, saved.canvasId());
+        assertEquals("Final", saved.document().title());
+        assertEquals(Map.of("x", 1, "y", 2, "zoom", 2), saved.document().viewport());
+        assertEquals(VERSION + 1, saved.expectedVersion());
+        assertEquals(1, canvasRepository.saved.size());
+    }
+
+    @Test
+    void canvasUpdateStartsFromDocumentDefaultsWhenNoneIsStored() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        service.apply(List.of(documentOperation(Map.of(
+                "patch", Map.of("viewport.x", 40, "viewport.y", 50),
+                "before", Map.of("viewport.x", 0, "viewport.y", 0)), key("idem-doc-0002"))));
+
+        CanvasDocument saved = documentRepository.saved.getFirst().document();
+        assertEquals(CanvasDocument.empty().viewport().get("zoom"), saved.viewport().get("zoom"));
+        assertEquals(40, saved.viewport().get("x"));
+        assertEquals(50, saved.viewport().get("y"));
+    }
+
+    @Test
+    void canvasUpdateRejectsUnknownPathWithoutSavingAnything() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                documentOperation(Map.of("patch", Map.of("viewport.skew", 1),
+                        "before", Map.of("title", "Draft")), key("idem-doc-0003")))));
+
+        assertEquals(CanvasErrorCode.INVALID_OPERATION_BATCH, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+        assertTrue(documentRepository.saved.isEmpty());
+    }
+
+    @Test
+    void canvasUpdateRejectsStaleBaseline() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        documentRepository.documents.put(canvasId, new CanvasDocument("Draft", Map.of("x", 0, "y", 0, "zoom", 1)));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                documentOperation(Map.of("patch", Map.of("title", "Final"),
+                        "before", Map.of("title", "Other")), key("idem-doc-0004")))));
+
+        assertEquals(CanvasErrorCode.PRECONDITION_FAILED, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+        assertTrue(documentRepository.saved.isEmpty());
+    }
+
+    @Test
+    void canvasUpdateRequiresPatchAndBaseline() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                documentOperation(Map.of("patch", Map.of("title", "Final")), key("idem-doc-0005")))));
+
+        assertEquals(CanvasErrorCode.INVALID_OPERATION_BATCH, exception.errorCode());
+        assertTrue(documentRepository.saved.isEmpty());
+    }
+
+    @Test
+    void canvasUpdateBatchStaysAtomicWithElementOperations() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("element.move", imageNodeId, Map.of("x", 7, "y", 8), key("idem-doc-0006")),
+                documentOperation(Map.of("patch", Map.of("unknown", "x"),
+                        "before", Map.of("title", "Draft")), key("idem-doc-0007")))));
+
+        assertEquals(CanvasErrorCode.INVALID_OPERATION_BATCH, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+        assertTrue(documentRepository.saved.isEmpty());
+        assertTrue(operationLogRepository.marked.isEmpty());
+    }
+
     private Canvas canvas(long version) {
         CanvasNode text = new CanvasNode(textNodeId, "text", 10, 20, 120, 40, Map.of("content", "hello"));
         CanvasNode image = new CanvasNode(imageNodeId, "image", 30, 40, 80, 90, Map.of("src", "a.png"));
@@ -812,6 +940,10 @@ class OperationApplicationServiceTest {
 
     private Operation operation(String type, Id elementId, Map<String, Object> params, MutationId key) {
         return operation(type, canvasId, elementId, params, null, key, VERSION);
+    }
+
+    private Operation documentOperation(Map<String, Object> params, MutationId key) {
+        return operation("canvas.update", canvasId, null, params, null, key, VERSION);
     }
 
     private Operation operation(String type, Id elementId, Map<String, Object> params,
@@ -845,10 +977,45 @@ class OperationApplicationServiceTest {
         }
 
         @Override
+        public List<Canvas> findAll(int limit, int offset) {
+            return List.copyOf(canvases.values());
+        }
+
+        @Override
+        public long count() {
+            return canvases.size();
+        }
+
+        @Override
         public void save(Canvas canvas, long expectedVersion) {
             saved.add(new SavedCanvas(canvas, expectedVersion));
             canvases.put(canvas.id(), canvas);
         }
+
+        @Override
+        public void delete(Id canvasId) {
+            canvases.remove(canvasId);
+        }
+    }
+
+    private static final class FakeCanvasDocumentRepository implements CanvasDocumentRepository {
+
+        private final Map<Id, CanvasDocument> documents = new HashMap<>();
+        private final List<SavedDocument> saved = new ArrayList<>();
+
+        @Override
+        public Optional<CanvasDocument> findByCanvasId(Id canvasId) {
+            return Optional.ofNullable(documents.get(canvasId));
+        }
+
+        @Override
+        public void save(Id canvasId, CanvasDocument document, long expectedVersion) {
+            saved.add(new SavedDocument(canvasId, document, expectedVersion));
+            documents.put(canvasId, document);
+        }
+    }
+
+    private record SavedDocument(Id canvasId, CanvasDocument document, long expectedVersion) {
     }
 
     private static final class FakeOperationLogRepository implements OperationLogRepository {
@@ -857,14 +1024,18 @@ class OperationApplicationServiceTest {
         private final List<MutationId> marked = new ArrayList<>();
 
         @Override
-        public boolean isApplied(Id canvasId, MutationId idempotencyKey) {
-            return applied.contains(idempotencyKey);
+        public Optional<OperationReceipt> findReceipt(Id canvasId, MutationId idempotencyKey) {
+            if (!applied.contains(idempotencyKey)) {
+                return Optional.empty();
+            }
+            return Optional.of(new OperationReceipt(canvasId, idempotencyKey, Id.generate(),
+                    "b".repeat(64), Map.of("canvasVersion", VERSION), VERSION, Instant.EPOCH));
         }
 
         @Override
-        public void markApplied(Id canvasId, MutationId idempotencyKey, Id operationId) {
-            applied.add(idempotencyKey);
-            marked.add(idempotencyKey);
+        public void markApplied(OperationReceipt receipt) {
+            applied.add(receipt.idempotencyKey());
+            marked.add(receipt.idempotencyKey());
         }
     }
 
