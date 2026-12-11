@@ -7,18 +7,29 @@ import cn.tolim.righthand.communal.id.Id;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TaskTest {
 
+    private static final Instant CREATED_AT = Instant.parse("2026-12-11T00:00:00Z");
+    private static final String SHA = "a".repeat(64);
+
     private static Task pending() {
         return new Task(Id.generate(), Id.generate(), 1, "draw a cat", Map.of(),
-                TaskStatus.PENDING, null, Instant.parse("2026-12-11T00:00:00Z"));
+                TaskStatus.PENDING, null, null, 0, CREATED_AT);
+    }
+
+    private static TaskCheckpoint checkpoint() {
+        return new TaskCheckpoint(List.of("provider-1"),
+                List.of(new CheckpointArtifact("file:///a.png", SHA, 10L)), "resume-1", CREATED_AT);
     }
 
     @Test
@@ -45,10 +56,10 @@ class TaskTest {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
                 assertThrows(BizException.class,
                         () -> new Task(Id.generate(), Id.generate(), 1, "prompt", Map.of(),
-                                TaskStatus.FAILED, null, Instant.now())).errorCode());
+                                TaskStatus.FAILED, null, null, 0, Instant.now())).errorCode());
         assertThrows(BizException.class,
                 () -> new Task(Id.generate(), Id.generate(), 1, "prompt", Map.of(),
-                        TaskStatus.RUNNING, new TaskFailure("AGENT_FAILED", "boom"), Instant.now()));
+                        TaskStatus.RUNNING, new TaskFailure("AGENT_FAILED", "boom"), null, 0, Instant.now()));
         assertThrows(BizException.class, () -> pending().withStatus(TaskStatus.FAILED));
     }
 
@@ -63,11 +74,87 @@ class TaskTest {
     }
 
     @Test
+    void incrementsAttemptsWithoutChangingStatus() {
+        Task running = pending().withStatus(TaskStatus.RUNNING);
+        Task first = running.withAttempt();
+        assertEquals(1, first.attemptCount());
+        assertEquals(TaskStatus.RUNNING, first.status());
+        assertEquals(2, first.withAttempt().attemptCount());
+        assertEquals(running.taskId(), first.taskId());
+        assertEquals(running.canvasId(), first.canvasId());
+        assertEquals(running.options(), first.options());
+        assertEquals(running.checkpoint(), first.checkpoint());
+        assertEquals(running.createdAt(), first.createdAt());
+        assertEquals(TaskStatus.RETRYING, running.withStatus(TaskStatus.RETRYING).withAttempt().status());
+        assertEquals(TaskStatus.PENDING, pending().withAttempt().status());
+    }
+
+    @Test
+    void rejectsAttemptOverflow() {
+        Task exhausted = new Task(Id.generate(), Id.generate(), 1, "prompt", Map.of(),
+                TaskStatus.RUNNING, null, null, Integer.MAX_VALUE, CREATED_AT);
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, exhausted::withAttempt).errorCode());
+    }
+
+    @Test
+    void replacesCheckpointWithoutChangingStatusOrAttempts() {
+        Task running = pending().withStatus(TaskStatus.RUNNING).withAttempt();
+        Task checkpointed = running.withCheckpoint(checkpoint());
+        assertEquals(checkpoint(), checkpointed.checkpoint());
+        assertEquals(TaskStatus.RUNNING, checkpointed.status());
+        assertEquals(1, checkpointed.attemptCount());
+        assertNull(checkpointed.withCheckpoint(null).checkpoint());
+    }
+
+    @Test
+    void transitionsPreserveAttemptsAndCheckpoints() {
+        TaskCheckpoint checkpoint = checkpoint();
+        Task running = new Task(Id.generate(), Id.generate(), 1, "prompt", Map.of(),
+                TaskStatus.RUNNING, null, checkpoint, 2, CREATED_AT);
+        Task retrying = running.withStatus(TaskStatus.RETRYING);
+        assertEquals(2, retrying.attemptCount());
+        assertEquals(checkpoint, retrying.checkpoint());
+        Task failed = running.fail(new TaskFailure("AGENT_FAILED", "boom"));
+        assertEquals(2, failed.attemptCount());
+        assertEquals(checkpoint, failed.checkpoint());
+        Task succeeded = running.withStatus(TaskStatus.SUCCEEDED);
+        assertEquals(2, succeeded.attemptCount());
+        assertEquals(checkpoint, succeeded.checkpoint());
+    }
+
+    @Test
+    void comparesByValue() {
+        Id taskId = Id.generate();
+        Id canvasId = Id.generate();
+        Task task = new Task(taskId, canvasId, 1, "prompt", Map.of("key", "value"),
+                TaskStatus.PENDING, null, null, 0, CREATED_AT);
+        Task same = new Task(taskId, canvasId, 1, "prompt", Map.of("key", "value"),
+                TaskStatus.PENDING, null, null, 0, CREATED_AT);
+        assertEquals(task, same);
+        assertEquals(task.hashCode(), same.hashCode());
+        assertNotEquals(task, same.withAttempt());
+        assertNotEquals(task, same.withCheckpoint(checkpoint()));
+        assertTrue(task.toString().contains(taskId.value()));
+        assertTrue(task.toString().contains("attemptCount=0"));
+    }
+
+    @Test
     void validatesCreation() {
         assertThrows(BizException.class, () -> new Task(Id.generate(), Id.generate(), -1, "prompt",
-                Map.of(), TaskStatus.PENDING, null, Instant.now()));
+                Map.of(), TaskStatus.PENDING, null, null, 0, Instant.now()));
         assertThrows(BizException.class, () -> new Task(Id.generate(), Id.generate(), 0, " ",
-                Map.of(), TaskStatus.PENDING, null, Instant.now()));
+                Map.of(), TaskStatus.PENDING, null, null, 0, Instant.now()));
+        assertThrows(BizException.class, () -> new Task(Id.generate(), Id.generate(), 0, "prompt",
+                Map.of(), TaskStatus.PENDING, null, null, -1, Instant.now()));
+        assertThrows(BizException.class, () -> new Task(null, Id.generate(), 0, "prompt",
+                Map.of(), TaskStatus.PENDING, null, null, 0, Instant.now()));
+        assertThrows(BizException.class, () -> new Task(Id.generate(), null, 0, "prompt",
+                Map.of(), TaskStatus.PENDING, null, null, 0, Instant.now()));
+        assertThrows(BizException.class, () -> new Task(Id.generate(), Id.generate(), 0, "prompt",
+                Map.of(), null, null, null, 0, Instant.now()));
+        assertThrows(BizException.class, () -> new Task(Id.generate(), Id.generate(), 0, "prompt",
+                Map.of(), TaskStatus.PENDING, null, null, 0, null));
         assertThrows(BizException.class, () -> new TaskFailure("agent_failed", "boom"));
         assertThrows(BizException.class, () -> new TaskFailure("AGENT_FAILED", " "));
     }

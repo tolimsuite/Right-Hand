@@ -12,7 +12,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public record Task(Id taskId, Id canvasId, long canvasVersion, String prompt,
-                   Map<String, Object> options, TaskStatus status, TaskFailure failure, Instant createdAt) {
+                   Map<String, Object> options, TaskStatus status, TaskFailure failure,
+                   TaskCheckpoint checkpoint, int attemptCount, Instant createdAt) {
 
     public Task {
         Validate.notNull(taskId, "taskId");
@@ -23,6 +24,7 @@ public record Task(Id taskId, Id canvasId, long canvasVersion, String prompt,
         Validate.notNull(status, "status");
         Validate.isTrue((status == TaskStatus.FAILED) == (failure != null),
                 CommunalErrorCode.INVALID_ARGUMENT, "failure");
+        Validate.range(attemptCount, "attemptCount", 0, Integer.MAX_VALUE);
         Validate.notNull(createdAt, "createdAt");
     }
 
@@ -39,11 +41,22 @@ public record Task(Id taskId, Id canvasId, long canvasVersion, String prompt,
         return transition(TaskStatus.FAILED, taskFailure);
     }
 
+    public Task withAttempt() {
+        return new Task(taskId, canvasId, canvasVersion, prompt, options, status, failure, checkpoint,
+                attemptCount + 1, createdAt);
+    }
+
+    public Task withCheckpoint(TaskCheckpoint nextCheckpoint) {
+        return new Task(taskId, canvasId, canvasVersion, prompt, options, status, failure, nextCheckpoint,
+                attemptCount, createdAt);
+    }
+
     private Task transition(TaskStatus next, TaskFailure nextFailure) {
         if (!canTransition(status, next)) {
             throw new BizException(CommunalErrorCode.CONFLICT, status.code(), next.code());
         }
-        return new Task(taskId, canvasId, canvasVersion, prompt, options, next, nextFailure, createdAt);
+        return new Task(taskId, canvasId, canvasVersion, prompt, options, next, nextFailure, checkpoint,
+                attemptCount, createdAt);
     }
 
     private static boolean canTransition(TaskStatus from, TaskStatus to) {
