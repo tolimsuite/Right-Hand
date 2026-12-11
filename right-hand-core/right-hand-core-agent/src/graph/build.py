@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import re
 import uuid
+from collections.abc import Callable
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 
@@ -31,6 +32,9 @@ ELEMENT_HEIGHT = 120.0
 ELEMENT_VERTICAL_GAP = 160.0
 
 
+class RunCancelled(Exception): ...
+
+
 class GraphState(TypedDict):
     task_id: str
     canvas_id: str
@@ -39,6 +43,7 @@ class GraphState(TypedDict):
     skill_name: str
     skill_version: int
     skill_body: str
+    is_cancelled: NotRequired[Callable[[], bool] | None]
     recalled: NotRequired[str]
     system_context: NotRequired[str]
     plan: NotRequired[str]
@@ -49,6 +54,7 @@ class GraphState(TypedDict):
 @lru_cache(maxsize=1)
 def _compiled_graph(settings: Settings) -> CompiledStateGraph:
     async def memory_search(state: GraphState) -> dict[str, str]:
+        _raise_if_cancelled(state)
         session_id = state["task_id"]
         hits = search(session_id, state["prompt"], top_k=MEMORY_TOP_K)
         # Hybrid hits size the recall window; assemble renders both injection channels.
@@ -56,14 +62,17 @@ def _compiled_graph(settings: Settings) -> CompiledStateGraph:
         return {"recalled": recalled, "system_context": stable}
 
     async def plan(state: GraphState) -> dict[str, str]:
+        _raise_if_cancelled(state)
         plan_text, _, _ = await complete(_plan_prompt(state), settings)
         return {"plan": plan_text}
 
     async def generate(state: GraphState) -> dict[str, str]:
+        _raise_if_cancelled(state)
         text, _, _ = await complete(_generate_prompt(state), settings)
         return {"text": text}
 
     def build_operations(state: GraphState) -> dict[str, list[Operation]]:
+        _raise_if_cancelled(state)
         return {"operations": _operations(state)}
 
     builder = StateGraph(GraphState)
@@ -79,7 +88,11 @@ def _compiled_graph(settings: Settings) -> CompiledStateGraph:
     return builder.compile()
 
 
-async def run_task(request: RunRequest, settings: Settings) -> list[Operation]:
+async def run_task(
+    request: RunRequest,
+    settings: Settings,
+    is_cancelled: Callable[[], bool] | None = None,
+) -> list[Operation]:
     skill = _select_skill(request.options or {})
     state: GraphState = {
         "task_id": str(request.taskId),
@@ -89,10 +102,17 @@ async def run_task(request: RunRequest, settings: Settings) -> list[Operation]:
         "skill_name": skill.name,
         "skill_version": skill.version,
         "skill_body": skill.body,
+        "is_cancelled": is_cancelled,
     }
     result = await _compiled_graph(settings).ainvoke(state)
     _remember(state["task_id"], result["text"])
     return result["operations"]
+
+
+def _raise_if_cancelled(state: GraphState) -> None:
+    cancelled = state.get("is_cancelled")
+    if cancelled is not None and cancelled():
+        raise RunCancelled()
 
 
 def _select_skill(options: dict[str, Any]) -> Skill:
