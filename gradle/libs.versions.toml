@@ -1,0 +1,29 @@
+[versions]
+spring-boot = "4.2.0"
+spring-boot-management = "1.1.7"
+cuckoo4j = "0.1.0"
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-boot-management" }
+
+[libraries]
+spring-boot-starter = { module = "org.springframework.boot:spring-boot-starter" }
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-boot-starter-jdbc = { module = "org.springframework.boot:spring-boot-starter-jdbc" }
+spring-boot-starter-data-redis = { module = "org.springframework.boot:spring-boot-starter-data-redis" }
+spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
+spring-web = { module = "org.springframework:spring-web" }
+jackson-annotations = { module = "com.fasterxml.jackson.core:jackson-annotations" }
+postgresql = { module = "org.postgresql:postgresql" }
+junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+cuckoo4j-contract = { module = "cn.tolim:cuckoo4j-contract", version.ref = "cuckoo4j" }
+cuckoo4j-core = { module = "cn.tolim:cuckoo4j-core", version.ref = "cuckoo4j" }
+cuckoo4j-foundation = { module = "cn.tolim:cuckoo4j-foundation", version.ref = "cuckoo4j" }
+cuckoo4j-provider = { module = "cn.tolim:cuckoo4j-provider", version.ref = "cuckoo4j" }
+cuckoo4j-media-video = { module = "cn.tolim:cuckoo4j-media-video", version.ref = "cuckoo4j" }
+cuckoo4j-media-audio = { module = "cn.tolim:cuckoo4j-media-audio", version.ref = "cuckoo4j" }
+cuckoo4j-media-image = { module = "cn.tolim:cuckoo4j-media-image", version.ref = "cuckoo4j" }
+cuckoo4j-langchain4j = { module = "cn.tolim:cuckoo4j-langchain4j", version.ref = "cuckoo4j" }
+cuckoo4j-spring-boot-starter = { module = "cn.tolim:cuckoo4j-spring-boot-starter", version.ref = "cuckoo4j" }

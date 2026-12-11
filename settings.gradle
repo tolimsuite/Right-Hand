@@ -1,0 +1,13 @@
+rootProject.name = 'right-hand'
+
+include 'right-hand-communal'
+include 'right-hand-domain'
+include 'right-hand-infra'
+include 'right-hand-canvas'
+include 'right-hand-task'
+include 'right-hand-plugin'
+include 'right-hand-agent'
+include 'right-hand-sse'
+include 'right-hand-ops'
+include 'right-hand-request'
+include 'right-hand-app'
