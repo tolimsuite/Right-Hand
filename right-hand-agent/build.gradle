@@ -1,0 +1,4 @@
+dependencies {
+    implementation project(':right-hand-communal')
+    implementation project(':right-hand-domain')
+}

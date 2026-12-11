@@ -1,0 +1,12 @@
+dependencies {
+    implementation project(':right-hand-communal')
+    implementation project(':right-hand-domain')
+    implementation project(':right-hand-canvas')
+    implementation project(':right-hand-task')
+    implementation project(':right-hand-plugin')
+    implementation project(':right-hand-agent')
+    implementation project(':right-hand-sse')
+    implementation project(':right-hand-ops')
+
+    implementation libs.spring.boot.starter.webmvc
+}

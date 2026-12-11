@@ -1,0 +1,11 @@
+dependencies {
+    implementation project(':right-hand-communal')
+    implementation project(':right-hand-domain')
+
+    implementation libs.spring.boot.starter.jdbc
+    runtimeOnly libs.postgresql
+
+    implementation libs.spring.boot.starter.data.redis
+
+    implementation libs.spring.web
+}
