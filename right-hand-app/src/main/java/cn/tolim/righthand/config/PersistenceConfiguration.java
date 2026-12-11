@@ -1,14 +1,21 @@
 package cn.tolim.righthand.config;
 
+import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.error.CommunalErrorCode;
+import cn.tolim.righthand.domain.asset.ObjectStorage;
 import cn.tolim.righthand.infra.asset.JdbcAssetRepository;
 import cn.tolim.righthand.infra.asset.LocalFileObjectStorage;
+import cn.tolim.righthand.infra.asset.S3ObjectStorage;
+import cn.tolim.righthand.infra.asset.S3ObjectStorageConfig;
 import cn.tolim.righthand.infra.canvas.CanvasCodec;
 import cn.tolim.righthand.infra.canvas.JdbcCanvasRepository;
 import cn.tolim.righthand.infra.canvas.JdbcCanvasSnapshotRepository;
 import cn.tolim.righthand.infra.canvas.JdbcOperationLogRepository;
 import cn.tolim.righthand.infra.channel.JdbcChannelRepository;
 import cn.tolim.righthand.infra.channel.JdbcChannelSettingsRepository;
+import cn.tolim.righthand.infra.queue.RedisDelayedTaskScheduler;
 import cn.tolim.righthand.infra.queue.RedisStreamTaskQueue;
+import cn.tolim.righthand.infra.queue.RedisStreamTaskReclaimer;
 import cn.tolim.righthand.infra.queue.SpringStreamGateway;
 import cn.tolim.righthand.infra.task.JdbcTaskRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -28,6 +35,8 @@ import java.time.Duration;
 public class PersistenceConfiguration {
 
     private static final String TASK_GROUP = "right-hand-task-workers";
+    private static final String STORAGE_TYPE_LOCAL = "local";
+    private static final String STORAGE_TYPE_S3 = "s3";
 
     @Bean
     public JdbcClient jdbcClient(DataSource dataSource) {
@@ -65,9 +74,21 @@ public class PersistenceConfiguration {
     }
 
     @Bean
-    public LocalFileObjectStorage objectStorage(
-            @Value("${right-hand.storage.root:./data/assets}") String rootDirectory) {
-        return new LocalFileObjectStorage(Path.of(rootDirectory));
+    public ObjectStorage objectStorage(
+            @Value("${right-hand.storage.type:local}") String type,
+            @Value("${right-hand.storage.root:./data/assets}") String rootDirectory,
+            @Value("${right-hand.storage.s3.endpoint:}") String endpoint,
+            @Value("${right-hand.storage.s3.region:}") String region,
+            @Value("${right-hand.storage.s3.bucket:}") String bucket,
+            @Value("${right-hand.storage.s3.access-key:}") String accessKey,
+            @Value("${right-hand.storage.s3.secret-key:}") String secretKey,
+            @Value("${right-hand.storage.s3.path-style:true}") boolean pathStyle) {
+        return switch (type) {
+            case STORAGE_TYPE_LOCAL -> new LocalFileObjectStorage(Path.of(rootDirectory));
+            case STORAGE_TYPE_S3 -> new S3ObjectStorage(
+                    new S3ObjectStorageConfig(endpoint, region, bucket, accessKey, secretKey, pathStyle));
+            default -> throw new BizException(CommunalErrorCode.INVALID_ARGUMENT, "right-hand.storage.type");
+        };
     }
 
     @Bean
@@ -85,6 +106,18 @@ public class PersistenceConfiguration {
                                           @Value("${right-hand.task.stream:right-hand:tasks}") String stream) {
         return new RedisStreamTaskQueue(new SpringStreamGateway(redisTemplate), stream, TASK_GROUP, consumerId(),
                 Duration.ofSeconds(2));
+    }
+
+    @Bean
+    public RedisStreamTaskReclaimer taskReclaimer(StringRedisTemplate redisTemplate,
+                                                  @Value("${right-hand.task.stream:right-hand:tasks}")
+                                                  String stream) {
+        return new RedisStreamTaskReclaimer(new SpringStreamGateway(redisTemplate), stream, TASK_GROUP, consumerId());
+    }
+
+    @Bean
+    public RedisDelayedTaskScheduler delayedTaskScheduler(StringRedisTemplate redisTemplate) {
+        return new RedisDelayedTaskScheduler(redisTemplate);
     }
 
     private static String consumerId() {
