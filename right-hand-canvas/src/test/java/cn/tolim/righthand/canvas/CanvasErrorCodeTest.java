@@ -37,6 +37,10 @@ class CanvasErrorCodeTest {
         assertEquals(HttpStatus.BAD_REQUEST, CanvasErrorCode.INVALID_OPERATION_BATCH.httpStatus());
         assertEquals(HttpStatus.NOT_FOUND, CanvasErrorCode.CANVAS_NOT_FOUND.httpStatus());
         assertEquals(HttpStatus.NOT_FOUND, CanvasErrorCode.SNAPSHOT_NOT_FOUND.httpStatus());
+        assertEquals(HttpStatus.GONE, CanvasErrorCode.SHARE_EXPIRED.httpStatus());
+        assertEquals(HttpStatus.NOT_FOUND, CanvasErrorCode.UPLOAD_SESSION_NOT_FOUND.httpStatus());
+        assertEquals(HttpStatus.BAD_REQUEST, CanvasErrorCode.UPLOAD_CHUNK_INVALID.httpStatus());
+        assertEquals(HttpStatus.PAYLOAD_TOO_LARGE, CanvasErrorCode.UPLOAD_TOO_LARGE.httpStatus());
     }
 
     @Test
@@ -60,5 +64,21 @@ class CanvasErrorCodeTest {
                 Locale.SIMPLIFIED_CHINESE, CanvasErrorCode.SNAPSHOT_NOT_FOUND, "abc", 3));
         assertEquals("Canvas history version not found: abc version 3", ErrorMessageResolver.DEFAULT.resolve(
                 Locale.ENGLISH, CanvasErrorCode.SNAPSHOT_NOT_FOUND, "abc", 3));
+        assertEquals("画布分享链接已过期：abc", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.SIMPLIFIED_CHINESE, CanvasErrorCode.SHARE_EXPIRED, "abc"));
+        assertEquals("Canvas share link has expired: abc", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.ENGLISH, CanvasErrorCode.SHARE_EXPIRED, "abc"));
+        assertEquals("上传会话不存在：abc", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.SIMPLIFIED_CHINESE, CanvasErrorCode.UPLOAD_SESSION_NOT_FOUND, "abc"));
+        assertEquals("Upload session not found: abc", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.ENGLISH, CanvasErrorCode.UPLOAD_SESSION_NOT_FOUND, "abc"));
+        assertEquals("上传分片不合法：2", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.SIMPLIFIED_CHINESE, CanvasErrorCode.UPLOAD_CHUNK_INVALID, 2));
+        assertEquals("Invalid upload chunk: 2", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.ENGLISH, CanvasErrorCode.UPLOAD_CHUNK_INVALID, 2));
+        assertEquals("上传内容超出大小限制：9", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.SIMPLIFIED_CHINESE, CanvasErrorCode.UPLOAD_TOO_LARGE, 9));
+        assertEquals("Upload exceeds the size limit: 9", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.ENGLISH, CanvasErrorCode.UPLOAD_TOO_LARGE, 9));
     }
 }

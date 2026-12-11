@@ -10,4 +10,9 @@ class HttpStatusTest {
     void goneExposesStatus410() {
         assertEquals(410, HttpStatus.GONE.code());
     }
+
+    @Test
+    void payloadTooLargeExposesStatus413() {
+        assertEquals(413, HttpStatus.PAYLOAD_TOO_LARGE.code());
+    }
 }
