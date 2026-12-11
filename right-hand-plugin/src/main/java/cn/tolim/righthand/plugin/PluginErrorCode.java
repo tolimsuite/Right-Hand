@@ -21,7 +21,31 @@ public enum PluginErrorCode implements ErrorCode {
     PACKAGE_VERSION_CONFLICT(4012, HttpStatus.CONFLICT, "plugin.package_version_conflict", false),
     PACKAGE_CHECKSUM_MISMATCH(4013, HttpStatus.UNPROCESSABLE_ENTITY, "plugin.package_checksum_mismatch", false),
     PACKAGE_ROLLBACK_UNAVAILABLE(4014, HttpStatus.CONFLICT, "plugin.package_rollback_unavailable", false),
-    PACKAGE_IO_FAILED(4015, HttpStatus.INTERNAL_SERVER_ERROR, "plugin.package_io_failed", false);
+    PACKAGE_IO_FAILED(4015, HttpStatus.INTERNAL_SERVER_ERROR, "plugin.package_io_failed", false),
+    IMAGE_DERIVATIVE_MEDIA_UNSUPPORTED(4016, HttpStatus.UNPROCESSABLE_ENTITY,
+            "plugin.image_derivative_media_unsupported", false),
+    IMAGE_DERIVATIVE_SOURCE_TOO_LARGE(4017, HttpStatus.PAYLOAD_TOO_LARGE,
+            "plugin.image_derivative_source_too_large", false),
+    IMAGE_DERIVATIVE_INVALID_OPERATION(4018, HttpStatus.UNPROCESSABLE_ENTITY,
+            "plugin.image_derivative_invalid_operation", false),
+    IMAGE_DERIVATIVE_DECODE_FAILED(4019, HttpStatus.UNPROCESSABLE_ENTITY,
+            "plugin.image_derivative_decode_failed", false),
+    IMAGE_DERIVATIVE_ENCODE_FAILED(4020, HttpStatus.INTERNAL_SERVER_ERROR,
+            "plugin.image_derivative_encode_failed", false),
+    VIDEO_COMPOSITION_MEDIA_UNSUPPORTED(4021, HttpStatus.UNPROCESSABLE_ENTITY,
+            "plugin.video_composition_media_unsupported", false),
+    VIDEO_COMPOSITION_SOURCE_TOO_LARGE(4022, HttpStatus.PAYLOAD_TOO_LARGE,
+            "plugin.video_composition_source_too_large", false),
+    VIDEO_COMPOSITION_OUTPUT_TOO_LARGE(4023, HttpStatus.PAYLOAD_TOO_LARGE,
+            "plugin.video_composition_output_too_large", false),
+    VIDEO_COMPOSITION_PROCESS_FAILED(4024, HttpStatus.UNPROCESSABLE_ENTITY,
+            "plugin.video_composition_process_failed", false),
+    VIDEO_COMPOSITION_TIMEOUT(4025, HttpStatus.INTERNAL_SERVER_ERROR,
+            "plugin.video_composition_timeout", false),
+    VIDEO_COMPOSITION_EXECUTABLE_UNAVAILABLE(4026, HttpStatus.SERVICE_UNAVAILABLE,
+            "plugin.video_composition_executable_unavailable", false),
+    VIDEO_COMPOSITION_IO_FAILED(4027, HttpStatus.INTERNAL_SERVER_ERROR,
+            "plugin.video_composition_io_failed", false);
 
     private final int number;
     private final HttpStatus httpStatus;
