@@ -15,11 +15,16 @@ public final class ApiRoutes {
     public static final String CANVAS_IMPORT = CANVASES + "/import";
     public static final String CANVAS_NODE_TYPES = V1 + "/canvas-node-types";
     public static final String CANVAS_TEMPLATES = V1 + "/canvas-templates";
+    public static final String CANVAS_STORYBOARDS = CANVASES + "/{canvasId}/storyboards";
+    public static final String CANVAS_TIMELINE = CANVASES + "/{canvasId}/timeline";
+    public static final String CANVAS_WORLD_SCENES = CANVASES + "/{canvasId}/world-scenes";
     public static final String SHARES = V1 + "/shares";
     public static final String UPLOADS = V1 + "/uploads";
     public static final String ASSETS = V1 + "/assets";
     public static final String ASSET_VIDEO_COMPOSITIONS = ASSETS + "/video-compositions";
     public static final String CHANNELS = V1 + "/channels";
+    public static final String CHANNELS_HEALTH = CHANNELS + "/health";
+    public static final String CHANNELS_USAGE = CHANNELS + "/usage";
     public static final String PROTOCOLS = V1 + "/protocols";
     public static final String PLUGINS = V1 + "/plugins";
     public static final String VOICE_PROFILES = V1 + "/voice-profiles";
