@@ -67,9 +67,29 @@ the Java side and `config.api.API_PREFIX` on the Python side.
   change updates both in the same change.
 - uv is not installed in this environment; do not claim a Python check that did not run.
 
+## Web Workspace
+
+`right-hand-web` is an npm workspaces monorepo scaffolded from the BrainID web workspace
+(`apps/*`, `packages/*`, `e2e`). Run npm commands from `right-hand-web/`.
+
+| Workspace | Role |
+| --------- | ---- |
+| `apps/portal` | Umi Max SPA (port 4200) proxying `right-hand-portal` (8080); placeholder route only |
+| `apps/mgt` | Umi Max SPA (port 4300) proxying `right-hand-mgt` (8081); placeholder route only |
+| `packages/api-client` | OpenAPI client generated from `api-docs/openapi/v3_0/apis_api_v1.json` |
+| `packages/site-*` | Shared placeholders: `site-utils`, `site-i18n`, `site-ui`, `site-authentication` |
+| `e2e` | Playwright suite; no specs yet |
+
+- The apps and shared `site-*` packages are structural placeholders; no business modules or
+  shared implementations exist yet.
+- `@right-hand/api-client` is generated with `npm run openapi:generate` (openapi-generator-cli,
+  version pinned in `openapitools.json`); `entry/index.ts` is hand-written.
+- Web verification: `npm run typecheck` and `npm test`; neither is part of `./gradlew build`.
+
 ## Out of Scope (v1)
 
-Frontend applications and realtime collaboration (WebSocket presence).
+Realtime collaboration (WebSocket presence). Frontend apps exist only as the unimplemented
+`right-hand-web` skeleton.
 
 ## Capabilities
 

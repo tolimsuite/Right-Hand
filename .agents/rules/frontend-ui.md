@@ -1,7 +1,6 @@
 # Frontend UI Rules
 
-No frontend exists in the repository yet. These rules apply once a frontend is added, and the
-repository records that decision in `AGENTS.md`.
+`right-hand-web` holds the web workspace skeleton; these rules apply to every frontend change.
 
 ## Design System
 

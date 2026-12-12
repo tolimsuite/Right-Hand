@@ -1,1 +1,0 @@
-"""Chat gateway test package."""
