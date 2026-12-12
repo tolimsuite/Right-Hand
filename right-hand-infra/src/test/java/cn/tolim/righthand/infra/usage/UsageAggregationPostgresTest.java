@@ -120,7 +120,7 @@ class UsageAggregationPostgresTest {
                      values (?, ?, 0, 'prompt', cast(? as jsonb), ?, ?, ?, ?)
                      """)) {
             insert.setObject(1, UUID.randomUUID());
-            insert.setObject(2, UUID.randomUUID());
+            insert.setObject(2, insertCanvas());
             insert.setString(3, options);
             insert.setString(4, status);
             insert.setString(5, failureCode);
@@ -129,6 +129,19 @@ class UsageAggregationPostgresTest {
             insert.setObject(7, createdAtValue);
             insert.executeUpdate();
         }
+    }
+
+    private static UUID insertCanvas() throws SQLException {
+        UUID canvasId = UUID.randomUUID();
+        try (Connection connection = open();
+             PreparedStatement insert = connection.prepareStatement("""
+                     insert into canvases (canvas_id, version, nodes, edges, created_at, updated_at)
+                     values (?, 0, '[]'::jsonb, '[]'::jsonb, now(), now())
+                     """)) {
+            insert.setObject(1, canvasId);
+            insert.executeUpdate();
+        }
+        return canvasId;
     }
 
     private static void insertLedger(Id wallet, String state, long amountMinor, String createdAt)

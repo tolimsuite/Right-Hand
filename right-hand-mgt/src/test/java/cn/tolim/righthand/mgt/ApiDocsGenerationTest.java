@@ -22,7 +22,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Tag("api-docs")
-@SpringBootTest(properties = {"spring.flyway.enabled=false", "right-hand.worker.enabled=false"})
+@SpringBootTest(properties = {"spring.flyway.enabled=false", "right-hand.worker.enabled=false",
+        "spring.session.data.redis.repository-type=default"})
 class ApiDocsGenerationTest {
 
     private static final String OUTPUT_PROPERTY = "right-hand.api-docs.output";

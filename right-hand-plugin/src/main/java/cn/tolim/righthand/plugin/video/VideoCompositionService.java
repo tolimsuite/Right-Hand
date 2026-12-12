@@ -8,6 +8,7 @@ import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.asset.ObjectStorage;
 import cn.tolim.righthand.domain.media.VideoCompositionOperation;
+import cn.tolim.righthand.domain.media.VideoSubtitles;
 import cn.tolim.righthand.plugin.PluginErrorCode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -104,18 +105,37 @@ public final class VideoCompositionService {
 
     private byte[] runComposition(VideoCompositionOperation operation, Path workspace) {
         Path output = switch (operation) {
-            case VideoCompositionOperation.Concat concat -> {
-                writeConcatList(workspace, concat.assetIds().size());
-                yield concatWithStreamCopyFallback(workspace);
-            }
-            case VideoCompositionOperation.Trim trim -> run(
-                    VideoCompositionCommands.trim(trim.startSeconds(), trim.endSeconds()), workspace,
-                    workspace.resolve(VideoCompositionCommands.OUTPUT_VIDEO_NAME));
+            case VideoCompositionOperation.Concat concat -> runConcat(concat, workspace);
+            case VideoCompositionOperation.Trim trim -> runTrim(trim, workspace);
             case VideoCompositionOperation.Frame frame -> run(
                     VideoCompositionCommands.frame(frame.frameAtSeconds()), workspace,
                     workspace.resolve(VideoCompositionCommands.OUTPUT_FRAME_NAME));
         };
         return readOutput(output);
+    }
+
+    private Path runConcat(VideoCompositionOperation.Concat concat, Path workspace) {
+        writeConcatList(workspace, concat.assetIds().size());
+        if (concat.subtitles().isEmpty()) {
+            return concatWithStreamCopyFallback(workspace);
+        }
+        writeSubtitles(workspace, concat.subtitles(), 0L);
+        return run(VideoCompositionCommands.concat(concat.subtitles()), workspace, outputVideo(workspace));
+    }
+
+    private Path runTrim(VideoCompositionOperation.Trim trim, Path workspace) {
+        if (trim.subtitles().isEmpty()) {
+            return run(VideoCompositionCommands.trim(trim.startSeconds(), trim.endSeconds()), workspace,
+                    outputVideo(workspace));
+        }
+        // Output-side seeking keeps decoded frames on the source timeline, so the burn-in copy is shifted.
+        writeSubtitles(workspace, trim.subtitles(), Math.round(trim.startSeconds() * 1000.0));
+        return run(VideoCompositionCommands.trim(trim.startSeconds(), trim.endSeconds(), trim.subtitles()), workspace,
+                outputVideo(workspace));
+    }
+
+    private static Path outputVideo(Path workspace) {
+        return workspace.resolve(VideoCompositionCommands.OUTPUT_VIDEO_NAME);
     }
 
     private Path concatWithStreamCopyFallback(Path workspace) {
@@ -191,6 +211,15 @@ public final class VideoCompositionService {
         try {
             Files.writeString(workspace.resolve(VideoCompositionCommands.CONCAT_LIST_NAME),
                     VideoCompositionCommands.concatList(inputCount), StandardCharsets.UTF_8);
+        } catch (IOException exception) {
+            throw new BizException(PluginErrorCode.VIDEO_COMPOSITION_IO_FAILED, exception);
+        }
+    }
+
+    private void writeSubtitles(Path workspace, VideoSubtitles subtitles, long offsetMillis) {
+        try {
+            Files.writeString(workspace.resolve(SrtSubtitles.FILE_NAME), SrtSubtitles.render(subtitles, offsetMillis),
+                    StandardCharsets.UTF_8);
         } catch (IOException exception) {
             throw new BizException(PluginErrorCode.VIDEO_COMPOSITION_IO_FAILED, exception);
         }

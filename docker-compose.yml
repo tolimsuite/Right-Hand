@@ -1,0 +1,131 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: right_hand
+      POSTGRES_USER: right_hand
+      POSTGRES_PASSWORD: ${RIGHT_HAND_DATABASE_PASSWORD:?set RIGHT_HAND_DATABASE_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U right_hand -d right_hand"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  core:
+    build:
+      context: ./right-hand-core
+      dockerfile: Dockerfile
+    environment:
+      RIGHT_HAND_INTERNAL_TOKEN: ${RIGHT_HAND_INTERNAL_TOKEN:?set RIGHT_HAND_INTERNAL_TOKEN}
+      RIGHT_HAND_MEMORY_DIR: /app/data/memory
+      RIGHT_HAND_CHECKPOINT_DIR: /app/data/checkpoints
+    volumes:
+      - core-data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  portal:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: portal
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      core:
+        condition: service_healthy
+    environment:
+      RIGHT_HAND_DATABASE_URL: jdbc:postgresql://postgres:5432/right_hand
+      RIGHT_HAND_DATABASE_USERNAME: right_hand
+      RIGHT_HAND_DATABASE_PASSWORD: ${RIGHT_HAND_DATABASE_PASSWORD:?set RIGHT_HAND_DATABASE_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      RIGHT_HAND_AGENT_BASE_URL: http://core:8000
+      RIGHT_HAND_INTERNAL_TOKEN: ${RIGHT_HAND_INTERNAL_TOKEN:?set RIGHT_HAND_INTERNAL_TOKEN}
+      RIGHT_HAND_AUTH_BASE_URL: ${RIGHT_HAND_AUTH_BASE_URL:-http://localhost:1990}
+      RIGHT_HAND_PORTAL_CLIENT_ID: ${RIGHT_HAND_PORTAL_CLIENT_ID:-right-hand-portal}
+      RIGHT_HAND_PORTAL_CLIENT_SECRET: ${RIGHT_HAND_PORTAL_CLIENT_SECRET:-}
+      RIGHT_HAND_SSE_STORE: redis
+      RIGHT_HAND_RATE_LIMIT_STORE: redis
+      RIGHT_HAND_WORKER_ENABLED: "true"
+      RIGHT_HAND_STORAGE_ROOT: /app/data/assets
+      RIGHT_HAND_UPLOAD_TEMP_DIR: /app/data/uploads
+    volumes:
+      - portal-data:/app/data
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/actuator/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  mgt:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: mgt
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      core:
+        condition: service_healthy
+    environment:
+      RIGHT_HAND_DATABASE_URL: jdbc:postgresql://postgres:5432/right_hand
+      RIGHT_HAND_DATABASE_USERNAME: right_hand
+      RIGHT_HAND_DATABASE_PASSWORD: ${RIGHT_HAND_DATABASE_PASSWORD:?set RIGHT_HAND_DATABASE_PASSWORD}
+      SPRING_DATA_REDIS_HOST: redis
+      RIGHT_HAND_AGENT_BASE_URL: http://core:8000
+      RIGHT_HAND_INTERNAL_TOKEN: ${RIGHT_HAND_INTERNAL_TOKEN:?set RIGHT_HAND_INTERNAL_TOKEN}
+      RIGHT_HAND_AUTH_BASE_URL: ${RIGHT_HAND_AUTH_BASE_URL:-http://localhost:1990}
+      RIGHT_HAND_MGT_CLIENT_ID: ${RIGHT_HAND_MGT_CLIENT_ID:-right-hand-mgt}
+      RIGHT_HAND_MGT_CLIENT_SECRET: ${RIGHT_HAND_MGT_CLIENT_SECRET:-}
+      RIGHT_HAND_SSE_STORE: redis
+      RIGHT_HAND_RATE_LIMIT_STORE: redis
+      RIGHT_HAND_STORAGE_ROOT: /app/data/assets
+      RIGHT_HAND_UPLOAD_TEMP_DIR: /app/data/uploads
+    volumes:
+      - mgt-data:/app/data
+    ports:
+      - "8081:8081"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ["metrics"]
+    depends_on:
+      portal:
+        condition: service_healthy
+      mgt:
+        condition: service_healthy
+    volumes:
+      - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./deploy/internal_token:/etc/prometheus/internal_token:ro
+    ports:
+      - "127.0.0.1:9090:9090"
+
+volumes:
+  postgres-data:
+  core-data:
+  portal-data:
+  mgt-data:

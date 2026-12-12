@@ -15,7 +15,11 @@ public sealed interface VideoCompositionOperation {
 
     List<Id> inputAssetIds();
 
-    record Concat(List<Id> assetIds) implements VideoCompositionOperation {
+    record Concat(List<Id> assetIds, VideoSubtitles subtitles) implements VideoCompositionOperation {
+
+        public Concat(List<Id> assetIds) {
+            this(assetIds, VideoSubtitles.none());
+        }
 
         public Concat {
             Validate.notNull(assetIds, "assetIds");
@@ -24,6 +28,7 @@ public sealed interface VideoCompositionOperation {
             Validate.isTrue(assetIds.stream().allMatch(Objects::nonNull),
                     CommunalErrorCode.INVALID_ARGUMENT, "assetIds");
             assetIds = List.copyOf(assetIds);
+            Validate.notNull(subtitles, "subtitles");
         }
 
         @Override
@@ -32,13 +37,19 @@ public sealed interface VideoCompositionOperation {
         }
     }
 
-    record Trim(Id assetId, double startSeconds, double endSeconds) implements VideoCompositionOperation {
+    record Trim(Id assetId, double startSeconds, double endSeconds, VideoSubtitles subtitles)
+            implements VideoCompositionOperation {
+
+        public Trim(Id assetId, double startSeconds, double endSeconds) {
+            this(assetId, startSeconds, endSeconds, VideoSubtitles.none());
+        }
 
         public Trim {
             Validate.notNull(assetId, "assetId");
             requireSeconds(startSeconds, "startSeconds");
             requireSeconds(endSeconds, "endSeconds");
             Validate.isTrue(endSeconds > startSeconds, CommunalErrorCode.INVALID_ARGUMENT, "endSeconds");
+            Validate.notNull(subtitles, "subtitles");
         }
 
         @Override

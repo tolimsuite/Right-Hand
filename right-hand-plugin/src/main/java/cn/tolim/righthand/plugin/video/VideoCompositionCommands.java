@@ -1,5 +1,7 @@
 package cn.tolim.righthand.plugin.video;
 
+import cn.tolim.righthand.domain.media.VideoSubtitles;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -26,7 +28,11 @@ final class VideoCompositionCommands {
     }
 
     static List<String> concat() {
-        return videoOutput(concatInput());
+        return concat(VideoSubtitles.none());
+    }
+
+    static List<String> concat(VideoSubtitles subtitles) {
+        return videoOutput(concatInput(), subtitles);
     }
 
     static List<String> concatCopy() {
@@ -51,6 +57,10 @@ final class VideoCompositionCommands {
     }
 
     static List<String> trim(double startSeconds, double endSeconds) {
+        return trim(startSeconds, endSeconds, VideoSubtitles.none());
+    }
+
+    static List<String> trim(double startSeconds, double endSeconds, VideoSubtitles subtitles) {
         List<String> arguments = baseArguments();
         arguments.add("-i");
         arguments.add(inputName(0));
@@ -58,7 +68,7 @@ final class VideoCompositionCommands {
         arguments.add(seconds(startSeconds));
         arguments.add("-to");
         arguments.add(seconds(endSeconds));
-        return videoOutput(arguments);
+        return videoOutput(arguments, subtitles);
     }
 
     static List<String> frame(double frameAtSeconds) {
@@ -84,7 +94,11 @@ final class VideoCompositionCommands {
         return arguments;
     }
 
-    private static List<String> videoOutput(List<String> arguments) {
+    private static List<String> videoOutput(List<String> arguments, VideoSubtitles subtitles) {
+        if (!subtitles.isEmpty()) {
+            arguments.add("-vf");
+            arguments.add("subtitles=" + SrtSubtitles.FILE_NAME);
+        }
         arguments.add("-c:v");
         arguments.add("libx264");
         arguments.add("-preset");

@@ -1,11 +1,15 @@
 package cn.tolim.righthand.portal.web;
 
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
+import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.task.Task;
+import cn.tolim.righthand.task.media.MediaTaskSubmissionService;
+import cn.tolim.righthand.task.submission.TaskSubmissionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
@@ -28,7 +32,8 @@ class MediaTaskControllerTest {
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingTaskQueue queue = new RecordingTaskQueue();
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new MediaTaskController(repository, queue))
+            .standaloneSetup(new MediaTaskController(
+                    new MediaTaskSubmissionService(new TaskSubmissionService(repository, queue))))
             .setControllerAdvice(new GlobalExceptionHandler())
             .addFilters(new RequestContextFilter())
             .build();
@@ -39,7 +44,8 @@ class MediaTaskControllerTest {
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","capability":"image","prompt":"a red fox",
-                                 "modelId":"flux-1","options":{"estimatedCost":{"minor":120,"currency":"USD"}}}
+                                 "modelId":"flux-1","options":{"estimatedCost":"1.20","currency":"USD",
+                                 "width":1024}}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isAccepted())
                 .andExpect(header().string("Location", matchesPattern("/apis/right-hand.tolim.cn/v1/media/tasks/[0-9a-f-]{36}")))
@@ -57,7 +63,9 @@ class MediaTaskControllerTest {
         assertEquals("flux-1", saved.modelId());
         assertEquals("media", saved.options().get("kind"));
         assertEquals("image", saved.options().get("capability"));
-        assertEquals(Map.of("minor", 120, "currency", "USD"), saved.options().get("estimatedCost"));
+        assertEquals("1.20", saved.options().get("estimatedCost"));
+        assertEquals("USD", saved.options().get("currency"));
+        assertEquals(1024, saved.options().get("width"));
         assertEquals(List.of(saved.taskId()), queue.enqueued());
     }
 
@@ -67,7 +75,8 @@ class MediaTaskControllerTest {
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","capability":"video","prompt":"a wave",
-                                 "options":{"kind":"agent","capability":"llm","duration":5}}
+                                 "options":{"kind":"agent","capability":"llm","duration":5,
+                                 "estimatedCost":"2.00"}}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isAccepted());
 
@@ -82,14 +91,16 @@ class MediaTaskControllerTest {
         mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
-                                {"canvasId":"%s","capability":"embedding","prompt":"a paragraph"}
+                                {"canvasId":"%s","capability":"embedding","prompt":"a paragraph",
+                                 "options":{"estimatedCost":"0.00"}}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isAccepted());
 
         Task saved = repository.saved();
         assertEquals("embedding", saved.options().get("capability"));
         assertNull(saved.modelId());
-        assertEquals(Map.of("kind", "media", "capability", "embedding"), saved.options());
+        assertEquals(Map.of("kind", "media", "capability", "embedding", "estimatedCost", "0.00"),
+                saved.options());
     }
 
     @Test
@@ -98,7 +109,7 @@ class MediaTaskControllerTest {
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","capability":"video","prompt":"a wave",
-                                 "async":true,"options":{"durationSeconds":5}}
+                                 "async":true,"options":{"durationSeconds":5,"estimatedCost":"2.00"}}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isAccepted());
 
@@ -110,11 +121,72 @@ class MediaTaskControllerTest {
     }
 
     @Test
+    void createRejectsAsyncForACapabilityWithoutProviderHostedJobs() throws Exception {
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"canvasId":"%s","capability":"image","prompt":"a wave","async":true,
+                                 "options":{"estimatedCost":"1.00"}}
+                                """.formatted(CANVAS_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
+
+        assertNull(repository.saved());
+        assertEquals(List.of(), queue.enqueued());
+    }
+
+    @Test
+    void createRejectsAMissingEstimate() throws Exception {
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"canvasId":"%s","capability":"image","prompt":"a red fox"}
+                                """.formatted(CANVAS_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("TASK_3003"));
+
+        assertNull(repository.saved());
+        assertEquals(List.of(), queue.enqueued());
+    }
+
+    @Test
+    void createRejectsAnUnparsableEstimate() throws Exception {
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"canvasId":"%s","capability":"image","prompt":"a red fox",
+                                 "options":{"estimatedCost":{"minor":120,"currency":"USD"}}}
+                                """.formatted(CANVAS_ID)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("TASK_3003"));
+
+        assertNull(repository.saved());
+    }
+
+    @Test
+    void createRejectsAConcurrentTaskOnTheSameCanvas() throws Exception {
+        repository.save(new Task(Id.generate(), Id.of(CANVAS_ID), 0L, "already running", null, null,
+                Map.of("estimatedCost", "1.00"), TaskStatus.RUNNING, null, null, 0, Instant.now()));
+
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"canvasId":"%s","capability":"image","prompt":"a red fox",
+                                 "options":{"estimatedCost":"1.00"}}
+                                """.formatted(CANVAS_ID)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1009"));
+
+        assertEquals(List.of(), queue.enqueued());
+    }
+
+    @Test
     void createRejectsTheLlmCapability() throws Exception {
         mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
-                                {"canvasId":"%s","capability":"llm","prompt":"a chat"}
+                                {"canvasId":"%s","capability":"llm","prompt":"a chat",
+                                 "options":{"estimatedCost":"0.10"}}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
@@ -128,7 +200,8 @@ class MediaTaskControllerTest {
         mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
-                                {"canvasId":"%s","capability":"audio","prompt":"a tone"}
+                                {"canvasId":"%s","capability":"audio","prompt":"a tone",
+                                 "options":{"estimatedCost":"0.10"}}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1002"));
@@ -141,7 +214,8 @@ class MediaTaskControllerTest {
         mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
-                                {"canvasId":"%s","capability":"image","prompt":"  "}
+                                {"canvasId":"%s","capability":"image","prompt":"  ",
+                                 "options":{"estimatedCost":"0.10"}}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));

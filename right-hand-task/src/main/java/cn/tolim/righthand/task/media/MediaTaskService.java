@@ -56,6 +56,8 @@ public final class MediaTaskService {
     private static final double SUBMITTED_PROGRESS_PERCENT = 10.0;
     private static final String SUBMITTED_PROGRESS_MESSAGE = "provider task submitted";
     private static final TaskFailure MEDIA_FAILURE = new TaskFailure("MEDIA_FAILED", "Media generation failed");
+    private static final TaskFailure ASYNC_CAPABILITY_UNSUPPORTED = new TaskFailure("MEDIA_ASYNC_UNSUPPORTED",
+            "Provider-hosted async media requires the video capability");
 
     private final TaskRepository repository;
     private final ChannelRepository channelRepository;
@@ -114,14 +116,26 @@ public final class MediaTaskService {
         return kind != null && MEDIA_ASYNC_KIND.equalsIgnoreCase(String.valueOf(kind).strip());
     }
 
+    public static boolean supportsAsync(ChannelCapability capability) {
+        // A provider-hosted job only exists for the asynchronous video protocol.
+        return capability == ChannelCapability.VIDEO;
+    }
+
     public TaskWorkerOutcome executeMedia(Task task) {
         Validate.notNull(task, "task");
         if (isAsyncMediaTask(task)) {
             return executeAsyncMedia(task);
         }
-        ChannelCapability capability = requireCapability(task);
+        ChannelCapability capability;
+        Channel channel;
+        try {
+            capability = requireCapability(task);
+            channel = requireChannel(capability, task.modelId());
+        } catch (BizException routing) {
+            // A task whose routing is broken must fail through the retry budget instead of wedging the queue.
+            return failed(task.withAttempt().withStatus(TaskStatus.RUNNING));
+        }
         Money estimate = ApprovalExecutionService.estimateOf(task);
-        Channel channel = requireChannel(capability, task.modelId());
         String modelId = task.modelId() == null ? channel.models().get(0).modelId() : task.modelId();
         String modelKey = channel.name() + ':' + modelId;
         Optional<ModelAdmissionLimiter.Lease> lease = admissionLimiter.acquire(modelKey, LEASE_TTL);
@@ -159,21 +173,31 @@ public final class MediaTaskService {
             progressPublisher.status(task.taskId(), TaskStatus.RETRYING);
             return new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, task.taskId(), delay);
         }
-        repository.save(task.fail(MEDIA_FAILURE));
+        return failTerminal(task, MEDIA_FAILURE);
+    }
+
+    private TaskWorkerOutcome failTerminal(Task running, TaskFailure failure) {
+        repository.save(running.fail(failure));
         // Only a terminal failure releases the reservation, the same rule the agent path follows.
-        billingGateway.release(task.taskId());
-        progressPublisher.error(task.taskId(), MEDIA_FAILURE.code(), MEDIA_FAILURE.message());
-        progressPublisher.status(task.taskId(), TaskStatus.FAILED);
-        return new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, task.taskId(), null);
+        billingGateway.release(running.taskId());
+        progressPublisher.error(running.taskId(), failure.code(), failure.message());
+        progressPublisher.status(running.taskId(), TaskStatus.FAILED);
+        return new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, running.taskId(), null);
     }
 
     private TaskWorkerOutcome executeAsyncMedia(Task task) {
-        ChannelCapability capability = requireCapability(task);
-        if (capability != ChannelCapability.VIDEO) {
-            // A provider-hosted job only exists for the asynchronous video protocol.
-            throw new BizException(TaskErrorCode.MEDIA_MODEL_UNAVAILABLE, capability.code());
+        ChannelCapability capability;
+        Channel channel;
+        try {
+            capability = requireCapability(task);
+            if (!supportsAsync(capability)) {
+                // Retrying cannot repair a provider-hosted job for a synchronous capability.
+                return failTerminal(task.withAttempt().withStatus(TaskStatus.RUNNING), ASYNC_CAPABILITY_UNSUPPORTED);
+            }
+            channel = requireChannel(capability, task.modelId());
+        } catch (BizException routing) {
+            return failed(task.withAttempt().withStatus(TaskStatus.RUNNING));
         }
-        Channel channel = requireChannel(capability, task.modelId());
         if (ProviderPollingService.hasProviderTask(task)) {
             return pollProvider(task);
         }

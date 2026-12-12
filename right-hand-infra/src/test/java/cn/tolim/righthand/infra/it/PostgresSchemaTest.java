@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -62,7 +63,7 @@ class PostgresSchemaTest {
                      values (?, ?, 0, 'prompt', 'CANCELLED', now(), now())
                      """)) {
             insert.setObject(1, UUID.randomUUID());
-            insert.setObject(2, UUID.randomUUID());
+            insert.setObject(2, canvasId(connection));
             assertEquals(1, insert.executeUpdate());
         }
     }
@@ -75,10 +76,25 @@ class PostgresSchemaTest {
                      values (?, ?, 0, 'prompt', 'FAILED', now(), now())
                      """)) {
             insert.setObject(1, UUID.randomUUID());
-            insert.setObject(2, UUID.randomUUID());
+            insert.setObject(2, canvasId(connection));
             SQLException exception = assertThrows(SQLException.class, insert::executeUpdate);
             assertEquals("23514", exception.getSQLState());
             assertTrue(exception.getMessage().contains("chk_tasks_failure"));
+        }
+    }
+
+    @Test
+    void tasksRequireAKnownCanvas() throws SQLException {
+        try (Connection connection = open();
+             PreparedStatement insert = connection.prepareStatement("""
+                     insert into tasks (task_id, canvas_id, canvas_version, prompt, status, created_at, updated_at)
+                     values (?, ?, 0, 'prompt', 'PENDING', now(), now())
+                     """)) {
+            insert.setObject(1, UUID.randomUUID());
+            insert.setObject(2, UUID.randomUUID());
+            SQLException exception = assertThrows(SQLException.class, insert::executeUpdate);
+            assertEquals("23503", exception.getSQLState());
+            assertTrue(exception.getMessage().contains("fk_tasks_canvas"));
         }
     }
 
@@ -147,10 +163,102 @@ class PostgresSchemaTest {
                      values (?, ?, ?, now(), array['annotations'])
                      """)) {
             insert.setObject(1, UUID.randomUUID());
-            insert.setObject(2, UUID.randomUUID());
+            insert.setObject(2, canvasId(connection));
             insert.setString(3, UUID.randomUUID().toString());
             SQLException exception = assertThrows(SQLException.class, insert::executeUpdate);
             assertEquals("23514", exception.getSQLState());
+        }
+    }
+
+    @Test
+    void canvasSharesRequireAKnownCanvasAndCascadeFromIt() throws SQLException {
+        try (Connection connection = open();
+             PreparedStatement orphan = connection.prepareStatement("""
+                     insert into canvas_shares (share_id, canvas_id, token, created_at)
+                     values (?, ?, ?, now())
+                     """)) {
+            orphan.setObject(1, UUID.randomUUID());
+            orphan.setObject(2, UUID.randomUUID());
+            orphan.setString(3, UUID.randomUUID().toString());
+            SQLException exception = assertThrows(SQLException.class, orphan::executeUpdate);
+            assertEquals("23503", exception.getSQLState());
+            assertTrue(exception.getMessage().contains("fk_canvas_shares_canvas"));
+        }
+        try (Connection connection = open()) {
+            UUID canvasId = canvasId(connection);
+            try (PreparedStatement insert = connection.prepareStatement("""
+                    insert into canvas_shares (share_id, canvas_id, token, created_at)
+                    values (?, ?, ?, now())
+                    """)) {
+                insert.setObject(1, UUID.randomUUID());
+                insert.setObject(2, canvasId);
+                insert.setString(3, UUID.randomUUID().toString());
+                assertEquals(1, insert.executeUpdate());
+            }
+            try (PreparedStatement delete = connection.prepareStatement(
+                    "delete from canvases where canvas_id = ?")) {
+                delete.setObject(1, canvasId);
+                assertEquals(1, delete.executeUpdate());
+            }
+            try (PreparedStatement count = connection.prepareStatement("""
+                    select count(*) from canvas_shares where canvas_id = ?
+                    """)) {
+                count.setObject(1, canvasId);
+                try (ResultSet resultSet = count.executeQuery()) {
+                    assertTrue(resultSet.next());
+                    assertEquals(0, resultSet.getInt(1));
+                }
+            }
+        }
+    }
+
+    @Test
+    void deletingACanvasCascadesToTasksAndDetachesMediaAssets() throws SQLException {
+        try (Connection connection = open()) {
+            UUID canvasId = canvasId(connection);
+            UUID taskId = UUID.randomUUID();
+            UUID assetId = UUID.randomUUID();
+            try (PreparedStatement insertTask = connection.prepareStatement("""
+                    insert into tasks (task_id, canvas_id, canvas_version, prompt, status, created_at, updated_at)
+                    values (?, ?, 0, 'prompt', 'PENDING', now(), now())
+                    """)) {
+                insertTask.setObject(1, taskId);
+                insertTask.setObject(2, canvasId);
+                assertEquals(1, insertTask.executeUpdate());
+            }
+            try (PreparedStatement insertAsset = connection.prepareStatement("""
+                    insert into media_assets (asset_id, task_id, canvas_id, uri, mime_type, size_bytes, created_at)
+                    values (?, ?, ?, ?, 'image/png', 10, now())
+                    """)) {
+                insertAsset.setObject(1, assetId);
+                insertAsset.setObject(2, taskId);
+                insertAsset.setObject(3, canvasId);
+                insertAsset.setString(4, "file:///assets/" + assetId);
+                assertEquals(1, insertAsset.executeUpdate());
+            }
+            try (PreparedStatement delete = connection.prepareStatement(
+                    "delete from canvases where canvas_id = ?")) {
+                delete.setObject(1, canvasId);
+                assertEquals(1, delete.executeUpdate());
+            }
+            try (PreparedStatement countTasks = connection.prepareStatement(
+                    "select count(*) from tasks where canvas_id = ?")) {
+                countTasks.setObject(1, canvasId);
+                try (ResultSet resultSet = countTasks.executeQuery()) {
+                    assertTrue(resultSet.next());
+                    assertEquals(0, resultSet.getInt(1));
+                }
+            }
+            try (PreparedStatement asset = connection.prepareStatement("""
+                    select task_id, canvas_id from media_assets where asset_id = ?
+                    """)) {
+                asset.setObject(1, assetId);
+                try (ResultSet resultSet = asset.executeQuery()) {
+                    assertTrue(resultSet.next());
+                    assertNull(resultSet.getObject("task_id"));
+                    assertNull(resultSet.getObject("canvas_id"));
+                }
+            }
         }
     }
 

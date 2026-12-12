@@ -5,6 +5,7 @@ import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.media.VideoCompositionOperation;
+import cn.tolim.righthand.domain.media.VideoSubtitles;
 import cn.tolim.righthand.plugin.PluginErrorCode;
 import cn.tolim.righthand.plugin.video.VideoCompositionService;
 import org.junit.jupiter.api.Test;
@@ -110,6 +111,62 @@ class VideoCompositionControllerTest {
         VideoCompositionOperation.Frame frameOperation = assertInstanceOf(VideoCompositionOperation.Frame.class,
                 capturedOperation());
         assertEquals(0.5, frameOperation.frameAtSeconds());
+    }
+
+    @Test
+    void trimCarriesTheRequestedSubtitleCues() throws Exception {
+        MediaAsset composed = composed("video/mp4", null, null);
+        when(service.compose(any())).thenReturn(composed);
+
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"operation":"trim","assetIds":["%s"],"startSeconds":0.0,"endSeconds":2.0,
+                                 "subtitles":{"cues":[
+                                   {"startMs":0,"endMs":800,"text":"First line"},
+                                   {"startMs":800,"endMs":1600,"text":"Second line"}]}}
+                                """.formatted(FIRST_ASSET.value())))
+                .andExpect(status().isCreated());
+
+        VideoCompositionOperation.Trim trim = assertInstanceOf(VideoCompositionOperation.Trim.class,
+                capturedOperation());
+        assertEquals(List.of(new VideoSubtitles.Cue(0L, 800L, "First line"),
+                new VideoSubtitles.Cue(800L, 1600L, "Second line")), trim.subtitles().cues());
+    }
+
+    @Test
+    void rejectsSubtitlesForAFrame() throws Exception {
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"operation":"frame","assetIds":["%s"],"frameAtSeconds":0.5,
+                                 "subtitles":{"cues":[{"startMs":0,"endMs":500,"text":"Frame cue"}]}}
+                                """.formatted(FIRST_ASSET.value())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
+    }
+
+    @Test
+    void rejectsACueThatDoesNotAdvance() throws Exception {
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"operation":"concat","assetIds":["%s","%s"],
+                                 "subtitles":{"cues":[{"startMs":900,"endMs":900,"text":"Stuck"}]}}
+                                """.formatted(FIRST_ASSET.value(), SECOND_ASSET.value())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
+    }
+
+    @Test
+    void rejectsAnEmptyCueList() throws Exception {
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                {"operation":"concat","assetIds":["%s","%s"],"subtitles":{"cues":[]}}
+                                """.formatted(FIRST_ASSET.value(), SECOND_ASSET.value())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
     @Test

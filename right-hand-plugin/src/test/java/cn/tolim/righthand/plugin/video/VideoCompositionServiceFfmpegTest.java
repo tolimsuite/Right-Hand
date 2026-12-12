@@ -4,6 +4,7 @@ import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.media.VideoCompositionOperation;
+import cn.tolim.righthand.domain.media.VideoSubtitles;
 import cn.tolim.righthand.plugin.PluginErrorCode;
 import cn.tolim.righthand.plugin.support.MemoryAssets;
 import cn.tolim.righthand.plugin.support.MemoryStorage;
@@ -16,6 +17,7 @@ import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -38,6 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class VideoCompositionServiceFfmpegTest {
 
@@ -161,6 +164,22 @@ class VideoCompositionServiceFfmpegTest {
     }
 
     @Test
+    void burnsSubtitlesIntoTheTrimmedClip() {
+        assumeTrue(hasSubtitlesFilter(), "the configured ffmpeg build has no subtitles filter");
+        MediaAsset source = store(sampleVideo(), TASK_ID, null);
+        List<List<String>> commands = new ArrayList<>();
+
+        MediaAsset composed = recordingService(commands, Duration.ofSeconds(60)).compose(
+                new VideoCompositionOperation.Trim(source.assetId(), 0.1, 0.9, new VideoSubtitles(List.of(
+                        new VideoSubtitles.Cue(0L, 700L, "Burn in")))));
+
+        assertEquals(1, commands.size());
+        assertTrue(commands.getFirst().contains("subtitles=subtitles.srt"), commands.getFirst().toString());
+        assertEquals("video/mp4", composed.mediaType());
+        assertPlausibleMp4(storage.bytes(composed.uri()));
+    }
+
+    @Test
     void removesTheWorkspaceEvenOnSuccess() {
         MediaAsset source = store(sampleVideo(), null, null);
         VideoCompositionService service = service(GENEROUS_BYTES);
@@ -258,6 +277,26 @@ class VideoCompositionServiceFfmpegTest {
     private static void assertPlausibleMp4(byte[] content) {
         assertTrue(content.length > 1_000, "expected more than 1 KB of MP4 data but was " + content.length);
         assertEquals("ftyp", new String(content, 4, 4, StandardCharsets.US_ASCII));
+    }
+
+    private boolean hasSubtitlesFilter() {
+        Process process;
+        try {
+            process = new ProcessBuilder(ffmpegPath.toString(), "-hide_banner", "-filters").start();
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
+        String filters;
+        try (InputStream stdout = process.getInputStream()) {
+            filters = new String(stdout.readAllBytes(), StandardCharsets.UTF_8);
+            process.waitFor();
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(interrupted);
+        }
+        return filters.contains(" subtitles ");
     }
 
     private static String sha256Hex(byte[] content) {

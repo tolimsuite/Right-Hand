@@ -41,7 +41,9 @@ service-to-service credentials.
 
 ## Service-to-Service
 
-- Every Java ↔ Python call carries an explicit credential decision; never trust
+- Every Java ↔ Python call carries an explicit credential decision: `HttpAgentGateway` and
+  `HttpMemoryKernelGateway` send `X-Right-Hand-Token`, and the Python ASGI middleware rejects
+  unauthenticated `/apis/**` calls when `RIGHT_HAND_INTERNAL_TOKEN` is configured. Never trust
   client-supplied identity, role, or tenant claims forwarded across the hop.
 - All redirect, callback, and logout targets are validated against configuration or an
   allowlist; never echo an unvalidated target back to the client.

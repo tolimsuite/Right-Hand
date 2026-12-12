@@ -21,7 +21,9 @@ that handles identity, credentials, secrets, or authorization decisions.
 ## Current State
 
 - `right-hand-portal` and `right-hand-mgt` authenticate through BrainID OIDC; the Java ↔ Python
-  hop remains internal. Do not invent a parallel login or token mechanism. Right-Hand permissions
+  hop uses the internal token (`X-Right-Hand-Token`). Anonymous access is limited to health,
+  documentation, share-token-bound asset reads and GET share pages; write surfaces use CSRF
+  tokens and rate limits. Do not invent a parallel login or token mechanism. Right-Hand permissions
   come from its own single-enterprise RBAC model; a new service joins the same OIDC clients and
   declares explicit permission checks.
 

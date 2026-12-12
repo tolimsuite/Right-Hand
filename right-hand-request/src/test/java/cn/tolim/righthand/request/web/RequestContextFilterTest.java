@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.Test;
+import org.slf4j.MDC;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -61,6 +62,28 @@ class RequestContextFilterTest {
         assertTrue(seen.get().traceId().matches(UUID_PATTERN));
         assertNotEquals("trace 123\r\nX-Injected: true", response.getHeader(RequestContextFilter.TRACE_ID_HEADER));
         assertEquals(seen.get().traceId(), response.getHeader(RequestContextFilter.TRACE_ID_HEADER));
+    }
+
+    @Test
+    void acceptsAnIncomingTraceIdHeaderAndPublishesItToTheMdc() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/apis/right-hand.tolim.cn/v1/tasks");
+        request.addHeader(RequestContextFilter.TRACE_ID_HEADER, "trace-456");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        AtomicReference<RequestContext> seen = new AtomicReference<>();
+        AtomicReference<String> mdcTrace = new AtomicReference<>();
+
+        filter.doFilter(request, response, new MockFilterChain(new HttpServlet() {
+            @Override
+            protected void service(HttpServletRequest req, HttpServletResponse res) {
+                seen.set(RequestContextHolder.current());
+                mdcTrace.set(MDC.get("traceId"));
+            }
+        }));
+
+        assertEquals("trace-456", seen.get().traceId());
+        assertEquals("trace-456", mdcTrace.get());
+        assertEquals("trace-456", response.getHeader(RequestContextFilter.TRACE_ID_HEADER));
+        assertNull(MDC.get("traceId"));
     }
 
     @Test

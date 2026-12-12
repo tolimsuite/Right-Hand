@@ -11,6 +11,7 @@ import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VideoCompositionOperationTest {
 
@@ -101,6 +102,26 @@ class VideoCompositionOperationTest {
     @Test
     void frameRequiresAnInput() {
         assertInvalidArgument(() -> new VideoCompositionOperation.Frame(null, 0.0));
+    }
+
+    @Test
+    void concatAndTrimCarryTheOptionalSubtitles() {
+        VideoSubtitles subtitles = new VideoSubtitles(List.of(new VideoSubtitles.Cue(0L, 500L, "Hello")));
+
+        VideoCompositionOperation.Concat concat = new VideoCompositionOperation.Concat(List.of(FIRST, SECOND),
+                subtitles);
+        VideoCompositionOperation.Trim trim = new VideoCompositionOperation.Trim(FIRST, 0.0, 1.0, subtitles);
+
+        assertEquals(subtitles, concat.subtitles());
+        assertEquals(subtitles, trim.subtitles());
+        assertTrue(new VideoCompositionOperation.Concat(List.of(FIRST, SECOND)).subtitles().isEmpty());
+        assertTrue(new VideoCompositionOperation.Trim(FIRST, 0.0, 1.0).subtitles().isEmpty());
+    }
+
+    @Test
+    void concatAndTrimRejectAbsentSubtitles() {
+        assertInvalidArgument(() -> new VideoCompositionOperation.Concat(List.of(FIRST, SECOND), null));
+        assertInvalidArgument(() -> new VideoCompositionOperation.Trim(FIRST, 0.0, 1.0, null));
     }
 
     private static void assertInvalidArgument(ThrowingCall call) {

@@ -1,6 +1,7 @@
 package cn.tolim.righthand.plugin.video;
 
 import cn.tolim.righthand.domain.media.VideoCompositionOperation;
+import cn.tolim.righthand.domain.media.VideoSubtitles;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -11,6 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VideoCompositionCommandsTest {
 
+    private static final VideoSubtitles SUBTITLES = new VideoSubtitles(
+            List.of(new VideoSubtitles.Cue(0L, 1500L, "Hello")));
+
     @Test
     void concatReencodesTheListFileIntoOneMp4() {
         assertEquals(List.of(
@@ -19,6 +23,17 @@ class VideoCompositionCommandsTest {
                 "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
                 "-c:a", "aac", "-movflags", "+faststart", "output.mp4"),
                 VideoCompositionCommands.concat());
+    }
+
+    @Test
+    void concatBurnsTheSubtitleFileBeforeReencoding() {
+        assertEquals(List.of(
+                "-nostdin", "-y", "-hide_banner", "-loglevel", "error",
+                "-f", "concat", "-safe", "0", "-i", "concat.txt",
+                "-vf", "subtitles=subtitles.srt",
+                "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-movflags", "+faststart", "output.mp4"),
+                VideoCompositionCommands.concat(SUBTITLES));
     }
 
     @Test
@@ -47,6 +62,17 @@ class VideoCompositionCommandsTest {
     }
 
     @Test
+    void trimBurnsTheSubtitleFileBeforeReencoding() {
+        assertEquals(List.of(
+                "-nostdin", "-y", "-hide_banner", "-loglevel", "error",
+                "-i", "input-0.mp4", "-ss", "0.250", "-to", "1.750",
+                "-vf", "subtitles=subtitles.srt",
+                "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-movflags", "+faststart", "output.mp4"),
+                VideoCompositionCommands.trim(0.25, 1.75, SUBTITLES));
+    }
+
+    @Test
     void frameExtractsExactlyOnePng() {
         assertEquals(List.of(
                 "-nostdin", "-y", "-hide_banner", "-loglevel", "error",
@@ -65,7 +91,8 @@ class VideoCompositionCommandsTest {
     @Test
     void argumentsCarryNoShellSyntax() {
         List<List<String>> commands = List.of(VideoCompositionCommands.concat(), VideoCompositionCommands.concatCopy(),
-                VideoCompositionCommands.trim(0.0, 3600.0), VideoCompositionCommands.frame(0.0));
+                VideoCompositionCommands.concat(SUBTITLES), VideoCompositionCommands.trim(0.0, 3600.0),
+                VideoCompositionCommands.trim(0.0, 3600.0, SUBTITLES), VideoCompositionCommands.frame(0.0));
 
         for (List<String> command : commands) {
             assertFalse(command.isEmpty());

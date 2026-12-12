@@ -3,6 +3,7 @@ package cn.tolim.righthand.request.web;
 import cn.tolim.righthand.communal.web.RequestContext;
 import cn.tolim.righthand.communal.web.RequestContextHolder;
 import cn.tolim.righthand.ops.SlidingWindowRateLimiter;
+import cn.tolim.righthand.request.config.InMemoryRateLimiter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.HttpServlet;
@@ -13,6 +14,7 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
+import java.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,7 +31,8 @@ class RateLimitFilterTest {
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-12T00:00:00Z"), ZoneOffset.UTC);
 
     private final RateLimitFilter filter = new RateLimitFilter(
-            new SlidingWindowRateLimiter(LIMIT, Duration.ofMinutes(1), CLOCK), new ObjectMapper());
+            new InMemoryRateLimiter(new SlidingWindowRateLimiter(LIMIT, Duration.ofMinutes(1), CLOCK)),
+            new ObjectMapper());
 
     @Test
     void rejectsTheThirdTaskCreationWithinTheWindow() throws Exception {
@@ -52,10 +55,68 @@ class RateLimitFilterTest {
     }
 
     @Test
-    void doesNotLimitOtherPaths() throws Exception {
-        assertTrue(dispatch(canvasCreation()).chainInvoked());
-        assertTrue(dispatch(canvasCreation()).chainInvoked());
-        assertTrue(dispatch(canvasCreation()).chainInvoked());
+    void rejectsTheThirdCanvasWriteWithinTheWindow() throws Exception {
+        assertTrue(dispatch(canvasWrite()).chainInvoked());
+        assertTrue(dispatch(canvasWrite()).chainInvoked());
+
+        assertFalse(dispatch(canvasWrite()).chainInvoked());
+        assertFalse(dispatch(request("DELETE", "/apis/right-hand.tolim.cn/v1/canvases/c-1")).chainInvoked());
+    }
+
+    @Test
+    void limitsUploadsAndMediaTasks() throws Exception {
+        assertTrue(dispatch(upload()).chainInvoked());
+        assertTrue(dispatch(upload()).chainInvoked());
+        assertFalse(dispatch(upload()).chainInvoked());
+
+        assertTrue(dispatch(mediaTask()).chainInvoked());
+        assertTrue(dispatch(mediaTask()).chainInvoked());
+        assertFalse(dispatch(mediaTask()).chainInvoked());
+    }
+
+    @Test
+    void limitsManagementWrites() throws Exception {
+        assertTrue(dispatch(userCreation()).chainInvoked());
+        assertTrue(dispatch(userCreation()).chainInvoked());
+        assertFalse(dispatch(userCreation()).chainInvoked());
+
+        assertTrue(dispatch(channelWrite()).chainInvoked());
+        assertTrue(dispatch(channelWrite()).chainInvoked());
+        assertFalse(dispatch(channelWrite()).chainInvoked());
+
+        assertTrue(dispatch(pluginWrite()).chainInvoked());
+        assertTrue(dispatch(pluginWrite()).chainInvoked());
+        assertFalse(dispatch(pluginWrite()).chainInvoked());
+    }
+
+    @Test
+    void keepsBucketsIndependentForTheSameClient() throws Exception {
+        assertTrue(dispatch(taskCreation()).chainInvoked());
+        assertTrue(dispatch(taskCreation()).chainInvoked());
+        assertTrue(dispatch(canvasWrite()).chainInvoked());
+        assertTrue(dispatch(canvasWrite()).chainInvoked());
+        assertTrue(dispatch(upload()).chainInvoked());
+        assertTrue(dispatch(upload()).chainInvoked());
+    }
+
+    @Test
+    void keysTheWindowPerAuthenticatedSubject() throws Exception {
+        MockHttpServletRequest alice = taskCreation();
+        alice.setUserPrincipal(principal("alice"));
+        MockHttpServletRequest bob = taskCreation();
+        bob.setUserPrincipal(principal("bob"));
+
+        assertTrue(dispatch(alice).chainInvoked());
+        assertTrue(dispatch(alice).chainInvoked());
+        assertFalse(dispatch(alice).chainInvoked());
+        assertTrue(dispatch(bob).chainInvoked());
+    }
+
+    @Test
+    void doesNotLimitWritesOutsideTheBucketedRoutes() throws Exception {
+        assertTrue(dispatch(request("POST", "/apis/right-hand.tolim.cn/v1/shares")).chainInvoked());
+        assertTrue(dispatch(request("POST", "/apis/right-hand.tolim.cn/v1/shares")).chainInvoked());
+        assertTrue(dispatch(request("POST", "/apis/right-hand.tolim.cn/v1/shares")).chainInvoked());
     }
 
     @Test
@@ -85,12 +146,36 @@ class RateLimitFilterTest {
         return new DispatchResult(response, passed.get());
     }
 
+    private static Principal principal(String name) {
+        return () -> name;
+    }
+
     private static MockHttpServletRequest taskCreation() {
         return request("POST", "/apis/right-hand.tolim.cn/v1/tasks");
     }
 
-    private static MockHttpServletRequest canvasCreation() {
-        return request("POST", "/apis/right-hand.tolim.cn/v1/canvases");
+    private static MockHttpServletRequest canvasWrite() {
+        return request("POST", "/apis/right-hand.tolim.cn/v1/canvases/c-1/operations");
+    }
+
+    private static MockHttpServletRequest upload() {
+        return request("POST", "/apis/right-hand.tolim.cn/v1/uploads");
+    }
+
+    private static MockHttpServletRequest mediaTask() {
+        return request("POST", "/apis/right-hand.tolim.cn/v1/media/tasks");
+    }
+
+    private static MockHttpServletRequest userCreation() {
+        return request("POST", "/apis/right-hand.tolim.cn/v1/users");
+    }
+
+    private static MockHttpServletRequest channelWrite() {
+        return request("PUT", "/apis/right-hand.tolim.cn/v1/channels/c-1");
+    }
+
+    private static MockHttpServletRequest pluginWrite() {
+        return request("POST", "/apis/right-hand.tolim.cn/v1/plugins");
     }
 
     private static MockHttpServletRequest readTasks() {

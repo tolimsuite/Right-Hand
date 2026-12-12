@@ -70,34 +70,45 @@ Frontend applications and realtime collaboration (WebSocket presence).
 
 ## Capabilities
 
-- Canvas: operation envelope with preconditions, version fences, edit leases and mutation
-  receipts; version history and restore; node type catalog; ZIP import/export; expiring share
-  links with field whitelists; comments, presence heartbeats, node media versions and templates.
+- Canvas: operation envelope with preconditions, version fences, edit leases (HTTP acquire/renew/
+  release with the session actor) and mutation receipts; version history and restore with
+  title/viewport snapshot documents; node type catalog; ZIP import/export; expiring share links
+  with field whitelists; anonymous asset reads bound to a share token; comments, presence
+  heartbeats, node media versions and templates.
 - Tasks and progress: Redis Stream worker with retries, checkpoints, approvals and cancel/forfeit;
-  batch submission (≤50) with all-or-nothing pre-validation; usage summaries and wallet limits
-  (`QUOTA_EXCEEDED`); SSE snapshot/status/progress/result/error with sequence replay; token
-  streaming (`task.delta`; both journals retain 512 events, transport coalesces at 64 chars).
+  approvals require `approval.admin`, take the decision actor from the session, expose a pending
+  list and close pending approvals on cancel; batch submission (≤50) with all-or-nothing
+  pre-validation; usage summaries and wallet limits (`QUOTA_EXCEEDED`); SSE snapshot/status/
+  progress/result/error with sequence replay; token streaming (`task.delta`; both journals retain
+  512 events, transport coalesces at 64 chars).
 - Channels and media: lazily assembled DB channel settings (LangChain4j LLM, cuckoo4j media),
   AES-GCM channel secrets, channel administration (CRUD, model settings), protocol/plugin
   registries with sha256 and rollback, async provider polling with cancellation reconciliation;
-  ImageIO derivatives and watermark; FFmpeg CONCAT/TRIM/FRAME with a stream-copy fast
-  path; voice/subject profiles reference assets only.
+  ImageIO derivatives and watermark; FFmpeg CONCAT/TRIM/FRAME with a stream-copy fast path,
+  optional SRT subtitle burn-in (cues validated against ASS injection), validated media task
+  submission (canvas conflict, estimate, async only for video), full channel listing in mgt;
+  voice/subject profiles reference assets only.
 - Agent and tools: LangGraph graph with a tool-calling loop (builtin, MCP and CDP browser tools,
   ≤6 steps, cancellation at LLM and tool boundaries), sessions/steering, subagents, teams + A2A,
   cron, skill/tool/prompt registries; MCP client with lifecycle-managed connections plus a
-  read-only `/apis/right-hand.tolim.cn/v1/mcp` server; moderation gate; optional Langfuse export
-  that never includes prompt text.
+  read-only `/apis/right-hand.tolim.cn/v1/mcp` server; tool allowlist, per-tool timeout and bounded
+  retry, file-backed checkpoint resume, plan-channel tool progress; moderation gate; optional
+  Langfuse export that never includes prompt text.
 - Memory and knowledge: SQLite WAL + JSONL shards, four-dimension isolation, document CAS, L0-L3
   memory with RRF recall and budgets; per-scope corpora caches refreshed by DB revision counters;
-  Markdown/wikilink knowledge pages with BM25 search and a link graph; joint memory+knowledge
-  recall with `memory://` / `knowledge://` citations; optional LLM extraction with a
-  deterministic fallback.
+  Markdown/wikilink knowledge pages with BM25 search and a link graph; RAG ingestion with
+  paragraph/sentence chunking, optional embeddings and BM25+vector RRF chunk search;
+  joint memory+knowledge recall with `memory://` / `knowledge://` citations; optional LLM
+  extraction with a deterministic fallback.
 - Authentication: `right-hand-portal` and `right-hand-mgt` log in through BrainID OIDC
   (authorization code, Spring Session) using `RIGHT_HAND_AUTH_BASE_URL` and per-service
   `RIGHT_HAND_PORTAL_CLIENT_*` / `RIGHT_HAND_MGT_CLIENT_*`; secrets stay in the environment.
   Authorization is a single-enterprise RBAC model (`users`, `roles`, `permissions` with ADMIN/USER
-  seeds): first login provisions a local user, mgt requires `mgt.access`, anonymous share/asset
-  reads are allowlisted, API errors return 401/403 JSON, and sessions persist in Redis.
+  seeds): first login provisions a local user (bootstrap admins via
+  `RIGHT_HAND_BOOTSTRAP_ADMIN_SUBJECTS`), mgt requires `mgt.access` plus domain permissions,
+  disabling a user revokes sessions, anonymous share/asset reads are share-token bound, API errors
+  return 401/403 JSON, CSRF tokens are issued to SPAs, and sessions persist in Redis. Java→Python
+  calls carry `X-Right-Hand-Token`; Python rejects unauthenticated `/apis/**` calls when configured.
 - Memory kernel: `POST /apis/right-hand.tolim.cn/v1/kernel/chat` runs moderation → recall → generation → user/assistant
   L0 dual write; `POST /apis/right-hand.tolim.cn/v1/kernel/recall` and `/apis/right-hand.tolim.cn/v1/kernel/remember` are the recall and write-back
   phases for caller-hosted generation. `MemoryMaintenance` starts with the app
@@ -105,10 +116,13 @@ Frontend applications and realtime collaboration (WebSocket presence).
   records the prompt before the graph and the assistant text after through the same kernel
   helpers; Java `MediaTaskService` calls recall before provider generation and remember after
   success, failing the task into retry when either phase fails.
+- Notifications: per-user inbox plus mgt broadcasts (V30), emitted on approval creation/decision
+  and quota allocation.
 - Ops and storage: ledger-based billing with admin-allocated quotas (no self-service top-up;
-  `billing.admin`), seeded enterprise wallet, audited actors, usage aggregation,
-  Actuator/Prometheus/OTLP metrics; local or S3-compatible object storage; Testcontainers for
-  PostgreSQL and Redis.
+  `billing.admin`), seeded enterprise wallet, audited actors, usage aggregation; Actuator health
+  probes, token-protected Prometheus scraping, traceId propagation; Redis or in-memory rate
+  limiting on write endpoints; V31 foreign keys; local or S3-compatible object storage;
+  Testcontainers for PostgreSQL and Redis; GitHub Actions CI plus Docker/Compose.
 
 ## Contract (v1)
 
@@ -121,7 +135,8 @@ Frontend applications and realtime collaboration (WebSocket presence).
   (`/kernel/chat`, `/kernel/recall`, `/kernel/remember`); v1.5 migrates every business path to
   the `/apis/right-hand.tolim.cn/v1` prefix (breaking; `/health` stays outside); v1.6 covers the
   full Python surface (skills, memory incl. citations, knowledge, MCP), adds `RUN_IN_PROGRESS`
-  409 semantics and aligns preconditions (`fields` minItems 1).
+  409 semantics and aligns preconditions (`fields` minItems 1); v1.7 documents knowledge RAG
+  ingestion, sources and chunk-level hybrid search with citations.
 - Operation batches apply atomically in array order; a version or type mismatch rejects the batch.
   A contract version bump is a contract change; never silently alter v1 schemas or paths.
 

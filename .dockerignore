@@ -1,0 +1,11 @@
+.git
+.gitignore
+.gradle
+.idea
+**/build
+**/__pycache__
+**/*.pyc
+node_modules
+data
+deploy/internal_token
+right-hand-core/Dockerfile

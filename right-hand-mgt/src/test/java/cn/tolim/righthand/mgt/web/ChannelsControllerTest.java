@@ -5,7 +5,6 @@ import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.security.AesGcmCipher;
 import cn.tolim.righthand.domain.channel.ChannelConfiguration;
 import cn.tolim.righthand.domain.channel.ChannelConfigurationRepository;
-import cn.tolim.righthand.domain.channel.ChannelModelConfiguration;
 import cn.tolim.righthand.domain.channel.ChannelModelSettings;
 import cn.tolim.righthand.plugin.channel.ChannelAdminService;
 import cn.tolim.righthand.request.channel.ChannelGatewayHolder;
@@ -60,20 +59,20 @@ class ChannelsControllerTest {
     }
 
     @Test
-    void listReturnsTheCapabilitySummaryGroupedByChannel() throws Exception {
-        repository.setSettings(List.of(
-                settings("openai", "chat-1", ChannelCapability.LLM),
-                settings("openai", "image-1", ChannelCapability.IMAGE),
-                settings("local", "embed-1", ChannelCapability.EMBEDDING)));
+    void listReturnsEveryChannelIncludingDisabledOnes() throws Exception {
+        ChannelConfiguration enabled = save("openai", true, "gpt-image-1", ChannelCapability.IMAGE);
+        ChannelConfiguration disabled = save("retired", false, "old-embed", ChannelCapability.EMBEDDING);
 
         mockMvc.perform(get(CHANNELS))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.channels[0].channelId").value(enabled.channelId().value()))
                 .andExpect(jsonPath("$.channels[0].channelName").value("openai"))
-                .andExpect(jsonPath("$.channels[0].models[0].modelId").value("chat-1"))
-                .andExpect(jsonPath("$.channels[0].models[0].capability").value("llm"))
-                .andExpect(jsonPath("$.channels[0].models[1].modelId").value("image-1"))
-                .andExpect(jsonPath("$.channels[0].models[1].capability").value("image"))
-                .andExpect(jsonPath("$.channels[1].channelName").value("local"))
+                .andExpect(jsonPath("$.channels[0].enabled").value(true))
+                .andExpect(jsonPath("$.channels[0].models[0].modelId").value("gpt-image-1"))
+                .andExpect(jsonPath("$.channels[0].models[0].capability").value("image"))
+                .andExpect(jsonPath("$.channels[1].channelId").value(disabled.channelId().value()))
+                .andExpect(jsonPath("$.channels[1].channelName").value("retired"))
+                .andExpect(jsonPath("$.channels[1].enabled").value(false))
                 .andExpect(jsonPath("$.channels[1].models[0].capability").value("embedding"));
     }
 
@@ -85,27 +84,18 @@ class ChannelsControllerTest {
     }
 
     @Test
-    void reloadClearsTheCachedAssemblyAndReturnsTheCurrentSummary() throws Exception {
-        repository.setSettings(List.of(settings("openai", "image-1", ChannelCapability.IMAGE)));
-        assertEquals(0, repository.reads());
-
-        mockMvc.perform(post(CHANNELS + "/reload"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.channels[0].channelName").value("openai"));
-
-        assertEquals(1, repository.reads());
-    }
-
-    @Test
-    void reloadReflectsSettingsChangedAfterAssembly() throws Exception {
+    void reloadClearsTheCachedAssemblyAndReadsTheSettingsAgain() throws Exception {
         repository.setSettings(List.of(settings("openai", "image-1", ChannelCapability.IMAGE)));
         holder.router();
         repository.setSettings(List.of(settings("openai", "video-1", ChannelCapability.VIDEO)));
 
         mockMvc.perform(post(CHANNELS + "/reload"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.channels[0].models[0].modelId").value("video-1"))
-                .andExpect(jsonPath("$.channels[0].models[0].capability").value("video"));
+                .andExpect(status().isOk());
+
+        Map<String, List<String>> models = new LinkedHashMap<>();
+        holder.capabilities().forEach((channel, capabilities) -> models.put(channel,
+                capabilities.stream().map(model -> model.modelId()).toList()));
+        assertEquals(Map.of("openai", List.of("video-1")), models);
     }
 
     @Test
@@ -134,7 +124,7 @@ class ChannelsControllerTest {
 
     @Test
     void createRejectsADuplicateName() throws Exception {
-        save(adminService, "openai");
+        save("openai", true, "gpt-image-1", ChannelCapability.IMAGE);
 
         mockMvc.perform(post(CHANNELS)
                         .contentType(APPLICATION_JSON)
@@ -171,7 +161,7 @@ class ChannelsControllerTest {
 
     @Test
     void updateKeepsTheStoredSecretWhenTheKeyIsOmitted() throws Exception {
-        ChannelConfiguration created = save(adminService, "openai");
+        ChannelConfiguration created = save("openai", true, "gpt-image-1", ChannelCapability.IMAGE);
         String stored = created.models().getFirst().apiKeyCiphertext();
 
         mockMvc.perform(put(CHANNELS + "/" + created.channelId().value())
@@ -189,21 +179,29 @@ class ChannelsControllerTest {
     }
 
     @Test
-    void enableAndDisableToggleTheChannel() throws Exception {
-        ChannelConfiguration created = save(adminService, "openai");
+    void enableAndDisableToggleTheChannelAndTheListFollows() throws Exception {
+        ChannelConfiguration created = save("openai", true, "gpt-image-1", ChannelCapability.IMAGE);
 
         mockMvc.perform(post(CHANNELS + "/" + created.channelId().value() + "/disable"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enabled").value(false));
 
+        mockMvc.perform(get(CHANNELS))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.channels[0].enabled").value(false));
+
         mockMvc.perform(post(CHANNELS + "/" + created.channelId().value() + "/enable"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enabled").value(true));
+
+        mockMvc.perform(get(CHANNELS))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.channels[0].enabled").value(true));
     }
 
     @Test
     void findReturnsTheDetailAndModelsSubresource() throws Exception {
-        ChannelConfiguration created = save(adminService, "openai");
+        ChannelConfiguration created = save("openai", true, "gpt-image-1", ChannelCapability.IMAGE);
 
         mockMvc.perform(get(CHANNELS + "/" + created.channelId().value()))
                 .andExpect(status().isOk())
@@ -225,7 +223,7 @@ class ChannelsControllerTest {
 
     @Test
     void deleteRemovesTheChannelAndThenReportsItMissing() throws Exception {
-        ChannelConfiguration created = save(adminService, "openai");
+        ChannelConfiguration created = save("openai", true, "gpt-image-1", ChannelCapability.IMAGE);
 
         mockMvc.perform(delete(CHANNELS + "/" + created.channelId().value()))
                 .andExpect(status().isNoContent());
@@ -239,22 +237,21 @@ class ChannelsControllerTest {
     void mutationsRefreshTheChannelAssembly() throws Exception {
         repository.setSettings(List.of(settings("openai", "image-1", ChannelCapability.IMAGE)));
         holder.router();
+
         mockMvc.perform(post(CHANNELS)
                         .contentType(APPLICATION_JSON)
                         .content(saveBody("local", "embed-1")))
                 .andExpect(status().isCreated());
         repository.setSettings(List.of(settings("local", "embed-1", ChannelCapability.EMBEDDING)));
 
-        mockMvc.perform(get(CHANNELS))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.channels[0].channelName").value("local"))
-                .andExpect(jsonPath("$.channels[0].models[0].capability").value("embedding"));
+        assertTrue(holder.capabilities().containsKey("local"), holder.capabilities().toString());
     }
 
-    private ChannelConfiguration save(ChannelAdminService service, String name) {
-        return service.create(new ChannelAdminService.ChannelDraft(name, true,
-                List.of(new ChannelAdminService.ModelDraft("gpt-image-1", ChannelCapability.IMAGE,
-                        "http://localhost:1/v1", "sk-secret"))));
+    private ChannelConfiguration save(String name, boolean enabled, String modelId,
+                                      ChannelCapability capability) {
+        return adminService.create(new ChannelAdminService.ChannelDraft(name, enabled,
+                List.of(new ChannelAdminService.ModelDraft(modelId, capability, "http://localhost:1/v1",
+                        "sk-secret"))));
     }
 
     private static String saveBody(String name, String modelId) {

@@ -16,8 +16,10 @@ import cn.tolim.righthand.domain.task.TaskQueue;
 import cn.tolim.righthand.domain.task.TaskReclaimer;
 import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.task.media.MediaTaskService;
+import cn.tolim.righthand.task.media.MediaTaskSubmissionService;
 import cn.tolim.righthand.task.media.ModelAdmissionLimiter;
 import cn.tolim.righthand.task.media.ProviderPollingService;
+import cn.tolim.righthand.task.submission.TaskSubmissionService;
 import cn.tolim.righthand.task.worker.RetryPromoter;
 import cn.tolim.righthand.task.worker.TaskRecoveryService;
 import cn.tolim.righthand.task.worker.TaskWorker;
@@ -58,6 +60,11 @@ public class WorkerConfiguration {
     public ModelAdmissionLimiter modelAdmissionLimiter(
             @Value("${right-hand.media.max-concurrent-per-model:2}") int maxConcurrentPerModel) {
         return new ModelAdmissionLimiter(maxConcurrentPerModel, Clock.systemUTC());
+    }
+
+    @Bean
+    public MediaTaskSubmissionService mediaTaskSubmissionService(TaskSubmissionService taskSubmissionService) {
+        return new MediaTaskSubmissionService(taskSubmissionService);
     }
 
     @Bean

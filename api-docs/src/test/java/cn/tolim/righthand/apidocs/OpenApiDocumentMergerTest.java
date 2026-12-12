@@ -88,6 +88,22 @@ class OpenApiDocumentMergerTest {
     }
 
     @Test
+    void reusesIdenticalOperationsAcrossFragments(@TempDir Path directory) throws Exception {
+        String body = """
+                {"openapi": "3.0.1", "paths": {"%s/session/csrf": {"get": {"operationId": "csrfToken"}}}}
+                """.formatted(PREFIX);
+        Path portal = fragment(directory.resolve("portal"), body);
+        Path mgt = fragment(directory.resolve("mgt"), body);
+        Path output = directory.resolve("out.json");
+
+        new OpenApiDocumentMerger(new ObjectMapper()).merge(output, List.of(portal, mgt), PREFIX, "v1");
+
+        JsonNode csrf = new ObjectMapper().readTree(Files.readString(output))
+                .path("paths").path(PREFIX + "/session/csrf");
+        assertEquals("csrfToken", csrf.path("get").path("operationId").asText());
+    }
+
+    @Test
     void reusesIdenticalSchemasAcrossFragments(@TempDir Path directory) throws Exception {
         Path portal = fragment(directory.resolve("portal"), """
                 {"openapi": "3.0.1", "paths": {},

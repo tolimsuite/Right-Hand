@@ -92,7 +92,11 @@ public final class OpenApiDocumentMerger {
     private static void mergeOperations(ObjectNode target, JsonNode fragment, String path) {
         for (Map.Entry<String, JsonNode> entry : fragment.properties()) {
             if (target.has(entry.getKey())) {
-                throw new IllegalStateException("Duplicate operation " + entry.getKey() + " " + path);
+                // Shared endpoints (for example the CSRF token) appear identically in both services.
+                if (!target.get(entry.getKey()).equals(entry.getValue())) {
+                    throw new IllegalStateException("Conflicting operation " + entry.getKey() + " " + path);
+                }
+                continue;
             }
             target.set(entry.getKey(), entry.getValue());
         }

@@ -11,6 +11,7 @@ public final class ApiRoutes {
     public static final String USAGE = V1 + "/usage";
     public static final String BILLING = V1 + "/billing";
     public static final String CANVASES = V1 + "/canvases";
+    public static final String CANVAS_LEASES = CANVASES + "/{canvasId}/leases";
     public static final String CANVAS_IMPORT = CANVASES + "/import";
     public static final String CANVAS_NODE_TYPES = V1 + "/canvas-node-types";
     public static final String CANVAS_TEMPLATES = V1 + "/canvas-templates";
@@ -26,6 +27,10 @@ public final class ApiRoutes {
     public static final String USERS = V1 + "/users";
     public static final String ROLES = V1 + "/roles";
     public static final String PERMISSIONS = V1 + "/permissions";
+    public static final String NOTIFICATIONS = V1 + "/notifications";
+    public static final String ADMIN_NOTIFICATIONS = V1 + "/admin/notifications";
+    public static final String NOTIFICATIONS_BROADCAST = ADMIN_NOTIFICATIONS + "/broadcast";
+    public static final String NOTIFICATIONS_UNREAD_COUNT = NOTIFICATIONS + "/unread-count";
     public static final String ME = V1 + "/me";
     public static final String SESSION = V1 + "/session";
     public static final String SESSION_LOGOUT = SESSION + "/logout";

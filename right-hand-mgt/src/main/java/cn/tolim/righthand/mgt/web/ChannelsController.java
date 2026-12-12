@@ -4,7 +4,6 @@ import cn.tolim.righthand.communal.dictionary.ChannelCapability;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.channel.ChannelConfiguration;
-import cn.tolim.righthand.domain.channel.ChannelModel;
 import cn.tolim.righthand.domain.channel.ChannelModelConfiguration;
 import cn.tolim.righthand.plugin.channel.ChannelAdminService;
 import cn.tolim.righthand.request.dto.ChannelDetailView;
@@ -30,7 +29,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.util.List;
-import java.util.Map;
 import cn.tolim.righthand.request.web.ApiRoutes;
 
 @RestController
@@ -47,13 +45,13 @@ public class ChannelsController {
 
     @GetMapping
     public ChannelsView list() {
-        return view(channelGatewayHolder.capabilities());
+        return view(channelAdminService.list());
     }
 
     @PostMapping("/reload")
     public ChannelsView reload() {
         channelGatewayHolder.refresh();
-        return view(channelGatewayHolder.capabilities());
+        return view(channelAdminService.list());
     }
 
     @GetMapping("/{channelId}")
@@ -124,11 +122,12 @@ public class ChannelsController {
                 model.apiKeyCiphertext() != null);
     }
 
-    private static ChannelsView view(Map<String, List<ChannelModel>> capabilities) {
-        return new ChannelsView(capabilities.entrySet().stream()
-                .map(entry -> new ChannelView(entry.getKey(), entry.getValue().stream()
-                        .map(model -> new ChannelModelView(model.modelId(), model.capability().code()))
-                        .toList()))
+    private static ChannelsView view(List<ChannelConfiguration> channels) {
+        return new ChannelsView(channels.stream()
+                .map(channel -> new ChannelView(channel.channelId().value(), channel.name(), channel.enabled(),
+                        channel.models().stream()
+                                .map(model -> new ChannelModelView(model.modelId(), model.capability().code()))
+                                .toList()))
                 .toList());
     }
 }

@@ -44,3 +44,5 @@ __pycache__/
 .ruff_cache/
 
 right-hand-app/data/
+data/
+deploy/internal_token

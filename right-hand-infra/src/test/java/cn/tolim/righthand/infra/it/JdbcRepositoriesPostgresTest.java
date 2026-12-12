@@ -95,7 +95,7 @@ class JdbcRepositoriesPostgresTest {
     @Test
     void taskRepositoryRoundTripsPendingTasksWithProviderModelCheckpointAndAttempts() {
         JdbcTaskRepository repository = new JdbcTaskRepository(jdbc, mapperWithInstants());
-        Task task = new Task(Id.generate(), Id.generate(), 4, "draw a cat", "openai", "gpt-image-1",
+        Task task = new Task(Id.generate(), canvas().id(), 4, "draw a cat", "openai", "gpt-image-1",
                 Map.of("size", "1024x1024"), TaskStatus.PENDING, null, checkpoint(), 2, CREATED_AT);
 
         repository.save(task);
@@ -106,7 +106,7 @@ class JdbcRepositoriesPostgresTest {
     @Test
     void taskRepositoryRoundTripsTheFailureOfFailedTasks() {
         JdbcTaskRepository repository = new JdbcTaskRepository(jdbc, mapperWithInstants());
-        Task failed = new Task(Id.generate(), Id.generate(), 2, "draw a cat", "openai", "gpt-image-1", Map.of(),
+        Task failed = new Task(Id.generate(), canvas().id(), 2, "draw a cat", "openai", "gpt-image-1", Map.of(),
                 TaskStatus.FAILED, new TaskFailure("AGENT_FAILED", "upstream timeout"), null, 1, CREATED_AT);
 
         repository.save(failed);
@@ -120,8 +120,8 @@ class JdbcRepositoriesPostgresTest {
     @Test
     void taskRepositorySearchesByStatusProviderAndModelAndSummarizesCounts() {
         JdbcTaskRepository repository = new JdbcTaskRepository(jdbc, mapperWithInstants());
-        Id canvasId = Id.generate();
-        Id otherCanvasId = Id.generate();
+        Id canvasId = canvas().id();
+        Id otherCanvasId = canvas().id();
         repository.save(task(canvasId, TaskStatus.PENDING, "openai", "gpt-image-1"));
         repository.save(task(canvasId, TaskStatus.RUNNING, "openai", "gpt-image-1"));
         repository.save(task(canvasId, TaskStatus.FAILED, "stability", "sdxl"));
@@ -190,7 +190,7 @@ class JdbcRepositoriesPostgresTest {
     @Test
     void shareRepositoryRoundTripsTheFieldWhitelist() {
         JdbcShareRepository repository = new JdbcShareRepository(jdbc);
-        CanvasShare share = new CanvasShare(Id.generate(), Id.generate(), "a".repeat(43), CREATED_AT, null,
+        CanvasShare share = new CanvasShare(Id.generate(), canvas().id(), "a".repeat(43), CREATED_AT, null,
                 Set.of(CanvasShareField.TITLE, CanvasShareField.NODES));
 
         repository.save(share);

@@ -54,6 +54,91 @@
         }
       }
     },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/leases/{nodeId}" : {
+      "put" : {
+        "tags" : [
+          "canvas-lease-controller"
+        ],
+        "operationId" : "renew",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "nodeId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LeaseRenewRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeaseView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [
+          "canvas-lease-controller"
+        ],
+        "operationId" : "release",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "nodeId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "token",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/apis/right-hand.tolim.cn/v1/voice-profiles" : {
       "get" : {
         "tags" : [
@@ -415,6 +500,36 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SubjectView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/notifications/{notificationId}/read" : {
+      "post" : {
+        "tags" : [
+          "notification-controller"
+        ],
+        "operationId" : "markRead",
+        "parameters" : [
+          {
+            "name" : "notificationId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationView"
                 }
               }
             }
@@ -835,6 +950,46 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MediaVersionView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/leases" : {
+      "post" : {
+        "tags" : [
+          "canvas-lease-controller"
+        ],
+        "operationId" : "acquire",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LeaseAcquireRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LeaseView"
                 }
               }
             }
@@ -1319,6 +1474,52 @@
       }
     },
     "/apis/right-hand.tolim.cn/v1/approvals" : {
+      "get" : {
+        "tags" : [
+          "approval-controller"
+        ],
+        "operationId" : "list_9",
+        "parameters" : [
+          {
+            "name" : "status",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "page",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "0"
+            }
+          },
+          {
+            "name" : "size",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "20"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApprovalPageView"
+                }
+              }
+            }
+          }
+        }
+      },
       "post" : {
         "tags" : [
           "approval-controller"
@@ -1364,16 +1565,6 @@
             }
           }
         ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ApprovalDecisionRequest"
-              }
-            }
-          },
-          "required" : true
-        },
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1404,16 +1595,6 @@
             }
           }
         ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ApprovalDecisionRequest"
-              }
-            }
-          },
-          "required" : true
-        },
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -1450,6 +1631,14 @@
             "schema" : {
               "type" : "string"
             }
+          },
+          {
+            "name" : "share",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
           }
         ],
         "responses" : {
@@ -1476,6 +1665,14 @@
             "name" : "assetId",
             "in" : "path",
             "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "share",
+            "in" : "query",
+            "required" : false,
             "schema" : {
               "type" : "string"
             }
@@ -1893,6 +2090,95 @@
         }
       }
     },
+    "/apis/right-hand.tolim.cn/v1/session/csrf" : {
+      "get" : {
+        "tags" : [
+          "session-controller"
+        ],
+        "operationId" : "csrf",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CsrfTokenView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/notifications" : {
+      "get" : {
+        "tags" : [
+          "notification-controller"
+        ],
+        "operationId" : "list_10",
+        "parameters" : [
+          {
+            "name" : "unread",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "boolean",
+              "default" : false
+            }
+          },
+          {
+            "name" : "page",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "0"
+            }
+          },
+          {
+            "name" : "size",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "20"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationPageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/notifications/unread-count" : {
+      "get" : {
+        "tags" : [
+          "notification-controller"
+        ],
+        "operationId" : "unreadCount",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationUnreadCountView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/apis/right-hand.tolim.cn/v1/me" : {
       "get" : {
         "tags" : [
@@ -2167,7 +2453,7 @@
         "tags" : [
           "canvas-node-type-controller"
         ],
-        "operationId" : "list_9",
+        "operationId" : "list_11",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2217,7 +2503,7 @@
         "tags" : [
           "billing-limit-controller"
         ],
-        "operationId" : "list_10",
+        "operationId" : "list_12",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2922,6 +3208,36 @@
         }
       }
     },
+    "/apis/right-hand.tolim.cn/v1/admin/notifications/broadcast" : {
+      "post" : {
+        "tags" : [
+          "notification-admin-controller"
+        ],
+        "operationId" : "broadcast",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BroadcastNotificationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/apis/right-hand.tolim.cn/v1/users/{userId}/status" : {
       "patch" : {
         "tags" : [
@@ -3176,10 +3492,80 @@
           }
         }
       }
+    },
+    "/apis/right-hand.tolim.cn/v1/admin/notifications" : {
+      "get" : {
+        "tags" : [
+          "notification-admin-controller"
+        ],
+        "operationId" : "list_4",
+        "parameters" : [
+          {
+            "name" : "page",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "0"
+            }
+          },
+          {
+            "name" : "size",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "20"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationPageView"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components" : {
     "schemas" : {
+      "LeaseRenewRequest" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "ttlSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [
+          "token"
+        ]
+      },
+      "LeaseView" : {
+        "type" : "object",
+        "properties" : {
+          "nodeId" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "type" : "string"
+          }
+        }
+      },
       "VoiceProfileCreateRequest" : {
         "type" : "object",
         "properties" : {
@@ -3454,6 +3840,41 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "createdAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "NotificationView" : {
+        "type" : "object",
+        "properties" : {
+          "notificationId" : {
+            "type" : "string"
+          },
+          "recipientSub" : {
+            "type" : "string"
+          },
+          "broadcast" : {
+            "type" : "boolean"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "refType" : {
+            "type" : "string"
+          },
+          "refId" : {
+            "type" : "string"
+          },
+          "readAt" : {
+            "type" : "string"
           },
           "createdAt" : {
             "type" : "string"
@@ -3905,6 +4326,22 @@
           }
         }
       },
+      "LeaseAcquireRequest" : {
+        "type" : "object",
+        "properties" : {
+          "nodeId" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "ttlSeconds" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [
+          "nodeId"
+        ]
+      },
       "CommentCreateRequest" : {
         "type" : "object",
         "properties" : {
@@ -4292,6 +4729,31 @@
           "text"
         ]
       },
+      "Cue" : {
+        "type" : "object",
+        "properties" : {
+          "startMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "endMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "text" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [
+          "endMs",
+          "startMs",
+          "text"
+        ]
+      },
       "VideoCompositionRequest" : {
         "type" : "object",
         "properties" : {
@@ -4326,11 +4788,30 @@
             "type" : "number",
             "format" : "double",
             "minimum" : 0.0
+          },
+          "subtitles" : {
+            "$ref" : "#/components/schemas/VideoSubtitlesRequest"
           }
         },
         "required" : [
           "assetIds",
           "operation"
+        ]
+      },
+      "VideoSubtitlesRequest" : {
+        "type" : "object",
+        "properties" : {
+          "cues" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Cue"
+            },
+            "maxItems" : 200,
+            "minItems" : 1
+          }
+        },
+        "required" : [
+          "cues"
         ]
       },
       "ApprovalCreateRequest" : {
@@ -4340,13 +4821,16 @@
             "type" : "string",
             "minLength" : 1
           },
-          "operationsHash" : {
-            "type" : "string",
-            "minLength" : 1
+          "operations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OperationDto"
+            },
+            "minItems" : 1
           }
         },
         "required" : [
-          "operationsHash",
+          "operations",
           "taskId"
         ]
       },
@@ -4365,6 +4849,12 @@
           "status" : {
             "type" : "string"
           },
+          "operations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OperationDto"
+            }
+          },
           "requestedAt" : {
             "type" : "string"
           },
@@ -4375,18 +4865,6 @@
             "type" : "string"
           }
         }
-      },
-      "ApprovalDecisionRequest" : {
-        "type" : "object",
-        "properties" : {
-          "decidedBy" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [
-          "decidedBy"
-        ]
       },
       "VoiceProfilePageView" : {
         "type" : "object",
@@ -4631,6 +5109,52 @@
           }
         }
       },
+      "CsrfTokenView" : {
+        "type" : "object",
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          },
+          "headerName" : {
+            "type" : "string"
+          }
+        }
+      },
+      "NotificationPageView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/NotificationView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hasNext" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "NotificationUnreadCountView" : {
+        "type" : "object",
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
       "CurrentUserView" : {
         "type" : "object",
         "properties" : {
@@ -4722,20 +5246,6 @@
           "activeTasks" : {
             "type" : "integer",
             "format" : "int32"
-          }
-        }
-      },
-      "LeaseView" : {
-        "type" : "object",
-        "properties" : {
-          "nodeId" : {
-            "type" : "string"
-          },
-          "holder" : {
-            "type" : "string"
-          },
-          "expiresAt" : {
-            "type" : "string"
           }
         }
       },
@@ -4992,6 +5502,32 @@
           }
         }
       },
+      "ApprovalPageView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ApprovalView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hasNext" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "UserView" : {
         "type" : "object",
         "properties" : {
@@ -5239,8 +5775,14 @@
       "ChannelView" : {
         "type" : "object",
         "properties" : {
+          "channelId" : {
+            "type" : "string"
+          },
           "channelName" : {
             "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
           },
           "models" : {
             "type" : "array",
@@ -5289,6 +5831,35 @@
           "currency",
           "reason",
           "reference"
+        ]
+      },
+      "BroadcastNotificationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "body" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          },
+          "refType" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          },
+          "refId" : {
+            "type" : "string",
+            "maxLength" : 64,
+            "minLength" : 0
+          }
+        },
+        "required" : [
+          "body",
+          "title"
         ]
       },
       "UserStatusUpdateRequest" : {

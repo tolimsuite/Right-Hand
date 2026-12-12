@@ -271,27 +271,31 @@ class MediaTaskServiceTest {
     }
 
     @Test
-    void rejectsAnUnsupportedCapability() {
+    void retriesATaskWhoseCapabilityIsNotAMediaCapability() {
         repository.put(task(0, Map.of("estimatedCost", "0.10", "capability", "llm")));
 
-        BizException exception = assertThrows(BizException.class,
-                () -> service(2, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
-                        .executeMedia(repository.task()));
+        TaskWorkerOutcome outcome = service(2, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
+                .executeMedia(repository.task());
 
-        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+        assertEquals(new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, TASK_ID,
+                Duration.ofSeconds(30)), outcome);
+        assertEquals(TaskStatus.RETRYING, repository.find(TASK_ID).status());
+        assertEquals(List.of(TASK_ID + "@PT30S"), scheduler.scheduled);
         assertEquals(List.of(), gateway.invokedKeys);
+        assertEquals(List.of(), billing.released);
     }
 
     @Test
-    void rejectsAModelThatNoEnabledChannelServes() {
+    void retriesATaskWhenNoEnabledChannelServesTheModel() {
         repository.put(task(0, Map.of("estimatedCost", "0.10", "modelId", "missing")));
         channels.put(imageChannel("flux-1"));
 
-        BizException exception = assertThrows(BizException.class,
-                () -> service(2, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
-                        .executeMedia(repository.task()));
+        TaskWorkerOutcome outcome = service(2, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
+                .executeMedia(repository.task());
 
-        assertEquals(TaskErrorCode.MEDIA_MODEL_UNAVAILABLE, exception.errorCode());
+        assertEquals(new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, TASK_ID,
+                Duration.ofSeconds(30)), outcome);
+        assertEquals(TaskStatus.RETRYING, repository.find(TASK_ID).status());
         assertEquals(List.of(), gateway.invokedKeys);
     }
 
@@ -435,14 +439,21 @@ class MediaTaskServiceTest {
     }
 
     @Test
-    void rejectsAnAsyncJobForANonVideoCapability() {
+    void failsAnAsyncJobForANonVideoCapabilityWithoutRetrying() {
         repository.put(asyncTask(0, Map.of("capability", "image")));
 
-        BizException exception = assertThrows(BizException.class,
-                () -> service(3, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
-                        .executeMedia(repository.task()));
+        TaskWorkerOutcome outcome = service(3, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
+                .executeMedia(repository.task());
 
-        assertEquals(TaskErrorCode.MEDIA_MODEL_UNAVAILABLE, exception.errorCode());
+        assertEquals(new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, TASK_ID, null), outcome);
+        Task failed = repository.find(TASK_ID);
+        assertEquals(TaskStatus.FAILED, failed.status());
+        assertEquals("MEDIA_ASYNC_UNSUPPORTED", failed.failure().code());
+        assertEquals(List.of(TASK_ID), billing.released);
+        assertEquals(List.of("MEDIA_ASYNC_UNSUPPORTED:Provider-hosted async media requires the video capability"),
+                publisher.errors);
+        assertEquals(List.of(TaskStatus.FAILED), publisher.statuses);
+        assertEquals(List.of(), scheduler.scheduled);
         assertEquals(List.of(), asyncGateway.submits);
     }
 

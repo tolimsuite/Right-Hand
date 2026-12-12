@@ -5,6 +5,7 @@ import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.media.VideoCompositionOperation;
+import cn.tolim.righthand.domain.media.VideoSubtitles;
 import cn.tolim.righthand.plugin.PluginErrorCode;
 import cn.tolim.righthand.plugin.support.MemoryAssets;
 import cn.tolim.righthand.plugin.support.MemoryStorage;
@@ -156,6 +157,61 @@ class VideoCompositionServiceTest {
     }
 
     @Test
+    void burnsTheSubtitleFileAndSkipsTheStreamCopyWhenConcatHasCues() throws IOException {
+        Path captured = tempDir.resolve("captured.srt");
+        Path stub = script("burn.sh", """
+                #!/bin/sh
+                cp subtitles.srt "%s"
+                printf 'ftyppayload' > output.mp4
+                """.formatted(captured));
+        List<List<String>> commands = new ArrayList<>();
+        MediaAsset first = stored("video/mp4", new byte[]{1, 2, 3});
+        MediaAsset second = stored("video/mp4", new byte[]{4, 5, 6});
+
+        MediaAsset composed = service(new FfmpegRunner(stub, Duration.ofSeconds(10), commands::add)).compose(
+                new VideoCompositionOperation.Concat(List.of(first.assetId(), second.assetId()),
+                        subtitles(new VideoSubtitles.Cue(0L, 1500L, "Hello"))));
+
+        assertEquals(1, commands.size());
+        assertTrue(commands.getFirst().containsAll(List.of("-vf", "subtitles=subtitles.srt")),
+                commands.getFirst().toString());
+        assertFalse(commands.getFirst().contains("copy"), commands.getFirst().toString());
+        assertEquals("""
+                1
+                00:00:00,000 --> 00:00:01,500
+                Hello
+
+                """, Files.readString(captured));
+        assertEquals("video/mp4", composed.mediaType());
+    }
+
+    @Test
+    void shiftsTrimCuesToTheSourceTimelineForTheBurnIn() throws IOException {
+        Path captured = tempDir.resolve("trim-captured.srt");
+        Path stub = script("burn-trim.sh", """
+                #!/bin/sh
+                cp subtitles.srt "%s"
+                printf 'ftyppayload' > output.mp4
+                """.formatted(captured));
+        List<List<String>> commands = new ArrayList<>();
+        MediaAsset source = stored("video/mp4", new byte[]{1, 2, 3});
+
+        MediaAsset composed = service(new FfmpegRunner(stub, Duration.ofSeconds(10), commands::add)).compose(
+                new VideoCompositionOperation.Trim(source.assetId(), 0.25, 1.75,
+                        subtitles(new VideoSubtitles.Cue(0L, 1000L, "Shifted"))));
+
+        assertEquals(1, commands.size());
+        assertTrue(commands.getFirst().contains("subtitles=subtitles.srt"), commands.getFirst().toString());
+        assertEquals("""
+                1
+                00:00:00,250 --> 00:00:01,250
+                Shifted
+
+                """, Files.readString(captured));
+        assertEquals("video/mp4", composed.mediaType());
+    }
+
+    @Test
     void createsTheWorkRootWhenItDoesNotExist() {
         Path workRoot = tempDir.resolve("nested/video");
 
@@ -201,6 +257,10 @@ class VideoCompositionServiceTest {
                 content.length, null, null, null, null, NOW);
         assets.save(asset);
         return asset;
+    }
+
+    private static VideoSubtitles subtitles(VideoSubtitles.Cue... cues) {
+        return new VideoSubtitles(List.of(cues));
     }
 
     private MediaAsset recorded(String mediaType, long sizeBytes) {

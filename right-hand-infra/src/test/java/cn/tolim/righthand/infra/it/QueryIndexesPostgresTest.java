@@ -153,20 +153,21 @@ class QueryIndexesPostgresTest {
     }
 
     private static void insertTasks() throws SQLException {
+        UUID bulkCanvasId = canvasesRow();
         try (Connection connection = open();
              Statement statement = connection.createStatement()) {
             statement.execute("""
                     insert into tasks (task_id, canvas_id, canvas_version, prompt, options, status, created_at,
                                        updated_at)
-                    select gen_random_uuid(), gen_random_uuid(), 0, 'prompt', '{}'::jsonb, 'SUCCEEDED',
+                    select gen_random_uuid(), '%s'::uuid, 0, 'prompt', '{}'::jsonb, 'SUCCEEDED',
                            timestamptz '2026-09-01 00:00:00+00' + generated.row_index * interval '1 minute',
                            timestamptz '2026-09-01 00:00:00+00' + generated.row_index * interval '1 minute'
                     from generate_series(1, 9000) as generated(row_index)
-                    """);
+                    """.formatted(bulkCanvasId));
             statement.execute("""
                     insert into tasks (task_id, canvas_id, canvas_version, prompt, options, status, created_at,
                                        updated_at)
-                    select gen_random_uuid(), gen_random_uuid(), 0, 'prompt', '{}'::jsonb,
+                    select gen_random_uuid(), '%s'::uuid, 0, 'prompt', '{}'::jsonb,
                            case when generated.row_index <= 70 then 'SUCCEEDED'
                                 when generated.row_index <= 100 then 'RUNNING'
                                 when generated.row_index <= 110 then 'CANCELLED'
@@ -174,7 +175,7 @@ class QueryIndexesPostgresTest {
                            timestamptz '2026-12-02 00:00:00+00' + generated.row_index * interval '10 minutes',
                            timestamptz '2026-12-02 00:00:00+00' + generated.row_index * interval '10 minutes'
                     from generate_series(1, 120) as generated(row_index)
-                    """);
+                    """.formatted(bulkCanvasId));
         }
         try (Connection connection = open();
              PreparedStatement insert = connection.prepareStatement("""
@@ -189,6 +190,19 @@ class QueryIndexesPostgresTest {
             insert.setObject(4, createdAt);
             assertEquals(1, insert.executeUpdate());
         }
+    }
+
+    private static UUID canvasesRow() throws SQLException {
+        UUID canvasId = UUID.randomUUID();
+        try (Connection connection = open();
+             PreparedStatement insert = connection.prepareStatement("""
+                     insert into canvases (canvas_id, version, nodes, edges, created_at, updated_at)
+                     values (?, 0, '[]'::jsonb, '[]'::jsonb, now(), now())
+                     """)) {
+            insert.setObject(1, canvasId);
+            assertEquals(1, insert.executeUpdate());
+        }
+        return canvasId;
     }
 
     private static void analyze(String table) throws SQLException {
