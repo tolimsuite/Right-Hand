@@ -116,6 +116,7 @@ class ApprovalExecutionServiceTest {
                 () -> service.approve(approval.approvalId(), "reviewer-1"));
 
         assertEquals(TaskErrorCode.APPROVAL_CONFLICT, exception.errorCode());
+        assertEquals(ApprovalStatus.PENDING, approvals.get(approval.approvalId()).status());
         assertEquals(List.of(), applier.batches);
         assertEquals(List.of(), billing.settled);
         assertEquals(List.of(), publisher.results);
@@ -131,8 +132,49 @@ class ApprovalExecutionServiceTest {
                 () -> service.reject(approval.approvalId(), "reviewer-1"));
 
         assertEquals(TaskErrorCode.APPROVAL_CONFLICT, exception.errorCode());
+        assertEquals(ApprovalStatus.PENDING, approvals.get(approval.approvalId()).status());
         assertEquals(List.of(), billing.released);
         assertEquals(List.of(), publisher.errors);
+    }
+
+    @Test
+    void failsTheTaskWhenTheApprovedOperationsCannotBeApplied() {
+        Task task = tasks.runningTask(Map.of("estimatedCost", "0.25"));
+        OperationApproval approval = approvals.pending(task.taskId(), List.of(operation()));
+        BizException conflict = new BizException(CommunalErrorCode.CONFLICT, task.canvasId().value());
+        applier.failure = conflict;
+
+        BizException thrown = assertThrows(BizException.class,
+                () -> service.approve(approval.approvalId(), "reviewer-1"));
+
+        assertEquals(conflict, thrown);
+        assertEquals(ApprovalStatus.APPROVED, approvals.get(approval.approvalId()).status());
+        Task failed = tasks.get(task.taskId());
+        assertEquals(TaskStatus.FAILED, failed.status());
+        assertEquals("APPROVAL_APPLY_FAILED", failed.failure().code());
+        assertEquals(List.of(task.taskId()), billing.released);
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of("APPROVAL_APPLY_FAILED:Approved operations could not be applied"),
+                publisher.errors);
+        assertEquals(List.of(TaskStatus.FAILED), publisher.statuses);
+        assertEquals(List.of(), publisher.results);
+    }
+
+    @Test
+    void doesNotApplyOperationsWhenACancellationWinsTheDecisionRace() {
+        Task task = tasks.runningTask(Map.of("estimatedCost", "0.25"));
+        OperationApproval approval = approvals.pending(task.taskId(), List.of(operation()));
+        approvals.onDecide = () -> tasks.put(task.withStatus(TaskStatus.CANCELLED));
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service.approve(approval.approvalId(), "reviewer-1"));
+
+        assertEquals(TaskErrorCode.APPROVAL_CONFLICT, exception.errorCode());
+        assertEquals(TaskStatus.CANCELLED, tasks.get(task.taskId()).status());
+        assertEquals(List.of(), applier.batches);
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of(), billing.released);
+        assertEquals(List.of(), publisher.statuses);
     }
 
     @Test
@@ -238,6 +280,8 @@ class ApprovalExecutionServiceTest {
     private static final class InMemoryApprovalRepository implements ApprovalRepository {
 
         private final Map<Id, OperationApproval> store = new LinkedHashMap<>();
+        private Runnable onDecide = () -> {
+        };
 
         OperationApproval pending(Id taskId, List<Operation> operations) {
             OperationApproval approval = new OperationApproval(Id.generate(), taskId, HASH, operations,
@@ -274,6 +318,7 @@ class ApprovalExecutionServiceTest {
             if (current == null || current.status() != ApprovalStatus.PENDING) {
                 return false;
             }
+            onDecide.run();
             store.put(approvalId, new OperationApproval(current.approvalId(), current.taskId(),
                     current.operationsHash(), current.operations(), status, current.requestedAt(), Instant.now(),
                     decidedBy));
@@ -284,10 +329,14 @@ class ApprovalExecutionServiceTest {
     private static final class RecordingApplier implements CanvasOperationApplier {
 
         private final List<List<Operation>> batches = new ArrayList<>();
+        private RuntimeException failure;
 
         @Override
         public ApplyResult apply(List<Operation> operations) {
             batches.add(operations);
+            if (failure != null) {
+                throw failure;
+            }
             return new ApplyResult(false, List.of());
         }
     }

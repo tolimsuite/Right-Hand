@@ -1,6 +1,7 @@
 package cn.tolim.righthand.task.worker;
 
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
+import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.communal.retry.BackoffPolicy;
@@ -38,6 +39,8 @@ public final class TaskWorker {
     private static final String REQUIRE_APPROVAL = "requireApproval";
     private static final String ARTIFACT_MEDIA_TYPE = "application/octet-stream";
     private static final TaskFailure AGENT_FAILURE = new TaskFailure("AGENT_FAILED", "Agent run failed");
+    private static final TaskFailure ATTEMPTS_EXHAUSTED = new TaskFailure("ATTEMPTS_EXHAUSTED",
+            "Retry attempts exhausted");
 
     private final TaskQueue queue;
     private final TaskRepository repository;
@@ -83,10 +86,25 @@ public final class TaskWorker {
             return Optional.empty();
         }
         Task task = found.get();
+        if (approvalRepository.findPendingByTask(task.taskId()).isPresent()) {
+            // Re-running a parked task would park a second approval for the same operations.
+            restoreParked(task);
+            queue.acknowledge(message);
+            return Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.APPROVAL_PENDING, task.taskId(), null));
+        }
+        if (task.status() == TaskStatus.RETRYING && task.attemptCount() >= maxAttempts) {
+            // Recovery can requeue a task interrupted on its last attempt; the budget must not grow.
+            return Optional.of(failExhausted(task, message));
+        }
         Money estimate = ApprovalExecutionService.estimateOf(task);
         // Reserve once per task; a retry reuses the open reservation instead of reserving again.
         if (task.attemptCount() == 0) {
-            billingGateway.reserve(task.taskId(), estimate, TaskRequestHash.of(task));
+            try {
+                billingGateway.reserve(task.taskId(), estimate, TaskRequestHash.of(task));
+            } catch (BizException failure) {
+                // A rejected reservation never succeeds on redelivery, so the task fails instead of looping.
+                return Optional.of(failReservation(task, failure, message));
+            }
         }
         if (MediaTaskService.isMediaTask(task)) {
             // Media tasks never reach the agent: the provider call, artifact registration and settlement stay in one service.
@@ -116,6 +134,35 @@ public final class TaskWorker {
         return repository.findById(taskId)
                 .map(current -> current.status() == TaskStatus.CANCELLED)
                 .orElse(false);
+    }
+
+    private void restoreParked(Task task) {
+        if (task.status() != TaskStatus.RETRYING) {
+            return;
+        }
+        // Stale recovery turned the parked task into RETRYING; the pending approval owns the task again.
+        repository.save(task.withStatus(TaskStatus.RUNNING));
+        progressPublisher.status(task.taskId(), TaskStatus.RUNNING);
+    }
+
+    private TaskWorkerOutcome failExhausted(Task task, TaskMessage message) {
+        Task failed = task.withStatus(TaskStatus.RUNNING).fail(ATTEMPTS_EXHAUSTED);
+        repository.save(failed);
+        billingGateway.release(task.taskId());
+        progressPublisher.error(task.taskId(), ATTEMPTS_EXHAUSTED.code(), ATTEMPTS_EXHAUSTED.message());
+        progressPublisher.status(task.taskId(), TaskStatus.FAILED);
+        queue.acknowledge(message);
+        return new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, task.taskId(), null);
+    }
+
+    private TaskWorkerOutcome failReservation(Task task, BizException failure, TaskMessage message) {
+        Task failed = task.withStatus(TaskStatus.RUNNING).fail(new TaskFailure(failure.code(), failure.getMessage()));
+        repository.save(failed);
+        // Nothing was reserved, so no release is owed and none is attempted.
+        progressPublisher.error(task.taskId(), failed.failure().code(), failed.failure().message());
+        progressPublisher.status(task.taskId(), TaskStatus.FAILED);
+        queue.acknowledge(message);
+        return new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, task.taskId(), null);
     }
 
     private AgentRunResult runAgent(Task task) {

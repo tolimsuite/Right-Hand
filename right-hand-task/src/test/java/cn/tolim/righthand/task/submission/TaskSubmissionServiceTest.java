@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -168,14 +169,40 @@ class TaskSubmissionServiceTest {
     }
 
     @Test
-    void propagatesAQueueFailureAfterEarlierTasksWereSaved() {
+    void cancelsTheTasksCreatedBeforeAnEnqueueFailure() {
         queue.failOnCall(2);
         List<TaskSubmission> submissions = List.of(submission(CANVAS_A), submission(CANVAS_B));
 
         assertThrows(BizException.class, () -> service.submitBatch(submissions));
 
-        assertEquals(2, repository.all().size());
-        assertEquals(List.of(repository.all().get(0).taskId()), queue.enqueued);
+        List<Task> saved = repository.all();
+        assertEquals(2, saved.size());
+        assertEquals(List.of(TaskStatus.CANCELLED, TaskStatus.CANCELLED),
+                saved.stream().map(Task::status).toList());
+        assertEquals(List.of(saved.get(0).taskId()), queue.enqueued);
+    }
+
+    @Test
+    void cancelsTheTaskWhenItsOnlyEnqueueFails() {
+        queue.failOnCall(1);
+
+        assertThrows(BizException.class, () -> service.submit(submission(CANVAS_A)));
+
+        assertEquals(List.of(TaskStatus.CANCELLED), repository.all().stream().map(Task::status).toList());
+        assertEquals(List.of(), queue.enqueued);
+    }
+
+    @Test
+    void cancelsTheTasksCreatedBeforeASaveFailure() {
+        repository.failOnSave(2);
+        List<TaskSubmission> submissions = List.of(submission(CANVAS_A), submission(CANVAS_B), submission(CANVAS_C));
+
+        assertThrows(BizException.class, () -> service.submitBatch(submissions));
+
+        List<Task> saved = repository.all();
+        assertEquals(1, saved.size());
+        assertEquals(TaskStatus.CANCELLED, saved.get(0).status());
+        assertEquals(List.of(saved.get(0).taskId()), queue.enqueued);
     }
 
     private static TaskSubmission submission(String canvasId) {
@@ -197,25 +224,31 @@ class TaskSubmissionServiceTest {
 
     private static final class InMemoryTaskRepository implements TaskRepository {
 
-        private final List<Task> tasks = new ArrayList<>();
+        private final Map<Id, Task> tasks = new LinkedHashMap<>();
         private final List<List<Id>> activeLookups = new ArrayList<>();
+        private int saveFailureNumber = -1;
+        private int saves;
 
         List<Task> all() {
-            return List.copyOf(tasks);
+            return List.copyOf(tasks.values());
         }
 
         List<List<Id>> activeLookups() {
             return List.copyOf(activeLookups);
         }
 
+        void failOnSave(int call) {
+            saveFailureNumber = call;
+        }
+
         @Override
         public Optional<Task> findById(Id taskId) {
-            return tasks.stream().filter(task -> task.taskId().equals(taskId)).findFirst();
+            return Optional.ofNullable(tasks.get(taskId));
         }
 
         @Override
         public List<Task> findActiveByCanvas(Id canvasId) {
-            return tasks.stream()
+            return tasks.values().stream()
                     .filter(task -> task.canvasId().equals(canvasId))
                     .filter(task -> isActive(task.status()))
                     .toList();
@@ -225,7 +258,7 @@ class TaskSubmissionServiceTest {
         public List<Task> findActiveByCanvases(Collection<Id> canvasIds) {
             List<Id> requested = List.copyOf(canvasIds);
             activeLookups.add(requested);
-            return tasks.stream()
+            return tasks.values().stream()
                     .filter(task -> requested.contains(task.canvasId()))
                     .filter(task -> isActive(task.status()))
                     .sorted(Comparator.comparing(Task::createdAt))
@@ -249,7 +282,11 @@ class TaskSubmissionServiceTest {
 
         @Override
         public void save(Task task) {
-            tasks.add(task);
+            saves++;
+            if (saves == saveFailureNumber) {
+                throw new BizException(CommunalErrorCode.SERVICE_UNAVAILABLE, task.taskId().value());
+            }
+            tasks.put(task.taskId(), task);
         }
     }
 

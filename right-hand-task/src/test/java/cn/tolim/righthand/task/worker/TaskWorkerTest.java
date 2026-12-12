@@ -3,6 +3,7 @@ package cn.tolim.righthand.task.worker;
 import cn.tolim.righthand.communal.dictionary.ChannelCapability;
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.communal.pagination.PageRequest;
@@ -19,12 +20,14 @@ import cn.tolim.righthand.domain.canvas.ApplyResult;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationTarget;
+import cn.tolim.righthand.domain.channel.AsyncChannelGateway;
 import cn.tolim.righthand.domain.channel.Channel;
 import cn.tolim.righthand.domain.channel.ChannelGateway;
 import cn.tolim.righthand.domain.channel.ChannelModel;
 import cn.tolim.righthand.domain.channel.ChannelRepository;
 import cn.tolim.righthand.domain.channel.ChannelRequest;
 import cn.tolim.righthand.domain.channel.ChannelResponse;
+import cn.tolim.righthand.domain.channel.ChannelTaskState;
 import cn.tolim.righthand.domain.channel.ChannelUsage;
 import cn.tolim.righthand.domain.channel.GenerationArtifact;
 import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
@@ -65,6 +68,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import cn.tolim.righthand.task.media.MediaTaskService;
 import cn.tolim.righthand.task.media.ModelAdmissionLimiter;
+import cn.tolim.righthand.task.media.ProviderPollingService;
 import cn.tolim.righthand.task.error.TaskErrorCode;
 
 class TaskWorkerTest {
@@ -569,6 +573,98 @@ class TaskWorkerTest {
         assertEquals("image/png", singleAsset().mediaType());
     }
 
+    @Test
+    void doesNotRunTheAgentAgainWhileAnApprovalIsPending() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-22", taskId);
+        queue.deliver(message);
+        Task running = task(taskId, TaskStatus.RUNNING, checkpoint(), 1, Map.of("estimatedCost", "0.10"));
+        repository.put(running);
+        approvals.save(pendingApproval(taskId));
+        TaskWorker worker = worker(agentNeverCalled(), 3);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.APPROVAL_PENDING, taskId, null)),
+                outcome);
+        assertEquals(running, repository.get(taskId));
+        assertEquals(1, approvals.saved.size());
+        assertEquals(List.of(message), queue.acknowledged);
+        assertEquals(List.of(), billing.reserved);
+        assertEquals(List.of(), publisher.statuses);
+        assertEquals(List.of(), applier.batches);
+    }
+
+    @Test
+    void restoresARecoveredParkedTaskToRunningWithoutRerunningTheAgent() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-23", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.RETRYING, checkpoint(), 1, Map.of("estimatedCost", "0.10")));
+        approvals.save(pendingApproval(taskId));
+        TaskWorker worker = worker(agentNeverCalled(), 3);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.APPROVAL_PENDING, taskId, null)),
+                outcome);
+        assertEquals(TaskStatus.RUNNING, repository.get(taskId).status());
+        assertEquals(List.of(TaskStatus.RUNNING), publisher.statuses);
+        assertEquals(List.of(message), queue.acknowledged);
+        assertEquals(List.of(), billing.reserved);
+    }
+
+    @Test
+    void failsARetriedTaskWhoseAttemptBudgetIsExhausted() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-24", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.RETRYING, checkpoint(), 3, Map.of("estimatedCost", "0.10")));
+        TaskWorker worker = worker(agentNeverCalled(), 3);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, taskId, null)), outcome);
+        Task saved = repository.get(taskId);
+        assertEquals(TaskStatus.FAILED, saved.status());
+        assertEquals(new TaskFailure("ATTEMPTS_EXHAUSTED", "Retry attempts exhausted"), saved.failure());
+        assertEquals(checkpoint(), saved.checkpoint());
+        assertEquals(List.of(taskId), billing.released);
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of("ATTEMPTS_EXHAUSTED:Retry attempts exhausted"), publisher.errors);
+        assertEquals(List.of(TaskStatus.FAILED), publisher.statuses);
+        assertEquals(List.of(), scheduler.describeScheduled());
+        assertEquals(List.of(message), queue.acknowledged);
+    }
+
+    @Test
+    void failsTheTaskWhenTheCostReservationIsRejected() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-25", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        billing.reserveFailure = new BizException(CommunalErrorCode.CONFLICT, "wallet");
+        TaskWorker worker = worker(agentNeverCalled(), 3);
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, taskId, null)), outcome);
+        Task saved = repository.get(taskId);
+        assertEquals(TaskStatus.FAILED, saved.status());
+        assertEquals("COMMUNAL_1009", saved.failure().code());
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of(), billing.released);
+        assertEquals(List.of(TaskStatus.FAILED), publisher.statuses);
+        assertEquals(1, publisher.errors.size());
+        assertEquals(List.of(message), queue.acknowledged);
+    }
+
+    private static OperationApproval pendingApproval(Id taskId) {
+        List<Operation> operations = List.of(operation(taskId));
+        return new OperationApproval(Id.generate(), taskId, ApprovalOperationsHash.of(operations), operations,
+                ApprovalStatus.PENDING, CREATED_AT, null, null);
+    }
+
     private void assertRejectedEstimate(Map<String, Object> options) {
         Id taskId = Id.generate();
         queue.deliver(new TaskMessage("receipt-" + taskId.value(), taskId));
@@ -594,7 +690,30 @@ class TaskWorkerTest {
         return new MediaTaskService(repository, channels, channelGateway, passThroughKernel(), assets, billing,
                 publisher, new ModelAdmissionLimiter(2, Clock.fixed(CREATED_AT, ZoneOffset.UTC)),
                 Clock.fixed(CREATED_AT, ZoneOffset.UTC), FixedBackoff.of(Duration.ofSeconds(30)), scheduler,
-                maxAttempts);
+                providerPollingService(), Duration.ofSeconds(5), maxAttempts);
+    }
+
+    private ProviderPollingService providerPollingService() {
+        return new ProviderPollingService(repository, channels, new TaskWorkerTest.AsyncGatewayStub(),
+                assets, billing, publisher, passThroughKernel(), Clock.fixed(CREATED_AT, ZoneOffset.UTC));
+    }
+
+    private static final class AsyncGatewayStub implements AsyncChannelGateway {
+
+        @Override
+        public String submit(Channel channel, ChannelRequest request) {
+            throw new AssertionError("submit must not be called");
+        }
+
+        @Override
+        public ChannelTaskState poll(Channel channel, String providerTaskId) {
+            throw new AssertionError("poll must not be called");
+        }
+
+        @Override
+        public void cancel(Channel channel, String providerTaskId) {
+            throw new AssertionError("cancel must not be called");
+        }
     }
 
     private static MemoryKernelGateway passThroughKernel() {
@@ -840,6 +959,7 @@ class TaskWorkerTest {
         private final List<String> requestHashes = new ArrayList<>();
         private final List<Money> settled = new ArrayList<>();
         private final List<Id> released = new ArrayList<>();
+        private BizException reserveFailure;
 
         @Override
         public Money balance() {
@@ -848,6 +968,9 @@ class TaskWorkerTest {
 
         @Override
         public void reserve(Id taskId, Money estimatedCost, String requestHash) {
+            if (reserveFailure != null) {
+                throw reserveFailure;
+            }
             reserved.add(estimatedCost);
             requestHashes.add(requestHash);
         }

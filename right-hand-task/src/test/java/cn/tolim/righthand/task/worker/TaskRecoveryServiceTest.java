@@ -97,19 +97,23 @@ class TaskRecoveryServiceTest {
     void acknowledgesTerminalTasksWithoutRequeueing() {
         Id succeededId = Id.generate();
         Id failedId = Id.generate();
+        Id cancelledId = Id.generate();
         TaskMessage succeeded = new TaskMessage("1700000000000-3", succeededId);
         TaskMessage failed = new TaskMessage("1700000000000-4", failedId);
+        TaskMessage cancelled = new TaskMessage("1700000000000-6", cancelledId);
         repository.put(task(succeededId, TaskStatus.SUCCEEDED));
         repository.put(task(failedId, TaskStatus.FAILED));
+        repository.put(task(cancelledId, TaskStatus.CANCELLED));
         reclaimer.stale.add(succeeded);
         reclaimer.stale.add(failed);
+        reclaimer.stale.add(cancelled);
 
         List<Task> resumed = service().recoverStale();
 
         assertEquals(List.of(), resumed);
         assertEquals(List.of(), repository.saves);
         assertEquals(List.of(), queue.enqueued);
-        assertEquals(List.of(succeeded, failed), reclaimer.acknowledged);
+        assertEquals(List.of(succeeded, failed, cancelled), reclaimer.acknowledged);
     }
 
     @Test

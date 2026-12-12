@@ -63,6 +63,6 @@ public final class TaskRecoveryService {
     }
 
     private static boolean isTerminal(TaskStatus status) {
-        return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED;
+        return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED || status == TaskStatus.CANCELLED;
     }
 }

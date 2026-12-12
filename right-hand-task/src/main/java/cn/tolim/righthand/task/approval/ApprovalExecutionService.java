@@ -23,6 +23,8 @@ public final class ApprovalExecutionService {
     private static final String CURRENCY = "currency";
     private static final String DEFAULT_CURRENCY = "CNY";
     private static final String REJECTED_CODE = "APPROVAL_REJECTED";
+    private static final TaskFailure APPLY_FAILED = new TaskFailure("APPROVAL_APPLY_FAILED",
+            "Approved operations could not be applied");
 
     private final TaskRepository taskRepository;
     private final ApprovalRepository approvalRepository;
@@ -41,9 +43,17 @@ public final class ApprovalExecutionService {
     }
 
     public OperationApproval approve(Id approvalId, String decidedBy) {
-        OperationApproval approval = claim(approvalId, ApprovalStatus.APPROVED, decidedBy);
-        Task task = requireRunningTask(approval.taskId());
-        operationApplier.apply(approval.operations());
+        OperationApproval pending = requirePending(approvalId, decidedBy);
+        Task task = requireRunningTask(pending.taskId());
+        OperationApproval approval = claim(pending.approvalId(), ApprovalStatus.APPROVED, decidedBy);
+        task = requireRunningTask(approval.taskId());
+        try {
+            operationApplier.apply(approval.operations());
+        } catch (RuntimeException failure) {
+            // The decision is spent, so an unappliable batch must end the task instead of leaving it RUNNING.
+            failUnapplied(task);
+            throw failure;
+        }
         taskRepository.save(task.withStatus(TaskStatus.SUCCEEDED));
         billingGateway.settle(task.taskId(), estimateOf(task));
         progressPublisher.result(task.taskId(), approval.operations());
@@ -52,8 +62,10 @@ public final class ApprovalExecutionService {
     }
 
     public OperationApproval reject(Id approvalId, String decidedBy) {
-        OperationApproval approval = claim(approvalId, ApprovalStatus.REJECTED, decidedBy);
-        Task task = requireRunningTask(approval.taskId());
+        OperationApproval pending = requirePending(approvalId, decidedBy);
+        Task task = requireRunningTask(pending.taskId());
+        OperationApproval approval = claim(pending.approvalId(), ApprovalStatus.REJECTED, decidedBy);
+        task = requireRunningTask(approval.taskId());
         TaskFailure failure = new TaskFailure(REJECTED_CODE, "rejected by " + decidedBy);
         taskRepository.save(task.fail(failure));
         // The worker holds the reservation while the approval is pending; only the rejection gives it back.
@@ -76,17 +88,31 @@ public final class ApprovalExecutionService {
         return estimate;
     }
 
-    private OperationApproval claim(Id approvalId, ApprovalStatus decision, String decidedBy) {
+    private OperationApproval requirePending(Id approvalId, String decidedBy) {
         Validate.notNull(approvalId, "approvalId");
         Validate.notBlank(decidedBy, "decidedBy");
-        if (approvalRepository.decide(approvalId, decision, decidedBy)) {
-            return approvalRepository.findById(approvalId)
-                    .orElseThrow(() -> new BizException(CommunalErrorCode.INTERNAL_ERROR, approvalId.value()));
+        OperationApproval approval = approvalRepository.findById(approvalId)
+                .orElseThrow(() -> new BizException(CommunalErrorCode.NOT_FOUND, approvalId.value()));
+        if (approval.status() != ApprovalStatus.PENDING) {
+            // An already decided approval must not consume another decision nor restart its task work.
+            throw new BizException(TaskErrorCode.APPROVAL_CONFLICT, approval.status().name());
         }
-        if (approvalRepository.findById(approvalId).isEmpty()) {
-            throw new BizException(CommunalErrorCode.NOT_FOUND, approvalId.value());
+        return approval;
+    }
+
+    private OperationApproval claim(Id approvalId, ApprovalStatus decision, String decidedBy) {
+        if (!approvalRepository.decide(approvalId, decision, decidedBy)) {
+            throw new BizException(TaskErrorCode.APPROVAL_CONFLICT, approvalId.value());
         }
-        throw new BizException(TaskErrorCode.APPROVAL_CONFLICT, approvalId.value());
+        return approvalRepository.findById(approvalId)
+                .orElseThrow(() -> new BizException(CommunalErrorCode.INTERNAL_ERROR, approvalId.value()));
+    }
+
+    private void failUnapplied(Task task) {
+        taskRepository.save(task.fail(APPLY_FAILED));
+        billingGateway.release(task.taskId());
+        progressPublisher.error(task.taskId(), APPLY_FAILED.code(), APPLY_FAILED.message());
+        progressPublisher.status(task.taskId(), TaskStatus.FAILED);
     }
 
     private Task requireRunningTask(Id taskId) {

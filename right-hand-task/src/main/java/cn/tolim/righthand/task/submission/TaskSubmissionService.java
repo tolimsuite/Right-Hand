@@ -29,7 +29,16 @@ public final class TaskSubmissionService {
 
     public Task submit(TaskSubmission submission) {
         requireNoActiveTask(submission.canvasId());
-        return create(submission);
+        Task task = pendingTask(submission);
+        try {
+            repository.save(task);
+            queue.enqueue(task.taskId());
+        } catch (RuntimeException failure) {
+            // A saved task without a queue entry would block the canvas forever, so it is cancelled instead.
+            cancel(task, failure);
+            throw failure;
+        }
+        return task;
     }
 
     public List<Task> submitBatch(List<TaskSubmission> submissions) {
@@ -38,19 +47,40 @@ public final class TaskSubmissionService {
         Set<Id> canvasIds = requireDistinctCanvases(submissions);
         requireNoActiveTasks(canvasIds);
         List<Task> created = new ArrayList<>(submissions.size());
-        for (TaskSubmission submission : submissions) {
-            created.add(create(submission));
+        try {
+            for (TaskSubmission submission : submissions) {
+                Task task = pendingTask(submission);
+                repository.save(task);
+                created.add(task);
+                queue.enqueue(task.taskId());
+            }
+        } catch (RuntimeException failure) {
+            // A batch is all-or-nothing: the tasks it already created are cancelled before the failure escapes.
+            cancelAll(created, failure);
+            throw failure;
         }
         return List.copyOf(created);
     }
 
-    private Task create(TaskSubmission submission) {
-        Task task = new Task(Id.generate(), submission.canvasId(), submission.canvasVersion(), submission.prompt(),
+    private static Task pendingTask(TaskSubmission submission) {
+        return new Task(Id.generate(), submission.canvasId(), submission.canvasVersion(), submission.prompt(),
                 submission.providerId(), submission.modelId(), submission.options(), TaskStatus.PENDING, null, null,
                 0, Instant.now());
-        repository.save(task);
-        queue.enqueue(task.taskId());
-        return task;
+    }
+
+    private void cancelAll(List<Task> created, RuntimeException cause) {
+        for (int index = created.size() - 1; index >= 0; index--) {
+            cancel(created.get(index), cause);
+        }
+    }
+
+    private void cancel(Task task, RuntimeException cause) {
+        try {
+            repository.save(task.withStatus(TaskStatus.CANCELLED));
+        } catch (RuntimeException compensation) {
+            // The original failure stays the reported outcome; the unsuccessful rollback is attached to it.
+            cause.addSuppressed(compensation);
+        }
     }
 
     private void requireNoActiveTask(Id canvasId) {
