@@ -51,6 +51,16 @@ class Cuckoo4jAssemblyTest {
     }
 
     @Test
+    void assemblesTheAudioSpeechCapability() {
+        ChannelGatewayRouter router = Cuckoo4jAssembly.assemble(List.of(
+                        media("openai", "tts-1", ChannelCapability.AUDIO)),
+                Map.of(), WORK_DIRECTORY);
+
+        assertTrue(router.supports(ChannelCapability.AUDIO));
+        assertFalse(router.supports(ChannelCapability.LLM));
+    }
+
+    @Test
     void assemblesChannelsWithPaidPriceProfiles() {
         ChannelGatewayRouter router = Cuckoo4jAssembly.assemble(List.of(new MediaModelConfig("billing",
                         "image-1", ChannelCapability.IMAGE, BASE_URL, "key", "USD",

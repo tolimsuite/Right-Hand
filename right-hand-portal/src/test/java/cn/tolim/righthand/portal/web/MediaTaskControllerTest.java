@@ -200,7 +200,7 @@ class MediaTaskControllerTest {
         mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
-                                {"canvasId":"%s","capability":"audio","prompt":"a tone",
+                                {"canvasId":"%s","capability":"hologram","prompt":"a tone",
                                  "options":{"estimatedCost":"0.10"}}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isBadRequest())

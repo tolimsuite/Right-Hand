@@ -12,6 +12,7 @@ import cn.tolim.cuckoo4j.contract.capability.VideoCapability;
 import cn.tolim.cuckoo4j.contract.error.NoCapableModelException;
 import cn.tolim.cuckoo4j.contract.generation.GenerationUsage;
 import cn.tolim.cuckoo4j.contract.generation.MediaArtifact;
+import cn.tolim.cuckoo4j.contract.intent.AudioIntent;
 import cn.tolim.cuckoo4j.contract.intent.ImageIntent;
 import cn.tolim.cuckoo4j.contract.intent.RequestContext;
 import cn.tolim.cuckoo4j.contract.intent.VideoIntent;
@@ -48,6 +49,7 @@ class Cuckoo4jChannelGatewayTest {
 
     private static final Channel CHANNEL = new Channel(Id.generate(), "demo", true, List.of(
             new ChannelModel("video-15", ChannelCapability.VIDEO),
+            new ChannelModel("tts-1", ChannelCapability.AUDIO),
             new ChannelModel("image-1", ChannelCapability.IMAGE)));
 
     private static VideoCapability videoCapability() {
@@ -85,10 +87,11 @@ class Cuckoo4jChannelGatewayTest {
     }
 
     @Test
-    void supportsImageAndVideoOnly() {
+    void supportsImageVideoAndAudioOnly() {
         Cuckoo4jChannelGateway gateway = gateway();
         assertTrue(gateway.supports(ChannelCapability.IMAGE));
         assertTrue(gateway.supports(ChannelCapability.VIDEO));
+        assertTrue(gateway.supports(ChannelCapability.AUDIO));
         assertFalse(gateway.supports(ChannelCapability.EMBEDDING));
         assertFalse(gateway.supports(ChannelCapability.LLM));
         assertEquals(PluginErrorCode.NO_CAPABLE_MODEL,
@@ -113,6 +116,57 @@ class Cuckoo4jChannelGatewayTest {
         ImageIntent triple = (ImageIntent) gateway().toIntent(ChannelCapability.IMAGE, CHANNEL,
                 new ChannelRequest(null, "logo", Map.of("count", "3")));
         assertEquals(3, triple.format().count());
+    }
+
+    @Test
+    void mapsAudioIntentWithVoiceOptionsAndEstimatedDuration() {
+        AudioIntent intent = (AudioIntent) gateway().toIntent(ChannelCapability.AUDIO, CHANNEL,
+                new ChannelRequest(null, "hello world", Map.of("voice", "alloy")));
+        assertEquals(Duration.ofSeconds(1), intent.targetDuration());
+        assertEquals("alloy", intent.format().voiceId());
+        assertEquals("mp3", intent.format().container());
+        assertEquals(24000, intent.format().sampleRate());
+        assertEquals(1.0, intent.format().speed());
+        assertEquals("tts-1", intent.context().attribute(RequestContext.PREFERRED_MODEL, null));
+
+        AudioIntent tuned = (AudioIntent) gateway().toIntent(ChannelCapability.AUDIO, CHANNEL,
+                new ChannelRequest("tts-1", "x".repeat(60), Map.of("voice", "nova", "format", "wav",
+                        "sampleRate", "44100", "speed", 1.5, "durationSeconds", 12)));
+        assertEquals(Duration.ofSeconds(12), tuned.targetDuration());
+        assertEquals("wav", tuned.format().container());
+        assertEquals(44100, tuned.format().sampleRate());
+        assertEquals(1.5, tuned.format().speed());
+
+        AudioIntent clamped = (AudioIntent) gateway().toIntent(ChannelCapability.AUDIO, CHANNEL,
+                new ChannelRequest(null, "x".repeat(5000), Map.of("voice", "alloy")));
+        assertEquals(Duration.ofSeconds(300), clamped.targetDuration());
+    }
+
+    @Test
+    void rejectsAudioRequestsWithoutVoiceOrWithInvalidOptions() {
+        assertEquals(PluginErrorCode.INVALID_OPTION, assertThrows(BizException.class,
+                () -> gateway().toIntent(ChannelCapability.AUDIO, CHANNEL,
+                        new ChannelRequest(null, "hello", Map.of()))).errorCode());
+        assertEquals(PluginErrorCode.INVALID_OPTION, assertThrows(BizException.class,
+                () -> gateway().toIntent(ChannelCapability.AUDIO, CHANNEL,
+                        new ChannelRequest(null, "hello", Map.of("voice", "alloy", "format", "midi")))).errorCode());
+        assertEquals(PluginErrorCode.INVALID_OPTION, assertThrows(BizException.class,
+                () -> gateway().toIntent(ChannelCapability.AUDIO, CHANNEL,
+                        new ChannelRequest(null, "hello", Map.of("voice", "alloy", "sampleRate", "1")))).errorCode());
+        assertEquals(PluginErrorCode.INVALID_OPTION, assertThrows(BizException.class,
+                () -> gateway().toIntent(ChannelCapability.AUDIO, CHANNEL,
+                        new ChannelRequest(null, "hello", Map.of("voice", "alloy", "speed", "9")))).errorCode());
+        assertEquals(PluginErrorCode.INVALID_OPTION, assertThrows(BizException.class,
+                () -> gateway().toIntent(ChannelCapability.AUDIO, CHANNEL,
+                        new ChannelRequest(null, "hello", Map.of("voice", "alloy", "speed", "NaN")))).errorCode());
+        assertEquals(PluginErrorCode.INVALID_OPTION, assertThrows(BizException.class,
+                () -> gateway().toIntent(ChannelCapability.AUDIO, CHANNEL,
+                        new ChannelRequest(null, "hello", Map.of("voice", "alloy", "speed", "fast")))).errorCode());
+        Channel imageOnly = new Channel(Id.generate(), "demo", true,
+                List.of(new ChannelModel("image-1", ChannelCapability.IMAGE)));
+        assertEquals(PluginErrorCode.MODEL_NOT_FOUND, assertThrows(BizException.class,
+                () -> gateway().toIntent(ChannelCapability.AUDIO, imageOnly,
+                        new ChannelRequest(null, "hello", Map.of("voice", "alloy")))).errorCode());
     }
 
     @Test

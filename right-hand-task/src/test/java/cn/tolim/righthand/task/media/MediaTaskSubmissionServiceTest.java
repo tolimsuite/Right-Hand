@@ -82,10 +82,31 @@ class MediaTaskSubmissionServiceTest {
     @Test
     void rejectsAnUnknownCapability() {
         BizException exception = assertThrows(BizException.class,
-                () -> service.submit(new MediaTaskSubmission(CANVAS_ID, "audio", "a tone", null,
+                () -> service.submit(new MediaTaskSubmission(CANVAS_ID, "voice", "a tone", null,
                         Map.of("estimatedCost", "1.00"), false)));
 
         assertEquals(CommunalErrorCode.INVALID_ENUM_CODE, exception.errorCode());
+        assertEquals(List.of(), queue.enqueued());
+    }
+
+    @Test
+    void acceptsTheSynchronousAudioCapability() {
+        Task task = service.submit(new MediaTaskSubmission(CANVAS_ID, "audio", "read this aloud", "tts-1",
+                Map.of("estimatedCost", "0.30", "voice", "alloy"), false));
+
+        assertEquals(Map.of("kind", "media", "capability", "audio", "estimatedCost", "0.30", "voice", "alloy"),
+                task.options());
+        assertEquals("tts-1", task.modelId());
+        assertEquals(List.of(task.taskId()), queue.enqueued());
+    }
+
+    @Test
+    void rejectsAsyncAudioSubmission() {
+        BizException exception = assertThrows(BizException.class,
+                () -> service.submit(new MediaTaskSubmission(CANVAS_ID, "audio", "read this aloud", null,
+                        Map.of("estimatedCost", "0.30"), true)));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
         assertEquals(List.of(), queue.enqueued());
     }
 

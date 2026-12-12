@@ -1,6 +1,7 @@
 package cn.tolim.righthand.plugin.cuckoo4j;
 
 import cn.tolim.cuckoo4j.contract.capability.AspectRatio;
+import cn.tolim.cuckoo4j.contract.capability.AudioCapability;
 import cn.tolim.cuckoo4j.contract.capability.CostProfile;
 import cn.tolim.cuckoo4j.contract.capability.CostUnit;
 import cn.tolim.cuckoo4j.contract.capability.DistanceMetric;
@@ -131,6 +132,10 @@ public final class Cuckoo4jAssembly {
             case VIDEO -> VideoCapability.standard(DurationRange.ofSeconds(4, 15),
                     Set.of(AspectRatio.WIDESCREEN_16_9), Set.of(Resolution.HD_720, Resolution.FHD_1080),
                     Set.of(VideoCapability.Feature.TEXT_TO_VIDEO), 2, 0, Duration.ofSeconds(5));
+            case AUDIO -> AudioCapability.standard(DurationRange.ofSeconds(1, 300),
+                    Set.of(16000, 22050, 24000, 32000, 44100, 48000), 1,
+                    Set.of("mp3", "wav", "opus", "aac", "flac"),
+                    Set.of(AudioCapability.Feature.TEXT_TO_SPEECH, AudioCapability.Feature.SPEED_CONTROL), 4096);
             case EMBEDDING -> VectorCapability.standard(Set.of(1536), Set.of(DistanceMetric.COSINE), 16, 8192,
                     Set.of(VectorCapability.Feature.TEXT));
             default -> throw new BizException(PluginErrorCode.INVALID_OPTION, capability.code());

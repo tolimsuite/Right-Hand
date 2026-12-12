@@ -152,4 +152,21 @@ class JdbcChannelAdminRepositoryTest {
         assertEquals(List.of(new ChannelConfiguration(channelId, "openai", true, List.of(row.model()))),
                 JdbcChannelAdminRepository.groupRows(List.of(row)));
     }
+
+    @Test
+    void mapRowReadsTheAudioSpeechCapability() throws Exception {
+        ResultSet resultSet = mock(ResultSet.class);
+        when(resultSet.getString("channel_id")).thenReturn(Id.generate().value());
+        when(resultSet.getString("name")).thenReturn("openai-tts");
+        when(resultSet.getBoolean("enabled")).thenReturn(true);
+        when(resultSet.getString("model_id")).thenReturn("tts-1");
+        when(resultSet.getString("capability")).thenReturn("audio");
+        when(resultSet.getString("base_url")).thenReturn("http://localhost:1/v1");
+        when(resultSet.getString("api_key_ciphertext")).thenReturn("cipher-1");
+
+        JdbcChannelAdminRepository.ConfigurationRow row = JdbcChannelAdminRepository.mapRow(resultSet);
+
+        assertEquals(ChannelCapability.AUDIO, row.model().capability());
+        assertEquals("tts-1", row.model().modelId());
+    }
 }

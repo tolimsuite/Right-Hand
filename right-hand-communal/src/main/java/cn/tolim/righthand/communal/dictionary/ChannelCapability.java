@@ -8,6 +8,7 @@ public enum ChannelCapability implements CodedEnum {
     LLM("llm"),
     IMAGE("image"),
     VIDEO("video"),
+    AUDIO("audio"),
     EMBEDDING("embedding");
 
     private final String code;

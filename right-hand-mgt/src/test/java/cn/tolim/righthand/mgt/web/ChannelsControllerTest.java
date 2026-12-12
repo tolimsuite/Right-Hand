@@ -138,7 +138,7 @@ class ChannelsControllerTest {
         mockMvc.perform(post(CHANNELS)
                         .contentType(APPLICATION_JSON)
                         .content("""
-                                {"name":"openai","models":[{"modelId":"x","capability":"audio",
+                                {"name":"openai","models":[{"modelId":"x","capability":"hologram",
                                  "baseUrl":"http://localhost:1/v1","apiKey":"sk"}]}
                                 """))
                 .andExpect(status().isBadRequest())

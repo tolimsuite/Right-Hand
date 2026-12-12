@@ -129,6 +129,35 @@ final class Cuckoo4jSupport {
         return value;
     }
 
+    static String stringOption(ChannelRequest request, String key) {
+        Object raw = request.options().get(key);
+        if (raw == null || raw.toString().isBlank()) {
+            throw new BizException(PluginErrorCode.INVALID_OPTION, key);
+        }
+        return raw.toString().strip();
+    }
+
+    static double doubleOption(ChannelRequest request, String key, double defaultValue, double min, double max) {
+        Object raw = request.options().get(key);
+        if (raw == null) {
+            return defaultValue;
+        }
+        double value;
+        if (raw instanceof Number number) {
+            value = number.doubleValue();
+        } else {
+            try {
+                value = Double.parseDouble(raw.toString());
+            } catch (NumberFormatException exception) {
+                throw new BizException(PluginErrorCode.INVALID_OPTION, exception, key);
+            }
+        }
+        if (!Double.isFinite(value) || value < min || value > max) {
+            throw new BizException(PluginErrorCode.INVALID_OPTION, key);
+        }
+        return value;
+    }
+
     static boolean booleanOption(ChannelRequest request, String key, boolean defaultValue) {
         Object raw = request.options().get(key);
         if (raw == null) {
@@ -150,6 +179,8 @@ final class Cuckoo4jSupport {
         Map<String, Object> metadata = new LinkedHashMap<>();
         metadata.put("modality", mediaArtifact.modality().name());
         metadata.put("sizeBytes", mediaArtifact.sizeBytes());
+        // Provider-published attributes such as the sha256 digest feed asset deduplication and checkpoints.
+        metadata.putAll(mediaArtifact.attributes());
         mediaArtifact.duration().ifPresent(duration -> metadata.put("durationMillis", duration.toMillis()));
         mediaArtifact.resolution().ifPresent(resolution -> metadata.put("resolution", resolution.toString()));
         return new GenerationArtifact(mediaArtifact.location().toString(), mediaArtifact.mimeType(), metadata);

@@ -18,7 +18,7 @@ class TaskStatusTest {
     void wireCodesMatchTheFrozenContract() {
         assertEquals(List.of("PENDING", "RUNNING", "RETRYING", "SUCCEEDED", "FAILED", "CANCELLED"),
                 Arrays.stream(TaskStatus.values()).map(CodedEnum::code).toList());
-        assertEquals(List.of("llm", "image", "video", "embedding"),
+        assertEquals(List.of("llm", "image", "video", "audio", "embedding"),
                 Arrays.stream(ChannelCapability.values()).map(CodedEnum::code).toList());
     }
 
@@ -41,7 +41,7 @@ class TaskStatusTest {
 
         List<EnumOption> enCapabilities = Dictionaries.options(ChannelCapability.class, Locale.ENGLISH);
         assertEquals("Large language model", enCapabilities.get(0).label());
-        assertEquals(List.of("llm", "image", "video", "embedding"),
+        assertEquals(List.of("llm", "image", "video", "audio", "embedding"),
                 enCapabilities.stream().map(EnumOption::code).toList());
     }
 }
