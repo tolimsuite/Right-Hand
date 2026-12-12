@@ -81,6 +81,8 @@ public final class CanvasImportService {
                 ImportedCanvasPayload.class, CANVAS_ENTRY);
         requireManifest(manifest);
         requirePayload(payload);
+        Validate.isTrue(manifest.version() == payload.version(),
+                CanvasErrorCode.IMPORT_ARCHIVE_INVALID, "version");
         List<ImportedAsset> assets = requireAssets(manifest.assets(), entries.assets());
         CanvasDocument document = new CanvasDocument(payload.title(), payload.viewport());
         Map<Id, Id> nodeIds = remapNodeIds(payload.nodes());

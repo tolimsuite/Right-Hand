@@ -103,7 +103,14 @@ public final class OperationApplicationService implements CanvasOperationApplier
             return Optional.empty();
         }
         Validate.isTrue(recorded == operations.size(), CanvasErrorCode.INVALID_OPERATION_BATCH, "idempotencyKey");
-        return Optional.of(new ApplyResult(true, found.stream().map(Optional::orElseThrow).toList()));
+        List<OperationReceipt> receipts = new ArrayList<>(operations.size());
+        for (int index = 0; index < operations.size(); index++) {
+            OperationReceipt receipt = found.get(index).orElseThrow();
+            Validate.isTrue(receipt.digest().equals(operationDigest.digest(operations.get(index))),
+                    CanvasErrorCode.PRECONDITION_FAILED, "idempotencyKey");
+            receipts.add(receipt);
+        }
+        return Optional.of(new ApplyResult(true, receipts));
     }
 
     private Optional<CanvasDocument> applyDocumentOperations(Id canvasId, List<Operation> operations) {

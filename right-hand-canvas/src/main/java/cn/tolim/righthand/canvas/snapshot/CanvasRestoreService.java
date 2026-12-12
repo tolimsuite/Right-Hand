@@ -36,11 +36,11 @@ public final class CanvasRestoreService {
         Validate.notNull(canvasId, "canvasId");
         Validate.range(version, "version", 0, Long.MAX_VALUE);
         Canvas current = requireCanvas(canvasId);
+        Canvas snapshot = snapshotRepository.findByVersion(canvasId, version)
+                .orElseThrow(() -> new BizException(CanvasErrorCode.SNAPSHOT_NOT_FOUND, canvasId.value(), version));
         Instant now = Instant.now();
         snapshotRepository.save(current, now);
         snapshotRepository.prune(canvasId, CanvasSnapshotRepository.HISTORY_LIMIT);
-        Canvas snapshot = snapshotRepository.findByVersion(canvasId, version)
-                .orElseThrow(() -> new BizException(CanvasErrorCode.SNAPSHOT_NOT_FOUND, canvasId.value(), version));
         Canvas restored = new Canvas(canvasId, current.version() + 1, snapshot.nodes(), snapshot.edges());
         canvasRepository.save(restored, current.version());
         return restored;

@@ -16,6 +16,8 @@ import java.util.UUID;
 
 public final class JdbcEditLeaseRepository implements CanvasEditLeaseRepository {
 
+    private static final String COLUMNS = "canvas_id, node_id, holder, token, expires_at";
+
     private final JdbcClient jdbc;
 
     public JdbcEditLeaseRepository(JdbcClient jdbc) {
@@ -26,10 +28,8 @@ public final class JdbcEditLeaseRepository implements CanvasEditLeaseRepository 
     public Optional<LeaseRecord> find(Id canvasId, Id nodeId) {
         Validate.notNull(canvasId, "canvasId");
         Validate.notNull(nodeId, "nodeId");
-        return jdbc.sql("""
-                        select canvas_id, node_id, holder, expires_at from canvas_edit_leases
-                        where canvas_id = :canvasId and node_id = :nodeId
-                        """)
+        return jdbc.sql("select " + COLUMNS + " from canvas_edit_leases"
+                        + " where canvas_id = :canvasId and node_id = :nodeId")
                 .param("canvasId", UUID.fromString(canvasId.value()))
                 .param("nodeId", UUID.fromString(nodeId.value()))
                 .query((resultSet, rowNumber) -> mapLease(resultSet))
@@ -37,13 +37,19 @@ public final class JdbcEditLeaseRepository implements CanvasEditLeaseRepository 
     }
 
     @Override
+    public Optional<LeaseRecord> findByToken(String token) {
+        Validate.notBlank(token, "token");
+        return jdbc.sql("select " + COLUMNS + " from canvas_edit_leases where token = :token")
+                .param("token", token)
+                .query((resultSet, rowNumber) -> mapLease(resultSet))
+                .optional();
+    }
+
+    @Override
     public List<LeaseRecord> findByCanvas(Id canvasId) {
         Validate.notNull(canvasId, "canvasId");
-        return jdbc.sql("""
-                        select canvas_id, node_id, holder, expires_at from canvas_edit_leases
-                        where canvas_id = :canvasId
-                        order by node_id
-                        """)
+        return jdbc.sql("select " + COLUMNS + " from canvas_edit_leases"
+                        + " where canvas_id = :canvasId order by node_id")
                 .param("canvasId", UUID.fromString(canvasId.value()))
                 .query((resultSet, rowNumber) -> mapLease(resultSet))
                 .list();
@@ -53,14 +59,15 @@ public final class JdbcEditLeaseRepository implements CanvasEditLeaseRepository 
     public void save(LeaseRecord lease) {
         Validate.notNull(lease, "lease");
         jdbc.sql("""
-                        insert into canvas_edit_leases (canvas_id, node_id, holder, expires_at)
-                        values (:canvasId, :nodeId, :holder, :expiresAt)
+                        insert into canvas_edit_leases (canvas_id, node_id, holder, token, expires_at)
+                        values (:canvasId, :nodeId, :holder, :token, :expiresAt)
                         on conflict (canvas_id, node_id) do update
-                        set holder = excluded.holder, expires_at = excluded.expires_at
+                        set holder = excluded.holder, token = excluded.token, expires_at = excluded.expires_at
                         """)
                 .param("canvasId", UUID.fromString(lease.canvasId().value()))
                 .param("nodeId", UUID.fromString(lease.nodeId().value()))
                 .param("holder", lease.holder())
+                .param("token", lease.token())
                 .param("expiresAt", lease.expiresAt().atOffset(ZoneOffset.UTC))
                 .update();
     }
@@ -80,6 +87,7 @@ public final class JdbcEditLeaseRepository implements CanvasEditLeaseRepository 
                 Id.of(resultSet.getString("canvas_id")),
                 Id.of(resultSet.getString("node_id")),
                 resultSet.getString("holder"),
+                resultSet.getString("token"),
                 resultSet.getObject("expires_at", OffsetDateTime.class).toInstant());
     }
 }

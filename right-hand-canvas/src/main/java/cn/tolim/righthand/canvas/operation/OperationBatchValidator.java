@@ -25,6 +25,7 @@ final class OperationBatchValidator {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Set<String> PATCH_PARAMS = Set.of("patch", "before");
+    private static final String CONNECTION_OPERATION_PREFIX = "connection.";
 
     private final SnapshotHasher snapshotHasher;
 
@@ -80,9 +81,26 @@ final class OperationBatchValidator {
         if (preconditions.fields() == null) {
             return;
         }
+        if (operation.type().startsWith(CONNECTION_OPERATION_PREFIX)) {
+            verifyEdgeFields(operation, canvas.edges(), preconditions.fields());
+            return;
+        }
         CanvasNode node = requireTargetNode(operation, canvas.nodes());
         for (FieldPrecondition field : preconditions.fields()) {
             if (!satisfies(node, field)) {
+                throw new BizException(CanvasErrorCode.PRECONDITION_FAILED, field.path());
+            }
+        }
+    }
+
+    private static void verifyEdgeFields(Operation operation, List<CanvasEdge> edges,
+                                         List<FieldPrecondition> fields) {
+        Id elementId = operation.target().elementId();
+        Validate.isTrue(elementId != null, CanvasErrorCode.INVALID_OPERATION_BATCH, "elementId");
+        CanvasEdge edge = findEdge(edges, elementId)
+                .orElseThrow(() -> new BizException(CanvasErrorCode.PRECONDITION_FAILED, "elementId"));
+        for (FieldPrecondition field : fields) {
+            if (!LeafPathPatch.matches(LeafPathPatch.read(edge, field.path()), field.expected())) {
                 throw new BizException(CanvasErrorCode.PRECONDITION_FAILED, field.path());
             }
         }

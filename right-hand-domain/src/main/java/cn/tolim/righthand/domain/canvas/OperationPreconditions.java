@@ -11,7 +11,9 @@ public record OperationPreconditions(String snapshotHash, List<FieldPrecondition
         Validate.isTrue(snapshotHash == null || !snapshotHash.isBlank(),
                 CommunalErrorCode.INVALID_ARGUMENT, "snapshotHash");
         fields = fields == null ? null : List.copyOf(fields);
-        Validate.isTrue(snapshotHash != null || (fields != null && !fields.isEmpty()),
+        Validate.isTrue(fields == null || !fields.isEmpty(),
+                CommunalErrorCode.INVALID_ARGUMENT, "fields");
+        Validate.isTrue(snapshotHash != null || fields != null,
                 CommunalErrorCode.INVALID_ARGUMENT, "preconditions");
     }
 }

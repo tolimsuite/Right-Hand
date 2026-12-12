@@ -25,11 +25,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -210,22 +208,38 @@ class OperationApplicationServiceTest {
     @Test
     void replaysWithoutApplyingWhenEveryKeyIsApplied() {
         canvasRepository.canvases.put(canvasId, canvas(VERSION));
-        MutationId first = key("idem-rep-0001");
-        MutationId second = key("idem-rep-0002");
-        operationLogRepository.applied.addAll(List.of(first, second));
+        MutationId firstKey = key("idem-rep-0001");
+        MutationId secondKey = key("idem-rep-0002");
+        Operation first = operation("element.move", textNodeId, Map.of("x", 1, "y", 1), firstKey);
+        Operation second = operation("element.remove", imageNodeId, Map.of(), secondKey);
+        operationLogRepository.applied(firstKey, first);
+        operationLogRepository.applied(secondKey, second);
 
-        ApplyResult result = service.apply(List.of(
-                operation("element.move", textNodeId, Map.of("x", 1, "y", 1), first),
-                operation("element.remove", imageNodeId, Map.of(), second)));
+        ApplyResult result = service.apply(List.of(first, second));
 
         assertTrue(result.replayed());
-        assertEquals(List.of(first, second),
+        assertEquals(List.of(firstKey, secondKey),
                 result.receipts().stream().map(OperationReceipt::idempotencyKey).toList());
         assertTrue(canvasRepository.saved.isEmpty());
         assertEquals(0, canvasRepository.findCalls);
         assertTrue(operationLogRepository.marked.isEmpty());
         assertTrue(snapshotRepository.saved.isEmpty());
         assertTrue(documentRepository.saved.isEmpty());
+    }
+
+    @Test
+    void rejectsReplayWhenTheIdempotencyKeyCarriesADifferentPayload() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        MutationId appliedKey = key("idem-rep-0005");
+        operationLogRepository.applied(appliedKey,
+                operation("element.move", textNodeId, Map.of("x", 1, "y", 1), appliedKey));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("element.move", textNodeId, Map.of("x", 2, "y", 1), appliedKey))));
+
+        assertEquals(CanvasErrorCode.PRECONDITION_FAILED, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+        assertTrue(operationLogRepository.marked.isEmpty());
     }
 
     @Test
@@ -263,7 +277,7 @@ class OperationApplicationServiceTest {
     @Test
     void rejectsBatchWhenOnlySomeKeysAreApplied() {
         canvasRepository.canvases.put(canvasId, canvas(VERSION));
-        operationLogRepository.applied.add(key("idem-rep-0003"));
+        operationLogRepository.applied(key("idem-rep-0003"));
 
         BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
                 operation("element.move", textNodeId, Map.of("x", 1, "y", 1), key("idem-rep-0003")),
@@ -933,6 +947,37 @@ class OperationApplicationServiceTest {
         assertTrue(operationLogRepository.marked.isEmpty());
     }
 
+    @Test
+    void acceptsBatchWhenEdgeFieldPreconditionsMatch() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        OperationPreconditions preconditions = new OperationPreconditions(null, List.of(
+                new FieldPrecondition("type", "connects"),
+                new FieldPrecondition("sourceNodeId", textNodeId.value()),
+                new FieldPrecondition("data.label", null)));
+
+        service.apply(List.of(operation("connection.update", edgeId,
+                Map.of("patch", Map.of("type", "line"), "before", Map.of("type", "connects")),
+                preconditions, key("idem-con-0015"), VERSION)));
+
+        assertEquals("line", canvasRepository.saved.getFirst().canvas().edges().getFirst().type());
+    }
+
+    @Test
+    void rejectsBatchWhenEdgeFieldPreconditionsMismatch() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        OperationPreconditions preconditions = new OperationPreconditions(null,
+                List.of(new FieldPrecondition("type", "dashed")));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("connection.update", edgeId,
+                        Map.of("patch", Map.of("type", "line"), "before", Map.of("type", "connects")),
+                        preconditions, key("idem-con-0016"), VERSION))));
+
+        assertEquals(CanvasErrorCode.PRECONDITION_FAILED, exception.errorCode());
+        assertEquals(List.of("type"), exception.arguments());
+        assertTrue(canvasRepository.saved.isEmpty());
+    }
+
     private Canvas canvas(long version) {
         CanvasNode text = new CanvasNode(textNodeId, "text", 10, 20, 120, 40, Map.of("content", "hello"));
         CanvasNode image = new CanvasNode(imageNodeId, "image", 30, 40, 80, 90, Map.of("src", "a.png"));
@@ -1022,21 +1067,31 @@ class OperationApplicationServiceTest {
 
     private static final class FakeOperationLogRepository implements OperationLogRepository {
 
-        private final Set<MutationId> applied = new HashSet<>();
+        private final OperationDigest digest = new OperationDigest();
+        private final Map<MutationId, String> applied = new HashMap<>();
         private final List<MutationId> marked = new ArrayList<>();
+
+        void applied(MutationId key, Operation operation) {
+            applied.put(key, digest.digest(operation));
+        }
+
+        void applied(MutationId key) {
+            applied.put(key, "b".repeat(64));
+        }
 
         @Override
         public Optional<OperationReceipt> findReceipt(Id canvasId, MutationId idempotencyKey) {
-            if (!applied.contains(idempotencyKey)) {
+            String recorded = applied.get(idempotencyKey);
+            if (recorded == null) {
                 return Optional.empty();
             }
             return Optional.of(new OperationReceipt(canvasId, idempotencyKey, Id.generate(),
-                    "b".repeat(64), Map.of("canvasVersion", VERSION), VERSION, Instant.EPOCH));
+                    recorded, Map.of("canvasVersion", VERSION), VERSION, Instant.EPOCH));
         }
 
         @Override
         public void markApplied(OperationReceipt receipt) {
-            applied.add(receipt.idempotencyKey());
+            applied.put(receipt.idempotencyKey(), receipt.digest());
             marked.add(receipt.idempotencyKey());
         }
     }

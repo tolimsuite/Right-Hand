@@ -36,8 +36,8 @@ class CanvasSyncStatusServiceTest {
 
     @Test
     void reportsActiveLeasesAndActiveTasks() {
-        leaseRepository.save(new LeaseRecord(canvasId, Id.generate(), "session-a", NOW.plusSeconds(30)));
-        leaseRepository.save(new LeaseRecord(canvasId, Id.generate(), "session-b", NOW.plusSeconds(30)));
+        leaseRepository.save(new LeaseRecord(canvasId, Id.generate(), "session-a", null, NOW.plusSeconds(30)));
+        leaseRepository.save(new LeaseRecord(canvasId, Id.generate(), "session-b", null, NOW.plusSeconds(30)));
         taskRepository.active.add(task(canvasId));
         taskRepository.active.add(task(canvasId));
 
@@ -49,8 +49,8 @@ class CanvasSyncStatusServiceTest {
 
     @Test
     void dropsExpiredLeases() {
-        leaseRepository.save(new LeaseRecord(canvasId, Id.generate(), "session-a", NOW));
-        leaseRepository.save(new LeaseRecord(canvasId, Id.generate(), "session-b", NOW.plusSeconds(1)));
+        leaseRepository.save(new LeaseRecord(canvasId, Id.generate(), "session-a", null, NOW));
+        leaseRepository.save(new LeaseRecord(canvasId, Id.generate(), "session-b", null, NOW.plusSeconds(1)));
 
         CanvasSyncStatusService.SyncStatus status = service.status(canvasId);
 
@@ -62,8 +62,8 @@ class CanvasSyncStatusServiceTest {
     void sortsLeasesByNodeId() {
         Id first = Id.of("11111111-1111-1111-1111-111111111111");
         Id second = Id.of("22222222-2222-2222-2222-222222222222");
-        leaseRepository.save(new LeaseRecord(canvasId, second, "session-b", NOW.plusSeconds(30)));
-        leaseRepository.save(new LeaseRecord(canvasId, first, "session-a", NOW.plusSeconds(30)));
+        leaseRepository.save(new LeaseRecord(canvasId, second, "session-b", null, NOW.plusSeconds(30)));
+        leaseRepository.save(new LeaseRecord(canvasId, first, "session-a", null, NOW.plusSeconds(30)));
 
         assertEquals(List.of(first, second),
                 service.status(canvasId).leases().stream().map(LeaseRecord::nodeId).toList());
@@ -81,6 +81,11 @@ class CanvasSyncStatusServiceTest {
         @Override
         public Optional<LeaseRecord> find(Id canvasId, Id nodeId) {
             return Optional.ofNullable(leases.get(key(canvasId, nodeId)));
+        }
+
+        @Override
+        public Optional<LeaseRecord> findByToken(String token) {
+            return leases.values().stream().filter(lease -> token.equals(lease.token())).findFirst();
         }
 
         @Override

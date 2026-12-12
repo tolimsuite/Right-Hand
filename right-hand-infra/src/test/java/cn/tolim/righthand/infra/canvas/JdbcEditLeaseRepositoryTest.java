@@ -29,6 +29,7 @@ import static org.mockito.Mockito.when;
 class JdbcEditLeaseRepositoryTest {
 
     private static final Instant EXPIRES_AT = Instant.parse("2026-12-11T00:00:30Z");
+    private static final String TOKEN = "11111111-1111-1111-1111-111111111111";
 
     private final JdbcClient jdbc = mock(JdbcClient.class);
     private final JdbcClient.StatementSpec spec = mock(JdbcClient.StatementSpec.class);
@@ -45,10 +46,28 @@ class JdbcEditLeaseRepositoryTest {
         @SuppressWarnings("unchecked")
         JdbcClient.MappedQuerySpec<LeaseRecord> query = mock(JdbcClient.MappedQuerySpec.class);
         doReturn(query).when(spec).query(any(RowMapper.class));
-        LeaseRecord lease = new LeaseRecord(Id.generate(), Id.generate(), "session-a", EXPIRES_AT);
+        LeaseRecord lease = new LeaseRecord(Id.generate(), Id.generate(), "session-a", TOKEN, EXPIRES_AT);
         when(query.optional()).thenReturn(Optional.of(lease));
 
         assertEquals(Optional.of(lease), repository.find(lease.canvasId(), lease.nodeId()));
+    }
+
+    @Test
+    void findByTokenLooksTheLeaseUpByItsToken() {
+        @SuppressWarnings("unchecked")
+        JdbcClient.MappedQuerySpec<LeaseRecord> query = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(query).when(spec).query(any(RowMapper.class));
+        LeaseRecord lease = new LeaseRecord(Id.generate(), Id.generate(), "session-a", TOKEN, EXPIRES_AT);
+        when(query.optional()).thenReturn(Optional.of(lease));
+
+        assertEquals(Optional.of(lease), repository.findByToken(TOKEN));
+        verify(spec).param("token", TOKEN);
+    }
+
+    @Test
+    void findByTokenRejectsABlankToken() {
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class, () -> repository.findByToken(" ")).errorCode());
     }
 
     @Test
@@ -56,7 +75,7 @@ class JdbcEditLeaseRepositoryTest {
         @SuppressWarnings("unchecked")
         JdbcClient.MappedQuerySpec<LeaseRecord> query = mock(JdbcClient.MappedQuerySpec.class);
         doReturn(query).when(spec).query(any(RowMapper.class));
-        LeaseRecord lease = new LeaseRecord(Id.generate(), Id.generate(), "session-a", EXPIRES_AT);
+        LeaseRecord lease = new LeaseRecord(Id.generate(), Id.generate(), "session-a", TOKEN, EXPIRES_AT);
         when(query.list()).thenReturn(List.of(lease));
 
         assertEquals(List.of(lease), repository.findByCanvas(lease.canvasId()));
@@ -65,13 +84,14 @@ class JdbcEditLeaseRepositoryTest {
     @Test
     void saveUpsertsTheLease() {
         when(spec.update()).thenReturn(1);
-        LeaseRecord lease = new LeaseRecord(Id.generate(), Id.generate(), "session-a", EXPIRES_AT);
+        LeaseRecord lease = new LeaseRecord(Id.generate(), Id.generate(), "session-a", TOKEN, EXPIRES_AT);
 
         repository.save(lease);
 
         verify(spec).param("canvasId", UUID.fromString(lease.canvasId().value()));
         verify(spec).param("nodeId", UUID.fromString(lease.nodeId().value()));
         verify(spec).param("holder", "session-a");
+        verify(spec).param("token", TOKEN);
         verify(spec).param("expiresAt", EXPIRES_AT.atOffset(ZoneOffset.UTC));
     }
 
@@ -92,10 +112,11 @@ class JdbcEditLeaseRepositoryTest {
         when(resultSet.getString("canvas_id")).thenReturn(canvasId.value());
         when(resultSet.getString("node_id")).thenReturn(nodeId.value());
         when(resultSet.getString("holder")).thenReturn("session-a");
+        when(resultSet.getString("token")).thenReturn(TOKEN);
         when(resultSet.getObject("expires_at", OffsetDateTime.class))
                 .thenReturn(EXPIRES_AT.atOffset(ZoneOffset.UTC));
 
-        assertEquals(new LeaseRecord(canvasId, nodeId, "session-a", EXPIRES_AT),
+        assertEquals(new LeaseRecord(canvasId, nodeId, "session-a", TOKEN, EXPIRES_AT),
                 JdbcEditLeaseRepository.mapLease(resultSet));
     }
 

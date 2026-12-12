@@ -53,6 +53,9 @@ class OperationTest {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
                 assertThrows(BizException.class,
                         () -> new OperationPreconditions(null, List.of())).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
+                assertThrows(BizException.class,
+                        () -> new OperationPreconditions("abc", List.of())).errorCode());
         assertThrows(BizException.class, () -> new OperationPreconditions(" ", null));
         assertThrows(BizException.class, () -> new OperationPreconditions(null, null));
     }

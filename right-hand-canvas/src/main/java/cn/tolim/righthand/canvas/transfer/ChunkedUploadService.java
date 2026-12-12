@@ -14,6 +14,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -90,12 +91,11 @@ public final class ChunkedUploadService {
         if (content.length > chunkSizeLimit) {
             throw new BizException(CanvasErrorCode.UPLOAD_TOO_LARGE, index);
         }
-        Optional<ChunkMeta> recorded = meta.chunk(index);
-        if (recorded.isPresent() && recorded.get().length() != content.length) {
+        if (content.length != expectedChunkLength(meta.totalSize(), index, requiredChunks)) {
             throw new BizException(CanvasErrorCode.UPLOAD_CHUNK_INVALID, index);
         }
         writeChunk(directory, index, content);
-        if (recorded.isEmpty()) {
+        if (meta.chunk(index).isEmpty()) {
             writeMeta(directory, meta.withChunk(new ChunkMeta(index, content.length)));
         }
     }
@@ -103,8 +103,9 @@ public final class ChunkedUploadService {
     public UploadStatus status(String uploadId) {
         Path directory = requireSession(uploadId);
         UploadSessionMeta meta = readMeta(directory);
+        int requiredChunks = chunkCount(meta.totalSize());
         return new UploadStatus(new Id(uploadId), meta.mediaType(), meta.totalSize(),
-                chunkSizeLimit, meta.chunks().size(), chunkCount(meta.totalSize()));
+                chunkSizeLimit, receivedChunks(directory, requiredChunks), requiredChunks);
     }
 
     public MediaAsset complete(String uploadId) {
@@ -151,8 +152,7 @@ public final class ChunkedUploadService {
                 if (!Files.isDirectory(directory)) {
                     continue;
                 }
-                Instant createdAt = Instant.parse(readMeta(directory).createdAt());
-                if (createdAt.plus(sessionTtl).isBefore(now)) {
+                if (expiredOrUnusable(directory, now)) {
                     deleteSession(directory);
                     removed++;
                 }
@@ -161,6 +161,24 @@ public final class ChunkedUploadService {
             throw new BizException(CommunalErrorCode.INTERNAL_ERROR, exception);
         }
         return removed;
+    }
+
+    private boolean expiredOrUnusable(Path directory, Instant now) {
+        return readMetaIfUsable(directory)
+                .map(meta -> Instant.parse(meta.createdAt()).plus(sessionTtl).isBefore(now))
+                .orElse(true);
+    }
+
+    private Optional<UploadSessionMeta> readMetaIfUsable(Path directory) {
+        Path meta = directory.resolve(META_FILE);
+        if (!Files.isRegularFile(meta)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(objectMapper.readValue(meta.toFile(), UploadSessionMeta.class));
+        } catch (IOException unreadable) {
+            return Optional.empty();
+        }
     }
 
     private Path assemble(Path directory, int requiredChunks) {
@@ -198,9 +216,12 @@ public final class ChunkedUploadService {
     }
 
     private void writeMeta(Path directory, UploadSessionMeta meta) {
+        Path target = directory.resolve(META_FILE);
+        Path staged = directory.resolve(META_FILE + TEMP_SUFFIX);
         try {
             Files.createDirectories(directory);
-            objectMapper.writeValue(directory.resolve(META_FILE).toFile(), meta);
+            objectMapper.writeValue(staged.toFile(), meta);
+            Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException exception) {
             throw new BizException(CommunalErrorCode.INTERNAL_ERROR, exception);
         }
@@ -241,6 +262,18 @@ public final class ChunkedUploadService {
 
     private int chunkCount(long totalSize) {
         return (int) Math.ceilDiv(totalSize, chunkSizeLimit);
+    }
+
+    private long expectedChunkLength(long totalSize, int index, int requiredChunks) {
+        return index < requiredChunks - 1
+                ? chunkSizeLimit
+                : totalSize - chunkSizeLimit * (requiredChunks - 1);
+    }
+
+    private static int receivedChunks(Path directory, int requiredChunks) {
+        return (int) IntStream.range(0, requiredChunks)
+                .filter(index -> Files.isRegularFile(directory.resolve(chunkFileName(index))))
+                .count();
     }
 
     private static String chunkFileName(int index) {

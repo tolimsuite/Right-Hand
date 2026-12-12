@@ -204,6 +204,14 @@ class CanvasImportServiceTest {
     }
 
     @Test
+    void rejectsAnArchiveWhosePayloadVersionDiffersFromTheManifest() throws IOException {
+        Map<String, Object> payload = canvasPayload();
+        payload.put("version", 8);
+
+        assertInvalid(entries(manifest(true), payload), CanvasErrorCode.IMPORT_ARCHIVE_INVALID);
+    }
+
+    @Test
     void rejectsAnEdgeThatReferencesAnUnknownNode() throws IOException {
         Map<String, Object> payload = canvasPayload();
         Map<String, Object> edge = new LinkedHashMap<>(edge());

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -118,6 +119,16 @@ class ChunkedUploadServiceTest {
     }
 
     @Test
+    void putChunkRejectsAChunkThatDoesNotMatchItsExpectedLength() {
+        String uploadId = service.init("image/png", 10).uploadId().value();
+
+        assertEquals(CanvasErrorCode.UPLOAD_CHUNK_INVALID,
+                assertThrows(BizException.class, () -> service.putChunk(uploadId, 0, bytes("abc"))).errorCode());
+        assertEquals(CanvasErrorCode.UPLOAD_CHUNK_INVALID,
+                assertThrows(BizException.class, () -> service.putChunk(uploadId, 2, bytes("abc"))).errorCode());
+    }
+
+    @Test
     void putChunkOverwritesTheSameIndexOnlyWithTheSameLength() {
         String uploadId = service.init("image/png", 10).uploadId().value();
 
@@ -187,11 +198,11 @@ class ChunkedUploadServiceTest {
     }
 
     @Test
-    void completeRejectsAnAssembledSizeThatDiffersFromTheDeclaredTotal() {
+    void completeRejectsAnAssembledSizeThatDiffersFromTheDeclaredTotal() throws IOException {
         String uploadId = service.init("image/png", 10).uploadId().value();
         service.putChunk(uploadId, 0, bytes("abcd"));
         service.putChunk(uploadId, 1, bytes("efgh"));
-        service.putChunk(uploadId, 2, bytes("a"));
+        Files.write(tempDirectory.resolve(uploadId).resolve("chunk-2"), bytes("a"));
 
         BizException exception = assertThrows(BizException.class, () -> service.complete(uploadId));
 
@@ -199,6 +210,17 @@ class ChunkedUploadServiceTest {
         assertEquals(9L, exception.arguments().get(0));
         assertTrue(storage.all().isEmpty());
         assertTrue(assets.all().isEmpty());
+    }
+
+    @Test
+    void statusCountsOnlyChunkFilesThatExist() throws IOException {
+        String uploadId = service.init("image/png", 10).uploadId().value();
+        service.putChunk(uploadId, 0, bytes("abcd"));
+        assertEquals(1, service.status(uploadId).receivedChunks());
+
+        Files.delete(tempDirectory.resolve(uploadId).resolve("chunk-0"));
+
+        assertEquals(0, service.status(uploadId).receivedChunks());
     }
 
     @Test
@@ -237,6 +259,15 @@ class ChunkedUploadServiceTest {
         assertEquals(0, service.cleanupExpired(clock.instant()));
         assertTrue(Files.exists(tempDirectory.resolve(active)));
         assertEquals(0, serviceAt(tempDirectory.resolve("missing")).cleanupExpired(clock.instant()));
+    }
+
+    @Test
+    void cleanupExpiredRemovesASessionWhoseMetaFileIsUnreadable() throws IOException {
+        String uploadId = service.init("image/png", 4).uploadId().value();
+        Files.writeString(tempDirectory.resolve(uploadId).resolve("meta.json"), "{broken");
+
+        assertEquals(1, service.cleanupExpired(clock.instant()));
+        assertFalse(Files.exists(tempDirectory.resolve(uploadId)));
     }
 
     private ChunkedUploadService serviceAt(Path directory) {

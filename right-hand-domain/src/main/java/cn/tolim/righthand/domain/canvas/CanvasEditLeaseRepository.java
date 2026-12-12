@@ -9,6 +9,8 @@ public interface CanvasEditLeaseRepository {
 
     Optional<LeaseRecord> find(Id canvasId, Id nodeId);
 
+    Optional<LeaseRecord> findByToken(String token);
+
     List<LeaseRecord> findByCanvas(Id canvasId);
 
     void save(LeaseRecord lease);

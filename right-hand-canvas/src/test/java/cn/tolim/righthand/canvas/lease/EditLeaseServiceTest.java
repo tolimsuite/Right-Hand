@@ -138,14 +138,26 @@ class EditLeaseServiceTest {
 
     @Test
     void persistsTheLeaseWithItsExpiry() {
-        grantedToken("session-a");
+        String token = grantedToken("session-a");
 
         LeaseRecord stored = leaseRepository.find(canvasId, nodeId).orElseThrow();
         assertEquals(canvasId, stored.canvasId());
         assertEquals(nodeId, stored.nodeId());
         assertEquals("session-a", stored.holder());
+        assertEquals(token, stored.token());
         assertEquals(clock.instant().plus(TTL), stored.expiresAt());
         assertEquals(1, leaseRepository.findByCanvas(canvasId).size());
+    }
+
+    @Test
+    void renewAndReleaseSurviveAServiceRestart() {
+        String token = grantedToken("session-a");
+        EditLeaseService restarted = new EditLeaseService(leaseRepository, clock);
+        clock.advance(Duration.ofSeconds(20));
+
+        assertTrue(restarted.renew(token, TTL));
+        assertTrue(restarted.release(token));
+        assertFalse(restarted.isLeased(canvasId, nodeId));
     }
 
     @Test
@@ -184,6 +196,13 @@ class EditLeaseServiceTest {
         @Override
         public Optional<LeaseRecord> find(Id canvasId, Id nodeId) {
             return Optional.ofNullable(leases.get(new LeaseKey(canvasId, nodeId)));
+        }
+
+        @Override
+        public Optional<LeaseRecord> findByToken(String token) {
+            return leases.values().stream()
+                    .filter(lease -> token.equals(lease.token()))
+                    .findFirst();
         }
 
         @Override

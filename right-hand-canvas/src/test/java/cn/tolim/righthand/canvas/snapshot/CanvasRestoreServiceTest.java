@@ -85,14 +85,16 @@ class CanvasRestoreServiceTest {
     }
 
     @Test
-    void restoreRejectsAnUnknownSnapshotVersion() {
+    void restoreRejectsAnUnknownSnapshotVersionWithoutTouchingTheHistory() {
         canvasRepository.canvas = canvas(5, "current");
         snapshotRepository.saved.add(new Snapshot(canvas(4, "four"), Instant.parse("2026-01-02T03:00:00Z")));
 
         assertEquals(CanvasErrorCode.SNAPSHOT_NOT_FOUND, assertThrows(BizException.class,
                 () -> service.restore(canvasId, 3)).errorCode());
         assertTrue(canvasRepository.savedExpectedVersions.isEmpty());
-        assertEquals(5, snapshotRepository.saved.getLast().canvas().version());
+        assertEquals(1, snapshotRepository.saved.size());
+        assertEquals(4, snapshotRepository.saved.getLast().canvas().version());
+        assertTrue(snapshotRepository.pruned.isEmpty());
     }
 
     @Test

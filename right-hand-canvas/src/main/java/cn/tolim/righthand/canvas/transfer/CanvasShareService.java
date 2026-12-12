@@ -79,7 +79,7 @@ public final class CanvasShareService {
     }
 
     private static Instant expiry(Instant now, Long expiresInSeconds) {
-        if (expiresInSeconds == null || expiresInSeconds <= 0) {
+        if (expiresInSeconds == null) {
             return null;
         }
         Validate.range(expiresInSeconds, "expiresInSeconds", 1, MAX_EXPIRY_SECONDS);

@@ -101,11 +101,14 @@ class CanvasShareServiceTest {
     }
 
     @Test
-    void createTreatsNonPositiveSecondsAsNoExpiry() {
+    void createRejectsNonPositiveExpirySeconds() {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
 
-        assertNull(service.create(CANVAS_ID, 0L, CanvasShareField.all()).expiresAt());
-        assertNull(service.create(CANVAS_ID, -60L, CanvasShareField.all()).expiresAt());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
+                () -> service.create(CANVAS_ID, 0L, CanvasShareField.all())).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
+                () -> service.create(CANVAS_ID, -60L, CanvasShareField.all())).errorCode());
+        assertTrue(shares.findByCanvas(CANVAS_ID).isEmpty());
     }
 
     @Test
