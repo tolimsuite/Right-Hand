@@ -4,8 +4,10 @@ import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshot;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotMeta;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,6 +27,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -61,20 +64,27 @@ class JdbcCanvasSnapshotRepositoryTest {
     void saveWritesStateAndParameters() throws Exception {
         when(spec.update()).thenReturn(1);
         Canvas canvas = canvas(4);
+        CanvasDocument document = new CanvasDocument("Board", Map.of("x", 3, "y", 4, "zoom", 2));
         Instant takenAt = Instant.parse("2026-01-02T03:04:05Z");
         ArgumentCaptor<Object> state = ArgumentCaptor.forClass(Object.class);
+        ArgumentCaptor<Object> storedDocument = ArgumentCaptor.forClass(Object.class);
 
-        repository.save(canvas, takenAt);
+        repository.save(canvas, document, takenAt);
 
         verify(spec).param(eq("snapshotId"), any(UUID.class));
         verify(spec).param("canvasId", UUID.fromString(canvas.id().value()));
         verify(spec).param("version", 4L);
         verify(spec).param(eq("state"), state.capture());
+        verify(spec).param(eq("document"), storedDocument.capture());
         verify(spec).param("takenAt", takenAt.atOffset(ZoneOffset.UTC));
         verify(spec).update();
-        JsonNode tree = new ObjectMapper().readTree((String) state.getValue());
+        ObjectMapper mapper = new ObjectMapper();
+        JsonNode tree = mapper.readTree((String) state.getValue());
         assertEquals(2, tree.get("nodes").size());
         assertEquals(1, tree.get("edges").size());
+        JsonNode documentTree = mapper.readTree((String) storedDocument.getValue());
+        assertEquals("Board", documentTree.get("title").asText());
+        assertEquals(2, documentTree.get("viewport").get("zoom").asInt());
     }
 
     @SuppressWarnings("unchecked")
@@ -135,32 +145,57 @@ class JdbcCanvasSnapshotRepositoryTest {
 
     @SuppressWarnings("unchecked")
     @Test
-    void findByVersionMapsTheSnapshotState() throws Exception {
-        JdbcClient.MappedQuerySpec<Canvas> query = mock(JdbcClient.MappedQuerySpec.class);
-        ArgumentCaptor<RowMapper<Canvas>> mapper = ArgumentCaptor.forClass(RowMapper.class);
+    void findByVersionMapsTheSnapshotStateAndDocument() throws Exception {
+        JdbcClient.MappedQuerySpec<CanvasSnapshot> query = mock(JdbcClient.MappedQuerySpec.class);
+        ArgumentCaptor<RowMapper<CanvasSnapshot>> mapper = ArgumentCaptor.forClass(RowMapper.class);
         doReturn(query).when(spec).query(mapper.capture());
-        when(query.optional()).thenReturn(Optional.of(canvas(6)));
+        when(query.optional()).thenReturn(Optional.of(
+                new CanvasSnapshot(canvas(6), CanvasDocument.empty())));
         Id canvasId = Id.generate();
 
-        Optional<Canvas> found = repository.findByVersion(canvasId, 6);
+        Optional<CanvasSnapshot> found = repository.findByVersion(canvasId, 6);
         ResultSet resultSet = mock(ResultSet.class);
         when(resultSet.getLong("version")).thenReturn(6L);
         when(resultSet.getString("nodes")).thenReturn("[]");
         when(resultSet.getString("edges")).thenReturn("[]");
-        Canvas mapped = mapper.getValue().mapRow(resultSet, 0);
+        when(resultSet.getString("document"))
+                .thenReturn("{\"title\":\"Board\",\"viewport\":{\"x\":1,\"y\":2,\"zoom\":2}}");
+        CanvasSnapshot mapped = mapper.getValue().mapRow(resultSet, 0);
 
         assertTrue(found.isPresent());
         verify(spec).param("canvasId", UUID.fromString(canvasId.value()));
         verify(spec).param("version", 6L);
-        assertEquals(canvasId, mapped.id());
-        assertEquals(6, mapped.version());
-        assertTrue(mapped.edges().isEmpty());
+        assertEquals(canvasId, mapped.canvas().id());
+        assertEquals(6, mapped.canvas().version());
+        assertTrue(mapped.canvas().edges().isEmpty());
+        assertEquals("Board", mapped.document().title());
+        assertEquals(2, mapped.document().viewport().get("zoom"));
+    }
+
+    @SuppressWarnings("unchecked")
+    @Test
+    void findByVersionMapsLegacyRowsWithoutADocument() throws Exception {
+        JdbcClient.MappedQuerySpec<CanvasSnapshot> query = mock(JdbcClient.MappedQuerySpec.class);
+        ArgumentCaptor<RowMapper<CanvasSnapshot>> mapper = ArgumentCaptor.forClass(RowMapper.class);
+        doReturn(query).when(spec).query(mapper.capture());
+        doReturn(Optional.empty()).when(query).optional();
+        Id canvasId = Id.generate();
+
+        repository.findByVersion(canvasId, 2);
+        ResultSet resultSet = mock(ResultSet.class);
+        when(resultSet.getLong("version")).thenReturn(2L);
+        when(resultSet.getString("nodes")).thenReturn("[]");
+        when(resultSet.getString("edges")).thenReturn("[]");
+        CanvasSnapshot mapped = mapper.getValue().mapRow(resultSet, 0);
+
+        assertEquals(canvasId, mapped.canvas().id());
+        assertNull(mapped.document());
     }
 
     @SuppressWarnings("unchecked")
     @Test
     void findByVersionReturnsEmptyWhenNoSnapshotMatches() {
-        JdbcClient.MappedQuerySpec<Canvas> query = mock(JdbcClient.MappedQuerySpec.class);
+        JdbcClient.MappedQuerySpec<CanvasSnapshot> query = mock(JdbcClient.MappedQuerySpec.class);
         doReturn(query).when(spec).query(any(RowMapper.class));
         when(query.optional()).thenReturn(Optional.empty());
 

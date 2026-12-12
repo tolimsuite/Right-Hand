@@ -9,6 +9,9 @@ import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.communal.web.ApiPaths;
+import cn.tolim.righthand.communal.web.InternalAuth;
+import cn.tolim.righthand.communal.web.RequestContextHolder;
+import cn.tolim.righthand.communal.web.TraceHeaders;
 import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.AgentDeltaListener;
 import cn.tolim.righthand.domain.task.AgentGateway;
@@ -45,13 +48,15 @@ public final class HttpAgentGateway implements AgentGateway {
     private final AgentResponseValidator validator;
     private final String runsUri;
     private final String streamUri;
+    private final String internalToken;
 
-    public HttpAgentGateway(RestClient restClient, String baseUrl) {
+    public HttpAgentGateway(RestClient restClient, String baseUrl, String internalToken) {
         this.restClient = Validate.notNull(restClient, "restClient");
         this.mapper = new ObjectMapper();
         this.validator = new AgentResponseValidator();
         this.runsUri = runsUri(Validate.notBlank(baseUrl, "baseUrl"));
         this.streamUri = runsUri + STREAM_SUFFIX;
+        this.internalToken = internalToken == null ? "" : internalToken.strip();
     }
 
     @Override
@@ -73,8 +78,7 @@ public final class HttpAgentGateway implements AgentGateway {
         RunRequestDto request = toRequest(task, resumeFrom);
         String body = writeRequest(request);
         try {
-            return restClient.post()
-                    .uri(streamUri)
+            return post(streamUri)
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.TEXT_EVENT_STREAM)
                     .body(body)
@@ -107,8 +111,7 @@ public final class HttpAgentGateway implements AgentGateway {
 
     private int postCancel(String taskId) {
         try {
-            return restClient.post()
-                    .uri(runsUri + "/" + taskId + CANCEL_PATH)
+            return post(runsUri + "/" + taskId + CANCEL_PATH)
                     .accept(MediaType.APPLICATION_JSON)
                     .exchange((httpRequest, response) -> response.getStatusCode().value());
         } catch (RestClientException exception) {
@@ -119,8 +122,7 @@ public final class HttpAgentGateway implements AgentGateway {
     private RawResponse post(RunRequestDto request) {
         String body = writeRequest(request);
         try {
-            return restClient.post()
-                    .uri(runsUri)
+            return post(runsUri)
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON)
                     .body(body)
@@ -129,6 +131,16 @@ public final class HttpAgentGateway implements AgentGateway {
         } catch (RestClientException exception) {
             throw new BizException(AgentErrorCode.REQUEST_FAILED, exception, NO_RESPONSE);
         }
+    }
+
+    private RestClient.RequestBodySpec post(String uri) {
+        RestClient.RequestBodySpec spec = restClient.post().uri(uri);
+        if (!internalToken.isEmpty()) {
+            spec.header(InternalAuth.TOKEN_HEADER, internalToken);
+        }
+        RequestContextHolder.currentOrEmpty()
+                .ifPresent(context -> spec.header(TraceHeaders.TRACE_ID, context.traceId()));
+        return spec;
     }
 
     private String writeRequest(RunRequestDto request) {

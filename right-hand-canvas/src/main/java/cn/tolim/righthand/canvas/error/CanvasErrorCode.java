@@ -17,7 +17,10 @@ public enum CanvasErrorCode implements ErrorCode {
     UPLOAD_CHUNK_INVALID(2008, HttpStatus.BAD_REQUEST, "canvas.upload_chunk_invalid", false),
     UPLOAD_TOO_LARGE(2009, HttpStatus.PAYLOAD_TOO_LARGE, "canvas.upload_too_large", false),
     IMPORT_ARCHIVE_INVALID(2010, HttpStatus.BAD_REQUEST, "canvas.import_archive_invalid", false),
-    IMPORT_ARCHIVE_TOO_LARGE(2011, HttpStatus.PAYLOAD_TOO_LARGE, "canvas.import_archive_too_large", false);
+    IMPORT_ARCHIVE_TOO_LARGE(2011, HttpStatus.PAYLOAD_TOO_LARGE, "canvas.import_archive_too_large", false),
+    LEASE_HELD_BY_OTHER(2012, HttpStatus.CONFLICT, "canvas.lease_held_by_other", false),
+    LEASE_NOT_FOUND(2013, HttpStatus.NOT_FOUND, "canvas.lease_not_found", false),
+    LEASE_EXPIRED(2014, HttpStatus.GONE, "canvas.lease_expired", false);
 
     private final int number;
     private final HttpStatus httpStatus;

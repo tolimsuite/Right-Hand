@@ -9,10 +9,12 @@ import cn.tolim.righthand.domain.canvas.Canvas;
 import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
+import cn.tolim.righthand.domain.canvas.CanvasEditLeaseRepository;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
+import cn.tolim.righthand.domain.canvas.LeaseRecord;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationLogRepository;
 import cn.tolim.righthand.domain.canvas.OperationReceipt;
@@ -34,6 +36,7 @@ public final class OperationApplicationService implements CanvasOperationApplier
     private final CanvasDocumentRepository documentRepository;
     private final OperationLogRepository operationLogRepository;
     private final CanvasSnapshotRepository snapshotRepository;
+    private final CanvasEditLeaseRepository leaseRepository;
     private final SnapshotCadence snapshotCadence;
     private final SnapshotHasher snapshotHasher = new SnapshotHasher();
     private final OperationDigest operationDigest = new OperationDigest();
@@ -42,8 +45,9 @@ public final class OperationApplicationService implements CanvasOperationApplier
     public OperationApplicationService(CanvasRepository canvasRepository,
                                        CanvasDocumentRepository documentRepository,
                                        OperationLogRepository operationLogRepository,
-                                       CanvasSnapshotRepository snapshotRepository) {
-        this(canvasRepository, documentRepository, operationLogRepository, snapshotRepository,
+                                       CanvasSnapshotRepository snapshotRepository,
+                                       CanvasEditLeaseRepository leaseRepository) {
+        this(canvasRepository, documentRepository, operationLogRepository, snapshotRepository, leaseRepository,
                 SnapshotCadence.DEFAULT_INTERVAL);
     }
 
@@ -51,16 +55,23 @@ public final class OperationApplicationService implements CanvasOperationApplier
                                 CanvasDocumentRepository documentRepository,
                                 OperationLogRepository operationLogRepository,
                                 CanvasSnapshotRepository snapshotRepository,
+                                CanvasEditLeaseRepository leaseRepository,
                                 Duration snapshotInterval) {
         this.canvasRepository = Validate.notNull(canvasRepository, "canvasRepository");
         this.documentRepository = Validate.notNull(documentRepository, "documentRepository");
         this.operationLogRepository = Validate.notNull(operationLogRepository, "operationLogRepository");
         this.snapshotRepository = Validate.notNull(snapshotRepository, "snapshotRepository");
+        this.leaseRepository = Validate.notNull(leaseRepository, "leaseRepository");
         this.snapshotCadence = new SnapshotCadence(snapshotInterval);
     }
 
     @Override
     public ApplyResult apply(List<Operation> operations) {
+        return apply(operations, null);
+    }
+
+    @Override
+    public ApplyResult apply(List<Operation> operations, String editor) {
         batchValidator.requireUniformBatch(operations);
         Id canvasId = operations.getFirst().target().canvasId();
         Optional<ApplyResult> replay = replay(canvasId, operations);
@@ -71,6 +82,7 @@ public final class OperationApplicationService implements CanvasOperationApplier
                 .orElseThrow(() -> new BizException(CanvasErrorCode.CANVAS_NOT_FOUND, canvasId.value()));
         long operationVersion = operations.getFirst().canvasVersion();
         batchValidator.verifyVersion(canvas, operationVersion);
+        requireHeldLeases(operations, editor);
         for (Operation operation : operations) {
             batchValidator.verifyPreconditions(operation, canvas);
         }
@@ -134,13 +146,31 @@ public final class OperationApplicationService implements CanvasOperationApplier
                 operation.canvasVersion(), appliedAt);
     }
 
+    private void requireHeldLeases(List<Operation> operations, String editor) {
+        if (editor == null) {
+            return;
+        }
+        Instant now = Instant.now();
+        for (Operation operation : operations) {
+            Id elementId = operation.target().elementId();
+            if (elementId == null) {
+                continue;
+            }
+            Optional<LeaseRecord> lease = leaseRepository.find(operation.target().canvasId(), elementId);
+            if (lease.isPresent() && lease.get().activeAt(now) && !lease.get().holder().equals(editor)) {
+                throw new BizException(CanvasErrorCode.LEASE_HELD_BY_OTHER, elementId.value(), lease.get().holder());
+            }
+        }
+    }
+
     private void snapshotIfStale(Canvas canvas, Canvas updated) {
         Instant now = Instant.now();
         boolean contentChanged = !snapshotHasher.hash(canvas).equals(snapshotHasher.hash(updated));
         Optional<Canvas> latestSnapshot = snapshotRepository.recent(canvas.id(), 1).stream().findFirst();
         Optional<Instant> latestTakenAt = snapshotRepository.latestTakenAt(canvas.id());
         if (snapshotCadence.shouldCapture(contentChanged, canvas.version(), latestSnapshot, latestTakenAt, now)) {
-            snapshotRepository.save(canvas, now);
+            CanvasDocument document = documentRepository.findByCanvasId(canvas.id()).orElseGet(CanvasDocument::empty);
+            snapshotRepository.save(canvas, document, now);
             snapshotRepository.prune(canvas.id(), CanvasSnapshotRepository.HISTORY_LIMIT);
         }
     }

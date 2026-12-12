@@ -1,5 +1,6 @@
 package cn.tolim.righthand.portal.web;
 
+import cn.tolim.righthand.canvas.transfer.AssetContentAccessService;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
@@ -16,6 +17,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,8 +27,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
@@ -40,16 +45,20 @@ public class AssetController {
 
     private final AssetRepository assetRepository;
     private final ObjectStorage objectStorage;
+    private final AssetContentAccessService contentAccess;
     private final Clock clock;
 
     @Autowired
-    public AssetController(AssetRepository assetRepository, ObjectStorage objectStorage) {
-        this(assetRepository, objectStorage, Clock.systemUTC());
+    public AssetController(AssetRepository assetRepository, ObjectStorage objectStorage,
+                           AssetContentAccessService contentAccess) {
+        this(assetRepository, objectStorage, contentAccess, Clock.systemUTC());
     }
 
-    AssetController(AssetRepository assetRepository, ObjectStorage objectStorage, Clock clock) {
+    AssetController(AssetRepository assetRepository, ObjectStorage objectStorage,
+                    AssetContentAccessService contentAccess, Clock clock) {
         this.assetRepository = assetRepository;
         this.objectStorage = objectStorage;
+        this.contentAccess = contentAccess;
         this.clock = clock;
     }
 
@@ -65,8 +74,10 @@ public class AssetController {
 
     @GetMapping("/{assetId}/content")
     public ResponseEntity<byte[]> content(@PathVariable("assetId") String assetId,
-                                          @RequestHeader(name = HttpHeaders.RANGE, required = false) String range) {
-        MediaAsset asset = findAsset(assetId);
+                                          @RequestHeader(name = HttpHeaders.RANGE, required = false) String range,
+                                          @RequestParam(name = "share", required = false) String share,
+                                          Principal principal) {
+        MediaAsset asset = readableAsset(assetId, share, principal);
         if (range == null) {
             return fullContent(asset, assetId);
         }
@@ -81,8 +92,10 @@ public class AssetController {
     }
 
     @RequestMapping(path = "/{assetId}/content", method = RequestMethod.HEAD)
-    public ResponseEntity<Void> head(@PathVariable("assetId") String assetId) {
-        MediaAsset asset = findAsset(assetId);
+    public ResponseEntity<Void> head(@PathVariable("assetId") String assetId,
+                                     @RequestParam(name = "share", required = false) String share,
+                                     Principal principal) {
+        MediaAsset asset = readableAsset(assetId, share, principal);
         return ResponseEntity.ok()
                 .contentType(contentType(asset))
                 .contentLength(asset.sizeBytes())
@@ -115,6 +128,19 @@ public class AssetController {
                 .contentType(contentType(asset))
                 .header(HttpHeaders.ACCEPT_RANGES, BYTES_UNIT)
                 .body(content);
+    }
+
+    private MediaAsset readableAsset(String assetId, String share, Principal principal) {
+        MediaAsset asset = findAsset(assetId);
+        contentAccess.requireReadable(asset, share, authenticated(principal));
+        return asset;
+    }
+
+    private static boolean authenticated(Principal principal) {
+        if (principal instanceof Authentication authentication) {
+            return authentication.isAuthenticated() && !(authentication instanceof AnonymousAuthenticationToken);
+        }
+        return principal != null;
     }
 
     private MediaAsset findAsset(String assetId) {

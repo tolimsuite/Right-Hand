@@ -2,7 +2,7 @@
 
 from urllib.parse import urlsplit
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -15,6 +15,11 @@ class Settings(BaseSettings):
     inference_model: str = "gpt-4o-mini"
     request_timeout_seconds: float = 60.0
     request_base_url: str | None = None
+    internal_token: str | None = None
+
+    tool_allowlist: str = ""
+    tool_timeout_seconds: float = Field(default=20.0, gt=0)
+    tool_max_attempts: int = Field(default=2, ge=1, le=5)
 
     browser_cdp_url: str | None = None
     browser_timeout_seconds: float = 10.0
@@ -50,6 +55,8 @@ class Settings(BaseSettings):
     memory_dir: str = "./data/memory"
     memory_maintenance_enabled: bool = True
     memory_maintenance_tick_seconds: float = 60.0
+
+    checkpoint_dir: str = "./data/checkpoints"
 
     langfuse_host: str | None = None
     langfuse_public_key: str | None = None

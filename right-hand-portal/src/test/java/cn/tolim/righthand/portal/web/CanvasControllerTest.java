@@ -7,6 +7,7 @@ import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.Operation;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.core.Authentication;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -17,6 +18,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -206,6 +209,51 @@ class CanvasControllerTest {
         assertEquals("hello", operation.preconditions().fields().getFirst().expected());
         assertEquals("mutation-0001", operation.idempotencyKey().value());
         assertEquals(7, operation.canvasVersion());
+    }
+
+    @Test
+    void applyOperationsForwardsTheAuthenticatedSubjectAsEditor() throws Exception {
+        Authentication authentication = mock(Authentication.class);
+        when(authentication.getName()).thenReturn("sub-editor");
+
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
+                        .principal(authentication)
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                [{
+                                  "operationId":"77777777-7777-7777-7777-777777777777",
+                                  "taskId":"%s",
+                                  "type":"element.move",
+                                  "target":{"canvasId":"%s","elementId":"%s"},
+                                  "params":{"x":1,"y":2},
+                                  "idempotencyKey":"mutation-0009",
+                                  "canvasVersion":7
+                                }]
+                                """.formatted(TASK_ID, CANVAS_ID.value(), SOURCE_NODE_ID.value())))
+                .andExpect(status().isAccepted());
+
+        assertEquals(List.of("sub-editor"), fixture.editors());
+    }
+
+    @Test
+    void applyOperationsWithoutAPrincipalKeepsTheLeaseFreePath() throws Exception {
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
+                        .contentType(APPLICATION_JSON)
+                        .content("""
+                                [{
+                                  "operationId":"77777777-7777-7777-7777-777777777777",
+                                  "taskId":"%s",
+                                  "type":"element.move",
+                                  "target":{"canvasId":"%s","elementId":"%s"},
+                                  "params":{"x":1,"y":2},
+                                  "idempotencyKey":"mutation-0010",
+                                  "canvasVersion":7
+                                }]
+                                """.formatted(TASK_ID, CANVAS_ID.value(), SOURCE_NODE_ID.value())))
+                .andExpect(status().isAccepted());
+
+        assertEquals(1, fixture.editors().size());
+        assertNull(fixture.editors().getFirst());
     }
 
     @Test

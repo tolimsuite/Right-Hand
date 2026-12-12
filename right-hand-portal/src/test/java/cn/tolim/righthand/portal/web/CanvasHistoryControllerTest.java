@@ -7,6 +7,7 @@ import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshot;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotMeta;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
 import org.junit.jupiter.api.Test;
@@ -15,11 +16,13 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -35,7 +38,7 @@ class CanvasHistoryControllerTest {
     private final HistoryFixture fixture = new HistoryFixture();
     private final MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new CanvasHistoryController(
-                    new CanvasRestoreService(fixture, fixture), fixture))
+                    new CanvasRestoreService(fixture, fixture, fixture), fixture))
             .setControllerAdvice(new GlobalExceptionHandler())
             .addFilters(new RequestContextFilter())
             .build();
@@ -43,8 +46,10 @@ class CanvasHistoryControllerTest {
     @Test
     void historyReturnsSnapshotMetaAndCurrentVersion() throws Exception {
         fixture.canvas = canvas(5, "current");
-        fixture.snapshots.add(new Snapshot(canvas(4, "four"), Instant.parse("2026-01-02T03:00:00Z")));
-        fixture.snapshots.add(new Snapshot(canvas(2, "two"), Instant.parse("2026-01-02T02:00:00Z")));
+        fixture.snapshots.add(new Snapshot(canvas(4, "four"), CanvasDocument.empty(),
+                Instant.parse("2026-01-02T03:00:00Z")));
+        fixture.snapshots.add(new Snapshot(canvas(2, "two"), CanvasDocument.empty(),
+                Instant.parse("2026-01-02T02:00:00Z")));
 
         mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history", CANVAS_ID.value())
                         .param("limit", "20"))
@@ -98,7 +103,8 @@ class CanvasHistoryControllerTest {
     @Test
     void restoreReturnsTheRestoredCanvasView() throws Exception {
         fixture.canvas = canvas(5, "current");
-        fixture.snapshots.add(new Snapshot(canvas(3, "historical"), Instant.parse("2026-01-02T03:00:00Z")));
+        fixture.snapshots.add(new Snapshot(canvas(3, "historical"), CanvasDocument.empty(),
+                Instant.parse("2026-01-02T03:00:00Z")));
 
         mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 3)
                         .contentType(APPLICATION_JSON))
@@ -109,6 +115,43 @@ class CanvasHistoryControllerTest {
 
         assertEquals(List.of(5L), fixture.savedExpectedVersions);
         assertEquals(6, fixture.canvas.version());
+    }
+
+    @Test
+    void restoreAppliesTheSnapshotTitleAndViewport() throws Exception {
+        fixture.canvas = canvas(5, "current");
+        fixture.storeDocument(new CanvasDocument("Current", Map.of("x", 1, "y", 2, "zoom", 3)));
+        CanvasDocument historical = new CanvasDocument("Historical", Map.of("x", 12, "y", 34, "zoom", 2));
+        fixture.snapshots.add(new Snapshot(canvas(3, "historical"), historical,
+                Instant.parse("2026-01-02T03:00:00Z")));
+
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 3)
+                        .contentType(APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Historical"))
+                .andExpect(jsonPath("$.viewport.x").value(12))
+                .andExpect(jsonPath("$.viewport.y").value(34))
+                .andExpect(jsonPath("$.viewport.zoom").value(2));
+
+        assertEquals(1, fixture.savedDocuments.size());
+        assertEquals(historical, fixture.savedDocuments.getFirst().document());
+        assertEquals(6, fixture.savedDocuments.getFirst().expectedVersion());
+    }
+
+    @Test
+    void restoreKeepsTheCurrentDocumentForLegacySnapshots() throws Exception {
+        fixture.canvas = canvas(5, "current");
+        fixture.storeDocument(new CanvasDocument("Current", Map.of("x", 1, "y", 2, "zoom", 3)));
+        fixture.snapshots.add(new Snapshot(canvas(3, "historical"), null,
+                Instant.parse("2026-01-02T03:00:00Z")));
+
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 3)
+                        .contentType(APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.title").value("Current"))
+                .andExpect(jsonPath("$.viewport.zoom").value(3));
+
+        assertTrue(fixture.savedDocuments.isEmpty());
     }
 
     @Test
@@ -144,14 +187,19 @@ class CanvasHistoryControllerTest {
         return new Canvas(CANVAS_ID, version, List.of(node), List.of());
     }
 
-    private record Snapshot(Canvas canvas, Instant takenAt) {
+    private record Snapshot(Canvas canvas, CanvasDocument document, Instant takenAt) {
+    }
+
+    private record SavedDocument(Id canvasId, CanvasDocument document, long expectedVersion) {
     }
 
     private static final class HistoryFixture implements CanvasRepository, CanvasSnapshotRepository,
             CanvasDocumentRepository {
 
         private Canvas canvas;
+        private final Map<Id, CanvasDocument> documents = new HashMap<>();
         private final List<Snapshot> snapshots = new ArrayList<>();
+        private final List<SavedDocument> savedDocuments = new ArrayList<>();
         private final List<Integer> listLimits = new ArrayList<>();
         private final List<Long> savedExpectedVersions = new ArrayList<>();
 
@@ -183,17 +231,22 @@ class CanvasHistoryControllerTest {
 
         @Override
         public Optional<CanvasDocument> findByCanvasId(Id canvasId) {
-            return Optional.empty();
+            return Optional.ofNullable(documents.get(canvasId));
         }
 
         @Override
         public void save(Id canvasId, CanvasDocument document, long expectedVersion) {
-            savedExpectedVersions.add(expectedVersion);
+            savedDocuments.add(new SavedDocument(canvasId, document, expectedVersion));
+            documents.put(canvasId, document);
+        }
+
+        void storeDocument(CanvasDocument document) {
+            documents.put(CANVAS_ID, document);
         }
 
         @Override
-        public void save(Canvas canvas, Instant takenAt) {
-            snapshots.add(new Snapshot(canvas, takenAt));
+        public void save(Canvas canvas, CanvasDocument document, Instant takenAt) {
+            snapshots.add(new Snapshot(canvas, document, takenAt));
         }
 
         @Override
@@ -207,11 +260,11 @@ class CanvasHistoryControllerTest {
         }
 
         @Override
-        public Optional<Canvas> findByVersion(Id canvasId, long version) {
+        public Optional<CanvasSnapshot> findByVersion(Id canvasId, long version) {
             return snapshots.stream()
-                    .map(Snapshot::canvas)
-                    .filter(snapshot -> snapshot.version() == version)
-                    .findFirst();
+                    .filter(snapshot -> snapshot.canvas().version() == version)
+                    .findFirst()
+                    .map(snapshot -> new CanvasSnapshot(snapshot.canvas(), snapshot.document()));
         }
 
         @Override

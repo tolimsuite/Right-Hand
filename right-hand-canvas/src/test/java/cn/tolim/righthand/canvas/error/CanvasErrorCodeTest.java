@@ -41,6 +41,9 @@ class CanvasErrorCodeTest {
         assertEquals(HttpStatus.NOT_FOUND, CanvasErrorCode.UPLOAD_SESSION_NOT_FOUND.httpStatus());
         assertEquals(HttpStatus.BAD_REQUEST, CanvasErrorCode.UPLOAD_CHUNK_INVALID.httpStatus());
         assertEquals(HttpStatus.PAYLOAD_TOO_LARGE, CanvasErrorCode.UPLOAD_TOO_LARGE.httpStatus());
+        assertEquals(HttpStatus.CONFLICT, CanvasErrorCode.LEASE_HELD_BY_OTHER.httpStatus());
+        assertEquals(HttpStatus.NOT_FOUND, CanvasErrorCode.LEASE_NOT_FOUND.httpStatus());
+        assertEquals(HttpStatus.GONE, CanvasErrorCode.LEASE_EXPIRED.httpStatus());
     }
 
     @Test
@@ -80,5 +83,12 @@ class CanvasErrorCodeTest {
                 Locale.SIMPLIFIED_CHINESE, CanvasErrorCode.UPLOAD_TOO_LARGE, 9));
         assertEquals("Upload exceeds the size limit: 9", ErrorMessageResolver.DEFAULT.resolve(
                 Locale.ENGLISH, CanvasErrorCode.UPLOAD_TOO_LARGE, 9));
+        assertEquals("画布节点已被其他编辑者持有：abc（持有者 sub-2）", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.SIMPLIFIED_CHINESE, CanvasErrorCode.LEASE_HELD_BY_OTHER, "abc", "sub-2"));
+        assertEquals("Canvas node is held by another editor: abc (holder sub-2)",
+                ErrorMessageResolver.DEFAULT.resolve(
+                        Locale.ENGLISH, CanvasErrorCode.LEASE_HELD_BY_OTHER, "abc", "sub-2"));
+        assertEquals("编辑租约已过期：abc", ErrorMessageResolver.DEFAULT.resolve(
+                Locale.SIMPLIFIED_CHINESE, CanvasErrorCode.LEASE_EXPIRED, "abc"));
     }
 }

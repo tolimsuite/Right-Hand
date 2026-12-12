@@ -33,6 +33,7 @@ import cn.tolim.righthand.request.dto.Preconditions;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -115,11 +116,13 @@ public class CanvasController {
 
     @PostMapping("/{canvasId}/operations")
     public ResponseEntity<OperationBatchView> applyOperations(@PathVariable("canvasId") String canvasId,
-                                                              @RequestBody List<OperationDto> operations) {
+                                                              @RequestBody List<OperationDto> operations,
+                                                              Authentication authentication) {
         Id canvasIdValue = Id.of(canvasId);
         List<OperationDto> batch = Validate.notNull(operations, "operations");
+        String editor = authentication == null ? null : authentication.getName();
         ApplyResult result = operationApplier.apply(batch.stream()
-                .map(dto -> toOperation(canvasIdValue, dto)).toList());
+                .map(dto -> toOperation(canvasIdValue, dto)).toList(), editor);
         OperationBatchView view = new OperationBatchView(result.replayed(),
                 result.receipts().stream().map(CanvasController::toView).toList());
         return result.replayed() ? ResponseEntity.ok(view) : ResponseEntity.accepted().body(view);

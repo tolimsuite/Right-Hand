@@ -71,8 +71,13 @@ _SCHEMAS: dict[str, Any] = {
     "KnowledgePageSummaryView": knowledge_routes.KnowledgePageSummaryView,
     "KnowledgePageView": knowledge_routes.KnowledgePageView,
     "KnowledgePageListView": knowledge_routes.KnowledgePageListView,
+    "KnowledgeIngestRequest": knowledge_routes.KnowledgeIngestRequest,
+    "KnowledgeIngestView": knowledge_routes.KnowledgeIngestView,
+    "KnowledgeSourceView": knowledge_routes.KnowledgeSourceView,
+    "KnowledgeSourceListView": knowledge_routes.KnowledgeSourceListView,
     "KnowledgeSearchRequest": knowledge_routes.KnowledgeSearchRequest,
     "KnowledgeSearchHitView": knowledge_routes.KnowledgeSearchHitView,
+    "KnowledgeChunkHitView": knowledge_routes.KnowledgeChunkHitView,
     "KnowledgeSearchResponse": knowledge_routes.KnowledgeSearchResponse,
     "KnowledgeLinksView": knowledge_routes.KnowledgeLinksView,
 }
@@ -109,8 +114,34 @@ class ContractConsistencyTest(unittest.TestCase):
         cls.document = yaml.safe_load(CONTRACT_PATH.read_text(encoding="utf-8"))
         cls.schemas = cls.document["components"]["schemas"]
 
-    def test_contract_is_version_1_6_0(self):
-        self.assertEqual(self.document["info"]["version"], "1.6.0")
+    def test_contract_is_version_1_7_0(self):
+        self.assertEqual(self.document["info"]["version"], "1.7.0")
+
+    def test_knowledge_rag_operations_are_documented(self):
+        ingest = self.document["paths"][API_PREFIX + "/knowledge/ingest"]["post"]["responses"]
+        self.assertEqual(
+            ingest["201"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/KnowledgeIngestView",
+        )
+        self.assertIn("Location", ingest["201"]["headers"])
+        self.assertIn("415", ingest)
+
+        sources = self.document["paths"][API_PREFIX + "/knowledge/sources"]["get"]["responses"]
+        self.assertEqual(
+            sources["200"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/KnowledgeSourceListView",
+        )
+
+        delete = self.document["paths"][API_PREFIX + "/knowledge/sources/{path}"]["delete"]["responses"]
+        self.assertIn("204", delete)
+        self.assertIn("404", delete)
+
+        search = self.schemas["KnowledgeSearchResponse"]
+        self.assertEqual(set(search["required"]), {"hits", "chunks"})
+        self.assertEqual(
+            search["properties"]["chunks"]["items"]["$ref"],
+            "#/components/schemas/KnowledgeChunkHitView",
+        )
 
     def test_contract_paths_stay_under_the_api_prefix(self):
         for path in self.document["paths"]:

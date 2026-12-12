@@ -1,17 +1,22 @@
 package cn.tolim.righthand.canvas.snapshot;
 
+import cn.tolim.righthand.canvas.error.CanvasErrorCode;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasDocument;
+import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshot;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotMeta;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,21 +24,23 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import cn.tolim.righthand.canvas.error.CanvasErrorCode;
 
 class CanvasRestoreServiceTest {
 
     private final Id canvasId = Id.generate();
     private final FakeCanvasRepository canvasRepository = new FakeCanvasRepository();
     private final FakeSnapshotRepository snapshotRepository = new FakeSnapshotRepository();
+    private final FakeDocumentRepository documentRepository = new FakeDocumentRepository();
     private final CanvasRestoreService service =
-            new CanvasRestoreService(canvasRepository, snapshotRepository);
+            new CanvasRestoreService(canvasRepository, snapshotRepository, documentRepository);
 
     @Test
     void historyReturnsSnapshotMetaAndCurrentVersion() {
         canvasRepository.canvas = canvas(5, "current");
-        snapshotRepository.saved.add(new Snapshot(canvas(4, "four"), Instant.parse("2026-01-02T03:00:00Z")));
-        snapshotRepository.saved.add(new Snapshot(canvas(2, "two"), Instant.parse("2026-01-02T02:00:00Z")));
+        snapshotRepository.saved.add(new Snapshot(canvas(4, "four"), CanvasDocument.empty(),
+                Instant.parse("2026-01-02T03:00:00Z")));
+        snapshotRepository.saved.add(new Snapshot(canvas(2, "two"), CanvasDocument.empty(),
+                Instant.parse("2026-01-02T02:00:00Z")));
 
         CanvasRestoreService.CanvasHistory history = service.history(canvasId, 20);
 
@@ -63,7 +70,8 @@ class CanvasRestoreServiceTest {
     void restoreForcesASnapshotAndSavesTheNextVersion() {
         canvasRepository.canvas = canvas(5, "current");
         Canvas historical = canvas(3, "historical");
-        snapshotRepository.saved.add(new Snapshot(historical, Instant.parse("2026-01-02T03:00:00Z")));
+        snapshotRepository.saved.add(new Snapshot(historical, CanvasDocument.empty(),
+                Instant.parse("2026-01-02T03:00:00Z")));
 
         Canvas restored = service.restore(canvasId, 3);
 
@@ -78,6 +86,49 @@ class CanvasRestoreServiceTest {
     }
 
     @Test
+    void restoreAppliesTheSnapshotDocument() {
+        canvasRepository.canvas = canvas(5, "current");
+        CanvasDocument historical = new CanvasDocument("Historical", Map.of("x", 12, "y", 34, "zoom", 2));
+        snapshotRepository.saved.add(new Snapshot(canvas(3, "historical"), historical,
+                Instant.parse("2026-01-02T03:00:00Z")));
+
+        Canvas restored = service.restore(canvasId, 3);
+
+        SavedDocument saved = documentRepository.saved.getLast();
+        assertEquals(canvasId, saved.canvasId());
+        assertEquals(historical, saved.document());
+        assertEquals(restored.version(), saved.expectedVersion());
+    }
+
+    @Test
+    void restoreSnapshotsTheCurrentDocumentBeforeOverwritingIt() {
+        canvasRepository.canvas = canvas(5, "current");
+        CanvasDocument current = new CanvasDocument("Current", Map.of("x", 1, "y", 2, "zoom", 3));
+        documentRepository.documents.put(canvasId, current);
+        snapshotRepository.saved.add(new Snapshot(canvas(3, "historical"), CanvasDocument.empty(),
+                Instant.parse("2026-01-02T03:00:00Z")));
+
+        service.restore(canvasId, 3);
+
+        assertEquals(current, snapshotRepository.saved.getLast().document());
+    }
+
+    @Test
+    void restoreKeepsTheCurrentDocumentForLegacySnapshots() {
+        canvasRepository.canvas = canvas(5, "current");
+        CanvasDocument current = new CanvasDocument("Current", Map.of("x", 1, "y", 2, "zoom", 3));
+        documentRepository.documents.put(canvasId, current);
+        snapshotRepository.saved.add(new Snapshot(canvas(3, "historical"), null,
+                Instant.parse("2026-01-02T03:00:00Z")));
+
+        service.restore(canvasId, 3);
+
+        assertTrue(documentRepository.saved.isEmpty());
+        assertEquals(current, documentRepository.documents.get(canvasId));
+        assertEquals(current, snapshotRepository.saved.getLast().document());
+    }
+
+    @Test
     void restoreRejectsAnUnknownCanvas() {
         assertEquals(CanvasErrorCode.CANVAS_NOT_FOUND, assertThrows(BizException.class,
                 () -> service.restore(canvasId, 3)).errorCode());
@@ -87,7 +138,8 @@ class CanvasRestoreServiceTest {
     @Test
     void restoreRejectsAnUnknownSnapshotVersionWithoutTouchingTheHistory() {
         canvasRepository.canvas = canvas(5, "current");
-        snapshotRepository.saved.add(new Snapshot(canvas(4, "four"), Instant.parse("2026-01-02T03:00:00Z")));
+        snapshotRepository.saved.add(new Snapshot(canvas(4, "four"), CanvasDocument.empty(),
+                Instant.parse("2026-01-02T03:00:00Z")));
 
         assertEquals(CanvasErrorCode.SNAPSHOT_NOT_FOUND, assertThrows(BizException.class,
                 () -> service.restore(canvasId, 3)).errorCode());
@@ -95,6 +147,7 @@ class CanvasRestoreServiceTest {
         assertEquals(1, snapshotRepository.saved.size());
         assertEquals(4, snapshotRepository.saved.getLast().canvas().version());
         assertTrue(snapshotRepository.pruned.isEmpty());
+        assertTrue(documentRepository.saved.isEmpty());
     }
 
     @Test
@@ -108,7 +161,10 @@ class CanvasRestoreServiceTest {
         return new Canvas(canvasId, version, List.of(node), List.of());
     }
 
-    private record Snapshot(Canvas canvas, Instant takenAt) {
+    private record Snapshot(Canvas canvas, CanvasDocument document, Instant takenAt) {
+    }
+
+    private record SavedDocument(Id canvasId, CanvasDocument document, long expectedVersion) {
     }
 
     private static final class FakeCanvasRepository implements CanvasRepository {
@@ -149,8 +205,8 @@ class CanvasRestoreServiceTest {
         private final List<Integer> pruned = new ArrayList<>();
 
         @Override
-        public void save(Canvas canvas, Instant takenAt) {
-            saved.add(new Snapshot(canvas, takenAt));
+        public void save(Canvas canvas, CanvasDocument document, Instant takenAt) {
+            saved.add(new Snapshot(canvas, document, takenAt));
         }
 
         @Override
@@ -164,11 +220,11 @@ class CanvasRestoreServiceTest {
         }
 
         @Override
-        public Optional<Canvas> findByVersion(Id canvasId, long version) {
+        public Optional<CanvasSnapshot> findByVersion(Id canvasId, long version) {
             return saved.stream()
-                    .map(Snapshot::canvas)
-                    .filter(canvas -> canvas.version() == version)
-                    .findFirst();
+                    .filter(snapshot -> snapshot.canvas().version() == version)
+                    .findFirst()
+                    .map(snapshot -> new CanvasSnapshot(snapshot.canvas(), snapshot.document()));
         }
 
         @Override
@@ -183,6 +239,23 @@ class CanvasRestoreServiceTest {
         @Override
         public void prune(Id canvasId, int keep) {
             pruned.add(keep);
+        }
+    }
+
+    private static final class FakeDocumentRepository implements CanvasDocumentRepository {
+
+        private final Map<Id, CanvasDocument> documents = new HashMap<>();
+        private final List<SavedDocument> saved = new ArrayList<>();
+
+        @Override
+        public Optional<CanvasDocument> findByCanvasId(Id canvasId) {
+            return Optional.ofNullable(documents.get(canvasId));
+        }
+
+        @Override
+        public void save(Id canvasId, CanvasDocument document, long expectedVersion) {
+            saved.add(new SavedDocument(canvasId, document, expectedVersion));
+            documents.put(canvasId, document);
         }
     }
 }

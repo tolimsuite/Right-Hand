@@ -11,13 +11,13 @@ public interface CanvasSnapshotRepository {
     // Bounded history: save-time pruning keeps only the newest snapshots of a canvas.
     int HISTORY_LIMIT = 20;
 
-    void save(Canvas canvas, Instant takenAt);
+    void save(Canvas canvas, CanvasDocument document, Instant takenAt);
 
     List<Canvas> recent(Id canvasId, int limit);
 
     Optional<Instant> latestTakenAt(Id canvasId);
 
-    Optional<Canvas> findByVersion(Id canvasId, long version);
+    Optional<CanvasSnapshot> findByVersion(Id canvasId, long version);
 
     List<CanvasSnapshotMeta> list(Id canvasId, int limit);
 

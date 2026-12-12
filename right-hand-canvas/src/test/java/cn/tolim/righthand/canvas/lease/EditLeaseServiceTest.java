@@ -1,9 +1,12 @@
 package cn.tolim.righthand.canvas.lease;
 
+import cn.tolim.righthand.canvas.error.CanvasErrorCode;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.domain.canvas.Canvas;
 import cn.tolim.righthand.domain.canvas.CanvasEditLeaseRepository;
+import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.LeaseRecord;
 import org.junit.jupiter.api.Test;
 
@@ -20,7 +23,6 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -29,52 +31,66 @@ class EditLeaseServiceTest {
 
     private static final Duration TTL = Duration.ofSeconds(30);
 
-    private final MutableClock clock = new MutableClock(Instant.parse("2026-01-02T03:04:05Z"));
-    private final InMemoryLeaseRepository leaseRepository = new InMemoryLeaseRepository();
-    private final EditLeaseService service = new EditLeaseService(leaseRepository, clock);
     private final Id canvasId = Id.generate();
     private final Id nodeId = Id.generate();
+    private final MutableClock clock = new MutableClock(Instant.parse("2026-01-02T03:04:05Z"));
+    private final InMemoryLeaseRepository leaseRepository = new InMemoryLeaseRepository();
+    private final InMemoryCanvasRepository canvasRepository = new InMemoryCanvasRepository();
+    private final EditLeaseService service = new EditLeaseService(leaseRepository, canvasRepository, clock);
 
     @Test
     void acquireGrantsTokenForFreeNode() {
-        LeaseToken.Granted granted = assertInstanceOf(LeaseToken.Granted.class,
-                service.acquire(canvasId, nodeId, "session-a", TTL));
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
+
+        EditLeaseService.LeaseGrant granted = service.acquire(canvasId, nodeId, "session-a", TTL);
 
         assertTrue(granted.token().length() >= 8);
+        assertEquals(nodeId, granted.nodeId());
+        assertEquals(clock.instant().plus(TTL), granted.expiresAt());
         assertTrue(service.isLeased(canvasId, nodeId));
     }
 
     @Test
-    void acquireReportsConflictWithTheCurrentHolder() {
-        LeaseToken.Granted held = assertInstanceOf(LeaseToken.Granted.class,
-                service.acquire(canvasId, nodeId, "session-a", TTL));
+    void acquireRejectsALeaseHeldByAnotherEditor() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
+        service.acquire(canvasId, nodeId, "session-a", TTL);
 
-        LeaseToken.Conflict conflict = assertInstanceOf(LeaseToken.Conflict.class,
-                service.acquire(canvasId, nodeId, "session-b", TTL));
+        BizException exception = assertThrows(BizException.class,
+                () -> service.acquire(canvasId, nodeId, "session-b", TTL));
 
-        assertEquals("session-a", conflict.holder());
-        assertEquals(held.token(), assertInstanceOf(LeaseToken.Granted.class,
-                service.acquire(canvasId, nodeId, "session-a", TTL)).token());
+        assertEquals(CanvasErrorCode.LEASE_HELD_BY_OTHER, exception.errorCode());
+        assertEquals(List.of(nodeId.value(), "session-a"), exception.arguments());
     }
 
     @Test
     void acquireByTheSameHolderKeepsItsToken() {
-        LeaseToken.Granted first = assertInstanceOf(LeaseToken.Granted.class,
-                service.acquire(canvasId, nodeId, "session-a", TTL));
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
+        EditLeaseService.LeaseGrant first = service.acquire(canvasId, nodeId, "session-a", TTL);
 
-        LeaseToken.Granted second = assertInstanceOf(LeaseToken.Granted.class,
-                service.acquire(canvasId, nodeId, "session-a", TTL));
+        EditLeaseService.LeaseGrant second = service.acquire(canvasId, nodeId, "session-a", TTL);
 
         assertEquals(first.token(), second.token());
+        assertEquals(first.expiresAt(), second.expiresAt());
+    }
+
+    @Test
+    void acquireRejectsAnUnknownCanvas() {
+        BizException exception = assertThrows(BizException.class,
+                () -> service.acquire(canvasId, nodeId, "session-a", TTL));
+
+        assertEquals(CanvasErrorCode.CANVAS_NOT_FOUND, exception.errorCode());
+        assertTrue(leaseRepository.find(canvasId, nodeId).isEmpty());
     }
 
     @Test
     void renewExtendsAnActiveLease() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
         String token = grantedToken("session-a");
 
         clock.advance(Duration.ofSeconds(20));
-        assertTrue(service.renew(token, TTL));
+        EditLeaseService.LeaseGrant renewed = service.renew(canvasId, nodeId, token, "session-a", TTL);
 
+        assertEquals(clock.instant().plus(TTL), renewed.expiresAt());
         clock.advance(Duration.ofSeconds(20));
         assertTrue(service.isLeased(canvasId, nodeId));
         clock.advance(Duration.ofSeconds(15));
@@ -82,54 +98,113 @@ class EditLeaseServiceTest {
     }
 
     @Test
-    void renewRejectsUnknownToken() {
-        grantedToken("session-a");
+    void renewRejectsAnUnknownLease() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
 
-        assertFalse(service.renew("not-a-lease", TTL));
+        BizException exception = assertThrows(BizException.class,
+                () -> service.renew(canvasId, nodeId, "not-a-lease", "session-a", TTL));
+
+        assertEquals(CanvasErrorCode.LEASE_NOT_FOUND, exception.errorCode());
     }
 
     @Test
     void renewRejectsAnExpiredLease() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
         String token = grantedToken("session-a");
 
         clock.advance(TTL);
 
-        assertFalse(service.renew(token, TTL));
+        BizException exception = assertThrows(BizException.class,
+                () -> service.renew(canvasId, nodeId, token, "session-a", TTL));
+
+        assertEquals(CanvasErrorCode.LEASE_EXPIRED, exception.errorCode());
         assertFalse(service.isLeased(canvasId, nodeId));
+    }
+
+    @Test
+    void renewRejectsAForeignToken() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
+        grantedToken("session-a");
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service.renew(canvasId, nodeId, "not-a-lease", "session-a", TTL));
+
+        assertEquals(CanvasErrorCode.LEASE_HELD_BY_OTHER, exception.errorCode());
+    }
+
+    @Test
+    void renewRejectsAnotherEditorEvenWithTheToken() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
+        String token = grantedToken("session-a");
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service.renew(canvasId, nodeId, token, "session-b", TTL));
+
+        assertEquals(CanvasErrorCode.LEASE_HELD_BY_OTHER, exception.errorCode());
+        assertEquals(List.of(nodeId.value(), "session-a"), exception.arguments());
     }
 
     @Test
     void releaseRemovesTheLease() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
         String token = grantedToken("session-a");
 
-        assertTrue(service.release(token));
+        service.release(canvasId, nodeId, token, "session-a");
+
         assertFalse(service.isLeased(canvasId, nodeId));
-        assertFalse(service.release(token));
+        assertTrue(leaseRepository.find(canvasId, nodeId).isEmpty());
+    }
+
+    @Test
+    void releaseIsIdempotentForAMissingLease() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
+
+        service.release(canvasId, nodeId, "not-a-lease", "session-a");
+
+        assertTrue(leaseRepository.find(canvasId, nodeId).isEmpty());
     }
 
     @Test
     void releaseRejectsAForeignToken() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
         grantedToken("session-a");
 
-        assertFalse(service.release("not-a-lease"));
+        BizException exception = assertThrows(BizException.class,
+                () -> service.release(canvasId, nodeId, "not-a-lease", "session-a"));
+
+        assertEquals(CanvasErrorCode.LEASE_HELD_BY_OTHER, exception.errorCode());
+        assertTrue(service.isLeased(canvasId, nodeId));
+    }
+
+    @Test
+    void releaseRejectsAnotherEditorEvenWithTheToken() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
+        String token = grantedToken("session-a");
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service.release(canvasId, nodeId, token, "session-b"));
+
+        assertEquals(CanvasErrorCode.LEASE_HELD_BY_OTHER, exception.errorCode());
         assertTrue(service.isLeased(canvasId, nodeId));
     }
 
     @Test
     void expiredLeaseIsReclaimableByAnotherHolder() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
         String stale = grantedToken("session-a");
         clock.advance(TTL.plusSeconds(1));
 
-        LeaseToken.Granted granted = assertInstanceOf(LeaseToken.Granted.class,
-                service.acquire(canvasId, nodeId, "session-b", TTL));
+        EditLeaseService.LeaseGrant granted = service.acquire(canvasId, nodeId, "session-b", TTL);
 
         assertNotEquals(stale, granted.token());
-        assertFalse(service.renew(stale, TTL));
         assertTrue(service.isLeased(canvasId, nodeId));
+        assertEquals(List.of("session-b"), leaseRepository.findByCanvas(canvasId).stream()
+                .map(LeaseRecord::holder).toList());
     }
 
     @Test
     void leasesAreScopedToTheirNode() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
         grantedToken("session-a");
 
         assertFalse(service.isLeased(canvasId, Id.generate()));
@@ -138,6 +213,7 @@ class EditLeaseServiceTest {
 
     @Test
     void persistsTheLeaseWithItsExpiry() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
         String token = grantedToken("session-a");
 
         LeaseRecord stored = leaseRepository.find(canvasId, nodeId).orElseThrow();
@@ -151,25 +227,20 @@ class EditLeaseServiceTest {
 
     @Test
     void renewAndReleaseSurviveAServiceRestart() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
         String token = grantedToken("session-a");
-        EditLeaseService restarted = new EditLeaseService(leaseRepository, clock);
+        EditLeaseService restarted = new EditLeaseService(leaseRepository, canvasRepository, clock);
         clock.advance(Duration.ofSeconds(20));
 
-        assertTrue(restarted.renew(token, TTL));
-        assertTrue(restarted.release(token));
+        restarted.renew(canvasId, nodeId, token, "session-a", TTL);
+        restarted.release(canvasId, nodeId, token, "session-a");
         assertFalse(restarted.isLeased(canvasId, nodeId));
     }
 
     @Test
-    void releaseDeletesThePersistedLease() {
-        String token = grantedToken("session-a");
-
-        assertTrue(service.release(token));
-        assertTrue(leaseRepository.find(canvasId, nodeId).isEmpty());
-    }
-
-    @Test
     void rejectsInvalidHolderAndTtl() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
+
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
                 () -> service.acquire(canvasId, nodeId, "", TTL)).errorCode());
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
@@ -179,14 +250,50 @@ class EditLeaseServiceTest {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
                 () -> service.acquire(canvasId, nodeId, "session-a", TTL.negated())).errorCode());
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
+                () -> service.acquire(canvasId, nodeId, "session-a", EditLeaseService.MAX_TTL.plusSeconds(1)))
+                .errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
                 () -> service.acquire(null, nodeId, "session-a", TTL)).errorCode());
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
                 () -> service.isLeased(canvasId, null)).errorCode());
     }
 
     private String grantedToken(String holder) {
-        return assertInstanceOf(LeaseToken.Granted.class,
-                service.acquire(canvasId, nodeId, holder, TTL)).token();
+        return service.acquire(canvasId, nodeId, holder, TTL).token();
+    }
+
+    private static final class InMemoryCanvasRepository implements CanvasRepository {
+
+        private final Map<Id, Canvas> canvases = new HashMap<>();
+
+        void store(Canvas canvas) {
+            canvases.put(canvas.id(), canvas);
+        }
+
+        @Override
+        public Optional<Canvas> findById(Id canvasId) {
+            return Optional.ofNullable(canvases.get(canvasId));
+        }
+
+        @Override
+        public List<Canvas> findAll(int limit, int offset) {
+            return List.copyOf(canvases.values());
+        }
+
+        @Override
+        public long count() {
+            return canvases.size();
+        }
+
+        @Override
+        public void save(Canvas canvas, long expectedVersion) {
+            canvases.put(canvas.id(), canvas);
+        }
+
+        @Override
+        public void delete(Id canvasId) {
+            canvases.remove(canvasId);
+        }
     }
 
     private static final class InMemoryLeaseRepository implements CanvasEditLeaseRepository {

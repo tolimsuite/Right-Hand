@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Right-Hand Agent API
-  version: 1.6.0
+  version: 1.7.0
   description: |
     本文件是 Java ↔ Python 的唯一契约事实源（HTTP/JSON，v1）。
     冻结三件事：
@@ -33,6 +33,13 @@ info:
     - POST /apis/right-hand.tolim.cn/v1/runs 与 /runs/stream 明确“同一 taskId 运行中返回 409”（code 为 RUN_IN_PROGRESS），完成后的请求仍回放原终态；
     - OperationPreconditions.fields 约束为 minItems 1：空数组即便同时携带 snapshotHash 也不合法；
     - 记忆 / 知识 / MCP 路径补充作用域头（X-Team-Id / X-Agent-Id / X-User-Id）与同名查询参数。
+    v1.7（增量、向后兼容）知识 RAG 补充：
+    - 新增 POST /apis/right-hand.tolim.cn/v1/knowledge/ingest：文档摄取，清洗 → 语义边界切片 → 可选向量化，
+      成功返回 201 与 Location；不支持的 mediaType 返回 415（KNOWLEDGE_UNSUPPORTED_MEDIA_TYPE）；
+    - 新增 GET /apis/right-hand.tolim.cn/v1/knowledge/sources：分页列出知识源及其切片 / 向量化统计；
+      DELETE /apis/right-hand.tolim.cn/v1/knowledge/sources/{path}：删除页面、切片与出链，成功返回 204，不存在返回 404；
+    - POST /apis/right-hand.tolim.cn/v1/knowledge/search 保留页级 BM25 的 hits，并新增 chunks：
+      切片级混合检索（BM25 与向量以 RRF 融合），携带 chunkId 与 knowledge:// 引用供回答标注来源。
 
 servers:
   - url: http://localhost:8000
@@ -658,6 +665,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /apis/right-hand.tolim.cn/v1/knowledge/ingest:
+    post:
+      operationId: ingestKnowledgeDocument
+      summary: 摄取知识文档（清洗、切片、向量化）
+      description: |
+        按作用域创建或覆盖知识页面，并对正文做 RAG 预处理：清洗（去 frontmatter、HTML 注释与控制字符）
+        → 语义边界切片 → 可选向量化。向量化依赖外部 embedding 网关；网关未配置或调用失败时摄取仍然成功，
+        embeddedChunks 为 0。内容未变化且切片已就绪时直接复用已有切片。成功时返回 201，
+        Location 指向页面读取地址。
+      parameters:
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeIngestRequest'
+      responses:
+        '201':
+          description: 文档已摄取
+          headers:
+            Location:
+              schema:
+                type: string
+              description: 页面读取地址
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeIngestView'
+        '400':
+          description: 页面路径或请求不合法，ErrorResponse.code 为 KNOWLEDGE_INVALID_PATH
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '415':
+          description: mediaType 不受支持（仅 text/markdown 与 text/plain），ErrorResponse.code 为 KNOWLEDGE_UNSUPPORTED_MEDIA_TYPE
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /apis/right-hand.tolim.cn/v1/knowledge/pages:
     post:
       operationId: ingestKnowledgePage
@@ -743,8 +803,11 @@ paths:
   /apis/right-hand.tolim.cn/v1/knowledge/search:
     post:
       operationId: searchKnowledgePages
-      summary: 检索知识页面（BM25）
-      description: 在作用域内按 BM25 检索页面标题与正文，返回分数不低于 minScore 的命中。
+      summary: 检索知识页面与切片（BM25 + 混合检索）
+      description: |
+        在作用域内检索知识库：hits 为页级 BM25 命中（页面标题与正文）；
+        chunks 为切片级混合检索命中（BM25 与向量排名以 RRF 融合，向量化不可用时退化为纯 BM25），
+        依据 chunkId 与 reference 可定位到原文切片并标注引用。两路均返回分数不低于 minScore 的命中。
       parameters:
         - $ref: '#/components/parameters/TeamIdHeader'
         - $ref: '#/components/parameters/AgentIdHeader'
@@ -767,6 +830,82 @@ paths:
                 $ref: '#/components/schemas/KnowledgeSearchResponse'
         '400':
           description: 查询不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/knowledge/sources:
+    get:
+      operationId: listKnowledgeSources
+      summary: 分页列出知识源与切片统计
+      description: 按作用域分页返回已摄取文档的路径、标题、修订号、更新时间与切片 / 向量化统计；page 从 1 开始，size 上限 100。
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '200':
+          description: 知识源分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeSourceListView'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/knowledge/sources/{path}:
+    delete:
+      operationId: deleteKnowledgeSource
+      summary: 删除知识源
+      description: 按作用域删除页面、其切片与出链记录；成功返回 204 且无响应体，知识源不存在时返回 404。
+      parameters:
+        - $ref: '#/components/parameters/KnowledgePath'
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '204':
+          description: 知识源已删除
+        '400':
+          description: 页面路径不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 知识源不存在，ErrorResponse.code 为 KNOWLEDGE_SOURCE_NOT_FOUND
           content:
             application/json:
               schema:
@@ -1814,6 +1953,98 @@ components:
           type: integer
           minimum: 0
 
+    KnowledgeIngestRequest:
+      type: object
+      additionalProperties: false
+      required: [path, content]
+      properties:
+        path:
+          type: string
+          minLength: 1
+          description: 页面路径（相对知识库根）
+        content:
+          type: string
+          minLength: 1
+          description: 原始文档正文；清洗后用于切片
+        mediaType:
+          type: string
+          minLength: 1
+          default: text/markdown
+          description: 文档媒体类型；仅接受 text/markdown 与 text/plain，参数（如 charset）在归一化时忽略
+        title:
+          description: 页面标题；省略或为 null 时由路径推导
+          oneOf:
+            - type: string
+              minLength: 1
+            - type: 'null'
+
+    KnowledgeIngestView:
+      type: object
+      additionalProperties: false
+      required: [path, title, revision, updatedAt, mediaType, chunkCount, embeddedChunks]
+      properties:
+        path:
+          type: string
+        title:
+          type: string
+        revision:
+          type: integer
+        updatedAt:
+          type: string
+          description: RFC 3339 时间
+        mediaType:
+          type: string
+          description: 归一化后的媒体类型
+        chunkCount:
+          type: integer
+          minimum: 0
+          description: 切片总数
+        embeddedChunks:
+          type: integer
+          minimum: 0
+          description: 已完成向量化的切片数；未配置 embedding 网关时与向量化失败时为 0
+
+    KnowledgeSourceView:
+      type: object
+      additionalProperties: false
+      required: [path, title, revision, updatedAt, chunkCount, embeddedChunks]
+      properties:
+        path:
+          type: string
+        title:
+          type: string
+        revision:
+          type: integer
+        updatedAt:
+          type: string
+          description: RFC 3339 时间
+        chunkCount:
+          type: integer
+          minimum: 0
+        embeddedChunks:
+          type: integer
+          minimum: 0
+
+    KnowledgeSourceListView:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeSourceView'
+        page:
+          type: integer
+          minimum: 1
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+
     KnowledgeSearchRequest:
       type: object
       additionalProperties: false
@@ -1850,15 +2081,46 @@ components:
         score:
           type: number
 
+    KnowledgeChunkHitView:
+      type: object
+      additionalProperties: false
+      required: [path, title, revision, chunkIndex, chunkId, reference, score, snippet]
+      properties:
+        path:
+          type: string
+        title:
+          type: string
+        revision:
+          type: integer
+        chunkIndex:
+          type: integer
+          minimum: 0
+          description: 切片在页面内的序号（从 0 开始）
+        chunkId:
+          type: string
+          description: 稳定切片 id，形如 <path>#chunk-<三位序号>
+        reference:
+          type: string
+          description: 引用地址，形如 knowledge://<chunkId>
+        score:
+          type: number
+        snippet:
+          type: string
+          description: 切片正文片段
+
     KnowledgeSearchResponse:
       type: object
       additionalProperties: false
-      required: [hits]
+      required: [hits, chunks]
       properties:
         hits:
           type: array
           items:
             $ref: '#/components/schemas/KnowledgeSearchHitView'
+        chunks:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeChunkHitView'
 
     KnowledgeLinksView:
       type: object

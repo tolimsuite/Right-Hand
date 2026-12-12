@@ -4,10 +4,14 @@ package cn.tolim.righthand.infra.canvas;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasDocument;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshot;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotMeta;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -26,17 +30,20 @@ public final class JdbcCanvasSnapshotRepository implements CanvasSnapshotReposit
     }
 
     @Override
-    public void save(Canvas canvas, Instant takenAt) {
+    public void save(Canvas canvas, CanvasDocument document, Instant takenAt) {
         Validate.notNull(canvas, "canvas");
+        Validate.notNull(document, "document");
         Validate.notNull(takenAt, "takenAt");
         jdbc.sql("""
-                        insert into canvas_snapshots (snapshot_id, canvas_id, version, state, taken_at)
-                        values (:snapshotId, :canvasId, :version, cast(:state as jsonb), :takenAt)
+                        insert into canvas_snapshots (snapshot_id, canvas_id, version, state, document, taken_at)
+                        values (:snapshotId, :canvasId, :version, cast(:state as jsonb),
+                                cast(:document as jsonb), :takenAt)
                         """)
                 .param("snapshotId", UUID.randomUUID())
                 .param("canvasId", UUID.fromString(canvas.id().value()))
                 .param("version", canvas.version())
                 .param("state", stateJson(canvas))
+                .param("document", codec.documentToJson(document))
                 .param("takenAt", takenAt.atOffset(ZoneOffset.UTC))
                 .update();
     }
@@ -78,11 +85,11 @@ public final class JdbcCanvasSnapshotRepository implements CanvasSnapshotReposit
     }
 
     @Override
-    public Optional<Canvas> findByVersion(Id canvasId, long version) {
+    public Optional<CanvasSnapshot> findByVersion(Id canvasId, long version) {
         Validate.notNull(canvasId, "canvasId");
         Validate.range(version, "version", 0, Long.MAX_VALUE);
         return jdbc.sql("""
-                        select version, state -> 'nodes' as nodes, state -> 'edges' as edges
+                        select version, state -> 'nodes' as nodes, state -> 'edges' as edges, document
                         from canvas_snapshots
                         where canvas_id = :canvasId and version = :version
                         order by taken_at desc
@@ -90,11 +97,7 @@ public final class JdbcCanvasSnapshotRepository implements CanvasSnapshotReposit
                         """)
                 .param("canvasId", UUID.fromString(canvasId.value()))
                 .param("version", version)
-                .query((resultSet, rowNumber) -> new Canvas(
-                        canvasId,
-                        resultSet.getLong("version"),
-                        codec.nodesFromJson(resultSet.getString("nodes")),
-                        codec.edgesFromJson(resultSet.getString("edges"))))
+                .query((resultSet, rowNumber) -> mapSnapshot(canvasId, resultSet))
                 .optional();
     }
 
@@ -133,6 +136,16 @@ public final class JdbcCanvasSnapshotRepository implements CanvasSnapshotReposit
                 .param("canvasId", UUID.fromString(canvasId.value()))
                 .param("keep", keep)
                 .update();
+    }
+
+    private CanvasSnapshot mapSnapshot(Id canvasId, ResultSet resultSet) throws SQLException {
+        Canvas canvas = new Canvas(
+                canvasId,
+                resultSet.getLong("version"),
+                codec.nodesFromJson(resultSet.getString("nodes")),
+                codec.edgesFromJson(resultSet.getString("edges")));
+        String document = resultSet.getString("document");
+        return new CanvasSnapshot(canvas, document == null ? null : codec.documentFromJson(document));
     }
 
     private String stateJson(Canvas canvas) {

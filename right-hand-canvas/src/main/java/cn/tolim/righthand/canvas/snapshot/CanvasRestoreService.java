@@ -1,17 +1,20 @@
 // Ported from open-ai-canvas (MIT), backend/internal/canvas/canvas_history.go
 package cn.tolim.righthand.canvas.snapshot;
 
+import cn.tolim.righthand.canvas.error.CanvasErrorCode;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasDocument;
+import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshot;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotMeta;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
 
 import java.time.Instant;
 import java.util.List;
-import cn.tolim.righthand.canvas.error.CanvasErrorCode;
 
 public final class CanvasRestoreService {
 
@@ -19,10 +22,13 @@ public final class CanvasRestoreService {
 
     private final CanvasRepository canvasRepository;
     private final CanvasSnapshotRepository snapshotRepository;
+    private final CanvasDocumentRepository documentRepository;
 
-    public CanvasRestoreService(CanvasRepository canvasRepository, CanvasSnapshotRepository snapshotRepository) {
+    public CanvasRestoreService(CanvasRepository canvasRepository, CanvasSnapshotRepository snapshotRepository,
+                                CanvasDocumentRepository documentRepository) {
         this.canvasRepository = Validate.notNull(canvasRepository, "canvasRepository");
         this.snapshotRepository = Validate.notNull(snapshotRepository, "snapshotRepository");
+        this.documentRepository = Validate.notNull(documentRepository, "documentRepository");
     }
 
     public CanvasHistory history(Id canvasId, int limit) {
@@ -36,13 +42,19 @@ public final class CanvasRestoreService {
         Validate.notNull(canvasId, "canvasId");
         Validate.range(version, "version", 0, Long.MAX_VALUE);
         Canvas current = requireCanvas(canvasId);
-        Canvas snapshot = snapshotRepository.findByVersion(canvasId, version)
+        CanvasSnapshot snapshot = snapshotRepository.findByVersion(canvasId, version)
                 .orElseThrow(() -> new BizException(CanvasErrorCode.SNAPSHOT_NOT_FOUND, canvasId.value(), version));
         Instant now = Instant.now();
-        snapshotRepository.save(current, now);
+        CanvasDocument currentDocument = documentRepository.findByCanvasId(canvasId)
+                .orElseGet(CanvasDocument::empty);
+        snapshotRepository.save(current, currentDocument, now);
         snapshotRepository.prune(canvasId, CanvasSnapshotRepository.HISTORY_LIMIT);
-        Canvas restored = new Canvas(canvasId, current.version() + 1, snapshot.nodes(), snapshot.edges());
+        Canvas restored = new Canvas(canvasId, current.version() + 1, snapshot.canvas().nodes(),
+                snapshot.canvas().edges());
         canvasRepository.save(restored, current.version());
+        if (snapshot.document() != null) {
+            documentRepository.save(canvasId, snapshot.document(), restored.version());
+        }
         return restored;
     }
 

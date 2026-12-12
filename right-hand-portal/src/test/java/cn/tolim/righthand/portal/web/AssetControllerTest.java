@@ -1,27 +1,36 @@
 package cn.tolim.righthand.portal.web;
 
+import cn.tolim.righthand.canvas.transfer.AssetContentAccessService;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.asset.AssetRepository;
+import cn.tolim.righthand.domain.canvas.CanvasShare;
+import cn.tolim.righthand.domain.canvas.CanvasShareField;
+import cn.tolim.righthand.domain.canvas.ShareRepository;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.asset.ObjectStorage;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import java.nio.charset.StandardCharsets;
+import java.security.Principal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,11 +52,16 @@ class AssetControllerTest {
     private static final Instant DELETED_AT = Instant.parse("2027-01-01T00:00:00Z");
     private static final String SHA256 = "a".repeat(64);
     private static final byte[] CONTENT = "0123".getBytes(StandardCharsets.UTF_8);
+    private static final Principal ALICE = () -> "alice";
 
     private final InMemoryAssetRepository assets = new InMemoryAssetRepository();
     private final InMemoryObjectStorage storage = new InMemoryObjectStorage();
+    private final InMemoryShares shares = new InMemoryShares();
+    private final AssetContentAccessService contentAccess = new AssetContentAccessService(shares,
+            Clock.fixed(DELETED_AT, ZoneOffset.UTC));
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new AssetController(assets, storage, Clock.fixed(DELETED_AT, ZoneOffset.UTC)))
+            .standaloneSetup(new AssetController(assets, storage, contentAccess,
+                    Clock.fixed(DELETED_AT, ZoneOffset.UTC)))
             .setControllerAdvice(new GlobalExceptionHandler())
             .addFilters(new RequestContextFilter())
             .build();
@@ -103,7 +117,8 @@ class AssetControllerTest {
     void contentStreamsTheStoredBytesWithTheStoredMediaType() throws Exception {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
-        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(ALICE))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(header().string(HttpHeaders.ACCEPT_RANGES, "bytes"))
@@ -115,6 +130,7 @@ class AssetControllerTest {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
         mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(ALICE)
                         .header(HttpHeaders.RANGE, "bytes=1-2"))
                 .andExpect(status().isPartialContent())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
@@ -128,12 +144,14 @@ class AssetControllerTest {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
         mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(ALICE)
                         .header(HttpHeaders.RANGE, "bytes=-2"))
                 .andExpect(status().isPartialContent())
                 .andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 2-3/4"))
                 .andExpect(content().bytes("23".getBytes(StandardCharsets.UTF_8)));
 
         mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(ALICE)
                         .header(HttpHeaders.RANGE, "bytes=2-"))
                 .andExpect(status().isPartialContent())
                 .andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 2-3/4"))
@@ -148,6 +166,7 @@ class AssetControllerTest {
         storage.contents.put("memory://assets/large.mp4", CONTENT);
 
         mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(ALICE)
                         .header(HttpHeaders.RANGE, "bytes=0-"))
                 .andExpect(status().isPartialContent())
                 .andExpect(header().string(HttpHeaders.CONTENT_RANGE,
@@ -159,6 +178,7 @@ class AssetControllerTest {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
         mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(ALICE)
                         .header(HttpHeaders.RANGE, "bytes=10-20"))
                 .andExpect(status().isRequestedRangeNotSatisfiable())
                 .andExpect(jsonPath("$.code").value("RANGE_NOT_SATISFIABLE"));
@@ -169,12 +189,15 @@ class AssetControllerTest {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
         mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(ALICE)
                         .header(HttpHeaders.RANGE, "bytes=abc"))
                 .andExpect(status().isRequestedRangeNotSatisfiable());
         mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(ALICE)
                         .header(HttpHeaders.RANGE, "bytes=0-1,3-4"))
                 .andExpect(status().isRequestedRangeNotSatisfiable());
         mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(ALICE)
                         .header(HttpHeaders.RANGE, "items=0-1"))
                 .andExpect(status().isRequestedRangeNotSatisfiable());
     }
@@ -183,7 +206,8 @@ class AssetControllerTest {
     void headReportsTheStoredLengthWithoutABody() throws Exception {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
-        mockMvc.perform(head("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value()))
+        mockMvc.perform(head("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(ALICE))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(header().string(HttpHeaders.CONTENT_LENGTH, "4"))
@@ -193,7 +217,8 @@ class AssetControllerTest {
 
     @Test
     void headOfAnUnknownAssetReturns404() throws Exception {
-        mockMvc.perform(head("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", Id.generate().value()))
+        mockMvc.perform(head("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", Id.generate().value())
+                        .principal(ALICE))
                 .andExpect(status().isNotFound());
     }
 
@@ -270,7 +295,8 @@ class AssetControllerTest {
 
     @Test
     void contentOfAnUnknownAssetReturns404() throws Exception {
-        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", Id.generate().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", Id.generate().value())
+                        .principal(ALICE))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
@@ -281,20 +307,122 @@ class AssetControllerTest {
                 4L, null, null, null, null, CREATED_AT);
         assets.save(asset);
 
-        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(ALICE))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
 
     @Test
     void contentRejectsAnInvalidAssetId() throws Exception {
-        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", "not-an-id"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", "not-an-id")
+                        .principal(ALICE))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
+    @Test
+    void anonymousContentWithoutAShareTokenIsRejected() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value()))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1006"));
+    }
+
+    @Test
+    void anonymousContentWithAShareOfItsCanvasIsReadable() throws Exception {
+        Id canvasId = Id.generate();
+        MediaAsset asset = storedAsset(canvasId, "memory://assets/a.png", CONTENT);
+        String token = shares.store(canvasId, CanvasShareField.all(), null);
+
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .param("share", token))
+                .andExpect(status().isOk())
+                .andExpect(content().bytes(CONTENT));
+    }
+
+    @Test
+    void anonymousContentWithAShareOfAnotherCanvasIsForbidden() throws Exception {
+        MediaAsset asset = storedAsset(Id.generate(), "memory://assets/a.png", CONTENT);
+        String token = shares.store(Id.generate(), CanvasShareField.all(), null);
+
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .param("share", token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1007"));
+    }
+
+    @Test
+    void anonymousAuthenticationTokensStillNeedAShareToken() throws Exception {
+        MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
+        AnonymousAuthenticationToken anonymous = new AnonymousAuthenticationToken("key", "anonymousUser",
+                List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
+
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .principal(anonymous))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1006"));
+    }
+
+    @Test
+    void anonymousContentWithAnUnknownShareTokenIsRejected() throws Exception {
+        MediaAsset asset = storedAsset(Id.generate(), "memory://assets/a.png", CONTENT);
+
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .param("share", "b".repeat(43)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1006"));
+    }
+
+    @Test
+    void anonymousContentWithAnExpiredShareIsRejected() throws Exception {
+        Id canvasId = Id.generate();
+        MediaAsset asset = storedAsset(canvasId, "memory://assets/a.png", CONTENT);
+        String token = shares.store(canvasId, CanvasShareField.all(), DELETED_AT);
+
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .param("share", token))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1006"));
+    }
+
+    @Test
+    void aShareWithoutTheNodeFieldDoesNotExposeAssets() throws Exception {
+        Id canvasId = Id.generate();
+        MediaAsset asset = storedAsset(canvasId, "memory://assets/a.png", CONTENT);
+        String token = shares.store(canvasId, Set.of(CanvasShareField.TITLE), null);
+
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .param("share", token))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1007"));
+    }
+
+    @Test
+    void anonymousHeadAlsoRequiresAShareForItsCanvas() throws Exception {
+        Id canvasId = Id.generate();
+        MediaAsset asset = storedAsset(canvasId, "memory://assets/a.png", CONTENT);
+        String token = shares.store(canvasId, CanvasShareField.all(), null);
+
+        mockMvc.perform(head("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(head("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
+                        .param("share", token))
+                .andExpect(status().isOk())
+                .andExpect(header().string(HttpHeaders.CONTENT_LENGTH, "4"));
+    }
+
     private MediaAsset storedAsset(String uri, byte[] content) {
         MediaAsset asset = new MediaAsset(Id.generate(), null, null, uri, "image/png", content.length,
+                null, null, null, null, CREATED_AT);
+        assets.save(asset);
+        storage.contents.put(uri, content);
+        return asset;
+    }
+
+    private MediaAsset storedAsset(Id canvasId, String uri, byte[] content) {
+        MediaAsset asset = new MediaAsset(Id.generate(), null, canvasId, uri, "image/png", content.length,
                 null, null, null, null, CREATED_AT);
         assets.save(asset);
         storage.contents.put(uri, content);
@@ -345,6 +473,40 @@ class AssetControllerTest {
         @Override
         public void purge(Id assetId) {
             assets.remove(assetId);
+        }
+    }
+
+    private static final class InMemoryShares implements ShareRepository {
+
+        private final Map<String, CanvasShare> byToken = new LinkedHashMap<>();
+        private int counter;
+
+        String store(Id canvasId, Set<CanvasShareField> fields, Instant expiresAt) {
+            byte[] seed = new byte[32];
+            seed[0] = (byte) counter++;
+            String token = Base64.getUrlEncoder().withoutPadding().encodeToString(seed);
+            save(new CanvasShare(Id.generate(), canvasId, token, CREATED_AT, expiresAt, fields));
+            return token;
+        }
+
+        @Override
+        public void save(CanvasShare share) {
+            byToken.put(share.token(), share);
+        }
+
+        @Override
+        public Optional<CanvasShare> findByToken(String token) {
+            return Optional.ofNullable(byToken.get(token));
+        }
+
+        @Override
+        public List<CanvasShare> findByCanvas(Id canvasId) {
+            return byToken.values().stream().filter(share -> canvasId.equals(share.canvasId())).toList();
+        }
+
+        @Override
+        public boolean revoke(Id shareId) {
+            return byToken.values().removeIf(share -> shareId.equals(share.shareId()));
         }
     }
 

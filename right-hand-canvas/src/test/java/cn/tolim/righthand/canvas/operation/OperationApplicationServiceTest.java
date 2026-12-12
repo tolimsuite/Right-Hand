@@ -8,11 +8,14 @@ import cn.tolim.righthand.domain.canvas.Canvas;
 import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
+import cn.tolim.righthand.domain.canvas.CanvasEditLeaseRepository;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
+import cn.tolim.righthand.domain.canvas.CanvasSnapshot;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotMeta;
 import cn.tolim.righthand.domain.canvas.CanvasSnapshotRepository;
 import cn.tolim.righthand.domain.canvas.FieldPrecondition;
+import cn.tolim.righthand.domain.canvas.LeaseRecord;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationLogRepository;
 import cn.tolim.righthand.domain.canvas.OperationPreconditions;
@@ -49,8 +52,9 @@ class OperationApplicationServiceTest {
     private final FakeCanvasDocumentRepository documentRepository = new FakeCanvasDocumentRepository();
     private final FakeOperationLogRepository operationLogRepository = new FakeOperationLogRepository();
     private final FakeSnapshotRepository snapshotRepository = new FakeSnapshotRepository();
+    private final FakeLeaseRepository leaseRepository = new FakeLeaseRepository();
     private final OperationApplicationService service = new OperationApplicationService(
-            canvasRepository, documentRepository, operationLogRepository, snapshotRepository);
+            canvasRepository, documentRepository, operationLogRepository, snapshotRepository, leaseRepository);
 
     @Test
     void addAppendsNodeFromParams() {
@@ -81,7 +85,7 @@ class OperationApplicationServiceTest {
         assertEquals(90.0, added.height());
         assertEquals("b.png", added.data().get("src"));
         assertEquals(List.of(key("idem-add-0001")), operationLogRepository.marked);
-        assertEquals(List.of(current), snapshotRepository.saved);
+        assertEquals(List.of(current), snapshotRepository.savedCanvases());
     }
 
     @Test
@@ -146,6 +150,71 @@ class OperationApplicationServiceTest {
 
         assertEquals(CanvasErrorCode.CANVAS_NOT_FOUND, exception.errorCode());
         assertTrue(canvasRepository.saved.isEmpty());
+    }
+
+    @Test
+    void rejectsBatchWhenAnotherEditorHoldsTheTargetNode() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        leaseRepository.store(activeLease(textNodeId, "editor-b"));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(
+                List.of(operation("element.move", textNodeId, Map.of("x", 1, "y", 2), key("idem-lse-0001"))),
+                "editor-a"));
+
+        assertEquals(CanvasErrorCode.LEASE_HELD_BY_OTHER, exception.errorCode());
+        assertEquals(List.of(textNodeId.value(), "editor-b"), exception.arguments());
+        assertTrue(canvasRepository.saved.isEmpty());
+        assertTrue(operationLogRepository.marked.isEmpty());
+    }
+
+    @Test
+    void appliesBatchWhenTheEditorHoldsTheTargetLease() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        leaseRepository.store(activeLease(textNodeId, "editor-a"));
+
+        service.apply(List.of(operation("element.move", textNodeId, Map.of("x", 1, "y", 2),
+                key("idem-lse-0002"))), "editor-a");
+
+        assertEquals(1.0, canvasRepository.saved.getFirst().canvas().nodes().getFirst().x());
+    }
+
+    @Test
+    void appliesBatchWithoutAnEditorEvenWhenALeaseExists() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        leaseRepository.store(activeLease(textNodeId, "editor-b"));
+
+        service.apply(List.of(operation("element.move", textNodeId, Map.of("x", 1, "y", 2), key("idem-lse-0003"))));
+
+        assertEquals(1.0, canvasRepository.saved.getFirst().canvas().nodes().getFirst().x());
+    }
+
+    @Test
+    void ignoresExpiredLeases() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        leaseRepository.store(new LeaseRecord(canvasId, imageNodeId, "editor-b", "expired-token",
+                Instant.now().minusSeconds(1)));
+
+        service.apply(List.of(operation("element.move", imageNodeId, Map.of("x", 1, "y", 2),
+                key("idem-lse-0004"))), "editor-a");
+
+        assertEquals(1.0, canvasRepository.saved.getFirst().canvas().nodes().get(1).x());
+    }
+
+    @Test
+    void rejectsTheBatchWhenOnlyOneTargetCarriesAForeignLease() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        leaseRepository.store(activeLease(imageNodeId, "editor-b"));
+
+        BizException exception = assertThrows(BizException.class, () -> service.apply(List.of(
+                operation("element.move", textNodeId, Map.of("x", 7, "y", 8), key("idem-lse-0005")),
+                operation("element.move", imageNodeId, Map.of("x", 9, "y", 9), key("idem-lse-0006"))), "editor-a"));
+
+        assertEquals(CanvasErrorCode.LEASE_HELD_BY_OTHER, exception.errorCode());
+        assertTrue(canvasRepository.saved.isEmpty());
+    }
+
+    private LeaseRecord activeLease(Id nodeId, String holder) {
+        return new LeaseRecord(canvasId, nodeId, holder, "lease-token", Instant.now().plusSeconds(60));
     }
 
     @Test
@@ -390,17 +459,39 @@ class OperationApplicationServiceTest {
 
         service.apply(List.of(operation("element.move", imageNodeId, Map.of("x", 7, "y", 8), key("idem-snp-0002"))));
 
-        assertEquals(List.of(current), snapshotRepository.saved);
+        assertEquals(List.of(current), snapshotRepository.savedCanvases());
         assertEquals(1, snapshotRepository.savedAt.size());
-        assertEquals(VERSION, snapshotRepository.saved.getFirst().version());
+        assertEquals(VERSION, snapshotRepository.saved.getFirst().canvas().version());
         assertEquals(1, canvasRepository.saved.size());
+    }
+
+    @Test
+    void capturesSnapshotWithTheCurrentDocument() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        CanvasDocument document = new CanvasDocument("Board", Map.of("x", 10, "y", 20, "zoom", 2));
+        documentRepository.documents.put(canvasId, document);
+        snapshotRepository.latest.put(canvasId, Instant.now().minus(Duration.ofMinutes(6)));
+
+        service.apply(List.of(operation("element.move", imageNodeId, Map.of("x", 7, "y", 8), key("idem-snp-0009"))));
+
+        assertEquals(document, snapshotRepository.saved.getFirst().document());
+    }
+
+    @Test
+    void capturesSnapshotWithTheDefaultDocumentWhenNoneIsStored() {
+        canvasRepository.canvases.put(canvasId, canvas(VERSION));
+        snapshotRepository.latest.put(canvasId, Instant.now().minus(Duration.ofMinutes(6)));
+
+        service.apply(List.of(operation("element.move", imageNodeId, Map.of("x", 7, "y", 8), key("idem-snp-0010"))));
+
+        assertEquals(CanvasDocument.empty(), snapshotRepository.saved.getFirst().document());
     }
 
     @Test
     void skipsSnapshotWhenLatestSnapshotHoldsCurrentVersion() {
         Canvas current = canvas(VERSION);
         canvasRepository.canvases.put(canvasId, current);
-        snapshotRepository.save(current, Instant.now().minus(Duration.ofMinutes(10)));
+        snapshotRepository.save(current, CanvasDocument.empty(), Instant.now().minus(Duration.ofMinutes(10)));
 
         service.apply(List.of(operation("element.move", imageNodeId, Map.of("x", 7, "y", 8), key("idem-snp-0003"))));
 
@@ -413,17 +504,17 @@ class OperationApplicationServiceTest {
         Canvas current = canvas(VERSION);
         canvasRepository.canvases.put(canvasId, current);
         Canvas older = new Canvas(canvasId, VERSION - 1, current.nodes(), current.edges());
-        snapshotRepository.save(older, Instant.now().minus(Duration.ofMinutes(10)));
+        snapshotRepository.save(older, CanvasDocument.empty(), Instant.now().minus(Duration.ofMinutes(10)));
 
         service.apply(List.of(operation("element.move", imageNodeId, Map.of("x", 7, "y", 8), key("idem-snp-0004"))));
 
-        assertEquals(List.of(older, current), snapshotRepository.saved);
+        assertEquals(List.of(older, current), snapshotRepository.savedCanvases());
     }
 
     @Test
     void capturesSnapshotInsideDefaultIntervalWhenConfiguredShorter() {
         OperationApplicationService frequent = new OperationApplicationService(
-                canvasRepository, documentRepository, operationLogRepository, snapshotRepository,
+                canvasRepository, documentRepository, operationLogRepository, snapshotRepository, leaseRepository,
                 Duration.ofMinutes(1));
         canvasRepository.canvases.put(canvasId, canvas(VERSION));
         snapshotRepository.latest.put(canvasId, Instant.now().minus(Duration.ofMinutes(2)));
@@ -1099,20 +1190,24 @@ class OperationApplicationServiceTest {
     private static final class FakeSnapshotRepository implements CanvasSnapshotRepository {
 
         private final Map<Id, Instant> latest = new HashMap<>();
-        private final List<Canvas> saved = new ArrayList<>();
+        private final List<CanvasSnapshot> saved = new ArrayList<>();
         private final List<Instant> savedAt = new ArrayList<>();
         private final List<Integer> pruned = new ArrayList<>();
 
         @Override
-        public void save(Canvas canvas, Instant takenAt) {
-            saved.add(canvas);
+        public void save(Canvas canvas, CanvasDocument document, Instant takenAt) {
+            saved.add(new CanvasSnapshot(canvas, document));
             savedAt.add(takenAt);
             latest.put(canvas.id(), takenAt);
         }
 
+        List<Canvas> savedCanvases() {
+            return saved.stream().map(CanvasSnapshot::canvas).toList();
+        }
+
         @Override
         public List<Canvas> recent(Id canvasId, int limit) {
-            List<Canvas> ordered = new ArrayList<>(saved);
+            List<Canvas> ordered = new ArrayList<>(savedCanvases());
             Collections.reverse(ordered);
             return List.copyOf(ordered.subList(0, Math.min(limit, ordered.size())));
         }
@@ -1123,9 +1218,9 @@ class OperationApplicationServiceTest {
         }
 
         @Override
-        public Optional<Canvas> findByVersion(Id canvasId, long version) {
+        public Optional<CanvasSnapshot> findByVersion(Id canvasId, long version) {
             for (int index = saved.size() - 1; index >= 0; index--) {
-                if (saved.get(index).version() == version) {
+                if (saved.get(index).canvas().version() == version) {
                     return Optional.of(saved.get(index));
                 }
             }
@@ -1136,7 +1231,8 @@ class OperationApplicationServiceTest {
         public List<CanvasSnapshotMeta> list(Id canvasId, int limit) {
             List<CanvasSnapshotMeta> metas = new ArrayList<>();
             for (int index = saved.size() - 1; index >= 0 && metas.size() < limit; index--) {
-                metas.add(new CanvasSnapshotMeta(canvasId, saved.get(index).version(), savedAt.get(index)));
+                metas.add(new CanvasSnapshotMeta(canvasId, saved.get(index).canvas().version(),
+                        savedAt.get(index)));
             }
             return List.copyOf(metas);
         }
@@ -1148,6 +1244,40 @@ class OperationApplicationServiceTest {
                 saved.removeFirst();
                 savedAt.removeFirst();
             }
+        }
+    }
+
+    private static final class FakeLeaseRepository implements CanvasEditLeaseRepository {
+
+        private final Map<String, LeaseRecord> leases = new HashMap<>();
+
+        void store(LeaseRecord lease) {
+            leases.put(lease.canvasId().value() + "/" + lease.nodeId().value(), lease);
+        }
+
+        @Override
+        public Optional<LeaseRecord> find(Id canvasId, Id nodeId) {
+            return Optional.ofNullable(leases.get(canvasId.value() + "/" + nodeId.value()));
+        }
+
+        @Override
+        public Optional<LeaseRecord> findByToken(String token) {
+            return leases.values().stream().filter(lease -> token.equals(lease.token())).findFirst();
+        }
+
+        @Override
+        public List<LeaseRecord> findByCanvas(Id canvasId) {
+            return leases.values().stream().filter(lease -> lease.canvasId().equals(canvasId)).toList();
+        }
+
+        @Override
+        public void save(LeaseRecord lease) {
+            store(lease);
+        }
+
+        @Override
+        public void delete(Id canvasId, Id nodeId) {
+            leases.remove(canvasId.value() + "/" + nodeId.value());
         }
     }
 }

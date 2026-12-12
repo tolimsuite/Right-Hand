@@ -4,6 +4,10 @@ import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.web.InternalAuth;
+import cn.tolim.righthand.communal.web.RequestContext;
+import cn.tolim.righthand.communal.web.RequestContextHolder;
+import cn.tolim.righthand.communal.web.TraceHeaders;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.AgentRunResult;
@@ -42,6 +46,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.content;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
@@ -50,6 +55,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 class HttpAgentGatewayTest {
 
     private static final String BASE_URL = "http://agent.test";
+    private static final String TOKEN = "internal-secret";
     private static final String TASK_ID = "11111111-1111-4111-8111-111111111111";
     private static final String CANVAS_ID = "22222222-2222-4222-8222-222222222222";
     private static final String OPERATION_ID = "33333333-3333-4333-8333-333333333333";
@@ -63,13 +69,14 @@ class HttpAgentGatewayTest {
     void setUp() {
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
-        gateway = new HttpAgentGateway(builder.build(), BASE_URL);
+        gateway = new HttpAgentGateway(builder.build(), BASE_URL, TOKEN);
     }
 
     @Test
     void postsTheRunRequestAndParsesTheSuccessfulResponse() {
         server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs"))
                 .andExpect(method(HttpMethod.POST))
+                .andExpect(header(InternalAuth.TOKEN_HEADER, TOKEN))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().json("""
                         {
@@ -171,7 +178,7 @@ class HttpAgentGatewayTest {
                 .requestFactory((uri, requestMethod) -> {
                     throw new IOException("connection refused");
                 })
-                .build(), BASE_URL);
+                .build(), BASE_URL, TOKEN);
 
         BizException exception = assertThrows(BizException.class, () -> unavailable.run(task(), null));
 
@@ -196,7 +203,7 @@ class HttpAgentGatewayTest {
     void normalizesTrailingSlashInBaseUrl() {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer trailingSlashServer = MockRestServiceServer.bindTo(builder).build();
-        HttpAgentGateway trailingSlashGateway = new HttpAgentGateway(builder.build(), BASE_URL + "/");
+        HttpAgentGateway trailingSlashGateway = new HttpAgentGateway(builder.build(), BASE_URL + "/", TOKEN);
         trailingSlashServer.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs"))
                 .andRespond(withSuccess(succeededResponse(), MediaType.APPLICATION_JSON));
 
@@ -210,15 +217,47 @@ class HttpAgentGatewayTest {
     @Test
     void rejectsBlankBaseUrl() {
         BizException exception = assertThrows(BizException.class,
-                () -> new HttpAgentGateway(RestClient.create(), " "));
+                () -> new HttpAgentGateway(RestClient.create(), " ", TOKEN));
 
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+    }
+
+    @Test
+    void propagatesTheTraceIdHeaderFromTheRequestContext() {
+        RequestContextHolder.open(RequestContext.of("trace-1"));
+        try {
+            server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs"))
+                    .andExpect(header(TraceHeaders.TRACE_ID, "trace-1"))
+                    .andRespond(withSuccess(succeededResponse(), MediaType.APPLICATION_JSON));
+
+            gateway.run(task(), null);
+
+            server.verify();
+        } finally {
+            RequestContextHolder.clear();
+        }
+    }
+
+    @Test
+    void omitsTheTokenHeaderWhenNoInternalTokenIsConfigured() {
+        RestClient.Builder builder = RestClient.builder();
+        MockRestServiceServer anonymousServer = MockRestServiceServer.bindTo(builder).build();
+        HttpAgentGateway anonymousGateway = new HttpAgentGateway(builder.build(), BASE_URL, " ");
+        anonymousServer.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs"))
+                .andExpect(request -> assertNull(request.getHeaders().getFirst(InternalAuth.TOKEN_HEADER)))
+                .andExpect(request -> assertNull(request.getHeaders().getFirst(TraceHeaders.TRACE_ID)))
+                .andRespond(withSuccess(succeededResponse(), MediaType.APPLICATION_JSON));
+
+        anonymousGateway.run(task(), null);
+
+        anonymousServer.verify();
     }
 
     @Test
     void postsTheCancelRequestAndTreatsNoContentAsSuccess() {
         server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs/" + TASK_ID + "/cancel"))
                 .andExpect(method(HttpMethod.POST))
+                .andExpect(header(InternalAuth.TOKEN_HEADER, TOKEN))
                 .andRespond(withStatus(HttpStatus.NO_CONTENT));
 
         gateway.cancel(Id.of(TASK_ID));
@@ -267,7 +306,7 @@ class HttpAgentGatewayTest {
                 .requestFactory((uri, requestMethod) -> {
                     throw new IOException("connection refused");
                 })
-                .build(), BASE_URL);
+                .build(), BASE_URL, TOKEN);
 
         BizException exception = assertThrows(BizException.class, () -> unavailable.cancel(Id.of(TASK_ID)));
 
@@ -293,6 +332,7 @@ class HttpAgentGatewayTest {
     void streamsDeltasAndReturnsTheCompletedResponse() {
         server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs/stream"))
                 .andExpect(method(HttpMethod.POST))
+                .andExpect(header(InternalAuth.TOKEN_HEADER, TOKEN))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andRespond(withSuccess("""
                         event: run.delta
@@ -392,7 +432,7 @@ class HttpAgentGatewayTest {
         ExecutorService executor = Executors.newSingleThreadExecutor();
         try {
             HttpAgentGateway streamingGateway = new HttpAgentGateway(RestClient.builder().build(),
-                    "http://127.0.0.1:" + streamingServer.getAddress().getPort());
+                    "http://127.0.0.1:" + streamingServer.getAddress().getPort(), TOKEN);
             List<String> deltas = new ArrayList<>();
             Future<AgentRunResult> future = executor.submit(() -> streamingGateway.runStreaming(task(), null,
                     (channel, delta) -> {

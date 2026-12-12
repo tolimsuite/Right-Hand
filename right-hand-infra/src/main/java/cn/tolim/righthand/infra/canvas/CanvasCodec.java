@@ -4,6 +4,7 @@ import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.canvas.Canvas;
+import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -20,6 +21,8 @@ public final class CanvasCodec {
     private static final TypeReference<List<CanvasEdge>> EDGE_LIST = new TypeReference<>() {
     };
     private static final TypeReference<Map<String, Object>> VIEWPORT = new TypeReference<>() {
+    };
+    private static final TypeReference<CanvasDocument> DOCUMENT = new TypeReference<>() {
     };
 
     private final ObjectMapper mapper;
@@ -50,6 +53,14 @@ public final class CanvasCodec {
 
     public Map<String, Object> viewportFromJson(String json) {
         return read(json, VIEWPORT);
+    }
+
+    public String documentToJson(CanvasDocument document) {
+        return write(document);
+    }
+
+    public CanvasDocument documentFromJson(String json) {
+        return read(json, DOCUMENT);
     }
 
     private String write(Object value) {

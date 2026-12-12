@@ -1,10 +1,13 @@
 // Ported from open-ai-canvas (MIT), backend/internal/canvas/edit_leases.go
 package cn.tolim.righthand.canvas.lease;
 
+import cn.tolim.righthand.canvas.error.CanvasErrorCode;
+import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.canvas.CanvasEditLeaseRepository;
+import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.LeaseRecord;
 
 import java.time.Clock;
@@ -15,61 +18,70 @@ import java.util.UUID;
 
 public final class EditLeaseService {
 
+    public static final Duration DEFAULT_TTL = Duration.ofSeconds(30);
+    public static final Duration MAX_TTL = Duration.ofHours(1);
+
     private final CanvasEditLeaseRepository leaseRepository;
+    private final CanvasRepository canvasRepository;
     private final Clock clock;
 
-    public EditLeaseService(CanvasEditLeaseRepository leaseRepository) {
-        this(leaseRepository, Clock.systemUTC());
+    public EditLeaseService(CanvasEditLeaseRepository leaseRepository, CanvasRepository canvasRepository) {
+        this(leaseRepository, canvasRepository, Clock.systemUTC());
     }
 
-    EditLeaseService(CanvasEditLeaseRepository leaseRepository, Clock clock) {
+    public EditLeaseService(CanvasEditLeaseRepository leaseRepository, CanvasRepository canvasRepository, Clock clock) {
         this.leaseRepository = Validate.notNull(leaseRepository, "leaseRepository");
+        this.canvasRepository = Validate.notNull(canvasRepository, "canvasRepository");
         this.clock = Validate.notNull(clock, "clock");
     }
 
-    public LeaseToken acquire(Id canvasId, Id nodeId, String holder, Duration ttl) {
-        Id canvas = Validate.notNull(canvasId, "canvasId");
+    public LeaseGrant acquire(Id canvasId, Id nodeId, String holder, Duration ttl) {
+        Id canvas = requireCanvas(canvasId);
         Id node = Validate.notNull(nodeId, "nodeId");
-        String owner = Validate.lengthBetween(holder, "holder", 1, LeaseRecord.MAX_HOLDER_LENGTH);
+        String owner = holder(holder);
         Duration extension = ttl(ttl);
         Instant now = clock.instant();
         Optional<LeaseRecord> current = leaseRepository.find(canvas, node);
         if (current.isPresent() && current.get().activeAt(now)) {
-            if (!current.get().holder().equals(owner)) {
-                return new LeaseToken.Conflict(current.get().holder());
+            LeaseRecord lease = current.get();
+            if (!lease.holder().equals(owner)) {
+                throw new BizException(CanvasErrorCode.LEASE_HELD_BY_OTHER, node.value(), lease.holder());
             }
-            String token = current.get().token() != null ? current.get().token() : newToken();
-            leaseRepository.save(new LeaseRecord(canvas, node, owner, token, now.plus(extension)));
-            return new LeaseToken.Granted(token);
+            String token = lease.token() != null ? lease.token() : newToken();
+            Instant expiresAt = now.plus(extension);
+            leaseRepository.save(new LeaseRecord(canvas, node, owner, token, expiresAt));
+            return new LeaseGrant(node, token, expiresAt);
         }
-        String token = newToken();
-        leaseRepository.save(new LeaseRecord(canvas, node, owner, token, now.plus(extension)));
-        return new LeaseToken.Granted(token);
+        return grant(canvas, node, owner, extension, now);
     }
 
-    public boolean renew(String token, Duration ttl) {
+    public LeaseGrant renew(Id canvasId, Id nodeId, String token, String holder, Duration ttl) {
+        Id canvas = requireCanvas(canvasId);
+        Id node = Validate.notNull(nodeId, "nodeId");
         String value = Validate.notBlank(token, "token");
+        String owner = holder(holder);
         Duration extension = ttl(ttl);
         Instant now = clock.instant();
-        Optional<LeaseRecord> current = leaseRepository.findByToken(value)
-                .filter(lease -> lease.activeAt(now));
-        if (current.isEmpty()) {
-            return false;
-        }
-        LeaseRecord lease = current.get();
-        leaseRepository.save(new LeaseRecord(lease.canvasId(), lease.nodeId(), lease.holder(), value,
-                now.plus(extension)));
-        return true;
+        LeaseRecord lease = leaseRepository.find(canvas, node)
+                .orElseThrow(() -> new BizException(CanvasErrorCode.LEASE_NOT_FOUND, node.value()));
+        Validate.isTrue(lease.activeAt(now), CanvasErrorCode.LEASE_EXPIRED, node.value());
+        requireHolder(lease, value, owner);
+        Instant expiresAt = now.plus(extension);
+        leaseRepository.save(new LeaseRecord(canvas, node, owner, value, expiresAt));
+        return new LeaseGrant(node, value, expiresAt);
     }
 
-    public boolean release(String token) {
+    public void release(Id canvasId, Id nodeId, String token, String holder) {
+        Id canvas = requireCanvas(canvasId);
+        Id node = Validate.notNull(nodeId, "nodeId");
         String value = Validate.notBlank(token, "token");
-        Optional<LeaseRecord> current = leaseRepository.findByToken(value);
-        if (current.isEmpty() || !current.get().activeAt(clock.instant())) {
-            return false;
+        String owner = holder(holder);
+        Optional<LeaseRecord> current = leaseRepository.find(canvas, node);
+        if (current.isEmpty()) {
+            return;
         }
-        leaseRepository.delete(current.get().canvasId(), current.get().nodeId());
-        return true;
+        requireHolder(current.get(), value, owner);
+        leaseRepository.delete(canvas, node);
     }
 
     public boolean isLeased(Id canvasId, Id nodeId) {
@@ -80,13 +92,48 @@ public final class EditLeaseService {
                 .isPresent();
     }
 
+    private LeaseGrant grant(Id canvas, Id node, String owner, Duration extension, Instant now) {
+        String token = newToken();
+        Instant expiresAt = now.plus(extension);
+        leaseRepository.save(new LeaseRecord(canvas, node, owner, token, expiresAt));
+        return new LeaseGrant(node, token, expiresAt);
+    }
+
+    private Id requireCanvas(Id canvasId) {
+        Id canvas = Validate.notNull(canvasId, "canvasId");
+        if (!canvasRepository.exists(canvas)) {
+            throw new BizException(CanvasErrorCode.CANVAS_NOT_FOUND, canvas.value());
+        }
+        return canvas;
+    }
+
+    private static void requireHolder(LeaseRecord lease, String token, String holder) {
+        if (!lease.holder().equals(holder) || !token.equals(lease.token())) {
+            throw new BizException(CanvasErrorCode.LEASE_HELD_BY_OTHER, lease.nodeId().value(), lease.holder());
+        }
+    }
+
+    private static String holder(String holder) {
+        return Validate.lengthBetween(holder, "holder", 1, LeaseRecord.MAX_HOLDER_LENGTH);
+    }
+
     private static String newToken() {
         return UUID.randomUUID().toString();
     }
 
     private static Duration ttl(Duration ttl) {
         Validate.notNull(ttl, "ttl");
-        Validate.isTrue(!ttl.isZero() && !ttl.isNegative(), CommunalErrorCode.INVALID_ARGUMENT, "ttl");
+        Validate.isTrue(!ttl.isZero() && !ttl.isNegative() && ttl.compareTo(MAX_TTL) <= 0,
+                CommunalErrorCode.INVALID_ARGUMENT, "ttl");
         return ttl;
+    }
+
+    public record LeaseGrant(Id nodeId, String token, Instant expiresAt) {
+
+        public LeaseGrant {
+            Validate.notNull(nodeId, "nodeId");
+            Validate.notBlank(token, "token");
+            Validate.notNull(expiresAt, "expiresAt");
+        }
     }
 }

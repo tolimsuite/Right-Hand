@@ -24,6 +24,7 @@ final class InMemoryCanvasFixture implements CanvasRepository, CanvasDocumentRep
     private final Map<Id, Canvas> canvases = new ConcurrentHashMap<>();
     private final Map<Id, CanvasDocument> documents = new ConcurrentHashMap<>();
     private final List<List<Operation>> applied = new ArrayList<>();
+    private final List<String> editors = new ArrayList<>();
     private final List<Long> expectedVersions = new ArrayList<>();
     private boolean replayed;
 
@@ -80,6 +81,12 @@ final class InMemoryCanvasFixture implements CanvasRepository, CanvasDocumentRep
                 .toList());
     }
 
+    @Override
+    public ApplyResult apply(List<Operation> operations, String editor) {
+        editors.add(editor);
+        return apply(operations);
+    }
+
     void store(Canvas canvas) {
         canvases.put(canvas.id(), canvas);
     }
@@ -94,6 +101,10 @@ final class InMemoryCanvasFixture implements CanvasRepository, CanvasDocumentRep
 
     List<List<Operation>> applied() {
         return applied;
+    }
+
+    List<String> editors() {
+        return editors;
     }
 
     List<Long> expectedVersions() {

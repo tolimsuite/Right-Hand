@@ -3,6 +3,9 @@ package cn.tolim.righthand.agent;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.communal.web.ApiPaths;
+import cn.tolim.righthand.communal.web.InternalAuth;
+import cn.tolim.righthand.communal.web.RequestContextHolder;
+import cn.tolim.righthand.communal.web.TraceHeaders;
 import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
 import cn.tolim.righthand.agent.dto.KernelRecallRequestDto;
 import cn.tolim.righthand.agent.dto.KernelRecallResponseDto;
@@ -27,8 +30,9 @@ public final class HttpMemoryKernelGateway implements MemoryKernelGateway {
     private final ObjectMapper mapper;
     private final String recallUri;
     private final String rememberUri;
+    private final String internalToken;
 
-    public HttpMemoryKernelGateway(RestClient restClient, String baseUrl) {
+    public HttpMemoryKernelGateway(RestClient restClient, String baseUrl, String internalToken) {
         this.restClient = Validate.notNull(restClient, "restClient");
         this.mapper = new ObjectMapper();
         String normalized = Validate.notBlank(baseUrl, "baseUrl");
@@ -37,6 +41,7 @@ public final class HttpMemoryKernelGateway implements MemoryKernelGateway {
         }
         this.recallUri = normalized + RECALL_PATH;
         this.rememberUri = normalized + REMEMBER_PATH;
+        this.internalToken = internalToken == null ? "" : internalToken.strip();
     }
 
     @Override
@@ -70,8 +75,13 @@ public final class HttpMemoryKernelGateway implements MemoryKernelGateway {
     private RawResponse post(String uri, Object request) {
         String body = writeRequest(request);
         try {
-            return restClient.post()
-                    .uri(uri)
+            RestClient.RequestBodySpec spec = restClient.post().uri(uri);
+            if (!internalToken.isEmpty()) {
+                spec.header(InternalAuth.TOKEN_HEADER, internalToken);
+            }
+            RequestContextHolder.currentOrEmpty()
+                    .ifPresent(context -> spec.header(TraceHeaders.TRACE_ID, context.traceId()));
+            return spec
                     .contentType(MediaType.APPLICATION_JSON)
                     .accept(MediaType.APPLICATION_JSON)
                     .body(body)
