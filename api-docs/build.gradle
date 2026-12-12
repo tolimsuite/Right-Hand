@@ -1,0 +1,48 @@
+plugins {
+    id 'java-library'
+}
+
+description = 'OpenAPI documentation generation and validation. No business code.'
+
+def document = layout.projectDirectory.file('openapi/v3_0/apis_api_v1.json')
+def apiPrefix = '/apis/right-hand.tolim.cn/v1'
+def apiVersion = 'v1'
+def fragment = project(':right-hand-app').layout.buildDirectory.file('api-docs/api.json')
+
+dependencies {
+    implementation libs.jackson.databind
+
+    testImplementation libs.junit.jupiter
+    testRuntimeOnly libs.junit.platform.launcher
+}
+
+tasks.register('generateOpenApiDocs', JavaExec) {
+    group = 'documentation'
+    description = 'Generate the merged public Java API OpenAPI document.'
+    dependsOn ':right-hand-app:generateOpenApiDocs'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'cn.tolim.righthand.apidocs.OpenApiDocumentMerger'
+    inputs.file(fragment)
+    outputs.file(document)
+    doFirst {
+        args document.asFile.absolutePath, apiPrefix, apiVersion, fragment.get().asFile.absolutePath
+    }
+}
+
+tasks.register('validateOpenApiDocs', JavaExec) {
+    group = 'verification'
+    description = 'Validate the committed public Java API OpenAPI document.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'cn.tolim.righthand.apidocs.OpenApiDocumentValidator'
+    args document.asFile.absolutePath, apiPrefix, apiVersion
+    inputs.file(document)
+    mustRunAfter tasks.named('generateOpenApiDocs')
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('validateOpenApiDocs')
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('validateOpenApiDocs')
+}

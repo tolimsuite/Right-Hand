@@ -28,6 +28,7 @@ tasks.register('verifyModuleDependencies') {
                                    'right-hand-task', 'right-hand-plugin', 'right-hand-agent',
                                    'right-hand-sse', 'right-hand-ops'],
             'right-hand-app': ['right-hand-communal', 'right-hand-infra', 'right-hand-request'],
+            'api-docs': [],
         ]
         def violations = []
         allowedDependencies.each { moduleName, permittedModules ->
