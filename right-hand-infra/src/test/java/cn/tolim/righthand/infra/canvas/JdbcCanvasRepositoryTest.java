@@ -7,6 +7,7 @@ import cn.tolim.righthand.domain.canvas.Canvas;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -16,7 +17,9 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doReturn;
@@ -49,6 +52,33 @@ class JdbcCanvasRepositoryTest {
         Canvas canvas = canvas(2);
         when(query.optional()).thenReturn(Optional.of(canvas));
         assertEquals(Optional.of(canvas), repository.findById(canvas.id()));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void existsReturnsTrueForAStoredCanvasWithoutReadingItsNodes() {
+        Id canvasId = Id.generate();
+        JdbcClient.MappedQuerySpec<Boolean> query = mock(JdbcClient.MappedQuerySpec.class);
+        when(query.single()).thenReturn(true);
+        doReturn(query).when(spec).query(Boolean.class);
+
+        assertTrue(repository.exists(canvasId));
+
+        verify(spec).param("canvasId", UUID.fromString(canvasId.value()));
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).sql(sql.capture());
+        assertTrue(sql.getValue().contains("select exists"), sql.getValue());
+        assertFalse(sql.getValue().contains("nodes"), sql.getValue());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void existsReturnsFalseForAMissingCanvas() {
+        JdbcClient.MappedQuerySpec<Boolean> query = mock(JdbcClient.MappedQuerySpec.class);
+        when(query.single()).thenReturn(false);
+        doReturn(query).when(spec).query(Boolean.class);
+
+        assertFalse(repository.exists(Id.generate()));
     }
 
     @Test

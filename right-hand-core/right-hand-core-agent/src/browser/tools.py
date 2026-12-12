@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
-from collections.abc import Callable, Coroutine, Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import TYPE_CHECKING, Any
 
 from tools.registry import Tool, ToolRegistry
@@ -22,34 +22,67 @@ BROWSER_TOOL_NAMES = (
     "browser_type",
 )
 
-Action = Callable[[], Coroutine[Any, Any, dict[str, Any]]]
+Action = Callable[[BrowserSession], Awaitable[dict[str, Any]]]
+
+_LOOP_THREAD_NAME = "browser-cdp"
+
+
+# One event loop per registered tool set keeps the CDP socket alive between sequential calls.
+class _BrowserToolset:
+    def __init__(self, session: BrowserSession) -> None:
+        self._session = session
+        self._guard = threading.Lock()
+        self._loop: asyncio.AbstractEventLoop | None = None
+
+    def call(self, action: Action) -> dict[str, Any]:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            pass
+        else:
+            raise RuntimeError("browser tool must be called outside an event loop")
+        # Handlers are synchronous and may run on different threads; serialise one action per tool set.
+        with self._guard:
+            loop = self._ensure_loop()
+            return asyncio.run_coroutine_threadsafe(action(self._session), loop).result()
+
+    def _ensure_loop(self) -> asyncio.AbstractEventLoop:
+        if self._loop is None:
+            self._loop = asyncio.new_event_loop()
+            threading.Thread(
+                target=self._loop.run_forever, name=_LOOP_THREAD_NAME, daemon=True
+            ).start()
+        return self._loop
 
 
 def browser_tools(settings: Settings, *, connect: Connector | None = None) -> list[Tool]:
     if settings.browser_cdp_url is None:
         return []
-    session = BrowserSession(
-        settings.browser_cdp_url,
-        timeout_seconds=settings.browser_timeout_seconds,
-        max_response_bytes=settings.browser_max_response_bytes,
-        connect=connect,
+    toolset = _BrowserToolset(
+        BrowserSession(
+            settings.browser_cdp_url,
+            timeout_seconds=settings.browser_timeout_seconds,
+            max_response_bytes=settings.browser_max_response_bytes,
+            connect=connect,
+        )
     )
-    guard = threading.Lock()
 
     def click(args: Mapping[str, Any]) -> dict[str, Any]:
-        return _run(guard, lambda: session.click(args.get("selector")))
+        return toolset.call(lambda session: session.click(args.get("selector")))
 
     def evaluate(args: Mapping[str, Any]) -> dict[str, Any]:
-        return _run(guard, lambda: session.evaluate(args.get("expression")))
+        return toolset.call(lambda session: session.evaluate(args.get("expression")))
 
     def navigate(args: Mapping[str, Any]) -> dict[str, Any]:
-        return _run(guard, lambda: session.navigate(args.get("url")))
+        return toolset.call(lambda session: session.navigate(args.get("url")))
 
     def screenshot(args: Mapping[str, Any]) -> dict[str, Any]:
-        return _run(guard, session.screenshot)
+        return toolset.call(lambda session: session.screenshot())
 
     def type_text(args: Mapping[str, Any]) -> dict[str, Any]:
-        return _run(guard, lambda: session.type_text(args.get("selector"), args.get("text")))
+        return toolset.call(
+            lambda session: session.type_text(args.get("selector"), args.get("text"))
+        )
 
     return [
         Tool(
@@ -97,15 +130,3 @@ def register_browser_tools(
     for tool in registered:
         registry.register(tool)
     return registered
-
-
-def _run(guard: threading.Lock, action: Action) -> dict[str, Any]:
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        pass
-    else:
-        raise RuntimeError("browser tool must be called outside an event loop")
-    # Handlers are synchronous and may run on different threads; serialise one action per tool set.
-    with guard:
-        return asyncio.run(action())

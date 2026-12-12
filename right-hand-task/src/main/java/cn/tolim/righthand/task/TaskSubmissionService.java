@@ -11,7 +11,7 @@ import cn.tolim.righthand.domain.task.TaskRepository;
 
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -35,10 +35,8 @@ public final class TaskSubmissionService {
     public List<Task> submitBatch(List<TaskSubmission> submissions) {
         Validate.notNull(submissions, "submissions");
         Validate.range(submissions.size(), "submissions", 1, MAX_BATCH_SIZE);
-        requireDistinctCanvases(submissions);
-        for (TaskSubmission submission : submissions) {
-            requireNoActiveTask(submission.canvasId());
-        }
+        Set<Id> canvasIds = requireDistinctCanvases(submissions);
+        requireNoActiveTasks(canvasIds);
         List<Task> created = new ArrayList<>(submissions.size());
         for (TaskSubmission submission : submissions) {
             created.add(create(submission));
@@ -56,19 +54,27 @@ public final class TaskSubmissionService {
     }
 
     private void requireNoActiveTask(Id canvasId) {
-        List<Task> active = repository.findActiveByCanvas(canvasId);
+        requireNoActive(repository.findActiveByCanvas(canvasId));
+    }
+
+    private void requireNoActiveTasks(Set<Id> canvasIds) {
+        requireNoActive(repository.findActiveByCanvases(canvasIds));
+    }
+
+    private static void requireNoActive(List<Task> active) {
         if (!active.isEmpty()) {
             // Ported from novanova (MIT): one active task per partition, which is the canvas here.
             throw new BizException(CommunalErrorCode.CONFLICT, active.get(0).taskId().value());
         }
     }
 
-    private static void requireDistinctCanvases(List<TaskSubmission> submissions) {
-        Set<Id> canvases = new HashSet<>();
+    private static Set<Id> requireDistinctCanvases(List<TaskSubmission> submissions) {
+        Set<Id> canvases = new LinkedHashSet<>();
         for (TaskSubmission submission : submissions) {
             if (!canvases.add(submission.canvasId())) {
                 throw new BizException(CommunalErrorCode.CONFLICT, submission.canvasId().value());
             }
         }
+        return canvases;
     }
 }

@@ -4,17 +4,16 @@ from __future__ import annotations
 
 import math
 import time
-from collections import Counter
 from collections.abc import Sequence
 from enum import Enum
 from typing import TYPE_CHECKING
 
 from retrieval.budget import TurnSearchBudget
+from retrieval.corpus import RecallCorpus, build_corpus, select_documents
 from retrieval.embedder import Embedder, MemoryRecallError
-from write import atoms as atom_store
 from write import lexicon
 from write.atoms import MemoryAtom
-from write.store import MemoryEntry, recent
+from write.store import MemoryEntry
 
 if TYPE_CHECKING:
     from write.persistence import MemoryStore
@@ -68,19 +67,19 @@ def search(
     query_terms = lexicon.content_terms(query)
     if not query_terms and (embedder is None or mode is RecallStrategy.BM25):
         return []
-    documents = _documents(session_id, store, team_id, agent_id, user_id)[:max_candidates]
-    if not documents:
+    corpus = _recall_corpus(session_id, max_candidates, store, team_id, agent_id, user_id)
+    if not corpus.documents:
         return []
     keyword: list[SearchHit] = []
     if mode is not RecallStrategy.VECTOR and query_terms:
-        keyword = [hit for hit in _keyword_ranking(documents, query_terms) if hit[1] >= min_score]
+        keyword = [hit for hit in _keyword_ranking(corpus, query_terms) if hit[1] >= min_score]
     _enforce_deadline(deadline, clock)
     vector: list[SearchHit] = []
     if mode is not RecallStrategy.BM25:
         ranking = (
-            _embedding_ranking(documents, query, embedder)
+            _embedding_ranking(corpus.documents, query, embedder)
             if embedder is not None
-            else _hashed_vector_ranking(documents, query)
+            else _hashed_vector_ranking(corpus, query)
         )
         vector = [hit for hit in ranking if hit[1] >= min_score]
     _enforce_deadline(deadline, clock)
@@ -112,24 +111,32 @@ def fuse_rankings(
     return [(documents[key], relevance[key]) for key in ordered]
 
 
-def _documents(
+def _recall_corpus(
     session_id: str,
+    max_candidates: int,
     store: MemoryStore | None,
     team_id: str,
     agent_id: str,
     user_id: str,
-) -> list[MemoryEntry | MemoryAtom]:
-    # Atoms are the retrieval layer; L0 is scanned only until the first consolidation.
-    if atom_store.count(session_id, store=store, team_id=team_id, agent_id=agent_id, user_id=user_id) > 0:
-        return atom_store.listed(session_id, store=store, team_id=team_id, agent_id=agent_id, user_id=user_id)
-    return recent(
+) -> RecallCorpus:
+    if store is not None:
+        return store.recall_corpus(
+            session_id,
+            max_candidates=max_candidates,
+            message_limit=DEFAULT_MAX_CANDIDATES,
+            team_id=team_id,
+            agent_id=agent_id,
+            user_id=user_id,
+        )
+    documents = select_documents(
         session_id,
-        DEFAULT_MAX_CANDIDATES,
-        store=store,
+        None,
+        message_limit=DEFAULT_MAX_CANDIDATES,
         team_id=team_id,
         agent_id=agent_id,
         user_id=user_id,
     )
+    return build_corpus(documents).limited(max_candidates)
 
 
 def _document_key(document: MemoryEntry | MemoryAtom) -> str:
@@ -142,48 +149,44 @@ def _enforce_deadline(deadline: float | None, clock) -> None:
 
 
 def _keyword_ranking(
-    documents: Sequence[MemoryEntry | MemoryAtom],
+    corpus: RecallCorpus,
     query_terms: set[str],
 ) -> list[SearchHit]:
-    token_lists = [lexicon.content_tokens(lexicon.text_of(document)) for document in documents]
-    total = len(token_lists)
-    average_length = sum(len(tokens) for tokens in token_lists) / total or 1.0
-    document_frequency: Counter[str] = Counter()
-    for token_list in token_lists:
-        document_frequency.update(set(token_list))
+    total = len(corpus.documents)
     ranked: list[tuple[float, float, int, MemoryEntry | MemoryAtom]] = []
-    for index, (document, token_list) in enumerate(zip(documents, token_lists)):
-        frequencies = Counter(token_list)
+    for index, (document, frequencies, term_set, token_count) in enumerate(
+        zip(corpus.documents, corpus.term_frequencies, corpus.term_sets, corpus.token_counts)
+    ):
         bm25 = 0.0
         for term in query_terms:
             frequency = frequencies.get(term, 0)
             if frequency == 0:
                 continue
             inverse_frequency = math.log(
-                1 + (total - document_frequency[term] + 0.5) / (document_frequency[term] + 0.5)
+                1 + (total - corpus.document_frequency[term] + 0.5) / (corpus.document_frequency[term] + 0.5)
             )
             bm25 += (
                 inverse_frequency
                 * frequency
                 * (_BM25_K1 + 1)
-                / (frequency + _BM25_K1 * (1 - _BM25_B + _BM25_B * len(token_list) / average_length))
+                / (frequency + _BM25_K1 * (1 - _BM25_B + _BM25_B * token_count / corpus.average_length))
             )
         if bm25 <= 0.0:
             continue
-        coverage = len(query_terms & set(token_list)) / len(query_terms)
+        coverage = len(query_terms & term_set) / len(query_terms)
         ranked.append((bm25, coverage, index, document))
     ranked.sort(key=lambda item: (-item[0], -item[1], item[2]))
     return [(document, coverage) for _bm25, coverage, _index, document in ranked]
 
 
 def _hashed_vector_ranking(
-    documents: Sequence[MemoryEntry | MemoryAtom],
+    corpus: RecallCorpus,
     query: str,
 ) -> list[SearchHit]:
     query_vector = lexicon.hashed_vector(query)
     ranked: list[tuple[float, int, MemoryEntry | MemoryAtom]] = []
-    for index, document in enumerate(documents):
-        similarity = lexicon.cosine(query_vector, lexicon.hashed_vector(lexicon.text_of(document)))
+    for index, (document, vector) in enumerate(zip(corpus.documents, corpus.hashed_vectors)):
+        similarity = lexicon.cosine(query_vector, vector)
         if similarity > 0.0:
             ranked.append((similarity, index, document))
     ranked.sort(key=lambda item: (-item[0], item[1]))

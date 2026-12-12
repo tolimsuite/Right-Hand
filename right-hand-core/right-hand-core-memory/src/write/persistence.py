@@ -14,7 +14,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
+from knowledge.corpus import KnowledgeCorpus, KnowledgeCorpusCache
 from knowledge.pages import KnowledgePage
+from retrieval.corpus import RecallCorpus, RecallCorpusCache
 from write.atoms import AtomKind, MemoryAtom
 from write.persona import PersonaRecord
 from write.scenes import SceneRecord
@@ -26,6 +28,7 @@ ISOLATION_VIOLATION_CODE = "20003"
 DATABASE_NAME = "memory.db"
 SHARD_DIRECTORY = "l0"
 _SCENE_REBUILT_STATE_KEY = "scene_rebuilt_at"
+_KNOWLEDGE_REVISION_KEY = "revision"
 
 _SCHEMA = """
 PRAGMA journal_mode=WAL;
@@ -103,6 +106,14 @@ CREATE TABLE IF NOT EXISTS store_state (
     state_value TEXT NOT NULL,
     PRIMARY KEY (team_id, agent_id, user_id, session_id, state_key)
 );
+CREATE TABLE IF NOT EXISTS memory_state (
+    team_id TEXT NOT NULL,
+    agent_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    state_value INTEGER NOT NULL,
+    PRIMARY KEY (team_id, agent_id, user_id, session_id)
+);
 CREATE TABLE IF NOT EXISTS knowledge_pages (
     team_id TEXT NOT NULL,
     agent_id TEXT NOT NULL,
@@ -124,6 +135,10 @@ CREATE TABLE IF NOT EXISTS knowledge_links (
 );
 CREATE INDEX IF NOT EXISTS idx_knowledge_links_target
     ON knowledge_links (team_id, agent_id, user_id, target_path);
+CREATE TABLE IF NOT EXISTS knowledge_state (
+    state_key TEXT PRIMARY KEY,
+    state_value INTEGER NOT NULL
+);
 """
 
 _SCOPE_COLUMNS = "team_id = ? AND agent_id = ? AND user_id = ? AND session_id = ?"
@@ -174,7 +189,13 @@ class MemoryStore:
         self._connection = sqlite3.connect(self._directory / DATABASE_NAME, check_same_thread=False)
         self._connection.row_factory = sqlite3.Row
         self._connection.executescript(_SCHEMA)
+        self._connection.execute(
+            "INSERT OR IGNORE INTO knowledge_state (state_key, state_value) VALUES (?, 0)",
+            (_KNOWLEDGE_REVISION_KEY,),
+        )
         self._connection.commit()
+        self._knowledge_corpus = KnowledgeCorpusCache()
+        self._recall_corpus = RecallCorpusCache()
         self._hydrate_shards()
 
     @property
@@ -208,6 +229,8 @@ class MemoryStore:
                 (*scope, session_id, sequence, role, message, priority, _iso(stamp)),
             )
             self._append_shard(scope, session_id, sequence, role, message, priority, stamp)
+            self._bump_recall_revision(session_id, scope)
+        self._recall_corpus.invalidate(session_id, team_id=team_id, agent_id=agent_id, user_id=user_id)
         return MemoryEntry(
             message=message,
             at=stamp,
@@ -276,12 +299,17 @@ class MemoryStore:
         user_id: str = SCOPE_DEFAULT,
     ) -> int:
         cutoff_iso = _iso(_aware(cutoff))
+        scope = (team_id, agent_id, user_id)
         with self._lock, self._connection:
             cursor = self._connection.execute(
                 f"DELETE FROM l0_entries WHERE {_SCOPE_COLUMNS} AND at < ?",
                 (team_id, agent_id, user_id, session_id, cutoff_iso),
             )
-            self._trim_shard((team_id, agent_id, user_id), session_id, cutoff_iso)
+            self._trim_shard(scope, session_id, cutoff_iso)
+            if cursor.rowcount > 0:
+                self._bump_recall_revision(session_id, scope)
+        if cursor.rowcount > 0:
+            self._recall_corpus.invalidate(session_id, team_id=team_id, agent_id=agent_id, user_id=user_id)
         return cursor.rowcount
 
     def pending(
@@ -353,6 +381,8 @@ class MemoryStore:
                     _iso(atom.updated_at),
                 ),
             )
+            self._bump_recall_revision(atom.session_id, (team_id, agent_id, user_id))
+        self._recall_corpus.invalidate(atom.session_id, team_id=team_id, agent_id=agent_id, user_id=user_id)
 
     def get(
         self,
@@ -393,6 +423,7 @@ class MemoryStore:
         user_id: str = SCOPE_DEFAULT,
     ) -> int:
         removed = 0
+        scope = (team_id, agent_id, user_id)
         with self._lock, self._connection:
             for atom_id in atom_ids:
                 cursor = self._connection.execute(
@@ -400,6 +431,10 @@ class MemoryStore:
                     (team_id, agent_id, user_id, session_id, atom_id),
                 )
                 removed += cursor.rowcount
+            if removed > 0:
+                self._bump_recall_revision(session_id, scope)
+        if removed > 0:
+            self._recall_corpus.invalidate(session_id, team_id=team_id, agent_id=agent_id, user_id=user_id)
         return removed
 
     def atom_count(
@@ -428,12 +463,51 @@ class MemoryStore:
         agent_id: str = SCOPE_DEFAULT,
         user_id: str = SCOPE_DEFAULT,
     ) -> int:
+        scope = (team_id, agent_id, user_id)
         with self._lock, self._connection:
             cursor = self._connection.execute(
                 f"DELETE FROM l1_atoms WHERE {_SCOPE_COLUMNS} AND updated_at < ?",
                 (team_id, agent_id, user_id, session_id, _iso(_aware(cutoff))),
             )
+            if cursor.rowcount > 0:
+                self._bump_recall_revision(session_id, scope)
+        if cursor.rowcount > 0:
+            self._recall_corpus.invalidate(session_id, team_id=team_id, agent_id=agent_id, user_id=user_id)
         return cursor.rowcount
+
+    def recall_revision(
+        self,
+        session_id: str,
+        *,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> int:
+        rows = self._fetch(
+            f"SELECT state_value FROM memory_state WHERE {_SCOPE_COLUMNS}",
+            (team_id, agent_id, user_id, session_id),
+        )
+        return int(rows[0]["state_value"]) if rows else 0
+
+    def recall_corpus(
+        self,
+        session_id: str,
+        *,
+        max_candidates: int,
+        message_limit: int,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> RecallCorpus:
+        return self._recall_corpus.corpus(
+            self,
+            session_id,
+            max_candidates=max_candidates,
+            message_limit=message_limit,
+            team_id=team_id,
+            agent_id=agent_id,
+            user_id=user_id,
+        )
 
     def scenes(
         self,
@@ -717,6 +791,22 @@ class MemoryStore:
         )
         return [_knowledge_page(row) for row in rows]
 
+    def knowledge_corpus(
+        self,
+        *,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> KnowledgeCorpus:
+        return self._knowledge_corpus.corpus(self, team_id=team_id, agent_id=agent_id, user_id=user_id)
+
+    def knowledge_revision(self) -> int:
+        rows = self._fetch(
+            "SELECT state_value FROM knowledge_state WHERE state_key = ?",
+            (_KNOWLEDGE_REVISION_KEY,),
+        )
+        return int(rows[0]["state_value"])
+
     def save_knowledge_page(
         self,
         path: str,
@@ -760,7 +850,33 @@ class MemoryStore:
                     " VALUES (?, ?, ?, ?, ?)",
                     (*scope, path, target),
                 )
+            self._bump_knowledge_revision()
+        self._knowledge_corpus.invalidate(team_id=team_id, agent_id=agent_id, user_id=user_id)
         return KnowledgePage(path=path, title=title, content=content, revision=revision, updated_at=stamp)
+
+    def delete_knowledge_page(
+        self,
+        path: str,
+        *,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> bool:
+        scope = (team_id, agent_id, user_id)
+        with self._lock, self._connection:
+            cursor = self._connection.execute(
+                f"DELETE FROM knowledge_pages WHERE {_WORKSPACE_SCOPE_COLUMNS} AND path = ?",
+                (*scope, path),
+            )
+            if cursor.rowcount == 0:
+                return False
+            self._connection.execute(
+                f"DELETE FROM knowledge_links WHERE {_WORKSPACE_SCOPE_COLUMNS} AND source_path = ?",
+                (*scope, path),
+            )
+            self._bump_knowledge_revision()
+        self._knowledge_corpus.invalidate(team_id=team_id, agent_id=agent_id, user_id=user_id)
+        return True
 
     def knowledge_links_from(
         self,
@@ -858,6 +974,9 @@ class MemoryStore:
                 f"DELETE FROM store_state WHERE {_SCOPE_COLUMNS}",
                 (*scope, session_id),
             )
+            # The recall revision row outlives the purge so a stale cached corpus can never match again.
+            self._bump_recall_revision(session_id, scope)
+        self._recall_corpus.invalidate(session_id, team_id=team_id, agent_id=agent_id, user_id=user_id)
         shards_removed = 0
         if not keep_assets:
             shard = self._shard_path(scope, session_id)
@@ -871,6 +990,22 @@ class MemoryStore:
             personas=counts["personas"],
             documents=counts["profiles"],
             shards_removed=shards_removed,
+        )
+
+    def _bump_recall_revision(self, session_id: str, scope: tuple[str, str, str]) -> None:
+        self._connection.execute(
+            "INSERT INTO memory_state (team_id, agent_id, user_id, session_id, state_value)"
+            " VALUES (?, ?, ?, ?, 1)"
+            " ON CONFLICT (team_id, agent_id, user_id, session_id)"
+            " DO UPDATE SET state_value = state_value + 1",
+            (*scope, session_id),
+        )
+
+    def _bump_knowledge_revision(self) -> None:
+        self._connection.execute(
+            "INSERT INTO knowledge_state (state_key, state_value) VALUES (?, 1)"
+            " ON CONFLICT (state_key) DO UPDATE SET state_value = state_value + 1",
+            (_KNOWLEDGE_REVISION_KEY,),
         )
 
     def _write_state(self, session_id: str, key: str, value: str, scope: tuple[str, str, str]) -> None:
@@ -971,6 +1106,7 @@ class MemoryStore:
                 os.unlink(temporary)
 
     def _hydrate_shards(self) -> None:
+        hydrated: set[tuple[str, str, str, str]] = set()
         for path in sorted((self._directory / SHARD_DIRECTORY).glob("*.jsonl")):
             lines = path.read_text(encoding="utf-8").splitlines()
             for index, line in enumerate(lines):
@@ -985,14 +1121,17 @@ class MemoryStore:
                     raise ValueError(f"corrupt L0 shard {path} line {index + 1}") from error
                 if not isinstance(row, dict) or "session_id" not in row or "seq" not in row:
                     raise ValueError(f"invalid L0 shard row in {path} line {index + 1}")
-                self._connection.execute(
+                scope = (
+                    row.get("team_id", SCOPE_DEFAULT),
+                    row.get("agent_id", SCOPE_DEFAULT),
+                    row.get("user_id", SCOPE_DEFAULT),
+                )
+                cursor = self._connection.execute(
                     "INSERT OR IGNORE INTO l0_entries"
                     " (team_id, agent_id, user_id, session_id, seq, role, message, priority, at, consumed)"
                     " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (
-                        row.get("team_id", SCOPE_DEFAULT),
-                        row.get("agent_id", SCOPE_DEFAULT),
-                        row.get("user_id", SCOPE_DEFAULT),
+                        *scope,
                         row["session_id"],
                         row["seq"],
                         row.get("role", "user"),
@@ -1002,6 +1141,10 @@ class MemoryStore:
                         1 if row.get("consumed") else 0,
                     ),
                 )
+                if cursor.rowcount > 0:
+                    hydrated.add((*scope, row["session_id"]))
+        for team_id, agent_id, user_id, session_id in hydrated:
+            self._bump_recall_revision(session_id, (team_id, agent_id, user_id))
         self._connection.commit()
 
 

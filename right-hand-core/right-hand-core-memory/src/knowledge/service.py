@@ -7,7 +7,7 @@ from datetime import datetime
 
 from knowledge.errors import KnowledgePageNotFoundError
 from knowledge.pages import KnowledgePage, derive_title, extract_links, normalize_path
-from knowledge.search import DEFAULT_MIN_SCORE, DEFAULT_TOP_K, KnowledgeHit, rank
+from knowledge.search import DEFAULT_MIN_SCORE, DEFAULT_TOP_K, KnowledgeHit, rank_corpus
 from write.persistence import MemoryStore
 
 DEFAULT_PAGE_SIZE = 20
@@ -124,8 +124,8 @@ def search(
     agent_id: str = "*",
     user_id: str = "*",
 ) -> list[KnowledgeHit]:
-    records = store.knowledge_pages(team_id=team_id, agent_id=agent_id, user_id=user_id)
-    return rank(records, query, top_k=top_k, min_score=min_score)
+    corpus = store.knowledge_corpus(team_id=team_id, agent_id=agent_id, user_id=user_id)
+    return rank_corpus(corpus, query, top_k=top_k, min_score=min_score)
 
 
 def _require_title(title: str) -> str:

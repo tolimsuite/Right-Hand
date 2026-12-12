@@ -8,6 +8,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.data.redis.core.ZSetOperations;
@@ -27,6 +28,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -68,8 +70,23 @@ class RedisSseEventStoreTest {
         assertEquals(event.at(), stored.at());
         assertEquals("RUNNING", ((Map<?, ?>) stored.data()).get("status"));
 
+        verify(zset).removeRange("right-hand:sse:events:" + taskId.value(), 0,
+                -(SseEventStore.RETAINED_EVENTS_PER_TASK + 1));
         verify(template).expire("right-hand:sse:seq:" + taskId.value(), Duration.ofHours(1));
         verify(template).expire("right-hand:sse:events:" + taskId.value(), Duration.ofHours(1));
+    }
+
+    @Test
+    void appendTrimsTheJournalAfterStoringTheNewEvent() {
+        Id taskId = Id.generate();
+        when(values.increment(anyString())).thenReturn(513L);
+
+        store.append(taskId, SseEventType.TASK_PROGRESS, new TaskProgressData(taskId, 50, "half"));
+
+        InOrder order = inOrder(zset);
+        order.verify(zset).add(eq("right-hand:sse:events:" + taskId.value()), anyString(), eq(513.0));
+        order.verify(zset).removeRange("right-hand:sse:events:" + taskId.value(), 0,
+                -(SseEventStore.RETAINED_EVENTS_PER_TASK + 1));
     }
 
     @Test

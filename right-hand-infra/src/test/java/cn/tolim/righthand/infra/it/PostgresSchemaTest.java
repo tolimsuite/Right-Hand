@@ -14,6 +14,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -463,6 +464,30 @@ class PostgresSchemaTest {
             insert.setObject(2, UUID.randomUUID());
             SQLException exception = assertThrows(SQLException.class, insert::executeUpdate);
             assertEquals("23503", exception.getSQLState());
+        }
+    }
+
+    @Test
+    void migrationsAddTheCanvasListingIndex() throws SQLException {
+        try (Connection connection = open();
+             PreparedStatement query = connection.prepareStatement("""
+                     select count(*) from pg_indexes
+                     where schemaname = 'public' and indexname = 'idx_canvases_created_at'
+                     """);
+             ResultSet resultSet = query.executeQuery()) {
+            assertTrue(resultSet.next());
+            assertEquals(1, resultSet.getInt(1));
+        }
+        try (Connection connection = open();
+             PreparedStatement query = connection.prepareStatement("""
+                     select indexdef from pg_indexes
+                     where schemaname = 'public' and indexname = 'idx_canvases_created_at'
+                     """);
+             ResultSet resultSet = query.executeQuery()) {
+            assertTrue(resultSet.next());
+            String definition = resultSet.getString("indexdef").toLowerCase(Locale.ROOT);
+            assertTrue(definition.contains("on public.canvases"), definition);
+            assertTrue(definition.contains("created_at desc, canvas_id desc"), definition);
         }
     }
 

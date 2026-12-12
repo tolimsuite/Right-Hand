@@ -62,6 +62,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -120,10 +121,11 @@ class JdbcRepositoriesPostgresTest {
     void taskRepositorySearchesByStatusProviderAndModelAndSummarizesCounts() {
         JdbcTaskRepository repository = new JdbcTaskRepository(jdbc, mapperWithInstants());
         Id canvasId = Id.generate();
+        Id otherCanvasId = Id.generate();
         repository.save(task(canvasId, TaskStatus.PENDING, "openai", "gpt-image-1"));
         repository.save(task(canvasId, TaskStatus.RUNNING, "openai", "gpt-image-1"));
         repository.save(task(canvasId, TaskStatus.FAILED, "stability", "sdxl"));
-        repository.save(task(Id.generate(), TaskStatus.SUCCEEDED, "openai", "gpt-image-1"));
+        repository.save(task(otherCanvasId, TaskStatus.SUCCEEDED, "openai", "gpt-image-1"));
 
         assertEquals(2, repository.search(new TaskSearchCriteria(canvasId, Set.of(), "openai", null),
                 PageRequest.of(0, 10)).total());
@@ -131,6 +133,11 @@ class JdbcRepositoriesPostgresTest {
                 PageRequest.of(0, 10)).total());
         assertEquals(0, repository.search(new TaskSearchCriteria(canvasId, Set.of(TaskStatus.SUCCEEDED), null, null),
                 PageRequest.of(0, 10)).total());
+        assertEquals(Set.of(TaskStatus.PENDING, TaskStatus.RUNNING),
+                repository.findActiveByCanvases(List.of(canvasId, otherCanvasId)).stream()
+                        .map(Task::status)
+                        .collect(Collectors.toSet()));
+        assertEquals(List.of(), repository.findActiveByCanvases(List.of(otherCanvasId)));
         assertEquals(new TaskStatusSummary(1, 1, 0, 0, 1, 0, 3), repository.summarize(canvasId));
         assertEquals(new TaskStatusSummary(1, 1, 0, 1, 1, 0, 4), repository.summarize(null));
     }
@@ -149,6 +156,18 @@ class JdbcRepositoriesPostgresTest {
                 () -> repository.save(new Canvas(created.id(), 2, List.of(), List.of()), created.version()));
         assertEquals(CommunalErrorCode.CONFLICT, conflict.errorCode());
         assertEquals("COMMUNAL_1009", conflict.code());
+    }
+
+    @Test
+    void canvasRepositoryChecksExistenceWithoutLoadingTheCanvas() {
+        JdbcCanvasRepository repository = new JdbcCanvasRepository(jdbc, new CanvasCodec(new ObjectMapper()));
+        Canvas created = new Canvas(Id.generate(), 0,
+                List.of(new CanvasNode(Id.generate(), "text", 1, 2, 120, 40, Map.of("content", "hello"))),
+                List.of());
+        repository.save(created, -1);
+
+        assertTrue(repository.exists(created.id()));
+        assertFalse(repository.exists(Id.generate()));
     }
 
     @Test

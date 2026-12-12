@@ -87,17 +87,17 @@ class InMemorySseEventStoreTest {
     @Test
     void retainsOnlyTheNewestEventsPerTask() {
         Id taskId = Id.generate();
-        for (int index = 0; index < InMemorySseEventStore.RETAINED_EVENTS_PER_TASK + 5; index++) {
+        for (int index = 0; index < SseEventStore.RETAINED_EVENTS_PER_TASK + 5; index++) {
             appendProgress(taskId);
         }
 
         List<SseEvent> retained = store.after(taskId, 0);
 
-        assertEquals(InMemorySseEventStore.RETAINED_EVENTS_PER_TASK, retained.size());
+        assertEquals(SseEventStore.RETAINED_EVENTS_PER_TASK, retained.size());
         assertEquals(6L, retained.get(0).seq());
-        assertEquals(InMemorySseEventStore.RETAINED_EVENTS_PER_TASK + 5L, retained.get(retained.size() - 1).seq());
-        assertEquals(List.of(InMemorySseEventStore.RETAINED_EVENTS_PER_TASK + 5L),
-                store.after(taskId, InMemorySseEventStore.RETAINED_EVENTS_PER_TASK + 4L)
+        assertEquals(SseEventStore.RETAINED_EVENTS_PER_TASK + 5L, retained.get(retained.size() - 1).seq());
+        assertEquals(List.of(SseEventStore.RETAINED_EVENTS_PER_TASK + 5L),
+                store.after(taskId, SseEventStore.RETAINED_EVENTS_PER_TASK + 4L)
                         .stream().map(SseEvent::seq).toList());
     }
 
@@ -113,7 +113,7 @@ class InMemorySseEventStoreTest {
         appendProgress(taskId);
         assertEquals(1L, store.earliestSeq(taskId));
 
-        for (int index = 0; index < InMemorySseEventStore.RETAINED_EVENTS_PER_TASK + 3; index++) {
+        for (int index = 0; index < SseEventStore.RETAINED_EVENTS_PER_TASK + 3; index++) {
             appendProgress(taskId);
         }
 

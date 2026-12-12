@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 
 from config.settings import Settings
 from entry.mcp_tools import RequestScope, build_tools
-from entry.platform_tools import build_platform_tools
+from entry.platform_tools import PlatformHttpClientHolder, build_platform_tools
 from mcp.server import McpServer, parse_error_reply
 from retrieval.embedder import Embedder
 from write.persistence import MemoryStore
@@ -27,6 +27,7 @@ def create_mcp_router(
     store_provider: Callable[[], MemoryStore],
     embedder_provider: Callable[[], Embedder | None],
     settings_provider: Callable[[], Settings],
+    platform_holder_provider: Callable[[], PlatformHttpClientHolder],
 ) -> APIRouter:
     router = APIRouter(prefix=ROUTER_PREFIX, tags=["mcp"])
 
@@ -36,7 +37,7 @@ def create_mcp_router(
         scope: RequestScope = Depends(scope_dependency),
     ) -> Response:
         tools = (*build_tools(store_provider(), scope, embedder_provider()),
-                 *build_platform_tools(settings_provider(), scope))
+                 *build_platform_tools(settings_provider(), scope, platform_holder_provider()))
         server = McpServer(tools)
         try:
             message = await request.json()

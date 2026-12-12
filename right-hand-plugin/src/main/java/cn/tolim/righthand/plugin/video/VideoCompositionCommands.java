@@ -26,6 +26,20 @@ final class VideoCompositionCommands {
     }
 
     static List<String> concat() {
+        return videoOutput(concatInput());
+    }
+
+    static List<String> concatCopy() {
+        List<String> arguments = concatInput();
+        arguments.add("-c");
+        arguments.add("copy");
+        arguments.add("-movflags");
+        arguments.add("+faststart");
+        arguments.add(OUTPUT_VIDEO_NAME);
+        return arguments;
+    }
+
+    private static List<String> concatInput() {
         List<String> arguments = baseArguments();
         arguments.add("-f");
         arguments.add("concat");
@@ -33,7 +47,7 @@ final class VideoCompositionCommands {
         arguments.add("0");
         arguments.add("-i");
         arguments.add(CONCAT_LIST_NAME);
-        return videoOutput(arguments);
+        return arguments;
     }
 
     static List<String> trim(double startSeconds, double endSeconds) {

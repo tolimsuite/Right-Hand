@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 
 public final class FfmpegRunner {
 
@@ -28,8 +29,14 @@ public final class FfmpegRunner {
 
     private final Path executable;
     private final Duration timeout;
+    private final Consumer<List<String>> commandObserver;
 
     public FfmpegRunner(Path executable, Duration timeout) {
+        this(executable, timeout, command -> {
+        });
+    }
+
+    public FfmpegRunner(Path executable, Duration timeout, Consumer<List<String>> commandObserver) {
         this.executable = Validate.notNull(executable, "executable").toAbsolutePath().normalize();
         Validate.isTrue(Files.isRegularFile(this.executable) && Files.isExecutable(this.executable),
                 PluginErrorCode.VIDEO_COMPOSITION_EXECUTABLE_UNAVAILABLE, this.executable);
@@ -37,6 +44,7 @@ public final class FfmpegRunner {
         Validate.isTrue(!timeout.isZero() && !timeout.isNegative(), CommunalErrorCode.INVALID_ARGUMENT,
                 "videoTimeout");
         this.timeout = timeout;
+        this.commandObserver = Validate.notNull(commandObserver, "commandObserver");
     }
 
     public Duration timeout() {
@@ -49,6 +57,7 @@ public final class FfmpegRunner {
         List<String> command = new ArrayList<>(arguments.size() + 1);
         command.add(executable.toString());
         command.addAll(arguments);
+        commandObserver.accept(List.copyOf(command));
         Process process;
         try {
             process = new ProcessBuilder(command)

@@ -34,6 +34,15 @@ public final class JdbcCanvasRepository implements CanvasRepository {
     }
 
     @Override
+    public boolean exists(Id canvasId) {
+        Validate.notNull(canvasId, "canvasId");
+        return jdbc.sql("select exists(select 1 from canvases where canvas_id = :canvasId)")
+                .param("canvasId", UUID.fromString(canvasId.value()))
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
     public List<Canvas> findAll(int limit, int offset) {
         Validate.range(limit, "limit", 1, Integer.MAX_VALUE);
         Validate.range(offset, "offset", 0, Integer.MAX_VALUE);

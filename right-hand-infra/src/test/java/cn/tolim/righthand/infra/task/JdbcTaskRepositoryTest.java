@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.SerializerProvider;
 import com.fasterxml.jackson.databind.module.SimpleModule;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 
@@ -200,6 +201,35 @@ class JdbcTaskRepositoryTest {
         doReturn(query).when(spec).query(any(RowMapper.class));
 
         assertEquals(List.of(), repository.findActiveByCanvas(Id.generate()));
+    }
+
+    @Test
+    void findActiveByCanvasesBindsEveryCanvasToOneStatement() {
+        Id firstCanvas = Id.generate();
+        Id secondCanvas = Id.generate();
+        Task active = new Task(Id.generate(), firstCanvas, 1, "prompt", "openai", "gpt-image-1", Map.of(),
+                TaskStatus.RUNNING, null, null, 1, CREATED_AT);
+        JdbcClient.MappedQuerySpec<Task> query = mappedQuery(List.of(active));
+        doReturn(query).when(spec).query(any(RowMapper.class));
+
+        List<Task> found = repository.findActiveByCanvases(List.of(firstCanvas, secondCanvas));
+
+        assertEquals(List.of(active), found);
+        verify(jdbc, times(1)).sql(anyString());
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).sql(sql.capture());
+        assertTrue(sql.getValue().contains("canvas_id in (:canvasIds)"), sql.getValue());
+        assertTrue(sql.getValue().contains("status in ('PENDING', 'RUNNING', 'RETRYING')"), sql.getValue());
+        verify(spec).param("canvasIds",
+                List.of(UUID.fromString(firstCanvas.value()), UUID.fromString(secondCanvas.value())));
+    }
+
+    @Test
+    void findActiveByCanvasesReturnsAnEmptyListWhenEveryCanvasIsIdle() {
+        JdbcClient.MappedQuerySpec<Task> query = mappedQuery(List.of());
+        doReturn(query).when(spec).query(any(RowMapper.class));
+
+        assertEquals(List.of(), repository.findActiveByCanvases(List.of(Id.generate(), Id.generate())));
     }
 
     @Test

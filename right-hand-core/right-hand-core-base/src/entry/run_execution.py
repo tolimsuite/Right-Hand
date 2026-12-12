@@ -1,0 +1,87 @@
+"""Shared execution path for the synchronous and streamed run endpoints."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from collections.abc import Awaitable, Callable
+from contextlib import AbstractContextManager
+from time import perf_counter
+from typing import Protocol
+
+from pydantic import ValidationError
+
+from config.settings import Settings
+from contracts.agent_api import ErrorResponse, RunRequest, RunResponse, TaskStatus
+from entry.trace_hooks import emit_run_trace
+from graph.build import RunCancelled, run_task
+from moderation.gate import AgentRejected
+from observability.tracing import TraceExporter
+
+_logger = logging.getLogger(__name__)
+
+
+class RunState(Protocol):
+    response: RunResponse | None
+    cancelled: bool
+    lock: AbstractContextManager[bool]
+
+    def is_cancelled(self) -> bool: ...
+
+
+RunStateProvider = Callable[[uuid.UUID], RunState]
+DeltaSink = Callable[[str], Awaitable[None]]
+
+
+async def execute_run(request: RunRequest, settings: Settings, state: RunState,
+                      exporter: TraceExporter, on_delta: DeltaSink | None = None) -> RunResponse:
+    started = perf_counter()
+    usage = {"prompt": 0, "completion": 0}
+
+    def usage_sink(prompt_tokens: int, completion_tokens: int) -> None:
+        usage["prompt"] = prompt_tokens
+        usage["completion"] = completion_tokens
+
+    try:
+        operations = await run_task(request, settings, is_cancelled=state.is_cancelled,
+                                    on_delta=on_delta, usage_sink=usage_sink)
+    except RunCancelled:
+        response = _cancelled(request.taskId)
+    except AgentRejected as rejected:
+        _logger.info("run rejected taskId=%s code=%s", request.taskId, rejected.code)
+        response = _failed(request, rejected.code, rejected.message)
+    except ValidationError:
+        # A ValidationError renders its input values; log the failure code without the traceback.
+        _logger.warning("run rejected taskId=%s code=AGENT_INVALID_INPUT", request.taskId)
+        response = _failed(request, "AGENT_INVALID_INPUT", "agent input invalid")
+    except Exception:
+        _logger.exception("run failed taskId=%s", request.taskId)
+        response = _failed(request, "AGENT_FAILED", "agent run failed")
+    else:
+        response = RunResponse(
+            taskId=request.taskId,
+            status=TaskStatus.SUCCEEDED,
+            operations=operations,
+            checkpoint=request.checkpoint,
+        )
+    with state.lock:
+        if state.cancelled:
+            response = _cancelled(request.taskId)
+        state.response = response
+    emit_run_trace(exporter, settings, request.taskId, response.status.value,
+                   usage["prompt"], usage["completion"], (perf_counter() - started) * 1000)
+    return response
+
+
+def _failed(request: RunRequest, code: str, message: str) -> RunResponse:
+    return RunResponse(
+        taskId=request.taskId,
+        status=TaskStatus.FAILED,
+        operations=[],
+        error=ErrorResponse(code=code, message=message),
+        checkpoint=request.checkpoint,
+    )
+
+
+def _cancelled(task_id: uuid.UUID) -> RunResponse:
+    return RunResponse(taskId=task_id, status=TaskStatus.CANCELLED, operations=[], replayed=False)

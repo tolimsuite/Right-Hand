@@ -22,6 +22,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -65,6 +66,22 @@ public final class JdbcTaskRepository implements TaskRepository {
                         order by created_at
                         """)
                 .param("canvasId", UUID.fromString(canvasId.value()))
+                .query((resultSet, rowNumber) -> mapTask(resultSet, mapper))
+                .list();
+    }
+
+    @Override
+    public List<Task> findActiveByCanvases(Collection<Id> canvasIds) {
+        Validate.notNull(canvasIds, "canvasIds");
+        // PENDING, RUNNING and RETRYING are the non-terminal states of the frozen task state machine.
+        return jdbc.sql("""
+                        select task_id, canvas_id, canvas_version, prompt, provider_id, model_id, options, status,
+                               failure_code, failure_message, checkpoint, attempt_count, created_at
+                        from tasks
+                        where canvas_id in (:canvasIds) and status in ('PENDING', 'RUNNING', 'RETRYING')
+                        order by created_at
+                        """)
+                .param("canvasIds", canvasIds.stream().map(canvasId -> UUID.fromString(canvasId.value())).toList())
                 .query((resultSet, rowNumber) -> mapTask(resultSet, mapper))
                 .list();
     }

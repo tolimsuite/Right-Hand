@@ -26,12 +26,14 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -66,14 +68,18 @@ class VideoCompositionServiceFfmpegTest {
     }
 
     @Test
-    void concatReencodesTwoClipsIntoOneLinkedMp4() {
+    void concatStreamCopiesTwoCompatibleClipsIntoOneLinkedMp4() {
         byte[] video = sampleVideo();
         MediaAsset first = store(video, TASK_ID, CANVAS_ID);
         MediaAsset second = store(video, null, null);
+        List<List<String>> commands = new ArrayList<>();
 
-        MediaAsset composed = service(GENEROUS_BYTES).compose(
+        MediaAsset composed = recordingService(commands, Duration.ofSeconds(60)).compose(
                 new VideoCompositionOperation.Concat(List.of(first.assetId(), second.assetId())));
 
+        assertEquals(1, commands.size());
+        assertTrue(commands.getFirst().containsAll(List.of("-f", "concat", "-i", "concat.txt", "-c", "copy")),
+                commands.getFirst().toString());
         assertEquals("video/mp4", composed.mediaType());
         assertEquals(TASK_ID, composed.taskId());
         assertEquals(CANVAS_ID, composed.canvasId());
@@ -86,6 +92,42 @@ class VideoCompositionServiceFfmpegTest {
         assertEquals(sha256Hex(content), composed.sha256());
         assertEquals(NOW, composed.createdAt());
         assertEquals(Optional.of(composed), assets.findById(composed.assetId()));
+    }
+
+    @Test
+    void concatFallsBackToReencodeWhenStreamCopyIsRejected() {
+        byte[] clip = ffv1Clip();
+        MediaAsset first = store(clip, TASK_ID, CANVAS_ID);
+        MediaAsset second = store(clip, null, null);
+        List<List<String>> commands = new ArrayList<>();
+
+        MediaAsset composed = recordingService(commands, Duration.ofSeconds(60)).compose(
+                new VideoCompositionOperation.Concat(List.of(first.assetId(), second.assetId())));
+
+        assertEquals(2, commands.size());
+        assertTrue(commands.getFirst().contains("copy"), commands.getFirst().toString());
+        assertFalse(commands.getFirst().contains("libx264"), commands.getFirst().toString());
+        assertTrue(commands.getLast().containsAll(List.of("-c:v", "libx264", "-preset", "veryfast")),
+                commands.getLast().toString());
+        assertEquals("video/mp4", composed.mediaType());
+        assertEquals(TASK_ID, composed.taskId());
+        assertPlausibleMp4(storage.bytes(composed.uri()));
+    }
+
+    @Test
+    void surfacesAStreamCopyTimeoutWithoutFallingBack() {
+        byte[] video = sampleVideo();
+        MediaAsset first = store(video, TASK_ID, null);
+        MediaAsset second = store(video, null, null);
+        List<List<String>> commands = new ArrayList<>();
+
+        BizException exception = assertThrows(BizException.class,
+                () -> recordingService(commands, Duration.ofMillis(1)).compose(
+                        new VideoCompositionOperation.Concat(List.of(first.assetId(), second.assetId()))));
+
+        assertEquals(PluginErrorCode.VIDEO_COMPOSITION_TIMEOUT, exception.errorCode());
+        assertEquals(1, commands.size());
+        assertTrue(commands.getFirst().contains("copy"), commands.getFirst().toString());
     }
 
     @Test
@@ -171,20 +213,36 @@ class VideoCompositionServiceFfmpegTest {
                 tempDir.resolve("work"), GENEROUS_BYTES, maxOutputBytes);
     }
 
+    private VideoCompositionService recordingService(List<List<String>> commands, Duration timeout) {
+        FfmpegRunner recording = new FfmpegRunner(ffmpegPath, timeout, commands::add);
+        return new VideoCompositionService(assets, storage, Clock.fixed(NOW, ZoneOffset.UTC), recording,
+                tempDir.resolve("work"), GENEROUS_BYTES, GENEROUS_BYTES);
+    }
+
     private byte[] sampleVideo() {
+        return encodeFixture("sample.mp4", List.of("-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"));
+    }
+
+    private byte[] ffv1Clip() {
+        return encodeFixture("clip.mkv", List.of("-c:v", "ffv1"));
+    }
+
+    private byte[] encodeFixture(String fileName, List<String> encoderArguments) {
         Path directory;
         try {
             directory = Files.createTempDirectory(tempDir, "fixture-");
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }
-        FfmpegRunner.Outcome outcome = runner.run(List.of(
+        List<String> arguments = new ArrayList<>(List.of(
                 "-y", "-hide_banner", "-loglevel", "error",
-                "-f", "lavfi", "-i", "testsrc=size=" + FRAME_SIZE + "x" + FRAME_SIZE + ":rate=10:duration=1",
-                "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "sample.mp4"), directory);
+                "-f", "lavfi", "-i", "testsrc=size=" + FRAME_SIZE + "x" + FRAME_SIZE + ":rate=10:duration=1"));
+        arguments.addAll(encoderArguments);
+        arguments.add(fileName);
+        FfmpegRunner.Outcome outcome = runner.run(arguments, directory);
         assertEquals(0, outcome.exitCode(), "ffmpeg fixture generation failed");
         try {
-            return Files.readAllBytes(directory.resolve("sample.mp4"));
+            return Files.readAllBytes(directory.resolve(fileName));
         } catch (IOException exception) {
             throw new UncheckedIOException(exception);
         }

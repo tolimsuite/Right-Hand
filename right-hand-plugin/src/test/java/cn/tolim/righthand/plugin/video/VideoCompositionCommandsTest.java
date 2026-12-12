@@ -22,6 +22,15 @@ class VideoCompositionCommandsTest {
     }
 
     @Test
+    void concatStreamCopyReusesTheListWithoutReencoding() {
+        assertEquals(List.of(
+                "-nostdin", "-y", "-hide_banner", "-loglevel", "error",
+                "-f", "concat", "-safe", "0", "-i", "concat.txt",
+                "-c", "copy", "-movflags", "+faststart", "output.mp4"),
+                VideoCompositionCommands.concatCopy());
+    }
+
+    @Test
     void concatListReferencesTheGeneratedInputNamesInOrder() {
         assertEquals("file 'input-0.mp4'\nfile 'input-1.mp4'\nfile 'input-2.mp4'\n",
                 VideoCompositionCommands.concatList(3));
@@ -55,7 +64,7 @@ class VideoCompositionCommandsTest {
 
     @Test
     void argumentsCarryNoShellSyntax() {
-        List<List<String>> commands = List.of(VideoCompositionCommands.concat(),
+        List<List<String>> commands = List.of(VideoCompositionCommands.concat(), VideoCompositionCommands.concatCopy(),
                 VideoCompositionCommands.trim(0.0, 3600.0), VideoCompositionCommands.frame(0.0));
 
         for (List<String> command : commands) {

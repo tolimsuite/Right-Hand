@@ -9,6 +9,10 @@ public interface CanvasRepository {
 
     Optional<Canvas> findById(Id canvasId);
 
+    default boolean exists(Id canvasId) {
+        return findById(canvasId).isPresent();
+    }
+
     List<Canvas> findAll(int limit, int offset);
 
     long count();

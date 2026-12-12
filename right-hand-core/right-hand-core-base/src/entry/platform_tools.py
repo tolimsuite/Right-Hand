@@ -25,28 +25,47 @@ _SCOPE_HEADERS = (
 )
 
 
-def build_platform_tools(settings: Settings, scope: RequestScope) -> tuple[ServerTool, ...]:
+class PlatformHttpClientHolder:
+    def __init__(self, timeout_seconds: float) -> None:
+        self._timeout_seconds = timeout_seconds
+        self._client: httpx.AsyncClient | None = None
+
+    def get(self) -> httpx.AsyncClient:
+        if self._client is None:
+            self._client = httpx.AsyncClient(timeout=self._timeout_seconds)
+        return self._client
+
+    async def aclose(self) -> None:
+        client = self._client
+        if client is None:
+            return
+        self._client = None
+        await client.aclose()
+
+
+def build_platform_tools(
+    settings: Settings, scope: RequestScope, client_holder: PlatformHttpClientHolder
+) -> tuple[ServerTool, ...]:
     base_url = settings.request_base_url
     if base_url is None:
         return ()
     base = base_url.rstrip("/")
     headers = _scope_headers(scope)
-    timeout = settings.request_timeout_seconds
 
     async def canvas_get(arguments: dict[str, Any]) -> dict[str, Any]:
         canvas_id = _uuid_argument("canvasId", arguments["canvasId"])
         url = f"{base}{CANVAS_PATH.format(canvasId=canvas_id)}"
-        return await _read(url, headers, timeout, missing="canvas not found")
+        return await _read(client_holder.get(), url, headers, missing="canvas not found")
 
     async def task_get(arguments: dict[str, Any]) -> dict[str, Any]:
         task_id = _uuid_argument("taskId", arguments["taskId"])
         url = f"{base}{TASK_PATH.format(taskId=task_id)}"
-        return await _read(url, headers, timeout, missing="task not found")
+        return await _read(client_holder.get(), url, headers, missing="task not found")
 
     async def canvas_sync_status(arguments: dict[str, Any]) -> dict[str, Any]:
         canvas_id = _uuid_argument("canvasId", arguments["canvasId"])
         url = f"{base}{CANVAS_SYNC_STATUS_PATH.format(canvasId=canvas_id)}"
-        return await _read(url, headers, timeout, missing="canvas not found")
+        return await _read(client_holder.get(), url, headers, missing="canvas not found")
 
     return (
         ServerTool(
@@ -71,20 +90,19 @@ def build_platform_tools(settings: Settings, scope: RequestScope) -> tuple[Serve
 
 
 async def _read(
+    client: httpx.AsyncClient,
     url: str,
     headers: Mapping[str, str],
-    timeout: float,
     *,
     missing: str,
 ) -> dict[str, Any]:
     try:
-        async with httpx.AsyncClient(timeout=timeout) as client:
-            async with client.stream("GET", url, headers=headers) as response:
-                if response.status_code == 404:
-                    raise ToolExecutionError(missing)
-                if not 200 <= response.status_code < 300:
-                    raise ToolExecutionError(f"platform request failed: HTTP {response.status_code}")
-                body = await _body(response)
+        async with client.stream("GET", url, headers=headers) as response:
+            if response.status_code == 404:
+                raise ToolExecutionError(missing)
+            if not 200 <= response.status_code < 300:
+                raise ToolExecutionError(f"platform request failed: HTTP {response.status_code}")
+            body = await _body(response)
     except (httpx.HTTPError, httpx.InvalidURL) as error:
         raise ToolExecutionError("platform request failed") from error
     try:

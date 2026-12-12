@@ -16,6 +16,8 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -152,6 +154,17 @@ class TaskSubmissionServiceTest {
         assertEquals(List.of(active.taskId().value()), exception.arguments());
         assertEquals(List.of(active), repository.all());
         assertEquals(List.of(), queue.enqueued);
+        assertEquals(1, repository.activeLookups().size());
+    }
+
+    @Test
+    void checksTheWholeBatchWithOneActiveTaskLookup() {
+        List<TaskSubmission> submissions = List.of(submission(CANVAS_A), submission(CANVAS_B), submission(CANVAS_C));
+
+        service.submitBatch(submissions);
+
+        assertEquals(List.of(List.of(Id.of(CANVAS_A), Id.of(CANVAS_B), Id.of(CANVAS_C))),
+                repository.activeLookups());
     }
 
     @Test
@@ -185,9 +198,14 @@ class TaskSubmissionServiceTest {
     private static final class InMemoryTaskRepository implements TaskRepository {
 
         private final List<Task> tasks = new ArrayList<>();
+        private final List<List<Id>> activeLookups = new ArrayList<>();
 
         List<Task> all() {
             return List.copyOf(tasks);
+        }
+
+        List<List<Id>> activeLookups() {
+            return List.copyOf(activeLookups);
         }
 
         @Override
@@ -199,9 +217,24 @@ class TaskSubmissionServiceTest {
         public List<Task> findActiveByCanvas(Id canvasId) {
             return tasks.stream()
                     .filter(task -> task.canvasId().equals(canvasId))
-                    .filter(task -> task.status() == TaskStatus.PENDING || task.status() == TaskStatus.RUNNING
-                            || task.status() == TaskStatus.RETRYING)
+                    .filter(task -> isActive(task.status()))
                     .toList();
+        }
+
+        @Override
+        public List<Task> findActiveByCanvases(Collection<Id> canvasIds) {
+            List<Id> requested = List.copyOf(canvasIds);
+            activeLookups.add(requested);
+            return tasks.stream()
+                    .filter(task -> requested.contains(task.canvasId()))
+                    .filter(task -> isActive(task.status()))
+                    .sorted(Comparator.comparing(Task::createdAt))
+                    .toList();
+        }
+
+        private static boolean isActive(TaskStatus status) {
+            return status == TaskStatus.PENDING || status == TaskStatus.RUNNING
+                    || status == TaskStatus.RETRYING;
         }
 
         @Override

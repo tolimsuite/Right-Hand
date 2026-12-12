@@ -36,6 +36,7 @@ public final class RedisSseEventStore implements SseEventStore {
         Validate.isTrue(seq != null, CommunalErrorCode.INTERNAL_ERROR, "sse sequence");
         SseEvent event = new SseEvent(seq, taskId, type, data, Instant.now());
         template.opsForZSet().add(eventsKey, json.toJson(event), seq);
+        template.opsForZSet().removeRange(eventsKey, 0, -(RETAINED_EVENTS_PER_TASK + 1));
         template.expire(sequenceKey, EVENTS_TTL);
         template.expire(eventsKey, EVENTS_TTL);
         return event;

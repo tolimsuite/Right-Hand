@@ -47,7 +47,8 @@ public final class CanvasPresenceService {
 
     private void requireCanvas(Id canvasId) {
         Validate.notNull(canvasId, "canvasId");
-        canvasRepository.findById(canvasId)
-                .orElseThrow(() -> new BizException(CanvasErrorCode.CANVAS_NOT_FOUND, canvasId.value()));
+        if (!canvasRepository.exists(canvasId)) {
+            throw new BizException(CanvasErrorCode.CANVAS_NOT_FOUND, canvasId.value());
+        }
     }
 }

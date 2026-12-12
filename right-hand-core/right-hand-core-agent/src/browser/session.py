@@ -5,14 +5,15 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import asynccontextmanager
+from collections.abc import Awaitable, Callable
 from functools import partial
-from typing import Any, Protocol
+from typing import Any, Protocol, TypeVar
 from urllib.parse import urlsplit
 
 import websockets
+from websockets.asyncio.client import ClientConnection
 from websockets.exceptions import WebSocketException
+from websockets.protocol import State
 
 from .errors import BrowserActionFailed, BrowserInvalidInput, BrowserUnavailable
 
@@ -55,6 +56,9 @@ _TYPE_EXPRESSION = (
 
 
 class CdpConnection(Protocol):
+    @property
+    def closed(self) -> bool: ...
+
     async def send(self, message: str) -> None: ...
 
     async def recv(self) -> str | bytes: ...
@@ -64,9 +68,33 @@ class CdpConnection(Protocol):
 
 Connector = Callable[[str], Awaitable[CdpConnection]]
 
+T = TypeVar("T")
+CdpAction = Callable[[CdpConnection], Awaitable[T]]
 
-async def _open(endpoint: str, *, max_size: int, open_timeout: float) -> CdpConnection:
-    return await websockets.connect(endpoint, max_size=max_size, open_timeout=open_timeout)
+
+class _WebSocketConnection:
+    def __init__(self, connection: ClientConnection) -> None:
+        self._connection = connection
+
+    @property
+    def closed(self) -> bool:
+        return self._connection.state is State.CLOSED
+
+    async def send(self, message: str) -> None:
+        await self._connection.send(message)
+
+    async def recv(self) -> str | bytes:
+        return await self._connection.recv()
+
+    async def close(self) -> None:
+        await self._connection.close()
+
+
+async def _connect_websocket(
+    endpoint: str, *, max_size: int, open_timeout: float
+) -> CdpConnection:
+    connection = await websockets.connect(endpoint, max_size=max_size, open_timeout=open_timeout)
+    return _WebSocketConnection(connection)
 
 
 class BrowserSession:
@@ -88,34 +116,26 @@ class BrowserSession:
         self._timeout = float(timeout_seconds)
         self._max_response_bytes = max_response_bytes
         self._connect = connect or partial(
-            _open,
+            _connect_websocket,
             max_size=max_response_bytes + _FRAME_HEADROOM_BYTES,
             open_timeout=self._timeout,
         )
         self._lock = asyncio.Lock()
+        # The cached socket is loop-bound; every caller must drive it from a single event loop.
+        self._connection: CdpConnection | None = None
         self._next_id = 0
 
     async def navigate(self, url: str) -> dict[str, Any]:
         target = _validated_url(url)
         async with self._lock:
-            async with self._connection() as connection:
-                events: list[dict[str, Any]] = []
-                await self._command(connection, "Page.enable", events=events)
-                outcome = await self._command(
-                    connection, "Page.navigate", {"url": target}, events=events
-                )
-                error_text = outcome.get("errorText")
-                if isinstance(error_text, str) and error_text:
-                    raise BrowserActionFailed(f"browser_navigate_failed: {error_text}")
-                await self._await_load_event(connection, events)
-                current_url, title = await self._page_identity(connection)
-        return {"url": current_url or target, "title": title}
+            return await self._execute(partial(self._navigate_on, target))
 
     async def evaluate(self, expression: str) -> dict[str, Any]:
         script = _validated_expression(expression)
         async with self._lock:
-            async with self._connection() as connection:
-                value = await self._evaluate_value(connection, script)
+            value = await self._execute(
+                lambda connection: self._evaluate_value(connection, script)
+            )
         result = {"result": value}
         _require_within_cap(result, self._max_response_bytes, "browser_evaluate")
         return result
@@ -124,8 +144,9 @@ class BrowserSession:
         target = _validated_selector(selector, "browser_click")
         expression = _CLICK_EXPRESSION % json.dumps(target)
         async with self._lock:
-            async with self._connection() as connection:
-                clicked = await self._evaluate_boolean(connection, expression, "browser_click")
+            clicked = await self._execute(
+                lambda connection: self._evaluate_boolean(connection, expression, "browser_click")
+            )
         return {"clicked": clicked}
 
     async def type_text(self, selector: str, text: str) -> dict[str, Any]:
@@ -133,16 +154,38 @@ class BrowserSession:
         content = _validated_text(text)
         expression = _TYPE_EXPRESSION % (json.dumps(target), json.dumps(content))
         async with self._lock:
-            async with self._connection() as connection:
-                typed = await self._evaluate_boolean(connection, expression, "browser_type")
+            typed = await self._execute(
+                lambda connection: self._evaluate_boolean(connection, expression, "browser_type")
+            )
         return {"typed": typed}
 
     async def screenshot(self) -> dict[str, Any]:
         async with self._lock:
-            async with self._connection() as connection:
-                outcome = await self._command(
-                    connection, "Page.captureScreenshot", {"format": "png"}
-                )
+            return await self._execute(self._capture_screenshot)
+
+    async def aclose(self) -> None:
+        # Actions after close lazily open a fresh socket through the same reconnect path.
+        async with self._lock:
+            connection = self._connection
+            self._connection = None
+        if connection is not None:
+            await _close(connection)
+
+    async def _navigate_on(self, target: str, connection: CdpConnection) -> dict[str, Any]:
+        events: list[dict[str, Any]] = []
+        await self._command(connection, "Page.enable", events=events)
+        outcome = await self._command(
+            connection, "Page.navigate", {"url": target}, events=events
+        )
+        error_text = outcome.get("errorText")
+        if isinstance(error_text, str) and error_text:
+            raise BrowserActionFailed(f"browser_navigate_failed: {error_text}")
+        await self._await_load_event(connection, events)
+        current_url, title = await self._page_identity(connection)
+        return {"url": current_url or target, "title": title}
+
+    async def _capture_screenshot(self, connection: CdpConnection) -> dict[str, Any]:
+        outcome = await self._command(connection, "Page.captureScreenshot", {"format": "png"})
         data = outcome.get("data")
         if not isinstance(data, str) or not data:
             raise BrowserActionFailed("browser_invalid_screenshot")
@@ -150,16 +193,43 @@ class BrowserSession:
             raise BrowserActionFailed("browser_response_too_large: browser_screenshot")
         return {"format": "png", "data": data}
 
-    @asynccontextmanager
-    async def _connection(self) -> AsyncIterator[CdpConnection]:
+    async def _execute(self, action: CdpAction[T]) -> T:
+        # A stale cached socket is replaced at most once; protocol and timeout errors never retry.
+        connection, reused = await self._acquire()
+        try:
+            return await action(connection)
+        except BrowserUnavailable:
+            await self._discard(connection)
+            if not reused:
+                raise
+        connection = await self._open()
+        try:
+            return await action(connection)
+        except BrowserUnavailable:
+            await self._discard(connection)
+            raise
+
+    async def _acquire(self) -> tuple[CdpConnection, bool]:
+        connection = self._connection
+        if connection is None:
+            return await self._open(), False
+        if connection.closed:
+            await self._discard(connection)
+            return await self._open(), False
+        return connection, True
+
+    async def _open(self) -> CdpConnection:
         try:
             connection = await self._connect(self._endpoint)
         except (OSError, WebSocketException, TimeoutError) as exc:
             raise BrowserUnavailable("browser_unreachable") from exc
-        try:
-            yield connection
-        finally:
-            await _close(connection)
+        self._connection = connection
+        return connection
+
+    async def _discard(self, connection: CdpConnection) -> None:
+        if self._connection is connection:
+            self._connection = None
+        await _close(connection)
 
     async def _command(
         self,
@@ -256,7 +326,6 @@ async def _close(connection: CdpConnection) -> None:
     try:
         await connection.close()
     except (OSError, WebSocketException) as exc:
-        # Dropping the socket is enough for a per-action connection; the action result stands.
         _logger.warning("browser connection close failed error=%s", type(exc).__name__)
 
 

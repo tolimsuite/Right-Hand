@@ -4,40 +4,39 @@ from __future__ import annotations
 
 import asyncio
 import itertools
-import logging
-import uuid
-from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import AbstractContextManager
-from time import perf_counter
-from typing import Protocol
+from collections.abc import AsyncIterator
 
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
-from pydantic import ValidationError
 
 from config.settings import Settings
-from contracts.agent_api import ErrorResponse, RunDeltaEvent, RunRequest, RunResponse, TaskStatus
-from entry.trace_hooks import emit_run_trace
-from graph.build import RunCancelled, run_task
-from moderation.gate import AgentRejected
+from contracts.agent_api import RunDeltaEvent, RunRequest, RunResponse
+from entry.run_execution import RunState, RunStateProvider, execute_run
 from observability.tracing import TraceExporter
-
-_logger = logging.getLogger(__name__)
 
 SSE_MEDIA_TYPE = "text/event-stream"
 _DELTA_CHANNEL = "text"
+_COALESCE_CHARS = 64
 _run_tasks: set[asyncio.Task[None]] = set()
 
 
-class RunState(Protocol):
-    response: RunResponse | None
-    cancelled: bool
-    lock: AbstractContextManager[bool]
+class DeltaCoalescer:
+    def __init__(self, flush_chars: int = _COALESCE_CHARS) -> None:
+        self._flush_chars = flush_chars
+        self._buffer = ""
 
-    def is_cancelled(self) -> bool: ...
+    def push(self, delta: str) -> str | None:
+        self._buffer += delta
+        if len(self._buffer) >= self._flush_chars:
+            return self.flush()
+        return None
 
-
-RunStateProvider = Callable[[uuid.UUID], RunState]
+    def flush(self) -> str | None:
+        if not self._buffer:
+            return None
+        chunk = self._buffer
+        self._buffer = ""
+        return chunk
 
 
 def create_run_stream_router(settings: Settings, state_provider: RunStateProvider,
@@ -66,13 +65,22 @@ async def _run_events(request: RunRequest, state: RunState, settings: Settings,
                       exporter: TraceExporter) -> AsyncIterator[str]:
     queue: asyncio.Queue[tuple[str, RunDeltaEvent | RunResponse] | None] = asyncio.Queue()
     sequence = itertools.count(1)
+    coalescer = DeltaCoalescer()
 
-    async def on_delta(delta: str) -> None:
+    async def emit_delta(delta: str) -> None:
         await queue.put(("run.delta", RunDeltaEvent(
             taskId=request.taskId, seq=next(sequence), channel=_DELTA_CHANNEL, delta=delta)))
 
+    async def on_delta(delta: str) -> None:
+        chunk = coalescer.push(delta)
+        if chunk is not None:
+            await emit_delta(chunk)
+
     async def execute() -> None:
-        response = await _execute_run(request, state, settings, exporter, on_delta)
+        response = await execute_run(request, settings, state, exporter, on_delta)
+        remainder = coalescer.flush()
+        if remainder is not None:
+            await emit_delta(remainder)
         await queue.put(("run.completed", response))
         await queue.put(None)
 
@@ -85,68 +93,6 @@ async def _run_events(request: RunRequest, state: RunState, settings: Settings,
             return
         event, payload = item
         yield _format_event(event, payload)
-
-
-async def _execute_run(request: RunRequest, state: RunState, settings: Settings,
-                       exporter: TraceExporter,
-                       on_delta: Callable[[str], Awaitable[None]]) -> RunResponse:
-    started = perf_counter()
-    usage = {"prompt": 0, "completion": 0}
-
-    def usage_sink(prompt_tokens: int, completion_tokens: int) -> None:
-        usage["prompt"] = prompt_tokens
-        usage["completion"] = completion_tokens
-
-    try:
-        operations = await run_task(request, settings, is_cancelled=state.is_cancelled,
-                                    on_delta=on_delta, usage_sink=usage_sink)
-    except RunCancelled:
-        response = _cancelled(request.taskId)
-    except AgentRejected as rejected:
-        _logger.info("run rejected taskId=%s code=%s", request.taskId, rejected.code)
-        response = RunResponse(
-            taskId=request.taskId,
-            status=TaskStatus.FAILED,
-            operations=[],
-            error=ErrorResponse(code=rejected.code, message=rejected.message),
-            checkpoint=request.checkpoint,
-        )
-    except ValidationError:
-        _logger.warning("run rejected taskId=%s code=AGENT_INVALID_INPUT", request.taskId)
-        response = RunResponse(
-            taskId=request.taskId,
-            status=TaskStatus.FAILED,
-            operations=[],
-            error=ErrorResponse(code="AGENT_INVALID_INPUT", message="agent input invalid"),
-            checkpoint=request.checkpoint,
-        )
-    except Exception:
-        _logger.exception("run failed taskId=%s", request.taskId)
-        response = RunResponse(
-            taskId=request.taskId,
-            status=TaskStatus.FAILED,
-            operations=[],
-            error=ErrorResponse(code="AGENT_FAILED", message="agent run failed"),
-            checkpoint=request.checkpoint,
-        )
-    else:
-        response = RunResponse(
-            taskId=request.taskId,
-            status=TaskStatus.SUCCEEDED,
-            operations=operations,
-            checkpoint=request.checkpoint,
-        )
-    with state.lock:
-        if state.cancelled:
-            response = _cancelled(request.taskId)
-        state.response = response
-    emit_run_trace(exporter, settings, request.taskId, response.status.value,
-                   usage["prompt"], usage["completion"], (perf_counter() - started) * 1000)
-    return response
-
-
-def _cancelled(task_id: uuid.UUID) -> RunResponse:
-    return RunResponse(taskId=task_id, status=TaskStatus.CANCELLED, operations=[], replayed=False)
 
 
 def _format_event(event: str, payload: RunDeltaEvent | RunResponse) -> str:

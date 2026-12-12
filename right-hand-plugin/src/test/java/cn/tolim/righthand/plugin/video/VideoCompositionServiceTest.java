@@ -11,15 +11,20 @@ import cn.tolim.righthand.plugin.support.MemoryStorage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -104,6 +109,53 @@ class VideoCompositionServiceTest {
     }
 
     @Test
+    void retriesOnceWithReencodeWhenTheStreamCopyFails() throws IOException {
+        Path stub = script("copy-fails.sh", """
+                #!/bin/sh
+                for argument in "$@"; do
+                  if [ "$argument" = "copy" ]; then exit 9; fi
+                done
+                printf 'ftyppayload' > output.mp4
+                """);
+        List<List<String>> commands = new ArrayList<>();
+        MediaAsset first = stored("video/mp4", new byte[]{1, 2, 3});
+        MediaAsset second = stored("video/mp4", new byte[]{4, 5, 6});
+
+        MediaAsset composed = service(new FfmpegRunner(stub, Duration.ofSeconds(10), commands::add)).compose(
+                new VideoCompositionOperation.Concat(List.of(first.assetId(), second.assetId())));
+
+        assertEquals(2, commands.size());
+        assertTrue(commands.getFirst().contains("copy"), commands.getFirst().toString());
+        assertFalse(commands.getFirst().contains("libx264"), commands.getFirst().toString());
+        assertTrue(commands.getLast().contains("libx264"), commands.getLast().toString());
+        assertFalse(commands.getLast().contains("copy"), commands.getLast().toString());
+        assertEquals("video/mp4", composed.mediaType());
+        assertEquals("ftyppayload".length(), composed.sizeBytes());
+    }
+
+    @Test
+    void doesNotRetryWhenTheStreamCopyTimesOut() throws IOException {
+        Path stub = script("copy-hangs.sh", """
+                #!/bin/sh
+                for argument in "$@"; do
+                  if [ "$argument" = "copy" ]; then exec sleep 30; fi
+                done
+                exit 0
+                """);
+        List<List<String>> commands = new ArrayList<>();
+        MediaAsset first = stored("video/mp4", new byte[]{1, 2, 3});
+        MediaAsset second = stored("video/mp4", new byte[]{4, 5, 6});
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service(new FfmpegRunner(stub, Duration.ofMillis(200), commands::add)).compose(
+                        new VideoCompositionOperation.Concat(List.of(first.assetId(), second.assetId()))));
+
+        assertEquals(PluginErrorCode.VIDEO_COMPOSITION_TIMEOUT, exception.errorCode());
+        assertEquals(1, commands.size());
+        assertTrue(commands.getFirst().contains("copy"), commands.getFirst().toString());
+    }
+
+    @Test
     void createsTheWorkRootWhenItDoesNotExist() {
         Path workRoot = tempDir.resolve("nested/video");
 
@@ -127,6 +179,21 @@ class VideoCompositionServiceTest {
     private VideoCompositionService service(long maxInputBytes, long maxOutputBytes, Path workRoot) {
         return new VideoCompositionService(assets, storage, Clock.fixed(NOW, ZoneOffset.UTC), runner, workRoot,
                 maxInputBytes, maxOutputBytes);
+    }
+
+    private VideoCompositionService service(FfmpegRunner stubRunner) {
+        return new VideoCompositionService(assets, storage, Clock.fixed(NOW, ZoneOffset.UTC), stubRunner,
+                tempDir.resolve("work"), GENEROUS_BYTES, GENEROUS_BYTES);
+    }
+
+    private Path script(String fileName, String content) {
+        try {
+            Path script = Files.writeString(tempDir.resolve(fileName), content);
+            Files.setPosixFilePermissions(script, PosixFilePermissions.fromString("rwxr-xr-x"));
+            return script;
+        } catch (IOException exception) {
+            throw new UncheckedIOException(exception);
+        }
     }
 
     private MediaAsset stored(String mediaType, byte[] content) {

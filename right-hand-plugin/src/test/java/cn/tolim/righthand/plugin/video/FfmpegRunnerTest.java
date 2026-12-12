@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -96,6 +97,16 @@ class FfmpegRunnerTest {
 
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, zero.errorCode());
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, negative.errorCode());
+    }
+
+    @Test
+    void recordsTheExecutedCommandBeforeStarting() {
+        List<List<String>> commands = new ArrayList<>();
+        FfmpegRunner runner = new FfmpegRunner(SHELL, Duration.ofSeconds(10), commands::add);
+
+        runner.run(List.of("-c", "exit 0"), tempDir);
+
+        assertEquals(List.of(List.of(SHELL.toString(), "-c", "exit 0")), commands);
     }
 
     @Test

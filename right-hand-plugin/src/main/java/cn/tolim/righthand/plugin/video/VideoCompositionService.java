@@ -106,8 +106,7 @@ public final class VideoCompositionService {
         Path output = switch (operation) {
             case VideoCompositionOperation.Concat concat -> {
                 writeConcatList(workspace, concat.assetIds().size());
-                yield run(VideoCompositionCommands.concat(), workspace,
-                        workspace.resolve(VideoCompositionCommands.OUTPUT_VIDEO_NAME));
+                yield concatWithStreamCopyFallback(workspace);
             }
             case VideoCompositionOperation.Trim trim -> run(
                     VideoCompositionCommands.trim(trim.startSeconds(), trim.endSeconds()), workspace,
@@ -119,14 +118,31 @@ public final class VideoCompositionService {
         return readOutput(output);
     }
 
+    private Path concatWithStreamCopyFallback(Path workspace) {
+        Path output = workspace.resolve(VideoCompositionCommands.OUTPUT_VIDEO_NAME);
+        FfmpegRunner.Outcome copy = execute(VideoCompositionCommands.concatCopy(), workspace);
+        if (copy.exitCode() != 0) {
+            log.warn("video composition concat stream copy rejected operation=concat exitCode={}",
+                    copy.exitCode());
+            return run(VideoCompositionCommands.concat(), workspace, output);
+        }
+        Validate.isTrue(Files.isRegularFile(output), PluginErrorCode.VIDEO_COMPOSITION_PROCESS_FAILED, "output");
+        return output;
+    }
+
     private Path run(List<String> arguments, Path workspace, Path output) {
-        FfmpegRunner.Outcome outcome = ffmpegRunner.run(arguments, workspace);
-        Validate.isTrue(!outcome.timedOut(), PluginErrorCode.VIDEO_COMPOSITION_TIMEOUT,
-                ffmpegRunner.timeout().toSeconds() + "s");
+        FfmpegRunner.Outcome outcome = execute(arguments, workspace);
         Validate.isTrue(outcome.exitCode() == 0, PluginErrorCode.VIDEO_COMPOSITION_PROCESS_FAILED,
                 "exit:" + outcome.exitCode());
         Validate.isTrue(Files.isRegularFile(output), PluginErrorCode.VIDEO_COMPOSITION_PROCESS_FAILED, "output");
         return output;
+    }
+
+    private FfmpegRunner.Outcome execute(List<String> arguments, Path workspace) {
+        FfmpegRunner.Outcome outcome = ffmpegRunner.run(arguments, workspace);
+        Validate.isTrue(!outcome.timedOut(), PluginErrorCode.VIDEO_COMPOSITION_TIMEOUT,
+                ffmpegRunner.timeout().toSeconds() + "s");
+        return outcome;
     }
 
     private MediaAsset store(byte[] content, VideoCompositionOperation operation, MediaAsset linkage) {
