@@ -8,6 +8,7 @@ import cn.tolim.righthand.request.dto.TaskBatchAcceptedView;
 import cn.tolim.righthand.request.dto.TaskBatchCreateRequest;
 import cn.tolim.righthand.task.submission.TaskSubmission;
 import cn.tolim.righthand.task.submission.TaskSubmissionService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,6 +28,7 @@ public class TaskBatchController {
         this.submissionService = submissionService;
     }
 
+    @Operation(summary = "批量提交任务")
     @PostMapping(ApiRoutes.TASKS_BATCH)
     public ResponseEntity<TaskBatchAcceptedView> createBatch(
             @Valid @RequestBody TaskBatchCreateRequest request) {

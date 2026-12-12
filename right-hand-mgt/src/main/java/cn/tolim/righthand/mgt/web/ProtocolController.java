@@ -8,6 +8,7 @@ import cn.tolim.righthand.request.dto.ProtocolEnableRequest;
 import cn.tolim.righthand.request.dto.ProtocolView;
 import cn.tolim.righthand.request.dto.ProtocolsView;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,17 +29,20 @@ public class ProtocolController {
         this.packageStore = Validate.notNull(packageStore, "packageStore");
     }
 
+    @Operation(summary = "查询协议列表")
     @GetMapping
     public ProtocolsView list() {
         return new ProtocolsView(registry.list().stream().map(ProtocolController::toView).toList());
     }
 
+    @Operation(summary = "启用协议版本")
     @PostMapping("/{name}/enable")
     public ProtocolView enable(@PathVariable("name") String name,
                                @Valid @RequestBody ProtocolEnableRequest request) {
         return toView(registry.register(packageStore.enable(name, request.version())));
     }
 
+    @Operation(summary = "回滚协议版本")
     @PostMapping("/{name}/rollback")
     public ProtocolView rollback(@PathVariable("name") String name) {
         return toView(registry.register(packageStore.rollback(name)));

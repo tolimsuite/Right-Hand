@@ -8,6 +8,7 @@ import cn.tolim.righthand.domain.canvas.CanvasParticipantUpdate;
 import cn.tolim.righthand.request.dto.PresenceListView;
 import cn.tolim.righthand.request.dto.PresenceUpdateRequest;
 import cn.tolim.righthand.request.dto.PresenceView;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -29,12 +30,14 @@ public class CanvasPresenceController {
         this.presenceService = Validate.notNull(presenceService, "presenceService");
     }
 
+    @Operation(summary = "上报协作在线心跳")
     @PostMapping
     public PresenceView heartbeat(@PathVariable("canvasId") String canvasId,
                                   @Valid @RequestBody PresenceUpdateRequest request) {
         return PresenceView.of(presenceService.heartbeat(Id.of(canvasId), toUpdate(request)));
     }
 
+    @Operation(summary = "查询在线参与者列表")
     @GetMapping
     public PresenceListView list(@PathVariable("canvasId") String canvasId) {
         return new PresenceListView(presenceService.active(Id.of(canvasId)).stream()

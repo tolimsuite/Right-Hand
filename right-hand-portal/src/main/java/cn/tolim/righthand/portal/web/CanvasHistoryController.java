@@ -10,6 +10,7 @@ import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.request.dto.CanvasView;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,6 +37,7 @@ public class CanvasHistoryController {
         this.documentRepository = documentRepository;
     }
 
+    @Operation(summary = "查询画布版本历史")
     @GetMapping("/{canvasId}/history")
     public HistoryView history(@PathVariable("canvasId") String canvasId,
                                @RequestParam(name = "limit", defaultValue = DEFAULT_LIMIT) String limit) {
@@ -47,6 +49,7 @@ public class CanvasHistoryController {
                         .toList());
     }
 
+    @Operation(summary = "恢复画布到指定版本")
     @PostMapping("/{canvasId}/history/{version}/restore")
     public CanvasView restore(@PathVariable("canvasId") String canvasId,
                               @PathVariable("version") String version) {

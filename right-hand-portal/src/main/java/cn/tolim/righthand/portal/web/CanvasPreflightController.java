@@ -36,6 +36,7 @@ public class CanvasPreflightController {
         this.preflightService = preflightService;
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "预检操作批次并汇总问题")
     @PostMapping("/{canvasId}/operations/preflight")
     public PreflightView preflight(@PathVariable("canvasId") String canvasId,
                                    @RequestBody List<OperationDto> operations) {

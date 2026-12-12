@@ -7,6 +7,7 @@ import cn.tolim.righthand.request.dto.CreationHistoryEntryView;
 import cn.tolim.righthand.request.dto.CreationHistoryView;
 import cn.tolim.righthand.task.history.CreationHistoryEntry;
 import cn.tolim.righthand.task.history.CreationHistoryService;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,6 +31,7 @@ public class CreationHistoryController {
         this.creationHistoryService = creationHistoryService;
     }
 
+    @Operation(summary = "查询创作历史时间线")
     @GetMapping("/{canvasId}/creation-history")
     public CreationHistoryView creationHistory(@PathVariable("canvasId") String canvasId,
                                                @RequestParam(name = LIMIT_PARAM, defaultValue = DEFAULT_LIMIT)

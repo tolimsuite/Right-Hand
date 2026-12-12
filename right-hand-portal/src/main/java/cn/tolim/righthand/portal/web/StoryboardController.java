@@ -23,6 +23,7 @@ import cn.tolim.righthand.request.dto.StoryboardShotView;
 import cn.tolim.righthand.request.dto.StoryboardUpdateRequest;
 import cn.tolim.righthand.request.dto.StoryboardView;
 import cn.tolim.righthand.request.web.ApiRoutes;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -53,6 +54,7 @@ public class StoryboardController {
         this.storyboardService = Validate.notNull(storyboardService, "storyboardService");
     }
 
+    @Operation(summary = "创建故事板")
     @PostMapping
     public ResponseEntity<StoryboardView> create(@PathVariable("canvasId") String canvasId,
                                                  @Valid @RequestBody StoryboardCreateRequest request) {
@@ -61,6 +63,7 @@ public class StoryboardController {
                 .body(StoryboardView.of(storyboard));
     }
 
+    @Operation(summary = "分页查询故事板")
     @GetMapping
     public StoryboardPageView list(@PathVariable("canvasId") String canvasId,
                                    @RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
@@ -72,12 +75,14 @@ public class StoryboardController {
                 found.page(), found.size(), found.hasNext());
     }
 
+    @Operation(summary = "查询故事板详情")
     @GetMapping("/{storyboardId}")
     public StoryboardDetailView find(@PathVariable("canvasId") String canvasId,
                                      @PathVariable("storyboardId") String storyboardId) {
         return toDetail(storyboardService.find(Id.of(canvasId), Id.of(storyboardId)));
     }
 
+    @Operation(summary = "更新故事板")
     @PatchMapping("/{storyboardId}")
     public StoryboardView update(@PathVariable("canvasId") String canvasId,
                                  @PathVariable("storyboardId") String storyboardId,
@@ -86,6 +91,7 @@ public class StoryboardController {
                 request.status()));
     }
 
+    @Operation(summary = "删除故事板")
     @DeleteMapping("/{storyboardId}")
     public ResponseEntity<Void> delete(@PathVariable("canvasId") String canvasId,
                                        @PathVariable("storyboardId") String storyboardId) {
@@ -93,6 +99,7 @@ public class StoryboardController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "新增故事板场景")
     @PostMapping("/{storyboardId}/scenes")
     public ResponseEntity<StoryboardSceneView> addScene(@PathVariable("canvasId") String canvasId,
                                                         @PathVariable("storyboardId") String storyboardId,
@@ -104,6 +111,7 @@ public class StoryboardController {
         return ResponseEntity.created(location).body(StoryboardSceneView.of(scene, List.of()));
     }
 
+    @Operation(summary = "查询故事板场景详情")
     @GetMapping("/{storyboardId}/scenes/{sceneId}")
     public StoryboardSceneView findScene(@PathVariable("canvasId") String canvasId,
                                          @PathVariable("storyboardId") String storyboardId,
@@ -111,6 +119,7 @@ public class StoryboardController {
         return toSceneView(storyboardService.findScene(Id.of(canvasId), Id.of(storyboardId), Id.of(sceneId)));
     }
 
+    @Operation(summary = "更新故事板场景")
     @PatchMapping("/{storyboardId}/scenes/{sceneId}")
     public StoryboardSceneView updateScene(@PathVariable("canvasId") String canvasId,
                                            @PathVariable("storyboardId") String storyboardId,
@@ -120,6 +129,7 @@ public class StoryboardController {
                 request.title(), request.summary(), request.shotJson()));
     }
 
+    @Operation(summary = "删除故事板场景")
     @DeleteMapping("/{storyboardId}/scenes/{sceneId}")
     public ResponseEntity<Void> deleteScene(@PathVariable("canvasId") String canvasId,
                                             @PathVariable("storyboardId") String storyboardId,
@@ -128,6 +138,7 @@ public class StoryboardController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "调整故事板场景顺序")
     @PutMapping("/{storyboardId}/scenes/order")
     public StoryboardDetailView reorderScenes(@PathVariable("canvasId") String canvasId,
                                               @PathVariable("storyboardId") String storyboardId,
@@ -136,6 +147,7 @@ public class StoryboardController {
                 identifiers(request)));
     }
 
+    @Operation(summary = "新增场景镜头")
     @PostMapping("/{storyboardId}/scenes/{sceneId}/shots")
     public ResponseEntity<StoryboardShotView> addShot(@PathVariable("canvasId") String canvasId,
                                                       @PathVariable("storyboardId") String storyboardId,
@@ -149,6 +161,7 @@ public class StoryboardController {
         return ResponseEntity.created(location).body(StoryboardShotView.of(shot));
     }
 
+    @Operation(summary = "更新场景镜头")
     @PatchMapping("/{storyboardId}/scenes/{sceneId}/shots/{shotId}")
     public StoryboardSceneView updateShot(@PathVariable("canvasId") String canvasId,
                                           @PathVariable("storyboardId") String storyboardId,
@@ -160,6 +173,7 @@ public class StoryboardController {
                 request.referenceUri(), request.status()));
     }
 
+    @Operation(summary = "删除场景镜头")
     @DeleteMapping("/{storyboardId}/scenes/{sceneId}/shots/{shotId}")
     public ResponseEntity<Void> deleteShot(@PathVariable("canvasId") String canvasId,
                                            @PathVariable("storyboardId") String storyboardId,
@@ -169,6 +183,7 @@ public class StoryboardController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "调整场景镜头顺序")
     @PutMapping("/{storyboardId}/scenes/{sceneId}/shots/order")
     public StoryboardSceneView reorderShots(@PathVariable("canvasId") String canvasId,
                                             @PathVariable("storyboardId") String storyboardId,

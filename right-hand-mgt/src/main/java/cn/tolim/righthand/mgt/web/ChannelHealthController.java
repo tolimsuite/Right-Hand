@@ -13,6 +13,7 @@ import cn.tolim.righthand.request.dto.ChannelHealthView;
 import cn.tolim.righthand.request.dto.ChannelUsageItemView;
 import cn.tolim.righthand.request.dto.ChannelUsageView;
 import cn.tolim.righthand.request.web.ApiRoutes;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -47,6 +48,7 @@ public class ChannelHealthController {
         this.clock = Validate.notNull(clock, "clock");
     }
 
+    @Operation(summary = "查询渠道健康统计")
     @GetMapping("/health")
     public ChannelHealthView health(@RequestParam(name = "hours", defaultValue = "24") String hours,
                                     @RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
@@ -60,6 +62,7 @@ public class ChannelHealthController {
                 found.total(), found.page(), found.size(), found.hasNext());
     }
 
+    @Operation(summary = "查询渠道用量统计")
     @GetMapping("/usage")
     public ChannelUsageView usage(@RequestParam(name = "hours", defaultValue = "24") String hours,
                                   @RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,

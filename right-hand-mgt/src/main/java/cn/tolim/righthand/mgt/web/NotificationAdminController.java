@@ -13,6 +13,7 @@ import cn.tolim.righthand.request.dto.NotificationPageView;
 import cn.tolim.righthand.request.dto.NotificationView;
 import cn.tolim.righthand.request.web.ApiRoutes;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -37,6 +38,7 @@ public class NotificationAdminController {
         this.notifications = notifications;
     }
 
+    @Operation(summary = "广播通知公告")
     @PostMapping("/broadcast")
     public ResponseEntity<NotificationView> broadcast(@Valid @RequestBody BroadcastNotificationRequest request) {
         Notification notification = notifications.broadcast(new NotificationDraft(NotificationType.ANNOUNCEMENT,
@@ -45,6 +47,7 @@ public class NotificationAdminController {
                 .body(NotificationView.of(notification));
     }
 
+    @Operation(summary = "分页查询全部通知")
     @GetMapping
     public NotificationPageView list(@RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
                                      @RequestParam(name = "size", defaultValue = DEFAULT_SIZE) String size) {

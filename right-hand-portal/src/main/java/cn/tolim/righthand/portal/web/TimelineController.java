@@ -17,6 +17,7 @@ import cn.tolim.righthand.request.dto.TimelineTrackCreateRequest;
 import cn.tolim.righthand.request.dto.TimelineTrackUpdateRequest;
 import cn.tolim.righthand.request.dto.TimelineTrackView;
 import cn.tolim.righthand.request.web.ApiRoutes;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -46,6 +47,7 @@ public class TimelineController {
         this.timelineService = Validate.notNull(timelineService, "timelineService");
     }
 
+    @Operation(summary = "分页查询画布时间线")
     @GetMapping
     public TimelinePageView list(@PathVariable("canvasId") String canvasId,
                                  @RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
@@ -59,6 +61,7 @@ public class TimelineController {
         return new TimelinePageView(items, found.total(), found.page(), found.size(), found.hasNext());
     }
 
+    @Operation(summary = "创建时间线轨道")
     @PostMapping("/tracks")
     public ResponseEntity<TimelineTrackView> createTrack(@PathVariable("canvasId") String canvasId,
                                                          @Valid @RequestBody TimelineTrackCreateRequest request) {
@@ -68,12 +71,14 @@ public class TimelineController {
                 .body(TimelineTrackView.of(track, List.of()));
     }
 
+    @Operation(summary = "查询时间线轨道详情")
     @GetMapping("/tracks/{trackId}")
     public TimelineTrackView findTrack(@PathVariable("canvasId") String canvasId,
                                        @PathVariable("trackId") String trackId) {
         return toView(timelineService.findTrack(Id.of(canvasId), Id.of(trackId)));
     }
 
+    @Operation(summary = "更新时间线轨道")
     @PatchMapping("/tracks/{trackId}")
     public TimelineTrackView updateTrack(@PathVariable("canvasId") String canvasId,
                                          @PathVariable("trackId") String trackId,
@@ -82,6 +87,7 @@ public class TimelineController {
                 request.ordinal()));
     }
 
+    @Operation(summary = "删除时间线轨道")
     @DeleteMapping("/tracks/{trackId}")
     public ResponseEntity<Void> deleteTrack(@PathVariable("canvasId") String canvasId,
                                             @PathVariable("trackId") String trackId) {
@@ -89,6 +95,7 @@ public class TimelineController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "新增轨道片段")
     @PostMapping("/tracks/{trackId}/clips")
     public ResponseEntity<TimelineClipView> addClip(@PathVariable("canvasId") String canvasId,
                                                     @PathVariable("trackId") String trackId,
@@ -100,6 +107,7 @@ public class TimelineController {
         return ResponseEntity.created(location).body(TimelineClipView.of(clip));
     }
 
+    @Operation(summary = "更新轨道片段")
     @PatchMapping("/tracks/{trackId}/clips/{clipId}")
     public TimelineClipView updateClip(@PathVariable("canvasId") String canvasId,
                                        @PathVariable("trackId") String trackId,
@@ -110,6 +118,7 @@ public class TimelineController {
                 request.subtitleText()));
     }
 
+    @Operation(summary = "删除轨道片段")
     @DeleteMapping("/tracks/{trackId}/clips/{clipId}")
     public ResponseEntity<Void> deleteClip(@PathVariable("canvasId") String canvasId,
                                            @PathVariable("trackId") String trackId,

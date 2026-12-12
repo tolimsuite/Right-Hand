@@ -70,6 +70,7 @@ public class CanvasController {
         this.operationApplier = Validate.notNull(operationApplier, "operationApplier");
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "创建画布")
     @PostMapping
     public ResponseEntity<CanvasView> create(@RequestBody(required = false) CanvasCreateRequest request) {
         String title = request == null ? null : request.title();
@@ -81,6 +82,7 @@ public class CanvasController {
                 .body(toView(canvas, document));
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "分页查询画布列表")
     @GetMapping
     public CanvasPageView list(@RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
                                @RequestParam(name = "size", defaultValue = DEFAULT_SIZE) String size) {
@@ -94,6 +96,7 @@ public class CanvasController {
                 .toList(), found.total(), found.page(), found.size(), found.hasNext());
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "获取画布详情（支持 ETag）")
     @GetMapping("/{canvasId}")
     public ResponseEntity<CanvasView> find(@PathVariable("canvasId") String canvasId,
                                            @RequestHeader(name = HttpHeaders.IF_NONE_MATCH, required = false)
@@ -108,12 +111,14 @@ public class CanvasController {
         return ResponseEntity.ok().eTag(etag).body(toView(found, documentOf(canvas)));
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "删除画布")
     @DeleteMapping("/{canvasId}")
     public ResponseEntity<Void> delete(@PathVariable("canvasId") String canvasId) {
         canvasRepository.delete(Id.of(canvasId));
         return ResponseEntity.noContent().build();
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "提交操作批次并返回执行凭据")
     @PostMapping("/{canvasId}/operations")
     public ResponseEntity<OperationBatchView> applyOperations(@PathVariable("canvasId") String canvasId,
                                                               @RequestBody List<OperationDto> operations,

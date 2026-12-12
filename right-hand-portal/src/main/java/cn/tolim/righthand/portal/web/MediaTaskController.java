@@ -7,6 +7,7 @@ import cn.tolim.righthand.request.dto.MediaTaskRequest;
 import cn.tolim.righthand.request.dto.TaskAcceptedView;
 import cn.tolim.righthand.task.media.MediaTaskSubmission;
 import cn.tolim.righthand.task.media.MediaTaskSubmissionService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,6 +28,7 @@ public class MediaTaskController {
         this.submissionService = Validate.notNull(submissionService, "submissionService");
     }
 
+    @Operation(summary = "提交媒体生成任务")
     @PostMapping
     public ResponseEntity<TaskAcceptedView> create(@Valid @RequestBody MediaTaskRequest request) {
         Task task = submissionService.submit(new MediaTaskSubmission(Id.of(request.canvasId()), request.capability(),

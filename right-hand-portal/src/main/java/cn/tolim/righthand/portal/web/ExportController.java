@@ -3,6 +3,7 @@ package cn.tolim.righthand.portal.web;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.canvas.transfer.CanvasExportService;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -23,6 +24,7 @@ public class ExportController {
         this.exportService = Validate.notNull(exportService, "exportService");
     }
 
+    @Operation(summary = "导出画布为 ZIP 归档")
     @GetMapping(path = ApiRoutes.CANVASES + "/{canvasId}/export")
     public ResponseEntity<byte[]> export(@PathVariable("canvasId") String canvasId) {
         byte[] archive = exportService.export(Id.of(canvasId));

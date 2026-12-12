@@ -11,6 +11,7 @@ import cn.tolim.righthand.plugin.profile.SubjectProfileService;
 import cn.tolim.righthand.request.dto.SubjectCreateRequest;
 import cn.tolim.righthand.request.dto.SubjectPageView;
 import cn.tolim.righthand.request.dto.SubjectView;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -40,6 +41,7 @@ public class SubjectProfileController {
         this.subjectProfileService = Validate.notNull(subjectProfileService, "subjectProfileService");
     }
 
+    @Operation(summary = "创建主体档案")
     @PostMapping
     public ResponseEntity<SubjectView> create(@Valid @RequestBody SubjectCreateRequest request) {
         List<Id> assetIds = request.assetIds() == null
@@ -50,6 +52,7 @@ public class SubjectProfileController {
         return ResponseEntity.created(location).body(SubjectView.of(profile));
     }
 
+    @Operation(summary = "分页查询主体档案")
     @GetMapping
     public SubjectPageView list(@RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
                                 @RequestParam(name = "size", defaultValue = DEFAULT_SIZE) String size) {
@@ -60,11 +63,13 @@ public class SubjectProfileController {
                 found.page(), found.size(), found.hasNext());
     }
 
+    @Operation(summary = "查询主体档案详情")
     @GetMapping("/{subjectProfileId}")
     public SubjectView find(@PathVariable("subjectProfileId") String subjectProfileId) {
         return SubjectView.of(subjectProfileService.find(Id.of(subjectProfileId)));
     }
 
+    @Operation(summary = "删除主体档案")
     @DeleteMapping("/{subjectProfileId}")
     public ResponseEntity<Void> delete(@PathVariable("subjectProfileId") String subjectProfileId) {
         subjectProfileService.delete(Id.of(subjectProfileId));

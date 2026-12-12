@@ -8,6 +8,7 @@ import cn.tolim.righthand.domain.identity.LocalIdentityService;
 import cn.tolim.righthand.request.dto.CurrentUserView;
 import cn.tolim.righthand.request.web.ApiRoutes;
 import jakarta.servlet.http.HttpServletRequest;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
@@ -27,6 +28,7 @@ public class SessionController {
         this.identityService = Validate.notNull(identityService, "identityService");
     }
 
+    @Operation(summary = "查询当前登录用户")
     @GetMapping(ApiRoutes.ME)
     public CurrentUserView me(Authentication authentication) {
         if (!(authentication.getPrincipal() instanceof OidcUser oidcUser)) {
@@ -40,6 +42,7 @@ public class SessionController {
         return CurrentUserView.of(identity, authorities);
     }
 
+    @Operation(summary = "获取 CSRF 令牌")
     @GetMapping(ApiRoutes.SESSION + "/csrf")
     public CsrfTokenView csrf(HttpServletRequest request) {
         CsrfToken token = deferredToken(request).get();

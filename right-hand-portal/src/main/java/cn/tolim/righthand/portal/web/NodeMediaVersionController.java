@@ -11,6 +11,7 @@ import cn.tolim.righthand.domain.canvas.NodeMediaVersion;
 import cn.tolim.righthand.request.dto.MediaVersionCreateRequest;
 import cn.tolim.righthand.request.dto.MediaVersionPageView;
 import cn.tolim.righthand.request.dto.MediaVersionView;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,6 +39,7 @@ public class NodeMediaVersionController {
         this.versionService = Validate.notNull(versionService, "versionService");
     }
 
+    @Operation(summary = "记录节点媒体版本")
     @PostMapping
     public ResponseEntity<MediaVersionView> record(@PathVariable("canvasId") String canvasId,
                                                    @PathVariable("nodeId") String nodeId,
@@ -49,6 +51,7 @@ public class NodeMediaVersionController {
         return ResponseEntity.created(location).body(MediaVersionView.of(version));
     }
 
+    @Operation(summary = "分页查询节点媒体版本")
     @GetMapping
     public MediaVersionPageView list(@PathVariable("canvasId") String canvasId,
                                      @PathVariable("nodeId") String nodeId,

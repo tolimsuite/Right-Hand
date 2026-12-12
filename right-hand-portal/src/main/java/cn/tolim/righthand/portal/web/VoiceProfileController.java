@@ -12,6 +12,7 @@ import cn.tolim.righthand.plugin.profile.VoiceProfileService;
 import cn.tolim.righthand.request.dto.VoiceProfileCreateRequest;
 import cn.tolim.righthand.request.dto.VoiceProfilePageView;
 import cn.tolim.righthand.request.dto.VoiceProfileView;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -40,6 +41,7 @@ public class VoiceProfileController {
         this.voiceProfileService = Validate.notNull(voiceProfileService, "voiceProfileService");
     }
 
+    @Operation(summary = "创建音色档案")
     @PostMapping
     public ResponseEntity<VoiceProfileView> create(@Valid @RequestBody VoiceProfileCreateRequest request) {
         VoiceProfile profile = voiceProfileService.create(request.name(), request.provider(), request.model(),
@@ -49,6 +51,7 @@ public class VoiceProfileController {
         return ResponseEntity.created(location).body(VoiceProfileView.of(profile));
     }
 
+    @Operation(summary = "分页查询音色档案")
     @GetMapping
     public VoiceProfilePageView list(@RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
                                      @RequestParam(name = "size", defaultValue = DEFAULT_SIZE) String size) {
@@ -59,11 +62,13 @@ public class VoiceProfileController {
                 found.total(), found.page(), found.size(), found.hasNext());
     }
 
+    @Operation(summary = "查询音色档案详情")
     @GetMapping("/{voiceProfileId}")
     public VoiceProfileView find(@PathVariable("voiceProfileId") String voiceProfileId) {
         return VoiceProfileView.of(voiceProfileService.find(Id.of(voiceProfileId)));
     }
 
+    @Operation(summary = "删除音色档案")
     @DeleteMapping("/{voiceProfileId}")
     public ResponseEntity<Void> delete(@PathVariable("voiceProfileId") String voiceProfileId) {
         voiceProfileService.delete(Id.of(voiceProfileId));

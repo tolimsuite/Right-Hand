@@ -14,6 +14,7 @@ import cn.tolim.righthand.request.dto.BillingQuoteRequest;
 import cn.tolim.righthand.request.dto.MoneyView;
 import cn.tolim.righthand.request.dto.PricingQuoteRequest;
 import cn.tolim.righthand.request.web.ApiRoutes;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -44,11 +45,13 @@ public class BillingController {
         this.pricingEngine = pricingEngine;
     }
 
+    @Operation(summary = "查询账户余额")
     @GetMapping("/balance")
     public MoneyView balance() {
         return MoneyView.of(billingGateway.balance());
     }
 
+    @Operation(summary = "查询任务计费流水")
     @GetMapping("/tasks/{taskId}")
     public BillingLedgerView ledger(@PathVariable("taskId") String taskId) {
         return taskLedgerQuery.findTaskLedger(Id.of(taskId))
@@ -56,12 +59,14 @@ public class BillingController {
                 .orElseThrow(() -> new BizException(CommunalErrorCode.NOT_FOUND, taskId));
     }
 
+    @Operation(summary = "归一化费用估算结果")
     @PostMapping("/quote")
     public MoneyView quote(@Valid @RequestBody BillingQuoteRequest request) {
         // Provider prices live in the plugin channel host; the quote only normalizes an already valid estimate.
         return MoneyView.of(Money.of(request.estimatedCost(), request.currency()));
     }
 
+    @Operation(summary = "按计价规则生成报价")
     @PostMapping("/pricing/quote")
     public MoneyView pricingQuote(@Valid @RequestBody PricingQuoteRequest request) {
         return MoneyView.of(pricingEngine.quote(request.toQuote()));

@@ -18,6 +18,7 @@ import cn.tolim.righthand.request.dto.ChannelsView;
 import cn.tolim.righthand.request.channel.AsyncChannelGatewayHolder;
 import cn.tolim.righthand.request.channel.ChannelGatewayHolder;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -48,27 +49,32 @@ public class ChannelsController {
         this.channelAdminService = Validate.notNull(channelAdminService, "channelAdminService");
     }
 
+    @Operation(summary = "查询渠道列表")
     @GetMapping
     public ChannelsView list() {
         return view(channelAdminService.list());
     }
 
+    @Operation(summary = "重载渠道网关")
     @PostMapping("/reload")
     public ChannelsView reload() {
         refreshGateways();
         return view(channelAdminService.list());
     }
 
+    @Operation(summary = "查询渠道详情")
     @GetMapping("/{channelId}")
     public ChannelDetailView find(@PathVariable("channelId") String channelId) {
         return detail(channelAdminService.find(Id.of(channelId)));
     }
 
+    @Operation(summary = "查询渠道模型配置")
     @GetMapping("/{channelId}/models")
     public ChannelModelsView models(@PathVariable("channelId") String channelId) {
         return new ChannelModelsView(detail(channelAdminService.find(Id.of(channelId))).models());
     }
 
+    @Operation(summary = "创建渠道")
     @PostMapping
     public ResponseEntity<ChannelDetailView> create(@Valid @RequestBody ChannelSaveRequest request) {
         ChannelConfiguration created = channelAdminService.create(new ChannelAdminService.ChannelDraft(
@@ -78,6 +84,7 @@ public class ChannelsController {
                 .body(detail(created));
     }
 
+    @Operation(summary = "更新渠道")
     @PutMapping("/{channelId}")
     public ChannelDetailView update(@PathVariable("channelId") String channelId,
                                     @Valid @RequestBody ChannelUpdateRequest request) {
@@ -87,16 +94,19 @@ public class ChannelsController {
         return detail(updated);
     }
 
+    @Operation(summary = "启用渠道")
     @PostMapping("/{channelId}/enable")
     public ChannelDetailView enable(@PathVariable("channelId") String channelId) {
         return toggle(channelId, true);
     }
 
+    @Operation(summary = "停用渠道")
     @PostMapping("/{channelId}/disable")
     public ChannelDetailView disable(@PathVariable("channelId") String channelId) {
         return toggle(channelId, false);
     }
 
+    @Operation(summary = "删除渠道")
     @DeleteMapping("/{channelId}")
     public ResponseEntity<Void> delete(@PathVariable("channelId") String channelId) {
         channelAdminService.delete(Id.of(channelId));

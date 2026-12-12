@@ -12,6 +12,7 @@ import cn.tolim.righthand.domain.canvas.CanvasCommentStatus;
 import cn.tolim.righthand.request.dto.CommentCreateRequest;
 import cn.tolim.righthand.request.dto.CommentPageView;
 import cn.tolim.righthand.request.dto.CommentView;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -40,6 +41,7 @@ public class CanvasCommentController {
         this.commentService = Validate.notNull(commentService, "commentService");
     }
 
+    @Operation(summary = "创建评论或回复")
     @PostMapping
     public ResponseEntity<CommentView> create(@PathVariable("canvasId") String canvasId,
                                               @Valid @RequestBody CommentCreateRequest request) {
@@ -52,6 +54,7 @@ public class CanvasCommentController {
                 .body(CommentView.of(comment));
     }
 
+    @Operation(summary = "分页查询画布评论")
     @GetMapping
     public CommentPageView list(@PathVariable("canvasId") String canvasId,
                                 @RequestParam(name = "nodeId", required = false) String nodeId,
@@ -66,12 +69,14 @@ public class CanvasCommentController {
                 found.page(), found.size(), found.hasNext());
     }
 
+    @Operation(summary = "标记评论为已解决")
     @PostMapping("/{commentId}/resolve")
     public CommentView resolve(@PathVariable("canvasId") String canvasId,
                                @PathVariable("commentId") String commentId) {
         return CommentView.of(commentService.resolve(Id.of(canvasId), Id.of(commentId)));
     }
 
+    @Operation(summary = "删除评论")
     @DeleteMapping("/{commentId}")
     public ResponseEntity<Void> delete(@PathVariable("canvasId") String canvasId,
                                        @PathVariable("commentId") String commentId) {

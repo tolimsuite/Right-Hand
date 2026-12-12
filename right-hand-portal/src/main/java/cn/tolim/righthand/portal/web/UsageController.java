@@ -5,6 +5,7 @@ import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.ops.UsageService;
 import cn.tolim.righthand.request.dto.DailyUsageView;
 import cn.tolim.righthand.request.dto.UsageSummaryView;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,12 +26,14 @@ public class UsageController {
         this.usageService = usageService;
     }
 
+    @Operation(summary = "查询用量汇总")
     @GetMapping("/summary")
     public UsageSummaryView summary(@RequestParam(name = "from", required = false) String from,
                                     @RequestParam(name = "to", required = false) String to) {
         return UsageSummaryView.of(usageService.summary(parseInstant(from, "from"), parseInstant(to, "to")));
     }
 
+    @Operation(summary = "查询每日任务用量")
     @GetMapping("/tasks/daily")
     public DailyUsageView daily(@RequestParam(name = "from", required = false) String from,
                                 @RequestParam(name = "to", required = false) String to) {

@@ -11,6 +11,7 @@ import cn.tolim.righthand.request.dto.NotificationPageView;
 import cn.tolim.righthand.request.dto.NotificationUnreadCountView;
 import cn.tolim.righthand.request.dto.NotificationView;
 import cn.tolim.righthand.request.web.ApiRoutes;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,6 +36,7 @@ public class NotificationController {
         this.notifications = notifications;
     }
 
+    @Operation(summary = "分页查询通知列表")
     @GetMapping
     public NotificationPageView list(Authentication authentication,
                                      @RequestParam(name = "unread", defaultValue = "false") boolean unread,
@@ -47,12 +49,14 @@ public class NotificationController {
                 found.total(), found.page(), found.size(), found.hasNext());
     }
 
+    @Operation(summary = "标记通知为已读")
     @PostMapping("/{notificationId}/read")
     public NotificationView markRead(@PathVariable("notificationId") String notificationId,
                                      Authentication authentication) {
         return NotificationView.of(notifications.markRead(subject(authentication), Id.of(notificationId)));
     }
 
+    @Operation(summary = "查询未读通知数量")
     @GetMapping("/unread-count")
     public NotificationUnreadCountView unreadCount(Authentication authentication) {
         return new NotificationUnreadCountView(notifications.unreadCount(subject(authentication)));

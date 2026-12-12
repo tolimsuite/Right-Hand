@@ -12,6 +12,7 @@ import cn.tolim.righthand.request.dto.TaskView;
 import cn.tolim.righthand.task.submission.TaskCancellationService;
 import cn.tolim.righthand.task.submission.TaskSubmission;
 import cn.tolim.righthand.task.submission.TaskSubmissionService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -40,6 +41,7 @@ public class TaskController {
         this.cancellationService = cancellationService;
     }
 
+    @Operation(summary = "提交任务")
     @PostMapping
     public ResponseEntity<TaskAcceptedView> create(@Valid @RequestBody CreateTaskRequest request) {
         Task task = submissionService.submit(new TaskSubmission(Id.of(request.canvasId()), request.canvasVersion(),
@@ -48,6 +50,7 @@ public class TaskController {
                 .body(new TaskAcceptedView(task.taskId().value(), task.status().code()));
     }
 
+    @Operation(summary = "查询任务详情")
     @GetMapping("/{taskId}")
     public TaskView find(@PathVariable("taskId") String taskId) {
         return taskRepository.findById(Id.of(taskId))
@@ -55,6 +58,7 @@ public class TaskController {
                 .orElseThrow(() -> new BizException(CommunalErrorCode.NOT_FOUND, taskId));
     }
 
+    @Operation(summary = "取消任务（幂等）")
     @PostMapping("/{taskId}/cancel")
     public TaskView cancel(@PathVariable("taskId") String taskId,
                            @RequestParam(name = "forfeit", defaultValue = "false") boolean forfeit) {

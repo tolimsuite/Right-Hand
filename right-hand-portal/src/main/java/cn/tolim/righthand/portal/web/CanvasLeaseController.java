@@ -9,6 +9,7 @@ import cn.tolim.righthand.request.dto.LeaseAcquireRequest;
 import cn.tolim.righthand.request.dto.LeaseRenewRequest;
 import cn.tolim.righthand.request.dto.LeaseView;
 import cn.tolim.righthand.request.web.ApiRoutes;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -34,6 +35,7 @@ public class CanvasLeaseController {
         this.leaseService = Validate.notNull(leaseService, "leaseService");
     }
 
+    @Operation(summary = "获取节点编辑租约")
     @PostMapping
     public ResponseEntity<LeaseView> acquire(@PathVariable("canvasId") String canvasId,
                                              @Valid @RequestBody LeaseAcquireRequest request,
@@ -44,6 +46,7 @@ public class CanvasLeaseController {
                 + grant.nodeId().value())).body(toView(grant));
     }
 
+    @Operation(summary = "续订节点编辑租约")
     @PutMapping("/{nodeId}")
     public LeaseView renew(@PathVariable("canvasId") String canvasId,
                            @PathVariable("nodeId") String nodeId,
@@ -53,6 +56,7 @@ public class CanvasLeaseController {
                 actor(authentication), ttl(request.ttlSeconds())));
     }
 
+    @Operation(summary = "释放节点编辑租约")
     @DeleteMapping("/{nodeId}")
     public ResponseEntity<Void> release(@PathVariable("canvasId") String canvasId,
                                         @PathVariable("nodeId") String nodeId,

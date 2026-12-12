@@ -61,6 +61,7 @@ public class ApprovalController {
         this.approvalExecutionService = approvalExecutionService;
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "创建操作审批")
     @PostMapping
     public ResponseEntity<ApprovalView> create(@Valid @RequestBody ApprovalCreateRequest request) {
         List<Operation> operations = request.operations().stream().map(ApprovalController::toOperation).toList();
@@ -69,6 +70,7 @@ public class ApprovalController {
                 .body(toView(approval));
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "分页查询审批列表")
     @GetMapping
     public ApprovalPageView list(@RequestParam(name = "status", required = false) String status,
                                  @RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
@@ -81,16 +83,19 @@ public class ApprovalController {
                 found.total(), found.page(), found.size(), found.hasNext());
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "查询审批详情")
     @GetMapping("/{approvalId}")
     public ApprovalView find(@PathVariable("approvalId") String approvalId) {
         return toView(requireApproval(approvalId));
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "通过审批并执行挂起任务")
     @PostMapping("/{approvalId}/approve")
     public ApprovalView approve(@PathVariable("approvalId") String approvalId, Authentication authentication) {
         return toView(approvalExecutionService.approve(Id.of(approvalId), actor(authentication)));
     }
 
+    @io.swagger.v3.oas.annotations.Operation(summary = "拒绝审批并放弃挂起任务")
     @PostMapping("/{approvalId}/reject")
     public ApprovalView reject(@PathVariable("approvalId") String approvalId, Authentication authentication) {
         return toView(approvalExecutionService.reject(Id.of(approvalId), actor(authentication)));

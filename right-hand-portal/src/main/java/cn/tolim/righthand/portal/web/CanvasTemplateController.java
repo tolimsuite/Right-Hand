@@ -16,6 +16,7 @@ import cn.tolim.righthand.request.dto.CanvasView;
 import cn.tolim.righthand.request.dto.TemplateCreateRequest;
 import cn.tolim.righthand.request.dto.TemplatePageView;
 import cn.tolim.righthand.request.dto.TemplateView;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -44,6 +45,7 @@ public class CanvasTemplateController {
         this.templateService = Validate.notNull(templateService, "templateService");
     }
 
+    @Operation(summary = "从画布创建模板")
     @PostMapping
     public ResponseEntity<TemplateView> create(@Valid @RequestBody TemplateCreateRequest request) {
         CanvasTemplate template = templateService.create(Id.of(request.sourceCanvasId()), request.name(),
@@ -52,6 +54,7 @@ public class CanvasTemplateController {
                 .body(TemplateView.of(template));
     }
 
+    @Operation(summary = "分页查询模板列表")
     @GetMapping
     public TemplatePageView list(@RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
                                  @RequestParam(name = "size", defaultValue = DEFAULT_SIZE) String size) {
@@ -62,17 +65,20 @@ public class CanvasTemplateController {
                 found.page(), found.size(), found.hasNext());
     }
 
+    @Operation(summary = "查询模板详情")
     @GetMapping("/{templateId}")
     public TemplateView find(@PathVariable("templateId") String templateId) {
         return TemplateView.of(templateService.find(Id.of(templateId)));
     }
 
+    @Operation(summary = "删除模板")
     @DeleteMapping("/{templateId}")
     public ResponseEntity<Void> delete(@PathVariable("templateId") String templateId) {
         templateService.delete(Id.of(templateId));
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "用模板实例化新画布")
     @PostMapping("/{templateId}/instantiate")
     public ResponseEntity<CanvasView> instantiate(@PathVariable("templateId") String templateId) {
         CanvasTemplateService.InstantiatedCanvas instantiated = templateService.instantiate(Id.of(templateId));

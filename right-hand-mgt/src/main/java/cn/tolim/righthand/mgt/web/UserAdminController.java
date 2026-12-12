@@ -10,6 +10,7 @@ import cn.tolim.righthand.request.dto.UserStatusUpdateRequest;
 import cn.tolim.righthand.request.dto.UserView;
 import cn.tolim.righthand.request.web.ApiRoutes;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,6 +37,7 @@ public class UserAdminController {
         this.administrationService = administrationService;
     }
 
+    @Operation(summary = "分页查询用户列表")
     @GetMapping
     public UserPageView list(@RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
                              @RequestParam(name = "size", defaultValue = DEFAULT_SIZE) String size) {
@@ -44,18 +46,21 @@ public class UserAdminController {
                 parseNumber(size, "size", Integer::parseInt))));
     }
 
+    @Operation(summary = "更新用户状态")
     @PatchMapping("/{userId}/status")
     public UserView changeStatus(@PathVariable("userId") String userId,
                                  @Valid @RequestBody UserStatusUpdateRequest request) {
         return UserView.of(administrationService.changeStatus(Id.of(userId), request.status()));
     }
 
+    @Operation(summary = "为用户分配角色")
     @PutMapping("/{userId}/roles/{roleCode}")
     public UserView assignRole(@PathVariable("userId") String userId,
                                @PathVariable("roleCode") String roleCode) {
         return UserView.of(administrationService.assignRole(Id.of(userId), roleCode));
     }
 
+    @Operation(summary = "撤销用户角色")
     @DeleteMapping("/{userId}/roles/{roleCode}")
     public ResponseEntity<Void> revokeRole(@PathVariable("userId") String userId,
                                            @PathVariable("roleCode") String roleCode) {

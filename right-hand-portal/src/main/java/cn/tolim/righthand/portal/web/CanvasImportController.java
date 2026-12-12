@@ -6,6 +6,7 @@ import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.request.dto.CanvasView;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,6 +26,7 @@ public class CanvasImportController {
         this.importService = Validate.notNull(importService, "importService");
     }
 
+    @Operation(summary = "从 ZIP 归档导入画布")
     @PostMapping(path = ApiRoutes.CANVAS_IMPORT, consumes = ZIP)
     public ResponseEntity<CanvasView> importArchive(@RequestBody byte[] archive) {
         CanvasImportService.ImportedCanvas imported = importService.importArchive(archive);

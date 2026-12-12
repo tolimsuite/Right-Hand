@@ -17,6 +17,7 @@ import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.request.web.ApiRoutes;
 import cn.tolim.righthand.task.error.TaskErrorCode;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -75,12 +76,14 @@ public class ToolApprovalController {
         return RestClient.builder().requestFactory(factory).build();
     }
 
+    @Operation(summary = "批准工具调用并恢复运行")
     @PostMapping("/{taskId}/{token}/approve")
     public ToolApprovalViewDto approve(@PathVariable("taskId") String taskId,
                                        @PathVariable("token") String token) {
         return decide(taskId, token, true);
     }
 
+    @Operation(summary = "拒绝工具调用并恢复运行")
     @PostMapping("/{taskId}/{token}/reject")
     public ToolApprovalViewDto reject(@PathVariable("taskId") String taskId,
                                       @PathVariable("token") String token) {

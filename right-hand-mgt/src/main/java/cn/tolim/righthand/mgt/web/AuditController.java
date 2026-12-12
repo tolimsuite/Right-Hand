@@ -8,6 +8,7 @@ import cn.tolim.righthand.domain.audit.AuditEvent;
 import cn.tolim.righthand.domain.audit.AuditRepository;
 import cn.tolim.righthand.request.dto.AuditEventView;
 import cn.tolim.righthand.request.dto.AuditEventsView;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -34,6 +35,7 @@ public class AuditController {
         this.auditRepository = auditRepository;
     }
 
+    @Operation(summary = "查询审计日志")
     @GetMapping
     public AuditEventsView query(@RequestParam(name = "from", required = false) String from,
                                  @RequestParam(name = "to", required = false) String to,

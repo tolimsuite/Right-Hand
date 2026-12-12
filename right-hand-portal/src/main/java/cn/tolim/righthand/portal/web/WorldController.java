@@ -13,6 +13,7 @@ import cn.tolim.righthand.request.dto.WorldScenePageView;
 import cn.tolim.righthand.request.dto.WorldSceneUpdateRequest;
 import cn.tolim.righthand.request.dto.WorldSceneView;
 import cn.tolim.righthand.request.web.ApiRoutes;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -41,6 +42,7 @@ public class WorldController {
         this.worldSceneService = Validate.notNull(worldSceneService, "worldSceneService");
     }
 
+    @Operation(summary = "创建世界场景")
     @PostMapping
     public ResponseEntity<WorldSceneView> create(@PathVariable("canvasId") String canvasId,
                                                  @Valid @RequestBody WorldSceneCreateRequest request) {
@@ -50,6 +52,7 @@ public class WorldController {
                 .body(WorldSceneView.of(scene));
     }
 
+    @Operation(summary = "分页查询世界场景")
     @GetMapping
     public WorldScenePageView list(@PathVariable("canvasId") String canvasId,
                                    @RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
@@ -61,12 +64,14 @@ public class WorldController {
                 found.page(), found.size(), found.hasNext());
     }
 
+    @Operation(summary = "查询世界场景详情")
     @GetMapping("/{worldSceneId}")
     public WorldSceneView find(@PathVariable("canvasId") String canvasId,
                                @PathVariable("worldSceneId") String worldSceneId) {
         return WorldSceneView.of(worldSceneService.find(Id.of(canvasId), Id.of(worldSceneId)));
     }
 
+    @Operation(summary = "替换世界场景")
     @PutMapping("/{worldSceneId}")
     public WorldSceneView replace(@PathVariable("canvasId") String canvasId,
                                   @PathVariable("worldSceneId") String worldSceneId,
@@ -75,6 +80,7 @@ public class WorldController {
                 request.name(), request.sceneJson(), optionalId(request.storyboardSceneId())));
     }
 
+    @Operation(summary = "删除世界场景")
     @DeleteMapping("/{worldSceneId}")
     public ResponseEntity<Void> delete(@PathVariable("canvasId") String canvasId,
                                        @PathVariable("worldSceneId") String worldSceneId) {

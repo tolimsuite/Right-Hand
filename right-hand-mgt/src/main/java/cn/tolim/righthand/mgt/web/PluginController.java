@@ -12,6 +12,7 @@ import cn.tolim.righthand.request.dto.PluginInstallRequest;
 import cn.tolim.righthand.request.dto.PluginPageView;
 import cn.tolim.righthand.request.dto.PluginView;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,6 +42,7 @@ public class PluginController {
         this.registry = Validate.notNull(registry, "registry");
     }
 
+    @Operation(summary = "安装插件")
     @PostMapping
     public ResponseEntity<PluginView> install(@Valid @RequestBody PluginInstallRequest request) {
         ProtocolManifest manifest = packageStore.install(request.name(), request.version(), request.sha256(),
@@ -51,6 +53,7 @@ public class PluginController {
                 .body(toView(manifest));
     }
 
+    @Operation(summary = "分页查询插件列表")
     @GetMapping
     public PluginPageView list(@RequestParam(name = "page", defaultValue = DEFAULT_PAGE) String page,
                                @RequestParam(name = "size", defaultValue = DEFAULT_SIZE) String size) {
@@ -64,6 +67,7 @@ public class PluginController {
                 found.page(), found.size(), found.hasNext());
     }
 
+    @Operation(summary = "查询插件详情")
     @GetMapping("/{name}/{version}")
     public PluginView find(@PathVariable("name") String name, @PathVariable("version") String version) {
         return toView(packageStore.find(name, version));

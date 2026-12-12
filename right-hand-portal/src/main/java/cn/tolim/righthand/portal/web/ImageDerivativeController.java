@@ -7,6 +7,7 @@ import cn.tolim.righthand.plugin.image.ImageDerivativeService;
 import cn.tolim.righthand.request.dto.AssetView;
 import cn.tolim.righthand.request.dto.ImageDerivativeOperationRequest;
 import cn.tolim.righthand.request.dto.ImageDerivativeRequest;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +29,7 @@ public class ImageDerivativeController {
         this.imageDerivativeService = Validate.notNull(imageDerivativeService, "imageDerivativeService");
     }
 
+    @Operation(summary = "生成图片衍生资源")
     @PostMapping
     public ResponseEntity<AssetView> derive(@PathVariable("assetId") String assetId,
                                             @Valid @RequestBody ImageDerivativeRequest request) {

@@ -13,6 +13,7 @@ import cn.tolim.righthand.request.dto.ShareCreateRequest;
 import cn.tolim.righthand.request.dto.ShareView;
 import cn.tolim.righthand.request.dto.SharesView;
 import cn.tolim.righthand.canvas.transfer.CanvasShareService;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -36,6 +37,7 @@ public class ShareController {
         this.shareService = Validate.notNull(shareService, "shareService");
     }
 
+    @Operation(summary = "创建画布分享链接")
     @PostMapping(path = ApiRoutes.CANVASES + "/{canvasId}/shares")
     public ResponseEntity<ShareView> create(@PathVariable("canvasId") String canvasId,
                                             @RequestBody(required = false) ShareCreateRequest request) {
@@ -46,17 +48,20 @@ public class ShareController {
                 .body(ShareView.of(share));
     }
 
+    @Operation(summary = "查询画布分享链接")
     @GetMapping(path = ApiRoutes.CANVASES + "/{canvasId}/shares")
     public SharesView list(@PathVariable("canvasId") String canvasId) {
         return new SharesView(shareService.list(Id.of(canvasId)).stream().map(ShareView::of).toList());
     }
 
+    @Operation(summary = "撤销分享链接")
     @DeleteMapping(path = ApiRoutes.SHARES + "/{shareId}")
     public ResponseEntity<Void> revoke(@PathVariable("shareId") String shareId) {
         shareService.revoke(Id.of(shareId));
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "通过分享令牌解析画布")
     @GetMapping(path = ApiRoutes.SHARES + "/{token}")
     public CanvasView resolve(@PathVariable("token") String token) {
         return toView(shareService.resolve(token));

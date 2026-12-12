@@ -12,6 +12,7 @@ import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.domain.task.TaskSearchCriteria;
 import cn.tolim.righthand.request.dto.TaskPageView;
 import cn.tolim.righthand.request.dto.TaskView;
+import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -36,6 +37,7 @@ public class TaskListController {
         this.taskRepository = taskRepository;
     }
 
+    @Operation(summary = "分页查询任务列表")
     @GetMapping
     public TaskPageView list(@RequestParam(name = "canvasId", required = false) String canvasId,
                              @RequestParam(name = "status", required = false) List<String> statuses,

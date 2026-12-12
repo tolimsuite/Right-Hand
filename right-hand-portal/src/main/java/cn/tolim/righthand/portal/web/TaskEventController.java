@@ -9,6 +9,7 @@ import cn.tolim.righthand.sse.stream.SseBroadcastService;
 import cn.tolim.righthand.sse.stream.SseCursor;
 import cn.tolim.righthand.sse.stream.SseHeaders;
 import cn.tolim.righthand.sse.event.TaskSnapshotData;
+import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -59,6 +60,7 @@ public class TaskEventController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE,
                             schema = @Schema(implementation = cn.tolim.righthand.communal.web.ApiResponse.class)))
     })
+    @Operation(summary = "订阅任务 SSE 事件流")
     @GetMapping(path = "/{taskId}/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public ResponseEntity<SseEmitter> stream(
             @PathVariable("taskId") String taskId,

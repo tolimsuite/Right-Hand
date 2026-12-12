@@ -11,6 +11,7 @@ import cn.tolim.righthand.request.dto.AssetListView;
 import cn.tolim.righthand.request.dto.AssetView;
 import cn.tolim.righthand.request.dto.PresignRequest;
 import cn.tolim.righthand.request.dto.PresignView;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -62,16 +63,19 @@ public class AssetController {
         this.clock = clock;
     }
 
+    @Operation(summary = "按任务查询资产列表")
     @GetMapping("/tasks/{taskId}")
     public AssetListView byTask(@PathVariable("taskId") String taskId) {
         return toView(assetRepository.findByTask(Id.of(taskId)));
     }
 
+    @Operation(summary = "按画布查询资产列表")
     @GetMapping("/canvases/{canvasId}")
     public AssetListView byCanvas(@PathVariable("canvasId") String canvasId) {
         return toView(assetRepository.findByCanvas(Id.of(canvasId)));
     }
 
+    @Operation(summary = "读取资产内容（支持范围请求）")
     @GetMapping("/{assetId}/content")
     public ResponseEntity<byte[]> content(@PathVariable("assetId") String assetId,
                                           @RequestHeader(name = HttpHeaders.RANGE, required = false) String range,
@@ -91,6 +95,7 @@ public class AssetController {
                 .body(content);
     }
 
+    @Operation(summary = "探测资产元信息（HEAD 请求）")
     @RequestMapping(path = "/{assetId}/content", method = RequestMethod.HEAD)
     public ResponseEntity<Void> head(@PathVariable("assetId") String assetId,
                                      @RequestParam(name = "share", required = false) String share,
@@ -103,12 +108,14 @@ public class AssetController {
                 .build();
     }
 
+    @Operation(summary = "软删除资产")
     @DeleteMapping("/{assetId}")
     public ResponseEntity<Void> delete(@PathVariable("assetId") String assetId) {
         assetRepository.softDelete(Id.of(assetId), clock.instant());
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "生成资产预签名下载地址")
     @PostMapping("/{assetId}/presign")
     public PresignView presign(@PathVariable("assetId") String assetId,
                                @Valid @RequestBody(required = false) PresignRequest request) {

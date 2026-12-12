@@ -9,6 +9,7 @@ import cn.tolim.righthand.request.dto.UploadInitRequest;
 import cn.tolim.righthand.request.dto.UploadInitView;
 import cn.tolim.righthand.request.dto.UploadStatusView;
 import cn.tolim.righthand.canvas.transfer.ChunkedUploadService;
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +35,7 @@ public class UploadController {
         this.uploadService = Validate.notNull(uploadService, "uploadService");
     }
 
+    @Operation(summary = "初始化分块上传")
     @PostMapping
     public ResponseEntity<UploadInitView> init(@Valid @RequestBody UploadInitRequest request) {
         ChunkedUploadService.UploadSession session = uploadService.init(request.mediaType(), request.totalSize());
@@ -41,6 +43,7 @@ public class UploadController {
                 .body(new UploadInitView(session.uploadId().value(), session.chunkSizeLimit()));
     }
 
+    @Operation(summary = "上传单个分块")
     @PutMapping(path = "/{uploadId}/chunks/{index}", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
     public ResponseEntity<Void> putChunk(@PathVariable("uploadId") String uploadId,
                                          @PathVariable("index") String index,
@@ -49,6 +52,7 @@ public class UploadController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "完成分块上传并生成资产")
     @PostMapping(path = "/{uploadId}/complete")
     public ResponseEntity<AssetView> complete(@PathVariable("uploadId") String uploadId) {
         MediaAsset asset = uploadService.complete(uploadId);
@@ -56,6 +60,7 @@ public class UploadController {
                 .body(AssetView.of(asset));
     }
 
+    @Operation(summary = "查询分块上传状态")
     @GetMapping(path = "/{uploadId}")
     public UploadStatusView status(@PathVariable("uploadId") String uploadId) {
         ChunkedUploadService.UploadStatus status = uploadService.status(uploadId);
@@ -63,6 +68,7 @@ public class UploadController {
                 status.chunkSizeLimit(), status.receivedChunks(), status.requiredChunks());
     }
 
+    @Operation(summary = "取消分块上传")
     @DeleteMapping(path = "/{uploadId}")
     public ResponseEntity<Void> cancel(@PathVariable("uploadId") String uploadId) {
         uploadService.cancel(uploadId);
