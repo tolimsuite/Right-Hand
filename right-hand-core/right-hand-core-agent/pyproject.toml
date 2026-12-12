@@ -18,17 +18,18 @@ right-hand-core-inference = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = [
+    "src/automations",
     "src/browser",
-    "src/kernel",
+    "src/checkpoint",
     "src/graph",
-    "src/skills",
+    "src/kernel",
+    "src/mcp",
+    "src/moderation",
+    "src/prompts",
     "src/sessions",
+    "src/skills",
     "src/steering",
     "src/subagents",
     "src/teams",
-    "src/automations",
     "src/tools",
-    "src/prompts",
-    "src/mcp",
-    "src/moderation",
 ]

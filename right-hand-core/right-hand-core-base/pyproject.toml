@@ -24,8 +24,8 @@ right-hand-core-memory = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
 packages = [
-    "src/entry",
     "src/config",
     "src/contracts",
+    "src/entry",
     "src/observability",
 ]

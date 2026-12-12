@@ -14,9 +14,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = [
-    "src/llm",
-    "src/image",
-    "src/video",
     "src/embedding",
+    "src/image",
+    "src/llm",
     "src/registry",
+    "src/video",
 ]

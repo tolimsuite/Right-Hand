@@ -11,8 +11,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = [
-    "src/write",
-    "src/retrieval",
     "src/context",
     "src/knowledge",
+    "src/retrieval",
+    "src/write",
 ]
