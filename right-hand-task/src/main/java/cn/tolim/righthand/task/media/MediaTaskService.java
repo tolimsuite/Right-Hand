@@ -14,6 +14,8 @@ import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.channel.Channel;
 import cn.tolim.righthand.domain.channel.ChannelCost;
 import cn.tolim.righthand.domain.channel.ChannelGateway;
+import cn.tolim.righthand.domain.channel.ChannelInvocation;
+import cn.tolim.righthand.domain.channel.ChannelInvocationRepository;
 import cn.tolim.righthand.domain.channel.ChannelRepository;
 import cn.tolim.righthand.domain.channel.ChannelRequest;
 import cn.tolim.righthand.domain.channel.ChannelResponse;
@@ -27,11 +29,14 @@ import cn.tolim.righthand.domain.task.TaskCheckpoint;
 import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskRepository;
 
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
@@ -51,6 +56,8 @@ public final class MediaTaskService {
 
     private static final String SHA256_METADATA = "sha256";
     private static final String SIZE_BYTES_METADATA = "sizeBytes";
+    private static final Logger LOGGER = System.getLogger(MediaTaskService.class.getName());
+    private static final String PROVIDER_ERROR_CODE = "PROVIDER_ERROR";
     // A lease outlives a slow provider call but still frees the slot when a worker dies without releasing it.
     private static final Duration LEASE_TTL = Duration.ofMinutes(10);
     private static final double SUBMITTED_PROGRESS_PERCENT = 10.0;
@@ -62,6 +69,7 @@ public final class MediaTaskService {
     private final TaskRepository repository;
     private final ChannelRepository channelRepository;
     private final ChannelGateway channelGateway;
+    private final ChannelInvocationRepository invocationRepository;
     private final MemoryKernelGateway memoryKernel;
     private final AssetRepository assetRepository;
     private final BillingGateway billingGateway;
@@ -75,7 +83,8 @@ public final class MediaTaskService {
     private final int maxAttempts;
 
     public MediaTaskService(TaskRepository repository, ChannelRepository channelRepository,
-                            ChannelGateway channelGateway, MemoryKernelGateway memoryKernel,
+                            ChannelGateway channelGateway, ChannelInvocationRepository invocationRepository,
+                            MemoryKernelGateway memoryKernel,
                             AssetRepository assetRepository, BillingGateway billingGateway,
                             TaskProgressPublisher progressPublisher, ModelAdmissionLimiter admissionLimiter,
                             Clock clock, BackoffPolicy backoffPolicy, DelayedTaskScheduler scheduler,
@@ -84,6 +93,7 @@ public final class MediaTaskService {
         this.repository = Validate.notNull(repository, "repository");
         this.channelRepository = Validate.notNull(channelRepository, "channelRepository");
         this.channelGateway = Validate.notNull(channelGateway, "channelGateway");
+        this.invocationRepository = Validate.notNull(invocationRepository, "invocationRepository");
         this.memoryKernel = Validate.notNull(memoryKernel, "memoryKernel");
         this.assetRepository = Validate.notNull(assetRepository, "assetRepository");
         this.billingGateway = Validate.notNull(billingGateway, "billingGateway");
@@ -146,14 +156,23 @@ public final class MediaTaskService {
             Task running = task.withAttempt().withStatus(TaskStatus.RUNNING);
             repository.save(running);
             progressPublisher.status(running.taskId(), TaskStatus.RUNNING);
-            ChannelResponse response;
+            String generationPrompt;
             try {
-                String generationPrompt = memoryKernel.recall(running.taskId().value(), running.prompt());
-                response = channelGateway.invoke(capability, channel,
-                        new ChannelRequest(modelId, generationPrompt, running.options()));
+                generationPrompt = memoryKernel.recall(running.taskId().value(), running.prompt());
             } catch (RuntimeException ignored) {
                 return failed(running);
             }
+            Instant startedAt = clock.instant();
+            ChannelResponse response;
+            try {
+                response = channelGateway.invoke(capability, channel,
+                        new ChannelRequest(modelId, generationPrompt, running.options()));
+            } catch (RuntimeException providerFailure) {
+                recordInvocation(running, capability, channel, modelId, startedAt, false,
+                        failureCode(providerFailure));
+                return failed(running);
+            }
+            recordInvocation(running, capability, channel, modelId, startedAt, true, null);
             if (isCancelled(running.taskId())) {
                 // The canceller already released the reservation and published; the media result is discarded.
                 return new TaskWorkerOutcome(TaskWorkerOutcome.State.CANCELLED, running.taskId(), null);
@@ -162,6 +181,28 @@ public final class MediaTaskService {
         } finally {
             admissionLimiter.release(lease.get());
         }
+    }
+
+    private void recordInvocation(Task task, ChannelCapability capability, Channel channel, String modelId,
+                                  Instant startedAt, boolean success, String errorCode) {
+        Instant recordedAt = clock.instant();
+        recordSafely(invocationRepository, new ChannelInvocation(Id.generate(), channel.name(), modelId, capability,
+                task.taskId(), success, Math.max(0L, Duration.between(startedAt, recordedAt).toMillis()), errorCode,
+                recordedAt));
+    }
+
+    static void recordSafely(ChannelInvocationRepository repository, ChannelInvocation invocation) {
+        try {
+            repository.record(invocation);
+        } catch (RuntimeException failure) {
+            // Invocation telemetry is a side effect of the task; a failed write must not change the task outcome.
+            LOGGER.log(Level.WARNING, "channel invocation record failed channel={0} task={1} error={2}",
+                    invocation.channelName(), invocation.taskId().value(), failure);
+        }
+    }
+
+    static String failureCode(RuntimeException failure) {
+        return failure instanceof BizException biz ? biz.code() : PROVIDER_ERROR_CODE;
     }
 
     private TaskWorkerOutcome failed(Task task) {
@@ -212,8 +253,13 @@ public final class MediaTaskService {
             repository.save(running);
             progressPublisher.status(running.taskId(), TaskStatus.RUNNING);
             Task parked;
+            String generationPrompt;
             try {
-                String generationPrompt = memoryKernel.recall(running.taskId().value(), running.prompt());
+                generationPrompt = memoryKernel.recall(running.taskId().value(), running.prompt());
+            } catch (RuntimeException ignored) {
+                return failed(running);
+            }
+            try {
                 parked = providerPollingService.submit(running, channel,
                         new ChannelRequest(modelId, generationPrompt, running.options()));
             } catch (RuntimeException ignored) {

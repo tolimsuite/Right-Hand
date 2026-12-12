@@ -20,6 +20,7 @@ import cn.tolim.righthand.infra.canvas.JdbcOperationLogRepository;
 import cn.tolim.righthand.infra.canvas.JdbcShareRepository;
 import cn.tolim.righthand.infra.canvas.RedisCanvasPresenceRepository;
 import cn.tolim.righthand.infra.channel.JdbcChannelAdminRepository;
+import cn.tolim.righthand.infra.channel.JdbcChannelInvocationRepository;
 import cn.tolim.righthand.infra.channel.JdbcChannelRepository;
 import cn.tolim.righthand.infra.channel.JdbcChannelSettingsRepository;
 import cn.tolim.righthand.infra.media.JdbcSubjectProfileRepository;
@@ -172,6 +173,11 @@ public class PersistenceConfiguration {
     @Bean
     public JdbcChannelAdminRepository channelConfigurationRepository(JdbcClient jdbcClient) {
         return new JdbcChannelAdminRepository(jdbcClient);
+    }
+
+    @Bean
+    public JdbcChannelInvocationRepository channelInvocationRepository(JdbcClient jdbcClient) {
+        return new JdbcChannelInvocationRepository(jdbcClient);
     }
 
     @Bean

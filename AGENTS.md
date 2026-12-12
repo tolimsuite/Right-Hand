@@ -74,7 +74,8 @@ Frontend applications and realtime collaboration (WebSocket presence).
   release with the session actor) and mutation receipts; version history and restore with
   title/viewport snapshot documents; node type catalog; ZIP import/export; expiring share links
   with field whitelists; anonymous asset reads bound to a share token; comments, presence
-  heartbeats, node media versions and templates.
+  heartbeats, node media versions and templates; storyboards (scenes/shots), timeline
+  (tracks/clips with overlap validation) and world scenes stored as validated scene JSON.
 - Tasks and progress: Redis Stream worker with retries, checkpoints, approvals and cancel/forfeit;
   approvals require `approval.admin`, take the decision actor from the session, expose a pending
   list and close pending approvals on cancel; batch submission (≤50) with all-or-nothing
@@ -86,14 +87,17 @@ Frontend applications and realtime collaboration (WebSocket presence).
   registries with sha256 and rollback, async provider polling with cancellation reconciliation;
   ImageIO derivatives and watermark; FFmpeg CONCAT/TRIM/FRAME with a stream-copy fast path,
   optional SRT subtitle burn-in (cues validated against ASS injection), validated media task
-  submission (canvas conflict, estimate, async only for video), full channel listing in mgt;
-  voice/subject profiles reference assets only.
+  submission (canvas conflict, estimate, async only for video), full channel listing in mgt,
+  AUDIO/TTS via the OpenAI-compatible `/audio/speech` provider, channel health and usage
+  aggregation from a per-invocation ledger (V34); voice/subject profiles reference assets only.
 - Agent and tools: LangGraph graph with a tool-calling loop (builtin, MCP and CDP browser tools,
   ≤6 steps, cancellation at LLM and tool boundaries), sessions/steering, subagents, teams + A2A,
   cron, skill/tool/prompt registries; MCP client with lifecycle-managed connections plus a
-  read-only `/apis/right-hand.tolim.cn/v1/mcp` server; tool allowlist, per-tool timeout and bounded
-  retry, file-backed checkpoint resume, plan-channel tool progress; moderation gate; optional
-  Langfuse export that never includes prompt text.
+  read-only `/apis/right-hand.tolim.cn/v1/mcp` server; `run_subagent` and `team_dispatch` tools,
+  an automation scheduler with `/automations` endpoints, tool allowlist, per-tool timeout and
+  bounded retry, human-in-the-loop tool approvals (pending → approve/reject → checkpoint resume),
+  file-backed checkpoint resume, plan-channel tool progress; moderation gate; optional Langfuse
+  export that never includes prompt text.
 - Memory and knowledge: SQLite WAL + JSONL shards, four-dimension isolation, document CAS, L0-L3
   memory with RRF recall and budgets; per-scope corpora caches refreshed by DB revision counters;
   Markdown/wikilink knowledge pages with BM25 search and a link graph; RAG ingestion with
@@ -136,7 +140,8 @@ Frontend applications and realtime collaboration (WebSocket presence).
   the `/apis/right-hand.tolim.cn/v1` prefix (breaking; `/health` stays outside); v1.6 covers the
   full Python surface (skills, memory incl. citations, knowledge, MCP), adds `RUN_IN_PROGRESS`
   409 semantics and aligns preconditions (`fields` minItems 1); v1.7 documents knowledge RAG
-  ingestion, sources and chunk-level hybrid search with citations.
+  ingestion, sources and chunk-level hybrid search with citations; v1.8 adds subagent/team tools,
+  automation endpoints and tool-approval (HITL) endpoints.
 - Operation batches apply atomically in array order; a version or type mismatch rejects the batch.
   A contract version bump is a contract change; never silently alter v1 schemas or paths.
 

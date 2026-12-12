@@ -54,6 +54,223 @@
         }
       }
     },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/world-scenes/{worldSceneId}" : {
+      "get" : {
+        "tags" : [
+          "world-controller"
+        ],
+        "operationId" : "find",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "worldSceneId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorldSceneView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [
+          "world-controller"
+        ],
+        "operationId" : "replace",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "worldSceneId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorldSceneUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorldSceneView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [
+          "world-controller"
+        ],
+        "operationId" : "delete",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "worldSceneId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/storyboards/{storyboardId}/scenes/{sceneId}/shots/order" : {
+      "put" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "reorderShots",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "sceneId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryboardSceneView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/storyboards/{storyboardId}/scenes/order" : {
+      "put" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "reorderScenes",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryboardDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/leases/{nodeId}" : {
       "put" : {
         "tags" : [
@@ -634,12 +851,376 @@
         }
       }
     },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/world-scenes" : {
+      "get" : {
+        "tags" : [
+          "world-controller"
+        ],
+        "operationId" : "list_4",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "page",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "0"
+            }
+          },
+          {
+            "name" : "size",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "20"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorldScenePageView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [
+          "world-controller"
+        ],
+        "operationId" : "create_5",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WorldSceneCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WorldSceneView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/timeline/tracks" : {
+      "post" : {
+        "tags" : [
+          "timeline-controller"
+        ],
+        "operationId" : "createTrack",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimelineTrackCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimelineTrackView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/timeline/tracks/{trackId}/clips" : {
+      "post" : {
+        "tags" : [
+          "timeline-controller"
+        ],
+        "operationId" : "addClip",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "trackId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimelineClipCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimelineClipView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/storyboards" : {
+      "get" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "list_5",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "page",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "0"
+            }
+          },
+          {
+            "name" : "size",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "20"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryboardPageView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "create_6",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StoryboardCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryboardView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/storyboards/{storyboardId}/scenes" : {
+      "post" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "addScene",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StoryboardSceneCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryboardSceneView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/storyboards/{storyboardId}/scenes/{sceneId}/shots" : {
+      "post" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "addShot",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "sceneId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StoryboardShotCreateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryboardShotView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares" : {
       "get" : {
         "tags" : [
           "share-controller"
         ],
-        "operationId" : "list_4",
+        "operationId" : "list_6",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -667,7 +1248,7 @@
         "tags" : [
           "share-controller"
         ],
-        "operationId" : "create_5",
+        "operationId" : "create_7",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -706,7 +1287,7 @@
         "tags" : [
           "canvas-presence-controller"
         ],
-        "operationId" : "list_5",
+        "operationId" : "list_7",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -860,7 +1441,7 @@
         "tags" : [
           "node-media-version-controller"
         ],
-        "operationId" : "list_6",
+        "operationId" : "list_8",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -1040,7 +1621,7 @@
         "tags" : [
           "canvas-comment-controller"
         ],
-        "operationId" : "list_7",
+        "operationId" : "list_9",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -1102,7 +1683,7 @@
         "tags" : [
           "canvas-comment-controller"
         ],
-        "operationId" : "create_6",
+        "operationId" : "create_8",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -1211,7 +1792,7 @@
         "tags" : [
           "canvas-template-controller"
         ],
-        "operationId" : "list_8",
+        "operationId" : "list_10",
         "parameters" : [
           {
             "name" : "page",
@@ -1249,7 +1830,7 @@
         "tags" : [
           "canvas-template-controller"
         ],
-        "operationId" : "create_7",
+        "operationId" : "create_9",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1478,7 +2059,7 @@
         "tags" : [
           "approval-controller"
         ],
-        "operationId" : "list_9",
+        "operationId" : "list_11",
         "parameters" : [
           {
             "name" : "status",
@@ -1524,7 +2105,7 @@
         "tags" : [
           "approval-controller"
         ],
-        "operationId" : "create_8",
+        "operationId" : "create_10",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1602,6 +2183,571 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ApprovalView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/timeline/tracks/{trackId}" : {
+      "get" : {
+        "tags" : [
+          "timeline-controller"
+        ],
+        "operationId" : "findTrack",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "trackId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimelineTrackView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [
+          "timeline-controller"
+        ],
+        "operationId" : "deleteTrack",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "trackId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [
+          "timeline-controller"
+        ],
+        "operationId" : "updateTrack",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "trackId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimelineTrackUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimelineTrackView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/timeline/tracks/{trackId}/clips/{clipId}" : {
+      "delete" : {
+        "tags" : [
+          "timeline-controller"
+        ],
+        "operationId" : "deleteClip",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "trackId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "clipId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [
+          "timeline-controller"
+        ],
+        "operationId" : "updateClip",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "trackId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "clipId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimelineClipUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimelineClipView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/storyboards/{storyboardId}" : {
+      "get" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "find_1",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryboardDetailView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "delete_1",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "update",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StoryboardUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryboardView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/storyboards/{storyboardId}/scenes/{sceneId}" : {
+      "get" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "findScene",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "sceneId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryboardSceneView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "deleteScene",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "sceneId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "updateScene",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "sceneId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StoryboardSceneUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryboardSceneView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/storyboards/{storyboardId}/scenes/{sceneId}/shots/{shotId}" : {
+      "delete" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "deleteShot",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "sceneId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "shotId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [
+          "storyboard-controller"
+        ],
+        "operationId" : "updateShot",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "storyboardId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "sceneId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "shotId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StoryboardShotUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StoryboardSceneView"
                 }
               }
             }
@@ -1690,7 +2836,7 @@
         "tags" : [
           "voice-profile-controller"
         ],
-        "operationId" : "find",
+        "operationId" : "find_2",
         "parameters" : [
           {
             "name" : "voiceProfileId",
@@ -1718,7 +2864,7 @@
         "tags" : [
           "voice-profile-controller"
         ],
-        "operationId" : "delete",
+        "operationId" : "delete_2",
         "parameters" : [
           {
             "name" : "voiceProfileId",
@@ -1868,7 +3014,7 @@
         "tags" : [
           "task-controller"
         ],
-        "operationId" : "find_1",
+        "operationId" : "find_3",
         "parameters" : [
           {
             "name" : "taskId",
@@ -2014,7 +3160,7 @@
         "tags" : [
           "subject-profile-controller"
         ],
-        "operationId" : "find_2",
+        "operationId" : "find_4",
         "parameters" : [
           {
             "name" : "subjectProfileId",
@@ -2042,7 +3188,7 @@
         "tags" : [
           "subject-profile-controller"
         ],
-        "operationId" : "delete_1",
+        "operationId" : "delete_3",
         "parameters" : [
           {
             "name" : "subjectProfileId",
@@ -2115,7 +3261,7 @@
         "tags" : [
           "notification-controller"
         ],
-        "operationId" : "list_10",
+        "operationId" : "list_12",
         "parameters" : [
           {
             "name" : "unread",
@@ -2204,7 +3350,7 @@
         "tags" : [
           "canvas-controller"
         ],
-        "operationId" : "find_3",
+        "operationId" : "find_5",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -2240,7 +3386,7 @@
         "tags" : [
           "canvas-controller"
         ],
-        "operationId" : "delete_2",
+        "operationId" : "delete_4",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -2254,6 +3400,54 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/timeline" : {
+      "get" : {
+        "tags" : [
+          "timeline-controller"
+        ],
+        "operationId" : "list_13",
+        "parameters" : [
+          {
+            "name" : "canvasId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "page",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "0"
+            }
+          },
+          {
+            "name" : "size",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "20"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimelinePageView"
+                }
+              }
+            }
           }
         }
       }
@@ -2402,7 +3596,7 @@
         "tags" : [
           "canvas-template-controller"
         ],
-        "operationId" : "find_4",
+        "operationId" : "find_6",
         "parameters" : [
           {
             "name" : "templateId",
@@ -2430,7 +3624,7 @@
         "tags" : [
           "canvas-template-controller"
         ],
-        "operationId" : "delete_3",
+        "operationId" : "delete_5",
         "parameters" : [
           {
             "name" : "templateId",
@@ -2453,7 +3647,7 @@
         "tags" : [
           "canvas-node-type-controller"
         ],
-        "operationId" : "list_11",
+        "operationId" : "list_14",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2503,7 +3697,7 @@
         "tags" : [
           "billing-limit-controller"
         ],
-        "operationId" : "list_12",
+        "operationId" : "list_15",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2631,7 +3825,7 @@
         "tags" : [
           "approval-controller"
         ],
-        "operationId" : "find_5",
+        "operationId" : "find_7",
         "parameters" : [
           {
             "name" : "approvalId",
@@ -2684,7 +3878,7 @@
         "tags" : [
           "canvas-comment-controller"
         ],
-        "operationId" : "delete_4",
+        "operationId" : "delete_6",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -2715,7 +3909,7 @@
         "tags" : [
           "asset-controller"
         ],
-        "operationId" : "delete_5",
+        "operationId" : "delete_7",
         "parameters" : [
           {
             "name" : "assetId",
@@ -3446,6 +4640,104 @@
         }
       }
     },
+    "/apis/right-hand.tolim.cn/v1/channels/usage" : {
+      "get" : {
+        "tags" : [
+          "channel-health-controller"
+        ],
+        "operationId" : "usage",
+        "parameters" : [
+          {
+            "name" : "hours",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "24"
+            }
+          },
+          {
+            "name" : "page",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "0"
+            }
+          },
+          {
+            "name" : "size",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "20"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChannelUsageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/channels/health" : {
+      "get" : {
+        "tags" : [
+          "channel-health-controller"
+        ],
+        "operationId" : "health",
+        "parameters" : [
+          {
+            "name" : "hours",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "24"
+            }
+          },
+          {
+            "name" : "page",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "0"
+            }
+          },
+          {
+            "name" : "size",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "20"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChannelHealthView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/apis/right-hand.tolim.cn/v1/audit" : {
       "get" : {
         "tags" : [
@@ -3536,6 +4828,173 @@
   },
   "components" : {
     "schemas" : {
+      "WorldSceneUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "sceneJson" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "storyboardSceneId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "name",
+          "sceneJson"
+        ]
+      },
+      "WorldSceneView" : {
+        "type" : "object",
+        "properties" : {
+          "worldSceneId" : {
+            "type" : "string"
+          },
+          "canvasId" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "sceneJson" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "storyboardSceneId" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OrderRequest" : {
+        "type" : "object",
+        "properties" : {
+          "itemIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "minLength" : 1
+            },
+            "minItems" : 1
+          }
+        },
+        "required" : [
+          "itemIds"
+        ]
+      },
+      "StoryboardSceneView" : {
+        "type" : "object",
+        "properties" : {
+          "sceneId" : {
+            "type" : "string"
+          },
+          "storyboardId" : {
+            "type" : "string"
+          },
+          "ordinal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "shotJson" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "shots" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StoryboardShotView"
+            }
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "StoryboardShotView" : {
+        "type" : "object",
+        "properties" : {
+          "shotId" : {
+            "type" : "string"
+          },
+          "sceneId" : {
+            "type" : "string"
+          },
+          "ordinal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "prompt" : {
+            "type" : "string"
+          },
+          "durationMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "referenceAssetId" : {
+            "type" : "string"
+          },
+          "referenceUri" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "StoryboardDetailView" : {
+        "type" : "object",
+        "properties" : {
+          "storyboardId" : {
+            "type" : "string"
+          },
+          "canvasId" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "scenes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StoryboardSceneView"
+            }
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string"
+          }
+        }
+      },
       "LeaseRenewRequest" : {
         "type" : "object",
         "properties" : {
@@ -4001,6 +5460,235 @@
           "data" : {
             "type" : "object",
             "additionalProperties" : { }
+          }
+        }
+      },
+      "WorldSceneCreateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "sceneJson" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          },
+          "storyboardSceneId" : {
+            "type" : "string"
+          }
+        },
+        "required" : [
+          "name",
+          "sceneJson"
+        ]
+      },
+      "TimelineTrackCreateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "trackType" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          },
+          "ordinal" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          }
+        },
+        "required" : [
+          "trackType"
+        ]
+      },
+      "TimelineClipView" : {
+        "type" : "object",
+        "properties" : {
+          "clipId" : {
+            "type" : "string"
+          },
+          "trackId" : {
+            "type" : "string"
+          },
+          "assetId" : {
+            "type" : "string"
+          },
+          "startMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "endMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "offsetMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "subtitleText" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TimelineTrackView" : {
+        "type" : "object",
+        "properties" : {
+          "trackId" : {
+            "type" : "string"
+          },
+          "canvasId" : {
+            "type" : "string"
+          },
+          "trackType" : {
+            "type" : "string"
+          },
+          "ordinal" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "clips" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TimelineClipView"
+            }
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TimelineClipCreateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "assetId" : {
+            "type" : "string"
+          },
+          "startMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "endMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          },
+          "offsetMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "subtitleText" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 1
+          }
+        },
+        "required" : [
+          "endMs",
+          "startMs"
+        ]
+      },
+      "StoryboardCreateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "status" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          }
+        },
+        "required" : [
+          "title"
+        ]
+      },
+      "StoryboardView" : {
+        "type" : "object",
+        "properties" : {
+          "storyboardId" : {
+            "type" : "string"
+          },
+          "canvasId" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "StoryboardSceneCreateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 0
+          },
+          "summary" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 1
+          },
+          "shotJson" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          }
+        },
+        "required" : [
+          "shotJson",
+          "title"
+        ]
+      },
+      "StoryboardShotCreateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "prompt" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 1
+          },
+          "durationMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 3600000,
+            "minimum" : 0
+          },
+          "referenceAssetId" : {
+            "type" : "string"
+          },
+          "referenceUri" : {
+            "type" : "string",
+            "maxLength" : 2048,
+            "minLength" : 1
+          },
+          "status" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
           }
         }
       },
@@ -4866,6 +6554,112 @@
           }
         }
       },
+      "TimelineTrackUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "trackType" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 1
+          },
+          "ordinal" : {
+            "type" : "integer",
+            "format" : "int32",
+            "minimum" : 0
+          }
+        }
+      },
+      "TimelineClipUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "assetId" : {
+            "type" : "string"
+          },
+          "startMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "endMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 1
+          },
+          "offsetMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "subtitleText" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 1
+          }
+        }
+      },
+      "StoryboardUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 1
+          },
+          "status" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 1
+          }
+        }
+      },
+      "StoryboardSceneUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string",
+            "maxLength" : 160,
+            "minLength" : 1
+          },
+          "summary" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 1
+          },
+          "shotJson" : {
+            "type" : "object",
+            "additionalProperties" : { }
+          }
+        }
+      },
+      "StoryboardShotUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "prompt" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 1
+          },
+          "durationMs" : {
+            "type" : "integer",
+            "format" : "int64",
+            "maximum" : 3600000,
+            "minimum" : 0
+          },
+          "referenceAssetId" : {
+            "type" : "string"
+          },
+          "referenceUri" : {
+            "type" : "string",
+            "maxLength" : 2048,
+            "minLength" : 1
+          },
+          "status" : {
+            "type" : "string",
+            "maxLength" : 32,
+            "minLength" : 0
+          }
+        }
+      },
       "VoiceProfilePageView" : {
         "type" : "object",
         "properties" : {
@@ -5234,6 +7028,58 @@
           }
         }
       },
+      "WorldScenePageView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WorldSceneView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hasNext" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "TimelinePageView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TimelineTrackView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hasNext" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "CanvasSyncStatusView" : {
         "type" : "object",
         "properties" : {
@@ -5246,6 +7092,32 @@
           "activeTasks" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "StoryboardPageView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StoryboardView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hasNext" : {
+            "type" : "boolean"
           }
         }
       },
@@ -5992,6 +7864,136 @@
             "items" : {
               "$ref" : "#/components/schemas/ChannelModelConfigView"
             }
+          }
+        }
+      },
+      "ChannelUsageItemView" : {
+        "type" : "object",
+        "properties" : {
+          "channelName" : {
+            "type" : "string"
+          },
+          "capability" : {
+            "type" : "string"
+          },
+          "invocations" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "successes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "failures" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "averageLatencyMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "ChannelUsageView" : {
+        "type" : "object",
+        "properties" : {
+          "windowHours" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "since" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChannelUsageItemView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hasNext" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ChannelHealthItemView" : {
+        "type" : "object",
+        "properties" : {
+          "channelName" : {
+            "type" : "string"
+          },
+          "modelId" : {
+            "type" : "string"
+          },
+          "invocations" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "successes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "failures" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "successRate" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "averageLatencyMs" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "lastSuccessAt" : {
+            "type" : "string"
+          },
+          "lastFailureAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ChannelHealthView" : {
+        "type" : "object",
+        "properties" : {
+          "windowHours" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "since" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChannelHealthItemView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hasNext" : {
+            "type" : "boolean"
           }
         }
       },

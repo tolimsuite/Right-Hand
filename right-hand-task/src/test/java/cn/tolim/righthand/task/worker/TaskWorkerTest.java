@@ -70,6 +70,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import cn.tolim.righthand.task.media.MediaTaskService;
 import cn.tolim.righthand.task.media.ModelAdmissionLimiter;
 import cn.tolim.righthand.task.media.ProviderPollingService;
+import cn.tolim.righthand.task.media.RecordingChannelInvocationRepository;
 import cn.tolim.righthand.task.error.TaskErrorCode;
 
 class TaskWorkerTest {
@@ -87,6 +88,7 @@ class TaskWorkerTest {
     private final RecordingApprovalRepository approvals = new RecordingApprovalRepository();
     private final RecordingChannelRepository channels = new RecordingChannelRepository();
     private final RecordingChannelGateway channelGateway = new RecordingChannelGateway();
+    private final RecordingChannelInvocationRepository invocations = new RecordingChannelInvocationRepository();
 
     @Test
     void returnsEmptyWhenQueueIsEmpty() {
@@ -688,14 +690,14 @@ class TaskWorkerTest {
     }
 
     private MediaTaskService mediaService(int maxAttempts) {
-        return new MediaTaskService(repository, channels, channelGateway, passThroughKernel(), assets, billing,
-                publisher, new ModelAdmissionLimiter(2, Clock.fixed(CREATED_AT, ZoneOffset.UTC)),
+        return new MediaTaskService(repository, channels, channelGateway, invocations, passThroughKernel(), assets,
+                billing, publisher, new ModelAdmissionLimiter(2, Clock.fixed(CREATED_AT, ZoneOffset.UTC)),
                 Clock.fixed(CREATED_AT, ZoneOffset.UTC), FixedBackoff.of(Duration.ofSeconds(30)), scheduler,
                 providerPollingService(), Duration.ofSeconds(5), maxAttempts);
     }
 
     private ProviderPollingService providerPollingService() {
-        return new ProviderPollingService(repository, channels, new TaskWorkerTest.AsyncGatewayStub(),
+        return new ProviderPollingService(repository, channels, new TaskWorkerTest.AsyncGatewayStub(), invocations,
                 assets, billing, publisher, passThroughKernel(), Clock.fixed(CREATED_AT, ZoneOffset.UTC));
     }
 

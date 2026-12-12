@@ -8,6 +8,7 @@ import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.channel.AsyncChannelGateway;
 import cn.tolim.righthand.domain.channel.ChannelConfigurationRepository;
+import cn.tolim.righthand.domain.channel.ChannelInvocationRepository;
 import cn.tolim.righthand.domain.channel.ChannelRepository;
 import cn.tolim.righthand.domain.channel.ChannelSettingsRepository;
 import cn.tolim.righthand.domain.channel.ChannelModelSettings;
@@ -53,6 +54,7 @@ public class MediaChannelConfiguration {
             TaskRepository taskRepository,
             ChannelRepository channelRepository,
             @Lazy AsyncChannelGateway mediaAsyncChannelGateway,
+            ChannelInvocationRepository channelInvocationRepository,
             AssetRepository assetRepository,
             BillingGateway billingGateway,
             TaskProgressPublisher progressPublisher,
@@ -60,8 +62,8 @@ public class MediaChannelConfiguration {
             @Value("${right-hand.worker.max-attempts:5}") int maxAttempts,
             @Value("${right-hand.media.provider-timeout:30m}") Duration providerTimeout) {
         return new ProviderPollingService(taskRepository, channelRepository, mediaAsyncChannelGateway,
-                assetRepository, billingGateway, progressPublisher, memoryKernelGateway, Clock.systemUTC(),
-                maxAttempts, providerTimeout);
+                channelInvocationRepository, assetRepository, billingGateway, progressPublisher, memoryKernelGateway,
+                Clock.systemUTC(), maxAttempts, providerTimeout);
     }
 
     @Bean

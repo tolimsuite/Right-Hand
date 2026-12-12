@@ -7,6 +7,7 @@ import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.channel.ChannelGateway;
+import cn.tolim.righthand.domain.channel.ChannelInvocationRepository;
 import cn.tolim.righthand.domain.channel.ChannelRepository;
 import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
@@ -69,7 +70,9 @@ public class WorkerConfiguration {
 
     @Bean
     public MediaTaskService mediaTaskService(TaskRepository taskRepository, ChannelRepository channelRepository,
-                                             ChannelGateway channelGateway, MemoryKernelGateway memoryKernel,
+                                             ChannelGateway channelGateway,
+                                             ChannelInvocationRepository channelInvocationRepository,
+                                             MemoryKernelGateway memoryKernel,
                                              AssetRepository assetRepository,
                                              BillingGateway billingGateway,
                                              TaskProgressPublisher progressPublisher,
@@ -79,9 +82,10 @@ public class WorkerConfiguration {
                                              @Value("${right-hand.media.provider-poll-interval:5s}")
                                              Duration providerPollInterval,
                                              @Value("${right-hand.worker.max-attempts:5}") int maxAttempts) {
-        return new MediaTaskService(taskRepository, channelRepository, channelGateway, memoryKernel,
-                assetRepository, billingGateway, progressPublisher, modelAdmissionLimiter, Clock.systemUTC(),
-                backoffPolicy, delayedTaskScheduler, providerPollingService, providerPollInterval, maxAttempts);
+        return new MediaTaskService(taskRepository, channelRepository, channelGateway, channelInvocationRepository,
+                memoryKernel, assetRepository, billingGateway, progressPublisher, modelAdmissionLimiter,
+                Clock.systemUTC(), backoffPolicy, delayedTaskScheduler, providerPollingService, providerPollInterval,
+                maxAttempts);
     }
 
     @Bean
