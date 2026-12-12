@@ -9,6 +9,7 @@ dependencies {
 
     implementation libs.spring.web
     implementation libs.jackson.databind
+    implementation 'io.micrometer:micrometer-core'
 
     implementation libs.awssdk.s3
 

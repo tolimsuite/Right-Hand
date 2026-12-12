@@ -7,7 +7,8 @@ description = 'OpenAPI documentation generation and validation. No business code
 def document = layout.projectDirectory.file('openapi/v3_0/apis_api_v1.json')
 def apiPrefix = '/apis/right-hand.tolim.cn/v1'
 def apiVersion = 'v1'
-def fragment = project(':right-hand-app').layout.buildDirectory.file('api-docs/api.json')
+def portalFragment = project(':right-hand-portal').layout.buildDirectory.file('api-docs/portal.json')
+def mgtFragment = project(':right-hand-mgt').layout.buildDirectory.file('api-docs/mgt.json')
 
 dependencies {
     implementation libs.jackson.databind
@@ -19,13 +20,13 @@ dependencies {
 tasks.register('generateOpenApiDocs', JavaExec) {
     group = 'documentation'
     description = 'Generate the merged public Java API OpenAPI document.'
-    dependsOn ':right-hand-app:generateOpenApiDocs'
+    dependsOn ':right-hand-portal:generateOpenApiDocs', ':right-hand-mgt:generateOpenApiDocs'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'cn.tolim.righthand.apidocs.OpenApiDocumentMerger'
-    inputs.file(fragment)
+    inputs.files(portalFragment, mgtFragment)
     outputs.file(document)
     doFirst {
-        args document.asFile.absolutePath, apiPrefix, apiVersion, fragment.get().asFile.absolutePath
+        args document.asFile.absolutePath, apiPrefix, apiVersion, portalFragment.get().asFile.absolutePath, mgtFragment.get().asFile.absolutePath
     }
 }
 

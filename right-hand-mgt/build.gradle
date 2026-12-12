@@ -1,0 +1,59 @@
+plugins {
+    id 'org.springframework.boot'
+}
+
+dependencies {
+    implementation project(':right-hand-communal')
+    implementation project(':right-hand-request')
+    implementation project(':right-hand-infra')
+    implementation project(':right-hand-canvas')
+    implementation project(':right-hand-task')
+    implementation project(':right-hand-plugin')
+    implementation project(':right-hand-sse')
+    implementation project(':right-hand-ops')
+    implementation project(':right-hand-agent')
+
+    implementation libs.spring.boot.starter
+    implementation libs.spring.boot.starter.webmvc
+    implementation libs.spring.boot.starter.security
+    implementation libs.spring.boot.starter.oauth2.client
+    implementation 'org.springframework.boot:spring-boot-starter-session-data-redis'
+    implementation libs.spring.boot.starter.jdbc
+    implementation libs.spring.boot.starter.data.redis
+    implementation libs.spring.boot.starter.actuator
+    implementation libs.micrometer.registry.prometheus
+    implementation libs.micrometer.registry.otlp
+    implementation libs.spring.web
+    implementation libs.springdoc.openapi.starter.webmvc.ui
+    implementation libs.jackson.databind
+    implementation libs.jackson.datatype.jsr310
+
+    testImplementation libs.spring.boot.starter.test
+    testImplementation libs.spring.security.test
+    testImplementation 'jakarta.servlet:jakarta.servlet-api'
+    testRuntimeOnly libs.junit.platform.launcher
+}
+
+def apiDocsFragment = layout.buildDirectory.file('api-docs/mgt.json')
+
+tasks.register('generateOpenApiDocs', Test) {
+    group = 'documentation'
+    description = 'Generates the management OpenAPI fragment.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'api-docs'
+    }
+    filter {
+        includeTestsMatching 'cn.tolim.righthand.mgt.ApiDocsGenerationTest'
+    }
+    systemProperty 'right-hand.api-docs.output', apiDocsFragment.get().asFile.absolutePath
+    outputs.file(apiDocsFragment)
+    dependsOn testClasses
+}
+
+tasks.named('test') {
+    useJUnitPlatform {
+        excludeTags 'api-docs'
+    }
+}
