@@ -5,9 +5,13 @@ service-to-service credentials.
 
 ## Current State
 
-- v1 has no user authentication: the committed contract declares `security: []` and the Java ↔
-  Python hop is internal. Do not add a parallel login, session, or token mechanism; introducing
-  authentication is a recorded decision that updates the contract and this rule.
+- `right-hand-portal` and `right-hand-mgt` authenticate users through BrainID's OIDC provider
+  (authorization code + Spring Session); the Java ↔ Python hop stays internal. The OIDC clients
+  are configured per service (`RIGHT_HAND_AUTH_BASE_URL`, `RIGHT_HAND_PORTAL_CLIENT_*`,
+  `RIGHT_HAND_MGT_CLIENT_*`); never hardcode client secrets. Right-Hand authorization is its own
+  single-enterprise RBAC model (`users`, `roles`, `permissions`, ADMIN/USER seeds); first login
+  provisions a local user and mgt requires `mgt.access`. Do not treat BrainID claims as
+  Right-Hand permissions.
 
 ## Framework Ownership
 

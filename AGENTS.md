@@ -19,7 +19,7 @@ These instructions apply to the entire repository.
 ## Java Modules
 
 Each module is registered in `settings.gradle` as a `java-library` subproject; only
-`right-hand-app` applies the Spring Boot plugin and boots.
+`right-hand-portal` and `right-hand-mgt` apply the Spring Boot plugin and boot.
 
 | Module | Role |
 | ------ | ---- |
@@ -32,17 +32,19 @@ Each module is registered in `settings.gradle` as a `java-library` subproject; o
 | `right-hand-agent` | Agent gateway: forwards runs and memory-kernel phases to Python, validates returned operations |
 | `right-hand-sse` | SSE progress push |
 | `right-hand-ops` | Operations: audit and billing |
-| `right-hand-request` | Controllers and module assembly; no business logic |
-| `right-hand-app` | The only bootable Spring Boot module (`cn.tolim.righthand.app`) |
+| `right-hand-request` | Shared transport types, filters, and module assembly; no business logic |
+| `right-hand-portal` | Bootable user-facing API service; owns the portal controllers (`cn.tolim.righthand.portal`) |
+| `right-hand-mgt` | Bootable management API service; owns the management controllers (`cn.tolim.righthand.mgt`) |
 | `api-docs` | OpenAPI document generation and validation; no business code |
 
-Dependency direction: `app` → `request` + `infra`; `request` → the six core modules; core modules
-→ `domain` + `communal`; `infra` → `domain` + `communal`. `domain` and `communal` must not depend
+Dependency direction: `portal`/`mgt` → `request` + `infra` + the core modules their controllers
+use; `request` → the six core modules; core modules → `domain` + `communal`; `infra` → `domain` +
+`communal`. `domain` and `communal` must not depend
 on a framework. `plugin` owns `cn.tolim:cuckoo4j-*` 0.1.x and translates between domain channel
 types and cuckoo4j contracts; no other module depends on it. `api-docs` is a documentation-only
-module with no project dependencies. Module sources live under
-`cn.tolim.righthand.<module>`; the boot entry is `cn.tolim.righthand.app.RightHandApplication`
-with `scanBasePackages = "cn.tolim.righthand"`. All business API routes start with
+module with no project dependencies. Module sources live under `cn.tolim.righthand.<module>`;
+the boot entries are `cn.tolim.righthand.portal.PortalApplication` and
+`cn.tolim.righthand.mgt.MgtApplication`, both with `scanBasePackages = "cn.tolim.righthand"`. All business API routes start with
 `/apis/right-hand.tolim.cn/v1`, derived from `cn.tolim.righthand.communal.web.ApiPaths.PREFIX` on
 the Java side and `config.api.API_PREFIX` on the Python side.
 
@@ -76,16 +78,26 @@ Frontend applications and realtime collaboration (WebSocket presence).
   (`QUOTA_EXCEEDED`); SSE snapshot/status/progress/result/error with sequence replay; token
   streaming (`task.delta`; both journals retain 512 events, transport coalesces at 64 chars).
 - Channels and media: lazily assembled DB channel settings (LangChain4j LLM, cuckoo4j media),
-  AES-GCM channel secrets, protocol/plugin registries with sha256 and rollback, async provider
-  polling; ImageIO derivatives and watermark; FFmpeg CONCAT/TRIM/FRAME with a stream-copy fast
+  AES-GCM channel secrets, channel administration (CRUD, model settings), protocol/plugin
+  registries with sha256 and rollback, async provider polling with cancellation reconciliation;
+  ImageIO derivatives and watermark; FFmpeg CONCAT/TRIM/FRAME with a stream-copy fast
   path; voice/subject profiles reference assets only.
-- Agent and tools: LangGraph graph, sessions/branching, steering, subagents, teams + A2A, cron,
-  skill/tool/prompt registries; MCP client plus a read-only `/apis/right-hand.tolim.cn/v1/mcp` server (knowledge/memory/
-  skills, optional canvas/task reads); moderation gate; optional CDP browser tools; optional
-  Langfuse export that never includes prompt text.
+- Agent and tools: LangGraph graph with a tool-calling loop (builtin, MCP and CDP browser tools,
+  ≤6 steps, cancellation at LLM and tool boundaries), sessions/steering, subagents, teams + A2A,
+  cron, skill/tool/prompt registries; MCP client with lifecycle-managed connections plus a
+  read-only `/apis/right-hand.tolim.cn/v1/mcp` server; moderation gate; optional Langfuse export
+  that never includes prompt text.
 - Memory and knowledge: SQLite WAL + JSONL shards, four-dimension isolation, document CAS, L0-L3
   memory with RRF recall and budgets; per-scope corpora caches refreshed by DB revision counters;
-  Markdown/wikilink knowledge pages with BM25 search and a link graph.
+  Markdown/wikilink knowledge pages with BM25 search and a link graph; joint memory+knowledge
+  recall with `memory://` / `knowledge://` citations; optional LLM extraction with a
+  deterministic fallback.
+- Authentication: `right-hand-portal` and `right-hand-mgt` log in through BrainID OIDC
+  (authorization code, Spring Session) using `RIGHT_HAND_AUTH_BASE_URL` and per-service
+  `RIGHT_HAND_PORTAL_CLIENT_*` / `RIGHT_HAND_MGT_CLIENT_*`; secrets stay in the environment.
+  Authorization is a single-enterprise RBAC model (`users`, `roles`, `permissions` with ADMIN/USER
+  seeds): first login provisions a local user, mgt requires `mgt.access`, anonymous share/asset
+  reads are allowlisted, API errors return 401/403 JSON, and sessions persist in Redis.
 - Memory kernel: `POST /apis/right-hand.tolim.cn/v1/kernel/chat` runs moderation → recall → generation → user/assistant
   L0 dual write; `POST /apis/right-hand.tolim.cn/v1/kernel/recall` and `/apis/right-hand.tolim.cn/v1/kernel/remember` are the recall and write-back
   phases for caller-hosted generation. `MemoryMaintenance` starts with the app
@@ -93,8 +105,10 @@ Frontend applications and realtime collaboration (WebSocket presence).
   records the prompt before the graph and the assistant text after through the same kernel
   helpers; Java `MediaTaskService` calls recall before provider generation and remember after
   success, failing the task into retry when either phase fails.
-- Ops and storage: ledger-based billing and audit, usage aggregation, Actuator/Prometheus/OTLP
-  metrics; local or S3-compatible object storage; Testcontainers for PostgreSQL and Redis.
+- Ops and storage: ledger-based billing with admin-allocated quotas (no self-service top-up;
+  `billing.admin`), seeded enterprise wallet, audited actors, usage aggregation,
+  Actuator/Prometheus/OTLP metrics; local or S3-compatible object storage; Testcontainers for
+  PostgreSQL and Redis.
 
 ## Contract (v1)
 
@@ -105,7 +119,9 @@ Frontend applications and realtime collaboration (WebSocket presence).
   idempotent cancel; v1.3 adds `POST /apis/right-hand.tolim.cn/v1/runs/stream` (`run.delta` →
   `run.completed`) and the client-side `task.delta` event; v1.4 adds the memory-kernel faces
   (`/kernel/chat`, `/kernel/recall`, `/kernel/remember`); v1.5 migrates every business path to
-  the `/apis/right-hand.tolim.cn/v1` prefix (breaking; `/health` stays outside).
+  the `/apis/right-hand.tolim.cn/v1` prefix (breaking; `/health` stays outside); v1.6 covers the
+  full Python surface (skills, memory incl. citations, knowledge, MCP), adds `RUN_IN_PROGRESS`
+  409 semantics and aligns preconditions (`fields` minItems 1).
 - Operation batches apply atomically in array order; a version or type mismatch rejects the batch.
   A contract version bump is a contract change; never silently alter v1 schemas or paths.
 
@@ -114,7 +130,8 @@ Frontend applications and realtime collaboration (WebSocket presence).
 - Java: `./gradlew build`. Module dependency direction is enforced by `verifyModuleDependencies`;
   `communal` and `domain` enforce JaCoCo gates (90% / 95%).
 - API docs: `./gradlew :api-docs:generateOpenApiDocs` regenerates the committed
-  `api-docs/openapi/v3_0/apis_api_v1.json` from the springdoc fragment;
+  `api-docs/openapi/v3_0/apis_api_v1.json` from the `:right-hand-portal` and `:right-hand-mgt`
+  springdoc fragments;
   `validateOpenApiDocs` runs with `check` and `assemble` and fails when a path leaves the
   `/apis/right-hand.tolim.cn/v1` prefix.
 - Contract: `npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.yaml`.

@@ -20,10 +20,10 @@ that handles identity, credentials, secrets, or authorization decisions.
 
 ## Current State
 
-- v1 has no user authentication. The committed contract declares `security: []`, and the Java ↔
-  Python hop is an internal call. Do not invent ad-hoc login, session, or token mechanisms to
-  fill the gap; introducing authentication is a recorded decision that follows
-  `.agents/rules/authentication-session.md`.
+- `right-hand-portal` and `right-hand-mgt` authenticate through BrainID OIDC; the Java ↔ Python
+  hop remains internal. Do not invent a parallel login or token mechanism. Right-Hand permissions
+  come from its own single-enterprise RBAC model; a new service joins the same OIDC clients and
+  declares explicit permission checks.
 
 ## Secrets
 
