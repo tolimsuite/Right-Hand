@@ -89,6 +89,7 @@ def browser_tools(settings: Settings, *, connect: Connector | None = None) -> li
             name="browser_click",
             description="Click the first element matching a CSS selector in the current page.",
             handler=click,
+            parameters=_selector_schema(),
         ),
         Tool(
             name="browser_evaluate",
@@ -96,6 +97,7 @@ def browser_tools(settings: Settings, *, connect: Connector | None = None) -> li
                 "Evaluate a JavaScript expression in the current page and return its JSON value."
             ),
             handler=evaluate,
+            parameters=_expression_schema(),
         ),
         Tool(
             name="browser_navigate",
@@ -104,6 +106,7 @@ def browser_tools(settings: Settings, *, connect: Connector | None = None) -> li
                 " title."
             ),
             handler=navigate,
+            parameters=_navigate_schema(),
         ),
         Tool(
             name="browser_screenshot",
@@ -111,6 +114,7 @@ def browser_tools(settings: Settings, *, connect: Connector | None = None) -> li
                 "Capture a PNG screenshot of the current page and return it base64 encoded."
             ),
             handler=screenshot,
+            parameters={"type": "object", "properties": {}, "additionalProperties": False},
         ),
         Tool(
             name="browser_type",
@@ -119,6 +123,7 @@ def browser_tools(settings: Settings, *, connect: Connector | None = None) -> li
                 " change events."
             ),
             handler=type_text,
+            parameters=_type_schema(),
         ),
     ]
 
@@ -130,3 +135,64 @@ def register_browser_tools(
     for tool in registered:
         registry.register(tool)
     return registered
+
+
+def _selector_schema() -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {
+            "selector": {
+                "type": "string",
+                "minLength": 1,
+                "description": "CSS selector of the target element.",
+            }
+        },
+        "required": ["selector"],
+        "additionalProperties": False,
+    }
+
+
+def _expression_schema() -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {
+            "expression": {
+                "type": "string",
+                "minLength": 1,
+                "description": "JavaScript expression evaluated in the page.",
+            }
+        },
+        "required": ["expression"],
+        "additionalProperties": False,
+    }
+
+
+def _navigate_schema() -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {
+            "url": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Absolute http or https URL to load.",
+            }
+        },
+        "required": ["url"],
+        "additionalProperties": False,
+    }
+
+
+def _type_schema() -> dict[str, Any]:
+    return {
+        "type": "object",
+        "properties": {
+            "selector": {
+                "type": "string",
+                "minLength": 1,
+                "description": "CSS selector of the target element.",
+            },
+            "text": {"type": "string", "description": "Text value to set."},
+        },
+        "required": ["selector", "text"],
+        "additionalProperties": False,
+    }

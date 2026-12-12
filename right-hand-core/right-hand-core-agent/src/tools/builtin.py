@@ -10,6 +10,14 @@ from typing import Any, Protocol
 from tools.registry import Tool, ToolRegistry
 
 _OPERATION_TYPE = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
+_SESSION_PARAMETERS: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "session_id": {"type": "string", "minLength": 1, "description": "Memory session id."},
+    },
+    "required": ["session_id"],
+    "additionalProperties": False,
+}
 
 
 class MemoryDocument(Protocol):
@@ -30,6 +38,7 @@ def memory_doc_read_tool(doc_tool: DocTool) -> Tool:
         name="memory_doc_read",
         description="Read the memory document owned by the given session.",
         handler=handler,
+        parameters=_SESSION_PARAMETERS,
     )
 
 
@@ -43,6 +52,15 @@ def memory_doc_merge_save_tool(doc_tool: DocTool) -> Tool:
         name="memory_doc_merge_save",
         description="Merge content into the memory document owned by the given session.",
         handler=handler,
+        parameters={
+            "type": "object",
+            "properties": {
+                "session_id": {"type": "string", "minLength": 1, "description": "Memory session id."},
+                "content": {"type": "string", "minLength": 1, "description": "Markdown to merge."},
+            },
+            "required": ["session_id", "content"],
+            "additionalProperties": False,
+        },
     )
 
 
@@ -76,6 +94,37 @@ def canvas_apply_ops_plan_tool(*, id_factory: Callable[[], str] | None = None) -
         name="canvas_apply_ops_plan",
         description="Propose contract-shaped canvas operations without applying them.",
         handler=handler,
+        parameters={
+            "type": "object",
+            "properties": {
+                "task_id": {"type": "string", "description": "Task id (UUID)."},
+                "canvas_id": {"type": "string", "description": "Canvas id (UUID)."},
+                "canvas_version": {"type": "integer", "minimum": 0},
+                "operations": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "type": {
+                                "type": "string",
+                                "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+                                "description": "Operation type, for example element.add.",
+                            },
+                            "params": {"type": "object", "description": "Operation parameters."},
+                            "element_id": {
+                                "type": "string",
+                                "description": "Target element id (UUID) for element operations.",
+                            },
+                        },
+                        "required": ["type"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            "required": ["task_id", "canvas_id", "canvas_version", "operations"],
+            "additionalProperties": False,
+        },
     )
 
 
@@ -88,6 +137,14 @@ def finish_tool() -> Tool:
         name="finish",
         description="Declare the current agent turn complete with a short summary.",
         handler=handler,
+        parameters={
+            "type": "object",
+            "properties": {
+                "summary": {"type": "string", "minLength": 1, "description": "One-line summary."},
+            },
+            "required": ["summary"],
+            "additionalProperties": False,
+        },
     )
 
 

@@ -48,6 +48,18 @@ class SessionStore:
         self._messages[session.id] = []
         return session
 
+    def ensure(self, session_id: str, *, title: str = "run") -> AgentSession:
+        clean_id = _require_text(session_id, "session_empty_id")
+        existing = self._sessions.get(clean_id)
+        if existing is not None:
+            return existing
+        clean_title = _require_text(title, "session_empty_title")
+        now = self._now()
+        session = AgentSession(id=clean_id, title=clean_title, created_at=now, updated_at=now)
+        self._sessions[session.id] = session
+        self._messages[session.id] = []
+        return session
+
     def get(self, session_id: str) -> AgentSession:
         session = self._sessions.get(session_id)
         if session is None:

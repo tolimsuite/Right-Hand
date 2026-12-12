@@ -35,7 +35,12 @@ def _bridge_tool(server_name: str, client: McpToolSource, tool: McpTool) -> Tool
     def handler(args: Mapping[str, Any]) -> str:
         return _call_sync(client, tool.name, dict(args))
 
-    return Tool(name=_registry_name(server_name, tool.name), description=description, handler=handler)
+    return Tool(
+        name=_registry_name(server_name, tool.name),
+        description=description,
+        handler=handler,
+        parameters=dict(tool.input_schema),
+    )
 
 
 def _call_sync(client: McpToolSource, tool_name: str, arguments: dict[str, Any]) -> str:

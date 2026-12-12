@@ -6,8 +6,10 @@ import logging
 import uuid
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractContextManager
+from dataclasses import dataclass
+from enum import StrEnum
 from time import perf_counter
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from pydantic import ValidationError
 
@@ -18,33 +20,81 @@ from graph.build import RunCancelled, run_task
 from moderation.gate import AgentRejected
 from observability.tracing import TraceExporter
 
+if TYPE_CHECKING:
+    from sessions.store import SessionStore
+    from steering.queue import SessionRunQueue
+    from tools.registry import ToolRegistry
+
 _logger = logging.getLogger(__name__)
 
 
 class RunState(Protocol):
     response: RunResponse | None
     cancelled: bool
+    running: bool
     lock: AbstractContextManager[bool]
 
     def is_cancelled(self) -> bool: ...
 
 
+class RunAdmission(StrEnum):
+    STARTED = "started"
+    REPLAYED = "replayed"
+    RUNNING = "running"
+
+
 RunStateProvider = Callable[[uuid.UUID], RunState]
 DeltaSink = Callable[[str], Awaitable[None]]
+ToolProvider = Callable[[], "ToolRegistry"]
+
+
+def begin_run(state: RunState) -> RunAdmission:
+    with state.lock:
+        if state.response is not None:
+            return RunAdmission.REPLAYED
+        if state.running:
+            return RunAdmission.RUNNING
+        state.running = True
+        return RunAdmission.STARTED
+
+
+def release_run(state: RunState) -> None:
+    with state.lock:
+        state.running = False
+
+
+def replayed_response(state: RunState) -> RunResponse:
+    response = state.response
+    if response is None:
+        raise RuntimeError("run state has no completed response")
+    return response.model_copy(update={"replayed": True})
+
+
+@dataclass(frozen=True, slots=True)
+class RunDependencies:
+    tools: ToolProvider | None = None
+    sessions: SessionStore | None = None
+    steering: SessionRunQueue | None = None
 
 
 async def execute_run(request: RunRequest, settings: Settings, state: RunState,
-                      exporter: TraceExporter, on_delta: DeltaSink | None = None) -> RunResponse:
+                      exporter: TraceExporter, on_delta: DeltaSink | None = None, *,
+                      plan_sink: DeltaSink | None = None,
+                      dependencies: RunDependencies | None = None) -> RunResponse:
     started = perf_counter()
     usage = {"prompt": 0, "completion": 0}
+    resolved = RunDependencies() if dependencies is None else dependencies
 
     def usage_sink(prompt_tokens: int, completion_tokens: int) -> None:
         usage["prompt"] = prompt_tokens
         usage["completion"] = completion_tokens
 
     try:
+        tools = resolved.tools() if resolved.tools is not None else None
         operations = await run_task(request, settings, is_cancelled=state.is_cancelled,
-                                    on_delta=on_delta, usage_sink=usage_sink)
+                                    on_delta=on_delta, usage_sink=usage_sink, on_plan=plan_sink,
+                                    tools=tools, sessions=resolved.sessions,
+                                    steering=resolved.steering)
     except RunCancelled:
         response = _cancelled(request.taskId)
     except AgentRejected as rejected:

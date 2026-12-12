@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, patch
 from config.settings import Settings
 from contracts.agent_api import RunRequest
 from graph.build import run_task
+from llm.chat import ChatCompletion
 from write import store as message_log
 
 
@@ -20,7 +21,10 @@ class RunMemoryRecordingTest(unittest.TestCase):
             canvasVersion=0,
             prompt="Design a poster about warm gradients",
         )
-        with patch("graph.build.complete", AsyncMock(return_value=("First beat.\n\nSecond beat.", 5, 6))):
+        completion = ChatCompletion(content="First beat.\n\nSecond beat.")
+        with patch("graph.build.complete", AsyncMock(return_value=("Plan the beats.", 3, 4))), patch(
+            "graph.build.complete_chat", AsyncMock(return_value=completion)
+        ):
             operations = asyncio.run(
                 run_task(request, Settings(moderation_blocked_terms="", moderation_base_url=None))
             )

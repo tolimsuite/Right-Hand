@@ -22,6 +22,7 @@ from write import store as memory_store
 
 if TYPE_CHECKING:
     from config.settings import Settings
+    from write.extraction import AtomExtractor
     from write.persistence import MemoryStore
 
 _logger = logging.getLogger(__name__)
@@ -90,6 +91,7 @@ def record_message(
 def consolidate(
     session_id: str,
     *,
+    extractor: AtomExtractor | None = None,
     store: MemoryStore | None = None,
     team_id: str = "*",
     agent_id: str = "*",
@@ -97,6 +99,7 @@ def consolidate(
 ) -> None:
     memory_consolidation.consolidate(
         session_id,
+        extractor=extractor,
         store=store,
         team_id=team_id,
         agent_id=agent_id,

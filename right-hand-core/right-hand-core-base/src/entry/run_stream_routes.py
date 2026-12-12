@@ -4,19 +4,27 @@ from __future__ import annotations
 
 import asyncio
 import itertools
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 
-from fastapi import APIRouter
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Response
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from config.api import API_PREFIX
 from config.settings import Settings
-from contracts.agent_api import RunDeltaEvent, RunRequest, RunResponse
-from entry.run_execution import RunState, RunStateProvider, execute_run
+from contracts.agent_api import ErrorResponse, RunDeltaEvent, RunRequest, RunResponse
+from entry.run_execution import (
+    RunAdmission,
+    RunDependencies,
+    RunState,
+    RunStateProvider,
+    begin_run,
+    execute_run,
+    release_run,
+    replayed_response,
+)
 from observability.tracing import TraceExporter
 
 SSE_MEDIA_TYPE = "text/event-stream"
-_DELTA_CHANNEL = "text"
 _COALESCE_CHARS = 64
 _run_tasks: set[asyncio.Task[None]] = set()
 
@@ -41,21 +49,48 @@ class DeltaCoalescer:
 
 
 def create_run_stream_router(settings: Settings, state_provider: RunStateProvider,
-                             exporter: TraceExporter) -> APIRouter:
+                             exporter: TraceExporter,
+                             dependencies: RunDependencies | None = None) -> APIRouter:
     router = APIRouter(tags=["runs"])
 
-    @router.post(API_PREFIX + "/runs/stream")
-    async def stream_run(request: RunRequest) -> StreamingResponse:
+    @router.post(
+        API_PREFIX + "/runs/stream",
+        responses={409: {"model": ErrorResponse, "description": "run already in progress"}},
+    )
+    async def stream_run(request: RunRequest) -> Response:
         state = state_provider(request.taskId)
-        with state.lock:
-            completed = state.response
-        if completed is not None:
-            replay = completed.model_copy(update={"replayed": True})
-            return StreamingResponse(_completed_only(replay), media_type=SSE_MEDIA_TYPE)
-        return StreamingResponse(_run_events(request, state, settings, exporter),
+        admission = begin_run(state)
+        if admission == RunAdmission.REPLAYED:
+            return StreamingResponse(_completed_only(replayed_response(state)), media_type=SSE_MEDIA_TYPE)
+        if admission == RunAdmission.RUNNING:
+            return JSONResponse(
+                status_code=409,
+                content={"code": "RUN_IN_PROGRESS", "message": "run already in progress"},
+            )
+        return StreamingResponse(_run_events(request, state, settings, exporter, dependencies),
                                  media_type=SSE_MEDIA_TYPE)
 
     return router
+
+
+class ChannelDeltaPump:
+    def __init__(self, emit: Callable[[str, str], Awaitable[None]]) -> None:
+        self._emit = emit
+        self._text = DeltaCoalescer()
+
+    async def push(self, channel: str, delta: str) -> None:
+        if channel == "plan":
+            # Plan progress lines are discrete events; coalescing would delay them until the end.
+            await self._emit(channel, delta)
+            return
+        chunk = self._text.push(delta)
+        if chunk is not None:
+            await self._emit(channel, chunk)
+
+    async def flush(self) -> None:
+        chunk = self._text.flush()
+        if chunk is not None:
+            await self._emit("text", chunk)
 
 
 async def _completed_only(response: RunResponse) -> AsyncIterator[str]:
@@ -63,27 +98,32 @@ async def _completed_only(response: RunResponse) -> AsyncIterator[str]:
 
 
 async def _run_events(request: RunRequest, state: RunState, settings: Settings,
-                      exporter: TraceExporter) -> AsyncIterator[str]:
+                      exporter: TraceExporter,
+                      dependencies: RunDependencies | None) -> AsyncIterator[str]:
     queue: asyncio.Queue[tuple[str, RunDeltaEvent | RunResponse] | None] = asyncio.Queue()
     sequence = itertools.count(1)
-    coalescer = DeltaCoalescer()
 
-    async def emit_delta(delta: str) -> None:
+    async def emit_delta(channel: str, delta: str) -> None:
         await queue.put(("run.delta", RunDeltaEvent(
-            taskId=request.taskId, seq=next(sequence), channel=_DELTA_CHANNEL, delta=delta)))
+            taskId=request.taskId, seq=next(sequence), channel=channel, delta=delta)))
+
+    pump = ChannelDeltaPump(emit_delta)
 
     async def on_delta(delta: str) -> None:
-        chunk = coalescer.push(delta)
-        if chunk is not None:
-            await emit_delta(chunk)
+        await pump.push("text", delta)
+
+    async def on_plan(delta: str) -> None:
+        await pump.push("plan", delta)
 
     async def execute() -> None:
-        response = await execute_run(request, settings, state, exporter, on_delta)
-        remainder = coalescer.flush()
-        if remainder is not None:
-            await emit_delta(remainder)
-        await queue.put(("run.completed", response))
-        await queue.put(None)
+        try:
+            response = await execute_run(request, settings, state, exporter, on_delta,
+                                         plan_sink=on_plan, dependencies=dependencies)
+            await pump.flush()
+            await queue.put(("run.completed", response))
+        finally:
+            release_run(state)
+            await queue.put(None)
 
     task = asyncio.create_task(execute())
     _run_tasks.add(task)

@@ -11,6 +11,7 @@ from contracts.agent_api import KernelChatRequest, KernelRecallRequest, KernelRe
 from kernel.service import (
     MemoryKernelRejected,
     MemoryKernelUnavailable,
+    consolidate,
     exchange,
     recall,
     remember,
@@ -157,3 +158,11 @@ class MemoryKernelPhaseTest(unittest.TestCase):
         self.assertEqual([entry.role for entry in entries], ["user", "assistant"])
         self.assertEqual(entries[0].message, "make a poster")
         self.assertEqual(entries[1].message, "Generated image: asset-1")
+
+
+class MemoryKernelConsolidationTest(unittest.TestCase):
+    def test_consolidate_forwards_the_configured_extractor(self):
+        extractor = object()
+        with patch("kernel.service.memory_consolidation.consolidate") as consolidation:
+            consolidate("phase-4", extractor=extractor)
+        self.assertIs(consolidation.call_args.kwargs["extractor"], extractor)
