@@ -2,8 +2,8 @@ package cn.tolim.righthand.request.web;
 
 import cn.tolim.righthand.domain.billing.BillingPeriod;
 import cn.tolim.righthand.ops.BillingLimitService;
-import cn.tolim.righthand.request.api.BillingLimitRequest;
-import cn.tolim.righthand.request.api.BillingLimitsView;
+import cn.tolim.righthand.request.dto.BillingLimitRequest;
+import cn.tolim.righthand.request.dto.BillingLimitsView;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;

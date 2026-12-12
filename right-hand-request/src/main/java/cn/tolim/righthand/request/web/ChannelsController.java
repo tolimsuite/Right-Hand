@@ -2,9 +2,9 @@ package cn.tolim.righthand.request.web;
 
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.channel.ChannelModel;
-import cn.tolim.righthand.request.api.ChannelModelView;
-import cn.tolim.righthand.request.api.ChannelView;
-import cn.tolim.righthand.request.api.ChannelsView;
+import cn.tolim.righthand.request.dto.ChannelModelView;
+import cn.tolim.righthand.request.dto.ChannelView;
+import cn.tolim.righthand.request.dto.ChannelsView;
 import cn.tolim.righthand.request.channel.ChannelGatewayHolder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;

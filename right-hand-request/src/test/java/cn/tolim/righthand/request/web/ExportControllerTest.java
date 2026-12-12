@@ -9,7 +9,7 @@ import cn.tolim.righthand.domain.canvas.Canvas;
 import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
-import cn.tolim.righthand.request.export.CanvasExportService;
+import cn.tolim.righthand.canvas.transfer.CanvasExportService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;

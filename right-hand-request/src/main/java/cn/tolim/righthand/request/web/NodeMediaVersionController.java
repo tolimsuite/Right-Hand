@@ -1,6 +1,6 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.NodeMediaVersionService;
+import cn.tolim.righthand.canvas.node.NodeMediaVersionService;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
@@ -8,9 +8,9 @@ import cn.tolim.righthand.communal.pagination.PageRequest;
 import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.canvas.NodeMediaVersion;
-import cn.tolim.righthand.request.api.MediaVersionCreateRequest;
-import cn.tolim.righthand.request.api.MediaVersionPageView;
-import cn.tolim.righthand.request.api.MediaVersionView;
+import cn.tolim.righthand.request.dto.MediaVersionCreateRequest;
+import cn.tolim.righthand.request.dto.MediaVersionPageView;
+import cn.tolim.righthand.request.dto.MediaVersionView;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;

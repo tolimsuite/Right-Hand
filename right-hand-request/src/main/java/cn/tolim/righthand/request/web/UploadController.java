@@ -1,14 +1,14 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.CanvasErrorCode;
+import cn.tolim.righthand.canvas.error.CanvasErrorCode;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.asset.MediaAsset;
-import cn.tolim.righthand.request.api.AssetView;
-import cn.tolim.righthand.request.api.UploadInitRequest;
-import cn.tolim.righthand.request.api.UploadInitView;
-import cn.tolim.righthand.request.api.UploadStatusView;
-import cn.tolim.righthand.request.upload.ChunkedUploadService;
+import cn.tolim.righthand.request.dto.AssetView;
+import cn.tolim.righthand.request.dto.UploadInitRequest;
+import cn.tolim.righthand.request.dto.UploadInitView;
+import cn.tolim.righthand.request.dto.UploadStatusView;
+import cn.tolim.righthand.canvas.transfer.ChunkedUploadService;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;

@@ -1,13 +1,13 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.CanvasPresenceService;
+import cn.tolim.righthand.canvas.collaboration.CanvasPresenceService;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.canvas.CanvasCursor;
 import cn.tolim.righthand.domain.canvas.CanvasParticipantUpdate;
-import cn.tolim.righthand.request.api.PresenceListView;
-import cn.tolim.righthand.request.api.PresenceUpdateRequest;
-import cn.tolim.righthand.request.api.PresenceView;
+import cn.tolim.righthand.request.dto.PresenceListView;
+import cn.tolim.righthand.request.dto.PresenceUpdateRequest;
+import cn.tolim.righthand.request.dto.PresenceView;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;

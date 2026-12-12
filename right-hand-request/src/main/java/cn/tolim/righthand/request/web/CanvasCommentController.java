@@ -1,6 +1,6 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.CanvasCommentService;
+import cn.tolim.righthand.canvas.collaboration.CanvasCommentService;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
@@ -9,9 +9,9 @@ import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.canvas.CanvasComment;
 import cn.tolim.righthand.domain.canvas.CanvasCommentStatus;
-import cn.tolim.righthand.request.api.CommentCreateRequest;
-import cn.tolim.righthand.request.api.CommentPageView;
-import cn.tolim.righthand.request.api.CommentView;
+import cn.tolim.righthand.request.dto.CommentCreateRequest;
+import cn.tolim.righthand.request.dto.CommentPageView;
+import cn.tolim.righthand.request.dto.CommentView;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;

@@ -13,7 +13,7 @@ import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.Task;
-import cn.tolim.righthand.task.ApprovalExecutionService;
+import cn.tolim.righthand.task.approval.ApprovalExecutionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;

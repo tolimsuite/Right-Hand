@@ -2,12 +2,12 @@ package cn.tolim.righthand.request.web;
 
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.task.Task;
-import cn.tolim.righthand.request.api.CreateTaskRequest;
-import cn.tolim.righthand.request.api.TaskAcceptedView;
-import cn.tolim.righthand.request.api.TaskBatchAcceptedView;
-import cn.tolim.righthand.request.api.TaskBatchCreateRequest;
-import cn.tolim.righthand.task.TaskSubmission;
-import cn.tolim.righthand.task.TaskSubmissionService;
+import cn.tolim.righthand.request.dto.CreateTaskRequest;
+import cn.tolim.righthand.request.dto.TaskAcceptedView;
+import cn.tolim.righthand.request.dto.TaskBatchAcceptedView;
+import cn.tolim.righthand.request.dto.TaskBatchCreateRequest;
+import cn.tolim.righthand.task.submission.TaskSubmission;
+import cn.tolim.righthand.task.submission.TaskSubmissionService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;

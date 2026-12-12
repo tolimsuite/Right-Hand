@@ -5,7 +5,7 @@ import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.TaskRepository;
-import cn.tolim.righthand.task.ApprovalExecutionService;
+import cn.tolim.righthand.task.approval.ApprovalExecutionService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

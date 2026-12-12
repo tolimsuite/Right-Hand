@@ -3,7 +3,7 @@ package cn.tolim.righthand.request.web;
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.task.Task;
-import cn.tolim.righthand.task.TaskSubmissionService;
+import cn.tolim.righthand.task.submission.TaskSubmissionService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;

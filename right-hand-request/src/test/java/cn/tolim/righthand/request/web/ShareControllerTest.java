@@ -1,6 +1,6 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.CanvasErrorCode;
+import cn.tolim.righthand.canvas.error.CanvasErrorCode;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.canvas.Canvas;
@@ -12,7 +12,7 @@ import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.CanvasShare;
 import cn.tolim.righthand.domain.canvas.CanvasShareField;
 import cn.tolim.righthand.domain.canvas.ShareRepository;
-import cn.tolim.righthand.request.share.CanvasShareService;
+import cn.tolim.righthand.canvas.transfer.CanvasShareService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;

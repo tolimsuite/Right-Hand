@@ -1,6 +1,6 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.CanvasNodeTypeCatalog;
+import cn.tolim.righthand.canvas.node.CanvasNodeTypeCatalog;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;

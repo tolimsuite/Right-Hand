@@ -2,7 +2,7 @@ package cn.tolim.righthand.request.web;
 
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
-import cn.tolim.righthand.request.export.CanvasExportService;
+import cn.tolim.righthand.canvas.transfer.CanvasExportService;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;

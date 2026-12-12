@@ -1,6 +1,6 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.CanvasTemplateService;
+import cn.tolim.righthand.canvas.template.CanvasTemplateService;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
@@ -12,10 +12,10 @@ import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
 import cn.tolim.righthand.domain.canvas.CanvasTemplate;
-import cn.tolim.righthand.request.api.CanvasView;
-import cn.tolim.righthand.request.api.TemplateCreateRequest;
-import cn.tolim.righthand.request.api.TemplatePageView;
-import cn.tolim.righthand.request.api.TemplateView;
+import cn.tolim.righthand.request.dto.CanvasView;
+import cn.tolim.righthand.request.dto.TemplateCreateRequest;
+import cn.tolim.righthand.request.dto.TemplatePageView;
+import cn.tolim.righthand.request.dto.TemplateView;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;

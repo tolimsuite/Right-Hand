@@ -1,8 +1,8 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.CanvasSyncStatusService;
+import cn.tolim.righthand.canvas.sync.CanvasSyncStatusService;
 import cn.tolim.righthand.communal.id.Id;
-import cn.tolim.righthand.request.api.CanvasSyncStatusView;
+import cn.tolim.righthand.request.dto.CanvasSyncStatusView;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;

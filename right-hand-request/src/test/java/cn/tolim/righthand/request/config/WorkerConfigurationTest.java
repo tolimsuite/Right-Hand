@@ -1,10 +1,10 @@
 package cn.tolim.righthand.request.config;
 
 import cn.tolim.righthand.communal.retry.BackoffPolicy;
-import cn.tolim.righthand.task.RetryPromoter;
-import cn.tolim.righthand.task.TaskRecoveryService;
-import cn.tolim.righthand.task.TaskWorker;
-import cn.tolim.righthand.task.WorkerRuntime;
+import cn.tolim.righthand.task.worker.RetryPromoter;
+import cn.tolim.righthand.task.worker.TaskRecoveryService;
+import cn.tolim.righthand.task.worker.TaskWorker;
+import cn.tolim.righthand.task.worker.WorkerRuntime;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;

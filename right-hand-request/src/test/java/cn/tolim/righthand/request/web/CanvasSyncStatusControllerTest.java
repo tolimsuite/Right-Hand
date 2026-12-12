@@ -1,6 +1,6 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.CanvasSyncStatusService;
+import cn.tolim.righthand.canvas.sync.CanvasSyncStatusService;
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.canvas.CanvasEditLeaseRepository;

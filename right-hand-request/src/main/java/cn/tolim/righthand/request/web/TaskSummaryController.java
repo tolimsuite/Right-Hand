@@ -2,7 +2,7 @@ package cn.tolim.righthand.request.web;
 
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.task.TaskRepository;
-import cn.tolim.righthand.request.api.TaskSummaryView;
+import cn.tolim.righthand.request.dto.TaskSummaryView;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;

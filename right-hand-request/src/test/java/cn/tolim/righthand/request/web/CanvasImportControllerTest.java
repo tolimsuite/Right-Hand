@@ -1,7 +1,7 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.CanvasErrorCode;
-import cn.tolim.righthand.canvas.CanvasImportService;
+import cn.tolim.righthand.canvas.error.CanvasErrorCode;
+import cn.tolim.righthand.canvas.transfer.CanvasImportService;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.asset.MediaAsset;
@@ -10,7 +10,7 @@ import cn.tolim.righthand.domain.canvas.Canvas;
 import cn.tolim.righthand.domain.canvas.CanvasDocument;
 import cn.tolim.righthand.domain.canvas.CanvasEdge;
 import cn.tolim.righthand.domain.canvas.CanvasNode;
-import cn.tolim.righthand.request.export.CanvasExportService;
+import cn.tolim.righthand.canvas.transfer.CanvasExportService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;

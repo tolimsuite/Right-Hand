@@ -1,7 +1,7 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.CanvasErrorCode;
-import cn.tolim.righthand.canvas.NodeMediaVersionService;
+import cn.tolim.righthand.canvas.error.CanvasErrorCode;
+import cn.tolim.righthand.canvas.node.NodeMediaVersionService;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.canvas.Canvas;

@@ -10,7 +10,7 @@ import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.domain.task.TaskSearchCriteria;
 import cn.tolim.righthand.domain.task.TaskStatusSummary;
-import cn.tolim.righthand.task.CreationHistoryService;
+import cn.tolim.righthand.task.history.CreationHistoryService;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;

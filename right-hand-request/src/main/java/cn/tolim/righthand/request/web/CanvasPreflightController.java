@@ -1,8 +1,8 @@
 package cn.tolim.righthand.request.web;
 
-import cn.tolim.righthand.canvas.CanvasPreflightService;
-import cn.tolim.righthand.canvas.OpFinding;
-import cn.tolim.righthand.canvas.PreflightReport;
+import cn.tolim.righthand.canvas.operation.CanvasPreflightService;
+import cn.tolim.righthand.canvas.operation.OpFinding;
+import cn.tolim.righthand.canvas.operation.PreflightReport;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
@@ -11,9 +11,9 @@ import cn.tolim.righthand.domain.canvas.FieldPrecondition;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationPreconditions;
 import cn.tolim.righthand.domain.canvas.OperationTarget;
-import cn.tolim.righthand.request.api.OperationDto;
-import cn.tolim.righthand.request.api.OperationTargetDto;
-import cn.tolim.righthand.request.api.Preconditions;
+import cn.tolim.righthand.request.dto.OperationDto;
+import cn.tolim.righthand.request.dto.OperationTargetDto;
+import cn.tolim.righthand.request.dto.Preconditions;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -86,7 +86,7 @@ public class CanvasPreflightController {
     }
 
     private static FieldPrecondition toFieldPrecondition(
-            cn.tolim.righthand.request.api.FieldPrecondition field) {
+            cn.tolim.righthand.request.dto.FieldPrecondition field) {
         Validate.notNull(field, "field");
         return new FieldPrecondition(field.path(), field.expected());
     }

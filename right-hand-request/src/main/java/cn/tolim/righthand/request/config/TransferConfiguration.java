@@ -1,14 +1,14 @@
 package cn.tolim.righthand.request.config;
 
-import cn.tolim.righthand.canvas.CanvasImportService;
+import cn.tolim.righthand.canvas.transfer.CanvasImportService;
 import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.asset.ObjectStorage;
 import cn.tolim.righthand.domain.canvas.CanvasDocumentRepository;
 import cn.tolim.righthand.domain.canvas.CanvasRepository;
 import cn.tolim.righthand.domain.canvas.ShareRepository;
-import cn.tolim.righthand.request.export.CanvasExportService;
-import cn.tolim.righthand.request.share.CanvasShareService;
-import cn.tolim.righthand.request.upload.ChunkedUploadService;
+import cn.tolim.righthand.canvas.transfer.CanvasExportService;
+import cn.tolim.righthand.canvas.transfer.CanvasShareService;
+import cn.tolim.righthand.canvas.transfer.ChunkedUploadService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
