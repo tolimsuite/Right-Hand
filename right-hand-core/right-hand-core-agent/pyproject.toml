@@ -19,6 +19,7 @@ right-hand-core-inference = { workspace = true }
 [tool.hatch.build.targets.wheel]
 packages = [
     "src/browser",
+    "src/kernel",
     "src/graph",
     "src/skills",
     "src/sessions",

@@ -27,6 +27,7 @@ import cn.tolim.righthand.domain.channel.ChannelRequest;
 import cn.tolim.righthand.domain.channel.ChannelResponse;
 import cn.tolim.righthand.domain.channel.ChannelUsage;
 import cn.tolim.righthand.domain.channel.GenerationArtifact;
+import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.AgentDeltaListener;
@@ -587,10 +588,23 @@ class TaskWorkerTest {
     }
 
     private MediaTaskService mediaService(int maxAttempts) {
-        return new MediaTaskService(repository, channels, channelGateway, assets, billing, publisher,
-                new ModelAdmissionLimiter(2, Clock.fixed(CREATED_AT, ZoneOffset.UTC)),
+        return new MediaTaskService(repository, channels, channelGateway, passThroughKernel(), assets, billing,
+                publisher, new ModelAdmissionLimiter(2, Clock.fixed(CREATED_AT, ZoneOffset.UTC)),
                 Clock.fixed(CREATED_AT, ZoneOffset.UTC), FixedBackoff.of(Duration.ofSeconds(30)), scheduler,
                 maxAttempts);
+    }
+
+    private static MemoryKernelGateway passThroughKernel() {
+        return new MemoryKernelGateway() {
+            @Override
+            public String recall(String sessionId, String prompt) {
+                return prompt;
+            }
+
+            @Override
+            public void remember(String sessionId, String userText, String assistantText) {
+            }
+        };
     }
 
     private static AgentGateway agentNeverCalled() {

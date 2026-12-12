@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Right-Hand Agent API
-  version: 1.3.0
+  version: 1.4.0
   description: |
     本文件是 Java ↔ Python 的唯一契约事实源（HTTP/JSON，v1）。
     冻结三件事：
@@ -21,6 +21,10 @@ info:
     v1.3（增量、向后兼容）补充：
     - 新增 POST /v1/runs/stream：text/event-stream 流式运行，事件为 run.delta（token 增量）与 run.completed（终态 RunResponse）；
     - SSE 事件类型增加 task.delta：Java 将 Python 的 token 增量转发给客户端，载荷为 SseTaskDeltaData。
+    v1.4（增量、向后兼容）补充：
+    - 新增 POST /v1/kernel/chat：记忆内核的对话 / 生成入口，固定顺序为内容门禁 → 记忆召回 → 模型生成 → user / assistant 双写入库；
+    - 新增 POST /v1/kernel/recall 与 POST /v1/kernel/remember：调用方自托管生成（Java 媒体任务 / 模型通道）的召回与写回阶段；
+    - 记忆作用域经 X-Team-Id / X-Agent-Id / X-User-Id 请求头传递，缺省为 *。
 
 servers:
   - url: http://localhost:8000
@@ -138,6 +142,119 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: 运行已处于不可取消的终态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/kernel/chat:
+    post:
+      operationId: chatMemoryKernel
+      summary: 记忆内核的对话 / 生成入口
+      description: |
+        由对话入口或其它 AI 调用方调用。内核按固定顺序执行：
+        1. 内容门禁（本地阻断词 + 可选审核端点，失败即关闭）；
+        2. 记忆召回（L1 混合检索 + L2/L3 稳定上下文）；
+        3. 模型生成（Python inference 网关）；
+        4. 用户消息与生成结果以 user / assistant 角色写入 L0，并触发 L1 抽取。
+        抽取失败由维护轮询重试，不阻塞响应；L0 写入失败则整体失败。
+        作用域经 X-Team-Id / X-Agent-Id / X-User-Id 请求头传递，缺省为 *。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KernelChatRequest'
+      responses:
+        '200':
+          description: 生成完成且交换已入库
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KernelChatResponse'
+        '400':
+          description: 请求不合法或内容被门禁拦截
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 推理或审核服务不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/kernel/recall:
+    post:
+      operationId: recallMemoryKernel
+      summary: 调用方自托管生成的召回阶段
+      description: |
+        生成前由调用方（例如 Java 媒体任务 / 模型通道）调用。内核执行内容门禁与记忆召回，
+        返回两个注入通道：recalled（本轮命中，易变）与 persistent（L2/L3 稳定上下文）。
+        该阶段只读，不写入记忆；调用方将两段上下文注入自己的生成提示词。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KernelRecallRequest'
+      responses:
+        '200':
+          description: 召回完成
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KernelRecallResponse'
+        '400':
+          description: 请求不合法或内容被门禁拦截
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 审核服务不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /v1/kernel/remember:
+    post:
+      operationId: rememberMemoryKernel
+      summary: 调用方自托管生成的写回阶段
+      description: |
+        生成后由调用方调用。内核将用户消息与生成结果（或产物描述）以 user / assistant 角色
+        写入 L0，并触发 L1 抽取；抽取失败由维护轮询重试，不阻塞响应。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KernelRememberRequest'
+      responses:
+        '204':
+          description: 已写入记忆
+        '400':
+          description: 请求不合法
           content:
             application/json:
               schema:
@@ -390,6 +507,86 @@ components:
         traceId:
           type: string
           description: 追踪 id（可缺省）
+
+    KernelChatRequest:
+      type: object
+      additionalProperties: false
+      required: [sessionId, prompt]
+      properties:
+        sessionId:
+          type: string
+          minLength: 1
+          description: 记忆会话 id；同一会话共享召回与写入作用域
+        prompt:
+          type: string
+          minLength: 1
+          description: 用户消息 / 生成指令
+
+    KernelChatResponse:
+      type: object
+      additionalProperties: false
+      required: [sessionId, text, promptTokens, completionTokens]
+      properties:
+        sessionId:
+          type: string
+        text:
+          type: string
+          description: 模型生成的文本
+        promptTokens:
+          type: integer
+          format: int64
+          minimum: 0
+        completionTokens:
+          type: integer
+          format: int64
+          minimum: 0
+
+    KernelRecallRequest:
+      type: object
+      additionalProperties: false
+      required: [sessionId, prompt]
+      properties:
+        sessionId:
+          type: string
+          minLength: 1
+        prompt:
+          type: string
+          minLength: 1
+          description: 即将交给调用方生成模型的用户消息
+
+    KernelRecallResponse:
+      type: object
+      additionalProperties: false
+      required: [sessionId, recalled, persistent, prompt]
+      properties:
+        sessionId:
+          type: string
+        recalled:
+          type: string
+          description: 本轮命中的 L1 记忆块（易变通道）；无命中时为空串
+        persistent:
+          type: string
+          description: L2/L3 稳定上下文块；无内容时为空串
+        prompt:
+          type: string
+          description: 内核组装好的生成提示词（已注入两个记忆通道与原始请求），调用方可直接使用
+
+    KernelRememberRequest:
+      type: object
+      additionalProperties: false
+      required: [sessionId, userText, assistantText]
+      properties:
+        sessionId:
+          type: string
+          minLength: 1
+        userText:
+          type: string
+          minLength: 1
+          description: 用户消息 / 指令
+        assistantText:
+          type: string
+          minLength: 1
+          description: 生成结果或产物描述（媒体任务填产物摘要与 URI）
 
     RunDeltaEvent:
       type: object

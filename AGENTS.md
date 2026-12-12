@@ -29,7 +29,7 @@ Each module is registered in `settings.gradle` as a `java-library` subproject; o
 | `right-hand-canvas` | Canvas state and operation synchronization |
 | `right-hand-task` | Task worker: queueing, retry, billing, persistence |
 | `right-hand-plugin` | Channel host: cuckoo4j multimodal providers + LangChain4j LLM channels |
-| `right-hand-agent` | Agent gateway: forwards requests to Python, validates returned operations |
+| `right-hand-agent` | Agent gateway: forwards runs and memory-kernel phases to Python, validates returned operations |
 | `right-hand-sse` | SSE progress push |
 | `right-hand-ops` | Operations: audit and billing |
 | `right-hand-request` | Controllers and module assembly; no business logic |
@@ -48,7 +48,7 @@ types and cuckoo4j contracts; no other module depends on it.
 | ------- | ---- |
 | `right-hand-core-base` | Entry assembly, configuration, contract mirror, observability |
 | `right-hand-core-inference` | Unified model API gateway; calls external APIs only |
-| `right-hand-core-agent` | LangGraph orchestration; depends on inference |
+| `right-hand-core-agent` | LangGraph orchestration and the memory kernel; depends on inference |
 | `right-hand-core-memory` | Memory write, retrieval, context assembly, knowledge base |
 
 - Source lives directly in `src/<domain>/`; do not add a wrapper package under a member.
@@ -77,9 +77,16 @@ Frontend applications and realtime collaboration (WebSocket presence).
   skill/tool/prompt registries; MCP client plus a read-only `/v1/mcp` server (knowledge/memory/
   skills, optional canvas/task reads); moderation gate; optional CDP browser tools; optional
   Langfuse export that never includes prompt text.
-- Memory and knowledge: SQLite WAL + JSONL shards, four-dimension isolation, document CAS, L0-L2
+- Memory and knowledge: SQLite WAL + JSONL shards, four-dimension isolation, document CAS, L0-L3
   memory with RRF recall and budgets; per-scope corpora caches refreshed by DB revision counters;
   Markdown/wikilink knowledge pages with BM25 search and a link graph.
+- Memory kernel: `POST /v1/kernel/chat` runs moderation → recall → generation → user/assistant
+  L0 dual write; `POST /v1/kernel/recall` and `/v1/kernel/remember` are the recall and write-back
+  phases for caller-hosted generation. `MemoryMaintenance` starts with the app
+  (`RIGHT_HAND_MEMORY_MAINTENANCE_ENABLED`, 60s tick) and retries consolidation; `/v1/runs`
+  records the prompt before the graph and the assistant text after through the same kernel
+  helpers; Java `MediaTaskService` calls recall before provider generation and remember after
+  success, failing the task into retry when either phase fails.
 - Ops and storage: ledger-based billing and audit, usage aggregation, Actuator/Prometheus/OTLP
   metrics; local or S3-compatible object storage; Testcontainers for PostgreSQL and Redis.
 
@@ -90,7 +97,9 @@ Frontend applications and realtime collaboration (WebSocket presence).
   and payloads, and canonical lowercase UUID identifiers.
 - v1.1 adds preconditions, replayed receipts, SSE sequence replay and checkpoints; v1.2 adds
   idempotent cancel; v1.3 adds `POST /v1/runs/stream` (`run.delta` → `run.completed`) and the
-  client-side `task.delta` event.
+  client-side `task.delta` event; v1.4 adds `POST /v1/kernel/chat` (memory-first generation with
+  user/assistant dual write and scope headers) plus `/v1/kernel/recall` and `/v1/kernel/remember`
+  for caller-hosted generation.
 - Operation batches apply atomically in array order; a version or type mismatch rejects the batch.
   A contract version bump is a contract change; never silently alter v1 schemas or paths.
 
@@ -100,7 +109,9 @@ Frontend applications and realtime collaboration (WebSocket presence).
   `communal` and `domain` enforce JaCoCo gates (90% / 95%).
 - Contract: `npx --yes @redocly/cli lint contracts/openapi/agent-api.yaml`.
 - Python: `PYTHONPATH=right-hand-core/right-hand-core-memory/src python3 -m unittest discover -s right-hand-core/right-hand-core-memory -p "test_*.py"`.
-  Per-member unittest suites are the pattern; report only checks that actually ran.
+  Per-member unittest suites are the pattern; report only checks that actually ran. Agent suite:
+  `PYTHONPATH=right-hand-core/right-hand-core-base/src:right-hand-core/right-hand-core-agent/src:right-hand-core/right-hand-core-memory/src:right-hand-core/right-hand-core-inference/src python3 -m unittest discover -s right-hand-core/right-hand-core-agent -p "test_*.py"`.
+  Base suite: same `PYTHONPATH`, `-s right-hand-core/right-hand-core-base`.
 - Report a task as done only when every applicable check passes; if one cannot run, say so.
 
 ## Rule Loading

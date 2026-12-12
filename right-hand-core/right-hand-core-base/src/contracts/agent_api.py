@@ -1,4 +1,4 @@
-"""与 contracts/openapi/agent-api.yaml v1.3.0 一一对应的 Pydantic 模型。"""
+"""与 contracts/openapi/agent-api.yaml v1.4.0 一一对应的 Pydantic 模型。"""
 
 import uuid
 from enum import StrEnum
@@ -94,6 +94,36 @@ class RunDeltaEvent(ContractModel):
     seq: int = Field(ge=1)
     channel: Literal["plan", "text"]
     delta: str = Field(min_length=1)
+
+
+class KernelChatRequest(ContractModel):
+    sessionId: str = Field(min_length=1)
+    prompt: str = Field(min_length=1)
+
+
+class KernelChatResponse(ContractModel):
+    sessionId: str
+    text: str
+    promptTokens: int = Field(ge=0)
+    completionTokens: int = Field(ge=0)
+
+
+class KernelRecallRequest(ContractModel):
+    sessionId: str = Field(min_length=1)
+    prompt: str = Field(min_length=1)
+
+
+class KernelRecallResponse(ContractModel):
+    sessionId: str
+    recalled: str
+    persistent: str
+    prompt: str
+
+
+class KernelRememberRequest(ContractModel):
+    sessionId: str = Field(min_length=1)
+    userText: str = Field(min_length=1)
+    assistantText: str = Field(min_length=1)
 
 
 class HealthResponse(ContractModel):

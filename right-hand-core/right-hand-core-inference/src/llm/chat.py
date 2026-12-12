@@ -12,9 +12,15 @@ if TYPE_CHECKING:
     from config.settings import Settings
 
 
+class InferenceNotConfigured(RuntimeError):
+
+    def __init__(self) -> None:
+        super().__init__("inference_not_configured")
+
+
 def _endpoint(settings: Settings) -> str:
     if settings.inference_base_url is None or settings.inference_api_key is None:
-        raise RuntimeError("inference_not_configured")
+        raise InferenceNotConfigured()
     return f"{settings.inference_base_url.rstrip('/')}/chat/completions"
 
 

@@ -18,6 +18,7 @@ import cn.tolim.righthand.domain.channel.ChannelRepository;
 import cn.tolim.righthand.domain.channel.ChannelRequest;
 import cn.tolim.righthand.domain.channel.ChannelResponse;
 import cn.tolim.righthand.domain.channel.GenerationArtifact;
+import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.CheckpointArtifact;
 import cn.tolim.righthand.domain.task.DelayedTaskScheduler;
@@ -35,6 +36,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 // Ported from Toonflow (MIT), apps/server/src/utils/media/tasks.ts
 public final class MediaTaskService {
@@ -52,6 +54,7 @@ public final class MediaTaskService {
     private final TaskRepository repository;
     private final ChannelRepository channelRepository;
     private final ChannelGateway channelGateway;
+    private final MemoryKernelGateway memoryKernel;
     private final AssetRepository assetRepository;
     private final BillingGateway billingGateway;
     private final TaskProgressPublisher progressPublisher;
@@ -62,13 +65,15 @@ public final class MediaTaskService {
     private final int maxAttempts;
 
     public MediaTaskService(TaskRepository repository, ChannelRepository channelRepository,
-                            ChannelGateway channelGateway, AssetRepository assetRepository,
-                            BillingGateway billingGateway, TaskProgressPublisher progressPublisher,
-                            ModelAdmissionLimiter admissionLimiter, Clock clock, BackoffPolicy backoffPolicy,
-                            DelayedTaskScheduler scheduler, int maxAttempts) {
+                            ChannelGateway channelGateway, MemoryKernelGateway memoryKernel,
+                            AssetRepository assetRepository, BillingGateway billingGateway,
+                            TaskProgressPublisher progressPublisher, ModelAdmissionLimiter admissionLimiter,
+                            Clock clock, BackoffPolicy backoffPolicy, DelayedTaskScheduler scheduler,
+                            int maxAttempts) {
         this.repository = Validate.notNull(repository, "repository");
         this.channelRepository = Validate.notNull(channelRepository, "channelRepository");
         this.channelGateway = Validate.notNull(channelGateway, "channelGateway");
+        this.memoryKernel = Validate.notNull(memoryKernel, "memoryKernel");
         this.assetRepository = Validate.notNull(assetRepository, "assetRepository");
         this.billingGateway = Validate.notNull(billingGateway, "billingGateway");
         this.progressPublisher = Validate.notNull(progressPublisher, "progressPublisher");
@@ -102,8 +107,9 @@ public final class MediaTaskService {
             progressPublisher.status(running.taskId(), TaskStatus.RUNNING);
             ChannelResponse response;
             try {
+                String generationPrompt = memoryKernel.recall(running.taskId().value(), running.prompt());
                 response = channelGateway.invoke(capability, channel,
-                        new ChannelRequest(modelId, running.prompt(), running.options()));
+                        new ChannelRequest(modelId, generationPrompt, running.options()));
             } catch (RuntimeException ignored) {
                 return failed(running);
             }
@@ -135,6 +141,12 @@ public final class MediaTaskService {
     }
 
     private TaskWorkerOutcome succeeded(Task running, ChannelResponse response, Money estimate) {
+        try {
+            memoryKernel.remember(running.taskId().value(), running.prompt(), summaryOf(response));
+        } catch (RuntimeException ignored) {
+            // A generation that cannot be written back retries so the memory kernel stays authoritative.
+            return failed(running);
+        }
         Task finished = running.withCheckpoint(checkpointOf(response)).withStatus(TaskStatus.SUCCEEDED);
         repository.save(finished);
         registerArtifacts(finished, response.artifacts());
@@ -170,6 +182,15 @@ public final class MediaTaskService {
     private static Money actualCostOf(ChannelResponse response, Money estimate) {
         ChannelCost cost = response.cost();
         return cost == null ? estimate : cost.actual();
+    }
+
+    private static String summaryOf(ChannelResponse response) {
+        if (response.artifacts().isEmpty()) {
+            return "Media task succeeded without artifacts";
+        }
+        return response.artifacts().stream()
+                .map(artifact -> artifact.mediaType() + " " + artifact.uri())
+                .collect(Collectors.joining("\n"));
     }
 
     private static long sizeBytes(GenerationArtifact artifact) {

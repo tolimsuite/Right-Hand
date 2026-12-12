@@ -12,21 +12,17 @@ from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from context.assemble import assemble
 from contracts.agent_api import Operation, RunRequest
+from kernel.service import consolidate as kernel_consolidate, recall_context, record_message
 from llm.chat import complete, stream_complete
 from moderation.gate import check_request
-from retrieval.hybrid import search
 from skills.loader import DEFAULT_SKILL_NAME, DEFAULT_SKILL_VERSION, Skill, load_skill
-from write import consolidate as memory_consolidation
-from write import store as memory_store
 
 if TYPE_CHECKING:
     from config.settings import Settings
 
 _logger = logging.getLogger(__name__)
 
-MEMORY_TOP_K = 5
 MAX_OPERATIONS = 3
 ELEMENT_WIDTH = 480.0
 ELEMENT_HEIGHT = 120.0
@@ -60,9 +56,7 @@ def _compiled_graph(settings: Settings) -> CompiledStateGraph:
     async def memory_search(state: GraphState) -> dict[str, str]:
         _raise_if_cancelled(state)
         session_id = state["task_id"]
-        hits = search(session_id, state["prompt"], top_k=MEMORY_TOP_K)
-        # Hybrid hits size the recall window; assemble renders both injection channels.
-        recalled, stable = assemble(session_id, state["prompt"], top_k=max(len(hits), 1))
+        recalled, stable = recall_context(session_id, state["prompt"])
         return {"recalled": recalled, "system_context": stable}
 
     async def plan(state: GraphState) -> dict[str, str]:
@@ -125,6 +119,7 @@ async def run_task(
         "is_cancelled": is_cancelled,
         "delta_sink": on_delta,
     }
+    _record_prompt(state["task_id"], state["prompt"])
     result = await _compiled_graph(settings).ainvoke(state)
     _remember(state["task_id"], result["text"])
     if usage_sink is not None:
@@ -221,10 +216,18 @@ def _paragraphs(text: str) -> list[str]:
     return [*paragraphs[: MAX_OPERATIONS - 1], "\n\n".join(paragraphs[MAX_OPERATIONS - 1 :])]
 
 
+def _record_prompt(session_id: str, text: str) -> None:
+    try:
+        record_message(session_id, text, role="user")
+    except Exception:
+        # Memory is auxiliary: a failed write must not fail an otherwise valid run.
+        _logger.warning("memory prompt write skipped sessionId=%s", session_id, exc_info=True)
+
+
 def _remember(session_id: str, text: str) -> None:
     try:
-        memory_store.append(session_id, text)
-        memory_consolidation.consolidate(session_id)
+        record_message(session_id, text, role="assistant")
+        kernel_consolidate(session_id)
     except Exception:
         # Memory is auxiliary: a failed write must not fail an otherwise valid run.
         _logger.warning("memory write skipped sessionId=%s", session_id, exc_info=True)

@@ -1,6 +1,7 @@
 package cn.tolim.righthand.request.config;
 
 import cn.tolim.righthand.agent.HttpAgentGateway;
+import cn.tolim.righthand.agent.HttpMemoryKernelGateway;
 import cn.tolim.righthand.canvas.CanvasCommentService;
 import cn.tolim.righthand.canvas.CanvasNodeTypeCatalog;
 import cn.tolim.righthand.canvas.CanvasPreflightService;
@@ -30,6 +31,7 @@ import cn.tolim.righthand.domain.canvas.NodeMediaVersionRepository;
 import cn.tolim.righthand.domain.canvas.OperationLogRepository;
 import cn.tolim.righthand.domain.media.SubjectProfileRepository;
 import cn.tolim.righthand.domain.media.VoiceProfileRepository;
+import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.TaskQueue;
@@ -142,6 +144,12 @@ public class ServiceConfiguration {
     @Bean
     public AgentGateway agentGateway(@Value("${right-hand.agent.base-url:http://localhost:8000}") String baseUrl) {
         return new HttpAgentGateway(RestClient.builder().build(), baseUrl);
+    }
+
+    @Bean
+    public MemoryKernelGateway memoryKernelGateway(
+            @Value("${right-hand.agent.base-url:http://localhost:8000}") String baseUrl) {
+        return new HttpMemoryKernelGateway(RestClient.builder().build(), baseUrl);
     }
 
     @Bean

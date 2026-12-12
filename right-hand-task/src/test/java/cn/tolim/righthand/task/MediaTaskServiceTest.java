@@ -22,6 +22,7 @@ import cn.tolim.righthand.domain.channel.ChannelRequest;
 import cn.tolim.righthand.domain.channel.ChannelResponse;
 import cn.tolim.righthand.domain.channel.ChannelUsage;
 import cn.tolim.righthand.domain.channel.GenerationArtifact;
+import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.DelayedTaskScheduler;
@@ -58,6 +59,7 @@ class MediaTaskServiceTest {
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingChannelRepository channels = new RecordingChannelRepository();
     private final RecordingChannelGateway gateway = new RecordingChannelGateway();
+    private final RecordingMemoryKernel memory = new RecordingMemoryKernel();
     private final RecordingAssetRepository assets = new RecordingAssetRepository();
     private final RecordingBilling billing = new RecordingBilling();
     private final RecordingPublisher publisher = new RecordingPublisher();
@@ -92,6 +94,57 @@ class MediaTaskServiceTest {
         String expected = saved.checkpoint().artifacts().get(0).sha256();
         assertEquals(expected, asset.sha256());
         assertTrue(expected.matches("[0-9a-f]{64}"));
+    }
+
+    @Test
+    void generatesWithTheRecalledPromptAndRecordsTheExchange() {
+        repository.put(task(0, Map.of("estimatedCost", "0.10")));
+        channels.put(imageChannel("flux-1"));
+        gateway.response = artifactResponse(null);
+        memory.recalledPrompt = "# Persistent memory\nprefers warm gradients\n\n# Request\na red fox";
+
+        TaskWorkerOutcome outcome = service(2, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
+                .executeMedia(repository.task());
+
+        assertEquals(TaskWorkerOutcome.State.SUCCEEDED, outcome.state());
+        assertEquals(memory.recalledPrompt, gateway.lastPrompt);
+        assertEquals(List.of(TASK_ID.value()), memory.recalledSessions);
+        assertEquals(1, memory.remembered.size());
+        assertTrue(memory.remembered.get(0).contains("a red fox"));
+        assertTrue(memory.remembered.get(0).contains(URI));
+    }
+
+    @Test
+    void retriesWhenRecallFailsWithoutInvokingTheProvider() {
+        repository.put(task(0, Map.of("estimatedCost", "0.10")));
+        channels.put(imageChannel("flux-1"));
+        gateway.response = artifactResponse(null);
+        memory.recallFailure = new IllegalStateException("kernel down");
+
+        TaskWorkerOutcome outcome = service(3, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
+                .executeMedia(repository.task());
+
+        assertEquals(TaskWorkerOutcome.State.RETRY_SCHEDULED, outcome.state());
+        assertEquals(TaskStatus.RETRYING, repository.find(TASK_ID).status());
+        assertEquals(List.of(), gateway.invokedKeys);
+        assertEquals(List.of(), memory.remembered);
+    }
+
+    @Test
+    void retriesWhenRememberFailsWithoutSettling() {
+        repository.put(task(0, Map.of("estimatedCost", "0.10")));
+        channels.put(imageChannel("flux-1"));
+        gateway.response = artifactResponse(null);
+        memory.rememberFailure = new IllegalStateException("kernel down");
+
+        TaskWorkerOutcome outcome = service(3, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
+                .executeMedia(repository.task());
+
+        assertEquals(TaskWorkerOutcome.State.RETRY_SCHEDULED, outcome.state());
+        assertEquals(TaskStatus.RETRYING, repository.find(TASK_ID).status());
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of(), assets.saved);
+        assertEquals(List.of(TaskStatus.RUNNING, TaskStatus.RETRYING), publisher.statuses);
     }
 
     @Test
@@ -241,38 +294,41 @@ class MediaTaskServiceTest {
         FixedBackoff backoff = FixedBackoff.of(Duration.ofSeconds(30));
 
         assertThrows(BizException.class,
-                () -> new MediaTaskService(null, channels, gateway, assets, billing, publisher, limiter, clock,
+                () -> new MediaTaskService(null, channels, gateway, memory, assets, billing, publisher, limiter, clock,
                         backoff, scheduler, 2));
         assertThrows(BizException.class,
-                () -> new MediaTaskService(repository, null, gateway, assets, billing, publisher, limiter, clock,
+                () -> new MediaTaskService(repository, null, gateway, memory, assets, billing, publisher, limiter, clock,
                         backoff, scheduler, 2));
         assertThrows(BizException.class,
-                () -> new MediaTaskService(repository, channels, null, assets, billing, publisher, limiter, clock,
-                        backoff, scheduler, 2));
+                () -> new MediaTaskService(repository, channels, null, memory, assets, billing, publisher, limiter,
+                        clock, backoff, scheduler, 2));
         assertThrows(BizException.class,
-                () -> new MediaTaskService(repository, channels, gateway, null, billing, publisher, limiter, clock,
-                        backoff, scheduler, 2));
+                () -> new MediaTaskService(repository, channels, gateway, null, assets, billing, publisher, limiter,
+                        clock, backoff, scheduler, 2));
         assertThrows(BizException.class,
-                () -> new MediaTaskService(repository, channels, gateway, assets, null, publisher, limiter, clock,
-                        backoff, scheduler, 2));
+                () -> new MediaTaskService(repository, channels, gateway, memory, null, billing, publisher, limiter,
+                        clock, backoff, scheduler, 2));
         assertThrows(BizException.class,
-                () -> new MediaTaskService(repository, channels, gateway, assets, billing, null, limiter, clock,
-                        backoff, scheduler, 2));
+                () -> new MediaTaskService(repository, channels, gateway, memory, assets, null, publisher, limiter,
+                        clock, backoff, scheduler, 2));
         assertThrows(BizException.class,
-                () -> new MediaTaskService(repository, channels, gateway, assets, billing, publisher, null, clock,
-                        backoff, scheduler, 2));
+                () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, null, limiter,
+                        clock, backoff, scheduler, 2));
         assertThrows(BizException.class,
-                () -> new MediaTaskService(repository, channels, gateway, assets, billing, publisher, limiter, null,
-                        backoff, scheduler, 2));
+                () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, null,
+                        clock, backoff, scheduler, 2));
         assertThrows(BizException.class,
-                () -> new MediaTaskService(repository, channels, gateway, assets, billing, publisher, limiter, clock,
-                        null, scheduler, 2));
+                () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
+                        null, backoff, scheduler, 2));
         assertThrows(BizException.class,
-                () -> new MediaTaskService(repository, channels, gateway, assets, billing, publisher, limiter, clock,
-                        backoff, null, 2));
+                () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
+                        clock, null, scheduler, 2));
         assertThrows(BizException.class,
-                () -> new MediaTaskService(repository, channels, gateway, assets, billing, publisher, limiter, clock,
-                        backoff, scheduler, 0));
+                () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
+                        clock, backoff, null, 2));
+        assertThrows(BizException.class,
+                () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
+                        clock, backoff, scheduler, 0));
     }
 
     @Test
@@ -284,7 +340,7 @@ class MediaTaskServiceTest {
     }
 
     private MediaTaskService service(int maxAttempts, ModelAdmissionLimiter limiter) {
-        return new MediaTaskService(repository, channels, gateway, assets, billing, publisher, limiter,
+        return new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
                 Clock.fixed(NOW, ZoneOffset.UTC), FixedBackoff.of(Duration.ofSeconds(30)), scheduler, maxAttempts);
     }
 
@@ -388,6 +444,7 @@ class MediaTaskServiceTest {
         private final List<String> invokedKeys = new ArrayList<>();
         private ChannelResponse response;
         private RuntimeException failure;
+        private String lastPrompt;
         private Runnable onInvoke = () -> {
         };
 
@@ -399,11 +456,38 @@ class MediaTaskServiceTest {
         @Override
         public ChannelResponse invoke(ChannelCapability capability, Channel channel, ChannelRequest request) {
             invokedKeys.add(channel.name() + ':' + request.modelId());
+            lastPrompt = request.prompt();
             onInvoke.run();
             if (failure != null) {
                 throw failure;
             }
             return response;
+        }
+    }
+
+    private static final class RecordingMemoryKernel implements MemoryKernelGateway {
+
+        private final List<String> recalledSessions = new ArrayList<>();
+        private final List<String> remembered = new ArrayList<>();
+        private String recalledPrompt;
+        private RuntimeException recallFailure;
+        private RuntimeException rememberFailure;
+
+        @Override
+        public String recall(String sessionId, String prompt) {
+            if (recallFailure != null) {
+                throw recallFailure;
+            }
+            recalledSessions.add(sessionId);
+            return recalledPrompt == null ? prompt : recalledPrompt;
+        }
+
+        @Override
+        public void remember(String sessionId, String userText, String assistantText) {
+            if (rememberFailure != null) {
+                throw rememberFailure;
+            }
+            remembered.add(sessionId + '|' + userText + '|' + assistantText);
         }
     }
 

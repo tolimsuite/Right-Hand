@@ -8,6 +8,7 @@ import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.channel.ChannelGateway;
 import cn.tolim.righthand.domain.channel.ChannelRepository;
+import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.DelayedTaskScheduler;
@@ -60,15 +61,16 @@ public class WorkerConfiguration {
 
     @Bean
     public MediaTaskService mediaTaskService(TaskRepository taskRepository, ChannelRepository channelRepository,
-                                             ChannelGateway channelGateway, AssetRepository assetRepository,
+                                             ChannelGateway channelGateway, MemoryKernelGateway memoryKernel,
+                                             AssetRepository assetRepository,
                                              BillingGateway billingGateway,
                                              TaskProgressPublisher progressPublisher,
                                              ModelAdmissionLimiter modelAdmissionLimiter,
                                              BackoffPolicy backoffPolicy, DelayedTaskScheduler delayedTaskScheduler,
                                              @Value("${right-hand.worker.max-attempts:5}") int maxAttempts) {
-        return new MediaTaskService(taskRepository, channelRepository, channelGateway, assetRepository,
-                billingGateway, progressPublisher, modelAdmissionLimiter, Clock.systemUTC(), backoffPolicy,
-                delayedTaskScheduler, maxAttempts);
+        return new MediaTaskService(taskRepository, channelRepository, channelGateway, memoryKernel,
+                assetRepository, billingGateway, progressPublisher, modelAdmissionLimiter, Clock.systemUTC(),
+                backoffPolicy, delayedTaskScheduler, maxAttempts);
     }
 
     @Bean

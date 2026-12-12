@@ -14,11 +14,13 @@ from pydantic import BaseModel, Field
 
 from config.settings import Settings
 from contracts.agent_api import ErrorResponse, HealthResponse, RunRequest, RunResponse, TaskStatus
+from entry.kernel_routes import create_kernel_router, memory_kernel_error_handler
 from entry.knowledge_routes import create_knowledge_router
 from entry.mcp_routes import create_mcp_router
 from entry.platform_tools import PlatformHttpClientHolder
 from entry.run_execution import execute_run
 from entry.run_stream_routes import create_run_stream_router
+from kernel.service import MemoryKernelError
 from observability.logging import configure_logging
 from observability.tracing import TraceExporter
 from retrieval.embedder import Embedder, MemoryRecallError, build_embedder
@@ -30,6 +32,7 @@ from write import persona as memory_persona
 from write import scenes as memory_scenes
 from write.memory_doc import merge_save, read as read_memory_doc
 from write.persistence import MemoryStore, StoreConflictError, open_store
+from write.scheduler import MemoryMaintenance
 
 configure_logging()
 _settings = Settings()
@@ -67,13 +70,20 @@ class SkillsResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     application.state.platform_http = PlatformHttpClientHolder(_settings.request_timeout_seconds)
+    maintenance = MemoryMaintenance(store=memory_store()) if _settings.memory_maintenance_enabled else None
+    if maintenance is not None:
+        maintenance.start(_settings.memory_maintenance_tick_seconds)
+    application.state.memory_maintenance = maintenance
     try:
         yield
     finally:
+        if maintenance is not None:
+            maintenance.stop()
         await application.state.platform_http.aclose()
 
 
 app = FastAPI(title=_settings.app_name, lifespan=lifespan)
+app.add_exception_handler(MemoryKernelError, memory_kernel_error_handler)
 
 
 @app.get("/health")
@@ -453,6 +463,7 @@ def _persona_view(record: memory_persona.PersonaRecord) -> MemoryPersonaView:
 
 
 app.include_router(_memory_router)
+app.include_router(create_kernel_router(lambda: _settings, memory_store, memory_scope))
 app.include_router(create_knowledge_router(memory_scope, memory_store))
 app.include_router(create_mcp_router(
     memory_scope, memory_store, _configured_embedder, lambda: _settings,

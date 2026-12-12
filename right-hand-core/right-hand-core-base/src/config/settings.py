@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     models: str | None = None
 
     memory_dir: str = "./data/memory"
+    memory_maintenance_enabled: bool = True
+    memory_maintenance_tick_seconds: float = 60.0
 
     langfuse_host: str | None = None
     langfuse_public_key: str | None = None
