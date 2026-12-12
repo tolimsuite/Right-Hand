@@ -26,19 +26,21 @@ Each module is registered in `settings.gradle` as a `java-library` subproject; o
 | `right-hand-communal` | Error codes, money type, pagination, shared utilities |
 | `right-hand-domain` | Domain model and port interfaces; no framework dependencies |
 | `right-hand-infra` | PostgreSQL, Redis Stream, HTTP client, event publishing adapters |
-| `right-hand-canvas` | Canvas state and operation synchronization |
+| `right-hand-canvas` | Canvas state, operation synchronization, and canvas/asset transfer (import, export, share, upload) |
 | `right-hand-task` | Task worker: queueing, retry, billing, persistence |
 | `right-hand-plugin` | Channel host: cuckoo4j multimodal providers + LangChain4j LLM channels |
 | `right-hand-agent` | Agent gateway: forwards runs and memory-kernel phases to Python, validates returned operations |
 | `right-hand-sse` | SSE progress push |
 | `right-hand-ops` | Operations: audit and billing |
 | `right-hand-request` | Controllers and module assembly; no business logic |
-| `right-hand-app` | The only bootable Spring Boot module |
+| `right-hand-app` | The only bootable Spring Boot module (`cn.tolim.righthand.app`) |
 
 Dependency direction: `app` → `request` + `infra`; `request` → the six core modules; core modules
 → `domain` + `communal`; `infra` → `domain` + `communal`. `domain` and `communal` must not depend
 on a framework. `plugin` owns `cn.tolim:cuckoo4j-*` 0.1.x and translates between domain channel
-types and cuckoo4j contracts; no other module depends on it.
+types and cuckoo4j contracts; no other module depends on it. Module sources live under
+`cn.tolim.righthand.<module>`; the boot entry is `cn.tolim.righthand.app.RightHandApplication`
+with `scanBasePackages = "cn.tolim.righthand"`.
 
 ## Python Workspace
 
