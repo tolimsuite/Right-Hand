@@ -34,9 +34,8 @@ test code, and code review.
 
 ## Required
 
-- Validate inbound requests at the transport boundary with the framework's standard validation
-  (Jakarta Bean Validation in Java, Pydantic in Python), configuration at startup, and external
-  payloads at the adapter that receives them.
+- Validate inbound requests at the transport boundary with the framework's standard validation,
+  configuration at startup, and external payloads at the adapter that receives them.
 - Enforce invariants in constructors and factory functions so callers never re-check them.
 - When a guard is necessary, throw an error that names the violated invariant and the offending
   value.

@@ -7,23 +7,19 @@ These rules apply to all source code in the repository, whatever the language or
 - Organize code by feature. Do not create catch-all `util`, `common`, or `misc` modules; share
   code only after a second concrete use and give it a narrowly named home.
 - Keep transport, application, domain, and persistence concerns in separate layers when those
-  layers exist. Handlers handle transport concerns; transaction boundaries belong to the
-  application layer.
-- Keep `right-hand-domain`, `right-hand-communal`, and the Python contract and inference packages
-  free of transport and persistence framework annotations.
+  layers exist. Transport code handles binding and translation; transaction boundaries belong to
+  the application layer.
+- Keep framework annotations out of domain types.
 - Keep mutable state out of shared singletons.
-- Do not create empty modules, packages, or directories beyond the skeleton placeholders recorded
-  in `AGENTS.md`.
+- Do not create empty modules, packages, or directories beyond what a concrete change requires.
 
 ## Naming
 
 - Use intention-revealing names. Prefer a rename over a comment that explains a poor name.
-- Use English for identifiers, comments, and commit messages across the repository.
+- Use English for identifiers, comments, and commit messages.
 - Name files, types, and functions after what they represent or do, not after the layer that
   contains them.
-- Do not prefix type or file names with the product name. The Java namespace root is
-  `cn.tolim.righthand`; Python packages use the recorded domain names (`contracts`, `llm`,
-  `registry`, ...).
+- Do not prefix type or file names with the product name.
 
 ## Code
 
@@ -40,12 +36,13 @@ These rules apply to all source code in the repository, whatever the language or
 - Use the project's logging facility; never print to standard output or standard error.
 - Follow `.agents/rules/comment.md` before adding any comment.
 
-## Stack Conventions
+## Stack Notes
 
-- Java: Java 25 toolchain; prefer records and sealed types for value types; annotations from
-  transport or persistence frameworks stay out of `right-hand-domain`.
-- Python: target 3.11+; public functions carry type hints; types crossing the Java ↔ Python
-  boundary are Pydantic models mirroring the committed OpenAPI contract, never ad-hoc dicts.
+- Apply these notes only once the corresponding stack exists in the repository.
+- Java: prefer records and sealed types for value types; keep framework annotations out of domain
+  packages.
+- Python: target 3.11 or newer; public functions carry type hints; use typed models rather than
+  ad-hoc dictionaries at boundaries.
 
 ## Formatting
 

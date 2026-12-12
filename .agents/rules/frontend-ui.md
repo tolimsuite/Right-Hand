@@ -1,6 +1,6 @@
 # Frontend UI Rules
 
-`right-hand-web` holds the web workspace skeleton; these rules apply to every frontend change.
+These rules apply to every frontend change once a frontend exists in the repository.
 
 ## Design System
 

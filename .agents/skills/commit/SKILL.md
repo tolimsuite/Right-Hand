@@ -30,11 +30,10 @@ the requested commit.
 
 ## 2. Validate
 
-Skip generated output and files ignored by Git. Run the repository's documented verification
-commands before committing — `./gradlew build` and
-`npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.json`, plus Python tests once one is
-configured — and skip them only when the user explicitly waives testing. Report failures instead
-of bypassing them. Also run:
+Skip generated output and files ignored by Git. Run the verification commands documented in
+`AGENTS.md` before committing, and skip them only when the user explicitly waives testing. Until
+`AGENTS.md` records commands, state that no automated verification exists. Report failures
+instead of bypassing them. Also run:
 
 ```bash
 git diff --check

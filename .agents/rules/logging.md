@@ -7,19 +7,17 @@ These rules apply whenever code writes a log statement.
 - ERROR: a failure that prevented the requested outcome and needs operator attention.
 - WARN: a recoverable anomaly or a degraded path that still completes.
 - INFO: lifecycle and security-relevant events such as startup, shutdown, task state
-  transitions, operation applications, and authentication events once authentication exists.
+  transitions, and authentication events.
 - DEBUG: diagnostic detail, disabled by default, and never the only trace of a failure.
 - Do not log expected control flow at WARN or ERROR.
 
 ## Format
 
-- Java: SLF4J parameterized messages with `{}` placeholders; pass the exception as the last
-  argument. Do not concatenate strings or call `toString()` to build a message.
-- Python: the standard `logging` module with lazy format arguments; do not use `print()` in
-  service code.
+- Use the language's standard structured logging facility with lazy parameter formatting; do not
+  use raw standard output or standard error in service code.
 - Write one English, declarative line per event. No banners, separators, or multi-line messages.
-- Render correlation fields such as `traceId`, `taskId`, and `canvasId` as structured key=value
-  pairs or logging context, not embedded in prose.
+- Render correlation fields such as `traceId`, `taskId`, and resource identifiers as structured
+  key=value pairs or logging context, not embedded in prose.
 
 ## Content
 
@@ -36,6 +34,6 @@ These rules apply whenever code writes a log statement.
 
 ## Prohibited
 
-- `System.out`, `System.err`, `printStackTrace`, and Python `print` in service code.
+- Direct stdout or stderr printing in service code.
 - Logging inside tight loops without sampling or aggregation.
 - Logging request headers or cookies at INFO or below.

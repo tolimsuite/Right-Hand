@@ -9,7 +9,7 @@ These rules apply when drafting or creating a pull request.
 
 ## Content
 
-- Describe what changed, the affected modules (Java modules, Python workspace members, or
-  contracts), verification performed, and any deployment or migration step.
+- Describe what changed, the affected areas of the repository, verification performed, and any
+  deployment or migration step.
 - Report only checks that were actually run.
 - Keep the pull request focused on one problem.

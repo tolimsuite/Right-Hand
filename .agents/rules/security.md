@@ -20,18 +20,14 @@ that handles identity, credentials, secrets, or authorization decisions.
 
 ## Current State
 
-- `right-hand-portal` and `right-hand-mgt` authenticate through BrainID OIDC; the Java ↔ Python
-  hop uses the internal token (`X-Right-Hand-Token`). Anonymous access is limited to health,
-  documentation, share-token-bound asset reads and GET share pages; write surfaces use CSRF
-  tokens and rate limits. Do not invent a parallel login or token mechanism. Right-Hand permissions
-  come from its own single-enterprise RBAC model; a new service joins the same OIDC clients and
-  declares explicit permission checks.
+- No authentication or authorization implementation exists. Record the identity model and
+  permission model in `AGENTS.md` when they land, and apply the authentication rules from that
+  point on.
 
 ## Secrets
 
 - Never commit secrets, private keys, tokens, or credentials. Configuration holds placeholders;
-  real values come from the environment or a secret manager. The datasource placeholder in
-  `right-hand-app` follows this rule.
+  real values come from the environment or a secret manager.
 - Never log secrets, tokens, passwords, session identifiers, or full request headers and bodies
   that may contain them.
 - Do not hardcode fallback credentials or development backdoors in production code paths.
@@ -44,8 +40,8 @@ that handles identity, credentials, secrets, or authorization decisions.
 
 ## Audit
 
-- Log task lifecycles, operation applications, and billing events with a stable event code and
-  the acting principal once identities exist.
+- Log security-relevant lifecycles with a stable event code and the acting principal once
+  identities exist.
 - Audit logs must not contain credentials, full tokens, or unnecessary personal data.
 
 ## Review

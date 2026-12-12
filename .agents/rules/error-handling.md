@@ -1,7 +1,7 @@
 # Error Handling Rules
 
 These rules define how a failure becomes a response. They apply to transport handlers,
-application services, and infrastructure adapters in both stacks.
+application services, and infrastructure adapters.
 
 ## Error Types
 
@@ -15,9 +15,8 @@ application services, and infrastructure adapters in both stacks.
 
 ## Boundaries
 
-- Translate errors to responses in one transport-level handler per stack: a single
-  `@RestControllerAdvice` component on the Java side, one set of FastAPI exception handlers on
-  the Python side. Do not add `try`/`catch` to individual handlers.
+- Translate errors to responses in one transport-level handler per stack. Do not add
+  `try`/`catch` to individual handlers.
 - Application services throw domain errors. Persistence and transport adapters translate
   infrastructure errors into domain errors.
 - Map each domain error type to one status code in the boundary handler; services do not choose
@@ -27,21 +26,20 @@ application services, and infrastructure adapters in both stacks.
 
 ## Error Body
 
-- The error envelope is frozen by `contracts/openapi/apis_api_agent_v1.json`: `code`, `message`, and an
-  optional `traceId`. Do not define a second error shape. RFC 9457 Problem Details is not
-  adopted.
+- Record the error envelope in `AGENTS.md` when the HTTP surface lands. Do not define a second
+  error shape.
 - Return a `message` only for client errors, and only text written for the caller. Never return
   the message of an infrastructure error.
-- For server errors, return no stack trace, SQL, or class name. Return the `traceId` and a fixed
-  message.
-- Do not include `code` and `traceId` in a success body.
+- For server errors, return no stack trace, SQL, or class name. Return the trace identifier and
+  a fixed message.
+- Do not include the error `code` and trace identifier in a success body.
 
 ## Logging
 
 - Log a failure once, in the boundary handler. Do not also log it in the service.
 - Log client errors at `INFO` without a stack trace; log server errors at `ERROR` with the error.
-- Include the method, path, `code`, and `traceId`. Do not log request bodies, headers, tokens, or
-  credentials.
+- Include the method, path, `code`, and trace identifier. Do not log request bodies, headers,
+  tokens, or credentials.
 
 ## Validation
 

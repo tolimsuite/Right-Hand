@@ -5,14 +5,11 @@ authentication, digital signatures, random-number generation, key generation, or
 
 ## Approved Facade
 
-- No cryptography dependency exists in either stack yet. When one is introduced, a single
-  repository-owned module is the only place allowed to declare it; that module exposes facades,
-  and every other module uses those facades. Other modules must not import the underlying
+- When cryptography is introduced, a single repository-owned module owns the dependency and
+  exposes facades; every other module uses those facades and never imports the underlying
   cryptography types.
 - Declare the cryptography version once in the single dependency management location; build
   files reference it through that declaration.
-- A Python-side need for cryptography follows the same pattern: one owning package, facades
-  everywhere else.
 
 ## Prohibited
 

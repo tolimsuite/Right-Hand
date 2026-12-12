@@ -32,15 +32,6 @@ Use a single-line Conventional Commits subject:
 The `!` immediately after the type marks a breaking change. Use one of `feat`, `fix`,
 `refactor`, `docs`, `test`, `build`, `ci`, `perf`, `style`, or `chore`.
 
-Examples:
-
-```text
-feat: freeze the v1 agent contract
-fix: reject operation batches with a stale canvas version
-refactor: split inference sources by modality
-docs: record the repository agent rules
-```
-
 The complete commit message must be one line that:
 
 - uses lowercase English and imperative mood;
@@ -67,9 +58,8 @@ Before committing:
 
 - Confirm the staged change is coherent and belongs to the current task.
 - Run the repository's documented verification commands when source, resource, contract, or
-  build files change: `./gradlew build` and
-  `npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.json`. If a command cannot run,
-  state that and do not pretend it ran.
+  build files change. Until `AGENTS.md` documents commands, state that no automated verification
+  exists. If a command cannot run, state that and do not pretend it ran.
 - Run `git diff --check` and `git diff --cached --check`.
 - Confirm `git status --short` and `git diff --cached --stat` contain only intended paths.
 - Review the staged diff for secrets and unintended generated files.

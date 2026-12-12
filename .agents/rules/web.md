@@ -1,7 +1,6 @@
 # Web Rules
 
-These rules apply to HTTP handlers in both stacks: Spring MVC controllers in
-`right-hand-request` and FastAPI handlers in the Python base package.
+These rules apply to HTTP handlers once a web surface exists in the repository.
 
 ## Handler Role
 
@@ -9,18 +8,15 @@ These rules apply to HTTP handlers in both stacks: Spring MVC controllers in
   to a status code and response body. Nothing else belongs in it.
 - Do not branch on business state, call a repository directly, open a transaction, or reference a
   persistence type in a handler.
-- `right-hand-request` holds controllers and module assembly only; business logic lives in the
-  core modules.
 - Keep transport framework annotations out of domain types.
 - Name handler types after their feature and keep them in the feature module.
 
 ## Request and Response Types
 
-- Define request and response types as dedicated, immutable transport types: Java records or DTO
-  classes on the Java side, Pydantic models on the Python side.
-- Types that cross the Java ↔ Python boundary mirror `contracts/openapi/apis_api_agent_v1.json` exactly
-  (fields, nullability, constraints). Do not invent parallel shapes; update the contract and
-  both sides in the same change.
+- Define request and response types as dedicated, immutable transport types.
+- When a committed contract exists, transport types mirror it exactly (fields, nullability,
+  constraints). Do not invent parallel shapes; update the contract and all sides in the same
+  change.
 - Do not accept or return untyped maps, arbitrary objects, raw data trees, entities, or domain
   types that carry persistence concerns.
 - Do not wrap a successful response in an envelope such as `{"data": ...}`.
@@ -32,8 +28,7 @@ These rules apply to HTTP handlers in both stacks: Spring MVC controllers in
 
 ## Status Codes
 
-- A create returns `201` with a `Location` header when it creates a stored resource. `POST
-  /apis/right-hand.tolim.cn/v1/runs` executes a run and returns `200` with the result.
+- A create returns `201` with a `Location` header when it creates a stored resource.
 - A delete returns `204` with no body.
 - A read or update returns `200` with the representation.
 - Never return `200` with a `success` flag or an error field.
@@ -50,5 +45,5 @@ These rules apply to HTTP handlers in both stacks: Spring MVC controllers in
 
 - For each changed handler, confirm it contains no branch on domain state, no repository call,
   and no persistence type.
-- Confirm every response type is a dedicated transport type mirroring the committed contract,
-  and every failure path returns the shared error envelope.
+- Confirm every response type is a dedicated transport type and every failure path returns the
+  shared error envelope.

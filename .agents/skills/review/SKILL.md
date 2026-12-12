@@ -35,17 +35,13 @@ Read the applicable rule files before judging the changes:
 - `.agents/rules/comment.md`
 - `.agents/rules/commit.md`
 
-Read only the rules that apply to the changed files. Changes touching
-`contracts/openapi/apis_api_agent_v1.json` also require checking that the Pydantic mirror in
-`right-hand-core-base/src/contracts/agent_api.py` was updated in the same change.
+Read only the rules that apply to the changed files.
 
 ## 2. Inspect the Change
 
 Review correctness, not formatting preferences:
 
 - Does the change satisfy the requested behavior and preserve existing contracts?
-- Are the frozen Operation envelope, TaskStatus transitions, and SSE event formats unchanged,
-  or changed together with their Java and Python counterparts?
 - Are error, null, transaction, concurrency, and security boundaries correct?
 - Are new dependencies and abstractions justified by a present need?
 - Do tests cover the changed behavior and important failure paths?
@@ -54,15 +50,16 @@ Review correctness, not formatting preferences:
 
 ## 3. Run Verification
 
-Run the relevant checks and record their actual results:
+Run the verification commands documented in `AGENTS.md` and record their actual results, plus:
 
-- `./gradlew build`;
-- `npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.json`;
-- Python tests once a runner is configured;
-- `git diff --check` and `git diff --cached --check`.
+```bash
+git diff --check
+git diff --cached --check
+```
 
-If a command does not exist yet or cannot run, state that instead of claiming a pass. Do not
-claim a check passed if it was skipped or failed.
+Until `AGENTS.md` records commands, state that no automated verification exists. If a command
+does not exist yet or cannot run, state that instead of claiming a pass. Do not claim a check
+passed if it was skipped or failed.
 
 ## 4. Report
 

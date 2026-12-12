@@ -1,12 +1,11 @@
 # API Routing Rules
 
-These rules apply to every HTTP endpoint and generated URL in both stacks.
+These rules apply to every HTTP endpoint and generated URL once an HTTP surface exists.
 
 ## Prefix and Versioning
 
-- Business API routes start with the versioned prefix `/apis/right-hand.tolim.cn/v1` in both
-  stacks. Java derives it from `cn.tolim.righthand.communal.web.ApiPaths.PREFIX`, Python from
-  `config.api.API_PREFIX`, and the committed contract mirrors the same paths.
+- Record the versioned API prefix as a structural decision in `AGENTS.md` when the HTTP surface
+  lands. Until then, do not invent one in code.
 - The prefix has a single source of truth per stack: one shared constant referenced by handlers,
   configuration, and generated URLs. Do not hardcode the full prefix in handlers.
 - Do not expose an unprefixed alias for a business route.
@@ -24,8 +23,8 @@ These rules apply to every HTTP endpoint and generated URL in both stacks.
 
 ## Exemptions
 
-- Health checks (`/health`), metrics, API documentation, and static resources may remain outside
-  the prefix; keep the exemption list explicit and change it only with a recorded decision.
+- Health checks, metrics, API documentation, and static resources may remain outside the prefix;
+  keep the exemption list explicit and change it only with a recorded decision.
 
 ## Enforcement
 

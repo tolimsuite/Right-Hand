@@ -5,9 +5,9 @@ These rules apply whenever a comment is added, changed, or reviewed.
 ## Scope
 
 - Comments are allowed only in source code files.
-- Never add comments to SQL, XML, YAML, JSON, TOML, Groovy build scripts, shell scripts,
-  properties, or Markdown files. Descriptive fields inside committed documents, such as the
-  OpenAPI `description`, are content rather than comments and follow their own document rules.
+- Never add comments to SQL, XML, YAML, JSON, TOML, build scripts, shell scripts, properties, or
+  Markdown files. Descriptive fields inside committed documents, such as contract descriptions,
+  are content rather than comments and follow their own document rules.
 - Existing comments outside source code are not permission to add more; do not copy them into new
   files.
 - This rule applies to new and changed code. Do not mass-rewrite untouched files.
@@ -17,8 +17,8 @@ These rules apply whenever a comment is added, changed, or reviewed.
 - Default to no comment. Add one only when the code cannot express the why by itself.
 - The permitted form is a short, single-line comment in the source language's line-comment
   syntax.
-- Python module docstrings and Java `package-info.java` files may carry a single-sentence
-  description of the package's role; that is the only doc-comment form allowed.
+- Package or module docstrings may carry a single-sentence description of the package's role;
+  that is the only doc-comment form allowed.
 - Do not use block comments, doc-comment blocks, consecutive comment lines, banners, separators,
   disabled code, or decorative runs.
 - Keep one idea per comment. If the idea needs a paragraph, improve the code or move the

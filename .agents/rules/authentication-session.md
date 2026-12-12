@@ -5,19 +5,14 @@ service-to-service credentials.
 
 ## Current State
 
-- `right-hand-portal` and `right-hand-mgt` authenticate users through BrainID's OIDC provider
-  (authorization code + Spring Session); the Java ↔ Python hop stays internal. The OIDC clients
-  are configured per service (`RIGHT_HAND_AUTH_BASE_URL`, `RIGHT_HAND_PORTAL_CLIENT_*`,
-  `RIGHT_HAND_MGT_CLIENT_*`); never hardcode client secrets. Right-Hand authorization is its own
-  single-enterprise RBAC model (`users`, `roles`, `permissions`, ADMIN/USER seeds); first login
-  provisions a local user and mgt requires `mgt.access`. Do not treat BrainID claims as
-  Right-Hand permissions.
+- No authentication implementation exists. Record the chosen identity provider, session model,
+  and authorization model in `AGENTS.md` before or in the same change that introduces them.
+- Do not infer the previous system's auth design from git history.
 
 ## Framework Ownership
 
-- When authentication lands, use one approved framework for login state, session and token
-  lifecycle, permission checks, and any SSO flows. Do not hand-roll parallel session, cookie, or
-  token mechanisms.
+- Use one approved framework for login state, session and token lifecycle, permission checks,
+  and any single sign-on flows. Do not hand-roll parallel session, cookie, or token mechanisms.
 - Keep every artifact of that framework on the same version, declared once in the single
   dependency management location.
 
@@ -41,10 +36,9 @@ service-to-service credentials.
 
 ## Service-to-Service
 
-- Every Java ↔ Python call carries an explicit credential decision: `HttpAgentGateway` and
-  `HttpMemoryKernelGateway` send `X-Right-Hand-Token`, and the Python ASGI middleware rejects
-  unauthenticated `/apis/**` calls when `RIGHT_HAND_INTERNAL_TOKEN` is configured. Never trust
-  client-supplied identity, role, or tenant claims forwarded across the hop.
+- Every internal service-to-service call carries an explicit credential decision, recorded in
+  `AGENTS.md` when the hop is introduced. Never trust client-supplied identity, role, or tenant
+  claims forwarded across the hop.
 - All redirect, callback, and logout targets are validated against configuration or an
   allowlist; never echo an unvalidated target back to the client.
 
