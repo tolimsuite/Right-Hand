@@ -10,6 +10,7 @@ from write.scenes import (
     SCENE_REFRESH_MIN_INTERVAL_SECONDS,
     SCENE_SUMMARY_CHARS,
     rebuild_scenes,
+    rebuilt_at,
     refresh_scenes,
     scenes,
     scenes_due,
@@ -87,6 +88,20 @@ class SceneRebuildTest(unittest.TestCase):
         records = rebuild_scenes(session, now=STAMP + timedelta(minutes=1))
 
         self.assertEqual([record.path for record in records], ["scenes/studio.md"])
+
+    def test_unchanged_rebuild_keeps_the_content_stamp(self):
+        session = "scene-stable"
+        store_atom(session, "a-1", "gradient brushes for posters", at=STAMP)
+        built = rebuild_scenes(session, now=STAMP)
+
+        rebuilt = rebuild_scenes(session, now=STAMP + timedelta(minutes=1))
+        rebuilt_stamp = rebuilt_at(session)
+        store_atom(session, "a-1", "gradient brushes for posters", at=STAMP, version=2)
+        changed = rebuild_scenes(session, now=STAMP + timedelta(minutes=2))
+
+        self.assertEqual(rebuilt[0].updated_at, built[0].updated_at)
+        self.assertEqual(rebuilt_stamp, STAMP + timedelta(minutes=1))
+        self.assertEqual(changed[0].updated_at, STAMP + timedelta(minutes=2))
 
 
 class SceneRefreshGateTest(unittest.TestCase):

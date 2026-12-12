@@ -37,12 +37,12 @@ def atom(atom_id, session="sess", *, content="gradient brushes for posters", ver
     )
 
 
-def scene(scene_name="studio", *, at=STAMP):
+def scene(scene_name="studio", *, at=STAMP, summary="gradient brushes", atom_version=1):
     return SceneRecord(
         path=f"scenes/{scene_name}.md",
         scene_name=scene_name,
-        summary="gradient brushes",
-        atom_versions=(("a-1", 1),),
+        summary=summary,
+        atom_versions=(("a-1", atom_version),),
         updated_at=at,
         priority=70,
     )
@@ -128,6 +128,31 @@ class MessageLogTest(StoreTestCase):
         shard = next((self.directory / "l0").glob("*.jsonl"))
         self.assertEqual(len([line for line in shard.read_text().splitlines() if line.strip()]), 1)
 
+    def test_drop_older_than_removes_the_shard_when_every_line_expires(self):
+        store = self.open()
+        store.append("s1", "old note about gradients", at=STAMP - timedelta(days=5))
+
+        removed = store.drop_older_than("s1", STAMP)
+
+        self.assertEqual(removed, 1)
+        self.assertEqual(list((self.directory / "l0").glob("*.jsonl")), [])
+        store.close()
+        reopened = self.open()
+        self.assertEqual(reopened.count("s1"), 0)
+
+    def test_drop_older_than_reports_a_corrupt_middle_shard_line(self):
+        store = self.open()
+        store.append("s1", "old note about gradients", at=STAMP - timedelta(days=5))
+        store.append("s1", "fresh note about gradients", at=STAMP)
+        shard = next((self.directory / "l0").glob("*.jsonl"))
+        lines = shard.read_text().splitlines()
+        shard.write_text("\n".join([lines[0], "{not json", lines[1]]) + "\n")
+
+        with self.assertRaises(ValueError):
+            store.drop_older_than("s1", STAMP - timedelta(days=1))
+
+        self.assertEqual(store.count("s1"), 2)
+
 
 class AtomRoundTripTest(StoreTestCase):
     def test_atoms_round_trip_across_reopen(self):
@@ -166,13 +191,28 @@ class OptimisticVersionTest(StoreTestCase):
         self.assertEqual(raised.exception.code, "20002")
         self.assertEqual(raised.exception.table, "scenes")
 
-    def test_scene_version_advances_with_each_replace(self):
+    def test_identical_scene_replacements_keep_the_content_stamp(self):
         store = self.open()
         store.replace_scenes("s1", [scene()], now=STAMP)
         store.replace_scenes("s1", [scene(at=STAMP + timedelta(seconds=1))], now=STAMP + timedelta(seconds=1))
 
-        self.assertEqual([record.summary for record in store.scenes("s1")], ["gradient brushes"])
+        self.assertEqual([record.updated_at for record in store.scenes("s1")], [STAMP])
         self.assertEqual(store.rebuilt_at("s1"), STAMP + timedelta(seconds=1))
+
+    def test_changed_scene_content_advances_the_row_stamp(self):
+        store = self.open()
+        store.replace_scenes("s1", [scene()], now=STAMP)
+        changed_at = STAMP + timedelta(seconds=1)
+        store.replace_scenes(
+            "s1",
+            [scene(at=changed_at, summary="gradient brushes and palettes", atom_version=2)],
+            now=changed_at,
+        )
+
+        updated = store.scenes("s1")[0]
+        self.assertEqual(updated.summary, "gradient brushes and palettes")
+        self.assertEqual(updated.atom_versions, (("a-1", 2),))
+        self.assertEqual(updated.updated_at, changed_at)
 
     def test_persona_update_with_a_stale_version_conflicts(self):
         store = self.open()

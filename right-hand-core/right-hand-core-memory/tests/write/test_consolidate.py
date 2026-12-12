@@ -208,6 +208,72 @@ class DedupeTest(unittest.TestCase):
         self.assertEqual(decision.action, "store")
         self.assertEqual(decision.target_ids, ())
 
+    def test_negation_flip_stores_even_at_the_similarity_skip_threshold(self):
+        candidate = make_atom("a-1", "gradient brushes for poster layout exports in studio", priority=70)
+        new_atom = make_atom(
+            "a-2",
+            "not gradient brushes for poster layout exports in studio",
+            priority=70,
+            timestamps=((STAMP + timedelta(hours=1)).isoformat(),),
+        )
+
+        decision = dedupe([candidate], new_atom)
+
+        self.assertEqual(decision.action, "store")
+
+    def test_refinement_above_the_skip_threshold_updates_instead_of_skipping(self):
+        candidate = make_atom("a-1", "gradient brushes for poster layout exports in studio", priority=70)
+        new_atom = make_atom(
+            "a-2",
+            "gradient brushes for poster layout exports in studio and terminal",
+            priority=70,
+            timestamps=((STAMP + timedelta(hours=1)).isoformat(),),
+        )
+
+        decision = dedupe([candidate], new_atom)
+
+        self.assertEqual(decision.action, "update")
+        self.assertEqual(decision.content, new_atom.content)
+
+    def test_update_keeps_the_target_provenance_and_timeline(self):
+        session = "dedupe-provenance"
+        candidate = make_atom(
+            "a-1", "gradient brushes for poster layout exports in studio", priority=70, session=session
+        )
+        atom_store.put(candidate)
+        new_atom = make_atom(
+            "a-2",
+            "gradient brushes for poster layout exports in studio and terminal",
+            priority=70,
+            session=session,
+            timestamps=((STAMP + timedelta(hours=1)).isoformat(),),
+        )
+        decision = dedupe([candidate], new_atom)
+
+        stored = apply_decision(session, new_atom, decision, now=STAMP + timedelta(hours=2))
+
+        self.assertEqual(stored.version, 2)
+        self.assertEqual(set(stored.source_message_ids), {"src-a-1", "src-a-2"})
+        self.assertEqual(
+            set(stored.timestamps),
+            {STAMP.isoformat(), (STAMP + timedelta(hours=1)).isoformat()},
+        )
+
+    def test_reinforced_priority_saturates_at_the_upper_bound(self):
+        candidate = make_atom("a-1", "I love gradient brushes", kind="persona", priority=98)
+        new_atom = make_atom(
+            "a-2",
+            "I love gradient brushes and poster palettes",
+            kind="persona",
+            priority=98,
+            timestamps=((STAMP + timedelta(hours=1)).isoformat(),),
+        )
+
+        decision = dedupe([candidate], new_atom)
+
+        self.assertEqual(decision.action, "update")
+        self.assertEqual(decision.priority, 100)
+
     def test_unavailable_similarity_degrades_to_store(self):
         atom = make_atom("a-1", "gradient brushes for poster work")
 

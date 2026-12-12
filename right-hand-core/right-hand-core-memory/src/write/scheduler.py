@@ -18,6 +18,7 @@ from write import store as message_log
 from write.retention import MIN_RETAIN_L0, MIN_RETAIN_L1, RetentionReport
 
 if TYPE_CHECKING:
+    from write.extraction import AtomExtractor
     from write.persistence import MemoryStore
 
 DEFAULT_RETENTION_DAYS = 30
@@ -50,6 +51,7 @@ class MemoryMaintenance:
         *,
         clock: Callable[[], datetime] | None = None,
         store: MemoryStore | None = None,
+        extractor: AtomExtractor | None = None,
         retention_days: int = DEFAULT_RETENTION_DAYS,
         consolidate_every_n: int = DEFAULT_CONSOLIDATE_EVERY_N,
         consolidate_idle_seconds: float = DEFAULT_CONSOLIDATE_IDLE_SECONDS,
@@ -71,6 +73,7 @@ class MemoryMaintenance:
             )
         self._clock = (lambda: datetime.now(UTC)) if clock is None else clock
         self._store = store
+        self._extractor = extractor
         self._retention_days = retention_days
         self._consolidate_every_n = consolidate_every_n
         self._consolidate_idle_seconds = consolidate_idle_seconds
@@ -102,7 +105,7 @@ class MemoryMaintenance:
                 idle_seconds=self._consolidate_idle_seconds,
                 **self._scope(),
             ):
-                consolidate.consolidate(session, now=stamp, **self._scope())
+                consolidate.consolidate(session, now=stamp, extractor=self._extractor, **self._scope())
                 consolidated.append(session)
             if self._scenes_due(session, stamp):
                 scene_store.rebuild_scenes(session, now=stamp, **self._scope())

@@ -178,6 +178,23 @@ class RetentionWithStoreTest(StoreBackedTestCase):
         self.assertEqual([record.atom_id for record in atom_store.listed("retain", store=self.store)], ["a-fresh"])
         self.assertIsNone(persona_store.persona("retain", store=self.store))
 
+    def test_repeated_cleanups_keep_unchanged_scene_content(self):
+        atom_store.put(atom("retain-stable", "a-1"), store=self.store)
+        atom_store.put(atom("retain-stable", "a-2", content="muted palettes", at=STAMP), store=self.store)
+        scene_store.rebuild_scenes("retain-stable", now=STAMP, store=self.store)
+        content_stamp = scene_store.scenes("retain-stable", store=self.store)[0].updated_at
+
+        for day in (1, 2):
+            retention.clean(
+                30,
+                now=STAMP + timedelta(days=day),
+                min_retain_l0=0,
+                min_retain_l1=0,
+                store=self.store,
+            )
+
+        self.assertEqual(scene_store.scenes("retain-stable", store=self.store)[0].updated_at, content_stamp)
+
 
 class ConsolidationWithStoreTest(StoreBackedTestCase):
     def test_consolidation_consumes_store_messages_once(self):

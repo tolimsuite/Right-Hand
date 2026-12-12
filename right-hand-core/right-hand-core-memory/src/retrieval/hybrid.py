@@ -68,6 +68,7 @@ def search(
     if not query_terms and (embedder is None or mode is RecallStrategy.BM25):
         return []
     corpus = _recall_corpus(session_id, max_candidates, store, team_id, agent_id, user_id)
+    _enforce_deadline(deadline, clock)
     if not corpus.documents:
         return []
     keyword: list[SearchHit] = []

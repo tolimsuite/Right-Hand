@@ -8,10 +8,22 @@ from pathlib import Path
 from write import atoms as atom_store
 from write import store as message_log
 from write.atoms import MemoryAtom
+from write.extraction import ExtractedMemory, ExtractionError
 from write.persistence import MemoryStore, open_store
 from write.scheduler import RETENTION_STATE_KEY, RETENTION_STATE_SESSION, MemoryMaintenance
 
 NOW = datetime(2026, 3, 10, 9, 0, tzinfo=UTC)
+
+
+class FakeExtractor:
+    def __init__(self, memories=None, error=None):
+        self.memories = [] if memories is None else memories
+        self.error = error
+
+    def extract(self, entries):
+        if self.error is not None:
+            raise self.error
+        return self.memories
 
 
 def atom(session, atom_id, *, content="gradient brushes for posters", kind="episodic", priority=70, at=NOW):
@@ -89,6 +101,51 @@ class StoreMaintenanceTest(unittest.TestCase):
         report = maintenance.run_due(NOW + timedelta(seconds=3600))
 
         self.assertEqual(report.refreshed_scenes, ("forced",))
+
+    def test_unchanged_scene_refreshes_keep_the_content_stamp(self):
+        self.mark_retention_done_today()
+        self.store.put(atom("steady", "a-1"))
+        maintenance = self.maintenance(scene_delay_seconds=0, scene_min_interval_seconds=0)
+
+        first = maintenance.run_due(NOW)
+        content_stamp = self.store.scenes("steady")[0].updated_at
+        second = maintenance.run_due(NOW + timedelta(minutes=1))
+
+        self.assertEqual(first.refreshed_scenes, ("steady",))
+        self.assertEqual(second.refreshed_scenes, ("steady",))
+        self.assertEqual(self.store.scenes("steady")[0].updated_at, content_stamp)
+
+    def test_injected_extractor_drives_the_consolidation_tick(self):
+        self.mark_retention_done_today()
+        for index in range(5):
+            self.store.append("llm", f"I prefer muted palettes variant {index}", at=NOW - timedelta(minutes=5))
+        extractor = FakeExtractor(
+            [
+                ExtractedMemory(
+                    content="The user prefers muted palettes",
+                    kind="persona",
+                    priority=85,
+                    source_message_ids=("m00001",),
+                    scene_name="palette",
+                )
+            ]
+        )
+
+        report = self.maintenance(extractor=extractor).run_due(NOW)
+
+        self.assertEqual(report.consolidated, ("llm",))
+        self.assertEqual([record.content for record in self.store.listed("llm")], ["The user prefers muted palettes"])
+
+    def test_extractor_failure_degrades_to_deterministic_consolidation(self):
+        self.mark_retention_done_today()
+        for index in range(5):
+            self.store.append("fallback", f"I prefer muted palettes variant {index}", at=NOW - timedelta(minutes=5))
+
+        report = self.maintenance(extractor=FakeExtractor(error=ExtractionError("bad payload"))).run_due(NOW)
+
+        self.assertEqual(report.consolidated, ("fallback",))
+        self.assertTrue(self.store.listed("fallback"))
+        self.assertEqual(self.store.pending("fallback"), [])
 
     def test_persona_rebuilds_when_it_is_due(self):
         self.store.put(atom("persona", "a-pref", content="I prefer muted palettes", kind="persona"))

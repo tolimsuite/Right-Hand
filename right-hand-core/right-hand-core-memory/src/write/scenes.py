@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
@@ -156,9 +156,20 @@ def prune(
 
 
 def _replace(session_id: str, stamp: datetime) -> list[SceneRecord]:
-    _store[session_id] = {record.scene_name: record for record in _records(atom_store.listed(session_id), stamp)}
+    previous = _store.get(session_id, {})
+    records: dict[str, SceneRecord] = {}
+    for record in _records(atom_store.listed(session_id), stamp):
+        prior = previous.get(record.scene_name)
+        if prior is not None and _content_key(prior) == _content_key(record):
+            record = replace(record, updated_at=prior.updated_at)
+        records[record.scene_name] = record
+    _store[session_id] = records
     _rebuilt_at[session_id] = stamp
     return scenes(session_id)
+
+
+def _content_key(record: SceneRecord) -> tuple[object, ...]:
+    return record.path, record.summary, record.atom_versions, record.priority
 
 
 def _records(atoms: Sequence[MemoryAtom], stamp: datetime) -> list[SceneRecord]:

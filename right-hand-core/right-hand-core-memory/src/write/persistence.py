@@ -593,22 +593,33 @@ class MemoryStore:
         stamp = _aware(now)
         scope = (team_id, agent_id, user_id)
         with self._lock, self._connection:
-            versions = {row["scene_name"]: row["version"] for row in self._fetch(
-                f"SELECT scene_name, version FROM scenes WHERE {_SCOPE_COLUMNS}",
+            rows = self._fetch(
+                "SELECT scene_name, path, summary, atom_versions, priority, version FROM scenes"
+                f" WHERE {_SCOPE_COLUMNS}",
                 (*scope, session_id),
-            )}
+            )
+            existing = {str(row["scene_name"]): row for row in rows}
             kept = set()
             for record in records:
                 kept.add(record.scene_name)
+                current = existing.get(record.scene_name)
+                # A refresh whose derived content is unchanged must not bump the row version or updated_at.
+                if current is not None and (
+                    str(current["path"]) == record.path
+                    and str(current["summary"]) == record.summary
+                    and str(current["atom_versions"]) == _json(record.atom_versions)
+                    and int(current["priority"]) == record.priority
+                ):
+                    continue
                 self.put_scene(
                     session_id,
                     record,
-                    versions.get(record.scene_name, 0),
+                    0 if current is None else int(current["version"]),
                     team_id=team_id,
                     agent_id=agent_id,
                     user_id=user_id,
                 )
-            for orphan in set(versions) - kept:
+            for orphan in set(existing) - kept:
                 self._connection.execute(
                     f"DELETE FROM scenes WHERE {_SCOPE_COLUMNS} AND scene_name = ?",
                     (*scope, session_id, orphan),
@@ -1086,16 +1097,23 @@ class MemoryStore:
         shard = self._shard_path(scope, session_id)
         if not shard.exists():
             return
+        lines = shard.read_text(encoding="utf-8").splitlines()
         kept: list[str] = []
-        for line in shard.read_text(encoding="utf-8").splitlines():
+        for index, line in enumerate(lines):
             if not line.strip():
                 continue
             try:
                 row = json.loads(line)
-            except json.JSONDecodeError:
-                break
+            except json.JSONDecodeError as error:
+                # A torn tail line is what a crash mid-append leaves behind; corruption elsewhere stays fatal.
+                if index == len(lines) - 1:
+                    break
+                raise ValueError(f"corrupt L0 shard {shard} line {index + 1}") from error
             if isinstance(row, dict) and str(row.get("at", "")) >= cutoff_iso:
                 kept.append(line)
+        if not kept:
+            shard.unlink()
+            return
         handle, temporary = tempfile.mkstemp(dir=shard.parent, prefix=f".{shard.stem}-", suffix=".tmp")
         try:
             with os.fdopen(handle, "w", encoding="utf-8") as stream:

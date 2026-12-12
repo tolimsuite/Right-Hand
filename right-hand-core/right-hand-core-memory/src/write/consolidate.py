@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -12,6 +13,7 @@ from write import atoms as atom_store
 from write import lexicon
 from write import store as message_log
 from write.atoms import AtomKind, MemoryAtom
+from write.extraction import AtomExtractor, ExtractedMemory, ExtractionError
 from write.store import MemoryEntry
 
 if TYPE_CHECKING:
@@ -29,6 +31,9 @@ MERGE_TARGET_LIMIT = 3
 KIND_BONUS = 0.05
 SCENE_BONUS = 0.03
 PRIORITY_BOOST = 5
+
+_logger = logging.getLogger(__name__)
+
 
 _MIN_PRIORITY = {"persona": 50, "episodic": 60, "instruction": 70}
 _HARD_INSTRUCTION = re.compile(
@@ -70,6 +75,7 @@ def extract_atoms(
     session_id: str,
     *,
     now: datetime | None = None,
+    extractor: AtomExtractor | None = None,
     store: MemoryStore | None = None,
     team_id: str = "*",
     agent_id: str = "*",
@@ -77,7 +83,11 @@ def extract_atoms(
 ) -> list[MemoryAtom]:
     written_at = datetime.now(UTC) if now is None else now
     scope = {"store": store, "team_id": team_id, "agent_id": agent_id, "user_id": user_id}
-    return _extract_pending(session_id, _pending(session_id, **scope), written_at)
+    pending = _pending(session_id, **scope)
+    extracted = _extract_with(extractor, session_id, pending, written_at)
+    if extracted is not None:
+        return extracted
+    return _extract_pending(session_id, pending, written_at)
 
 
 def should_consolidate(
@@ -117,19 +127,22 @@ def dedupe(candidates: Sequence[MemoryAtom] | None, new_atom: MemoryAtom) -> Ded
     )
     best_score, best = ranked[0]
     best_terms = lexicon.content_terms(best.content)
-    if best_score >= SKIP_SIMILARITY and best.priority >= new_atom.priority:
+    # A negation flip is a contradiction even when the token overlap score is high, so it must be judged first.
+    if best_terms & new_terms and lexicon.contains_negation(best.content) != lexicon.contains_negation(
+        new_atom.content
+    ):
+        return DedupDecision(action="store")
+    new_only_terms = new_terms - best_terms
+    # Only a new atom that adds no content term is redundant; a refinement must reach the update/merge branches.
+    if not new_only_terms and best_score >= SKIP_SIMILARITY and best.priority >= new_atom.priority:
         return DedupDecision(action="skip", target_ids=(best.atom_id,))
     no_increment = (
-        not (new_terms - best_terms)
+        not new_only_terms
         and set(best.timestamps) >= set(new_atom.timestamps)
         and best.priority >= new_atom.priority
     )
     if no_increment:
         return DedupDecision(action="skip", target_ids=(best.atom_id,))
-    if best_terms & new_terms and lexicon.contains_negation(best.content) != lexicon.contains_negation(
-        new_atom.content
-    ):
-        return DedupDecision(action="store")
     refinement = bool(best_terms) and best_terms <= new_terms
     loses_detail = bool(best_terms - new_terms)
     newer = _latest_timestamp(new_atom.timestamps) >= _latest_timestamp(best.timestamps)
@@ -236,12 +249,21 @@ def apply_decision(
         stored = replace(new_atom, version=1, created_at=written_at, updated_at=written_at)
         atom_store.put(stored, **scope)
         return stored
+    target_sources = [source for target in targets for source in target.source_message_ids]
+    # Provenance and the timestamp trail survive a supersede; only the content and version move forward.
+    source_ids = tuple(dict.fromkeys((*new_atom.source_message_ids, *target_sources)))
+    timestamps = (
+        decision.timestamps
+        if decision.timestamps
+        else _sorted_union(new_atom.timestamps, *(target.timestamps for target in targets))
+    )
     updated = replace(
         new_atom,
         content=new_atom.content if decision.content is None else decision.content,
         kind=new_atom.kind if decision.kind is None else decision.kind,
         priority=new_atom.priority if decision.priority is None else decision.priority,
-        timestamps=new_atom.timestamps if not decision.timestamps else decision.timestamps,
+        timestamps=timestamps,
+        source_message_ids=source_ids,
         version=max(target.version for target in targets) + 1,
         created_at=min(target.created_at for target in targets),
         updated_at=written_at,
@@ -257,6 +279,7 @@ def consolidate(
     top_k: int = 5,
     now: datetime | None = None,
     decider: ConflictDecider | None = None,
+    extractor: AtomExtractor | None = None,
     store: MemoryStore | None = None,
     team_id: str = "*",
     agent_id: str = "*",
@@ -268,7 +291,10 @@ def consolidate(
     decisions: list[DedupDecision] = []
     pending = _pending(session_id, **scope)
     written_at = datetime.now(UTC) if now is None else now
-    for new_atom in _extract_pending(session_id, pending, written_at):
+    extracted = _extract_with(extractor, session_id, pending, written_at)
+    if extracted is None:
+        extracted = _extract_pending(session_id, pending, written_at)
+    for new_atom in extracted:
         candidates = recall_candidates(session_id, new_atom, top_k=top_k, **scope)
         decision = resolved_decider.decide(candidates, new_atom)
         decisions.append(decision)
@@ -332,6 +358,67 @@ def _extract_pending(
             updated_at=written_at,
         )
     return list(extracted.values())
+
+
+def _extract_with(
+    extractor: AtomExtractor | None,
+    session_id: str,
+    pending: Sequence[MemoryEntry],
+    written_at: datetime,
+) -> list[MemoryAtom] | None:
+    if extractor is None or not pending:
+        return None
+    try:
+        extracted = extractor.extract(pending)
+    except ExtractionError as error:
+        _logger.warning("llm extraction fell back to deterministic sessionId=%s reason=%s", session_id, error)
+        return None
+    if extracted is None:
+        return None
+    return _materialize(session_id, extracted, pending, written_at)
+
+
+def _materialize(
+    session_id: str,
+    extracted: Sequence[ExtractedMemory],
+    pending: Sequence[MemoryEntry],
+    written_at: datetime,
+) -> list[MemoryAtom]:
+    entries = {entry.message_id: entry for entry in pending}
+    atoms: dict[str, MemoryAtom] = {}
+    used_ids: set[str] = set()
+    for memory in extracted:
+        content = _clip(memory.content)
+        if not content:
+            continue
+        key = content.lower()
+        if key in atoms:
+            continue
+        unknown = [message_id for message_id in memory.source_message_ids if message_id not in entries]
+        if unknown:
+            raise ValueError(f"extractor referenced unknown L0 messages: {unknown!r}")
+        base_id = f"a-{memory.source_message_ids[0]}"
+        atom_id = base_id
+        suffix = 2
+        while atom_id in used_ids:
+            atom_id = f"{base_id}-{suffix}"
+            suffix += 1
+        used_ids.add(atom_id)
+        stamp_groups = tuple((_iso(entries[message_id].at),) for message_id in memory.source_message_ids)
+        atoms[key] = MemoryAtom(
+            atom_id=atom_id,
+            session_id=session_id,
+            kind=memory.kind,
+            content=content,
+            priority=memory.priority,
+            scene_name=memory.scene_name,
+            source_message_ids=tuple(memory.source_message_ids),
+            timestamps=_sorted_union(*stamp_groups),
+            version=1,
+            created_at=written_at,
+            updated_at=written_at,
+        )
+    return list(atoms.values())
 
 
 def _consume(
