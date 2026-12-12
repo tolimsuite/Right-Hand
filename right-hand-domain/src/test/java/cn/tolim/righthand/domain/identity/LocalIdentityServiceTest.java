@@ -59,6 +59,35 @@ class LocalIdentityServiceTest {
     }
 
     @Test
+    void bootstrapAdminSubjectsReceiveTheAdminRoleOnFirstSignIn() {
+        LocalIdentityService bootstrap = new LocalIdentityService(users, roles, Set.of("sub-admin"));
+
+        LocalIdentity identity = bootstrap.signIn("sub-admin", "Root", null, NOW);
+
+        assertEquals(Set.of(RoleCodes.ADMIN), identity.roleCodes());
+    }
+
+    @Test
+    void configuredSubjectsOutsideTheBootstrapListKeepTheDefaultRole() {
+        LocalIdentityService bootstrap = new LocalIdentityService(users, roles, Set.of("sub-admin"));
+
+        LocalIdentity identity = bootstrap.signIn("sub-1", "Alice", null, NOW);
+
+        assertEquals(Set.of(RoleCodes.USER), identity.roleCodes());
+    }
+
+    @Test
+    void bootstrapAdminsAreNotEscalatedWhenAlreadyProvisioned() {
+        LocalIdentity first = service.signIn("sub-1", "Alice", null, NOW);
+        LocalIdentityService bootstrap = new LocalIdentityService(users, roles, Set.of("sub-1"));
+
+        LocalIdentity again = bootstrap.signIn("sub-1", "Alice", null, NOW.plusSeconds(60));
+
+        assertEquals(first.user().userId(), again.user().userId());
+        assertEquals(Set.of(RoleCodes.USER), again.roleCodes());
+    }
+
+    @Test
     void repeatedSignInRefreshesTheProviderProfileOnce() {
         LocalIdentity first = service.signIn("sub-1", "Alice", "alice@example.com", NOW);
         LocalIdentity renamed = service.signIn("sub-1", "Alice Cooper", "alice.cooper@example.com",

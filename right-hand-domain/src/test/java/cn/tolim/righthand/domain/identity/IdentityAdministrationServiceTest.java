@@ -11,6 +11,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -30,8 +31,9 @@ class IdentityAdministrationServiceTest {
     private final InMemoryUserRepository users = new InMemoryUserRepository();
     private final InMemoryRoleRepository roles =
             new InMemoryRoleRepository(List.of(ADMIN_ROLE, USER_ROLE), List.of(AUDIT));
+    private final RecordingSessionRevocation sessionRevocations = new RecordingSessionRevocation();
     private final IdentityAdministrationService service =
-            new IdentityAdministrationService(users, roles, clock);
+            new IdentityAdministrationService(users, roles, clock, sessionRevocations);
 
     @Test
     void pageUsersReportsEachUsersRoles() {
@@ -74,6 +76,25 @@ class IdentityAdministrationServiceTest {
                 () -> service.changeStatus(Id.generate(), UserStatus.DISABLED));
 
         assertEquals(CommunalErrorCode.NOT_FOUND, exception.errorCode());
+    }
+
+    @Test
+    void disablingAUserRevokesTheSubjectsSessions() {
+        User alice = provision("sub-1", "Alice");
+
+        service.changeStatus(alice.userId(), UserStatus.DISABLED);
+
+        assertEquals(List.of("sub-1"), sessionRevocations.revokedSubjects());
+    }
+
+    @Test
+    void enablingAUserKeepsSessionsAlive() {
+        User alice = provision("sub-1", "Alice");
+        service.changeStatus(alice.userId(), UserStatus.DISABLED);
+
+        service.changeStatus(alice.userId(), UserStatus.ACTIVE);
+
+        assertEquals(List.of("sub-1"), sessionRevocations.revokedSubjects());
     }
 
     @Test
@@ -133,6 +154,20 @@ class IdentityAdministrationServiceTest {
 
     private User nowStored(Id userId) {
         return users.findById(userId).orElseThrow();
+    }
+
+    private static final class RecordingSessionRevocation implements SessionRevocation {
+
+        private final List<String> revoked = new ArrayList<>();
+
+        @Override
+        public void revokeAll(String brainIdSubject) {
+            revoked.add(brainIdSubject);
+        }
+
+        private List<String> revokedSubjects() {
+            return List.copyOf(revoked);
+        }
     }
 
     private static final class MutableClock extends Clock {

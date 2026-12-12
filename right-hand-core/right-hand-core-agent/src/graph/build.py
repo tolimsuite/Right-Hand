@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 import uuid
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from functools import lru_cache
@@ -14,7 +15,8 @@ from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from contracts.agent_api import Operation, RunRequest
+from checkpoint.store import RunCheckpointStore, RunProgress, RunProgressDraft, ToolStep
+from contracts.agent_api import Operation, RunRequest, TaskCheckpoint
 from kernel.service import consolidate as kernel_consolidate, recall_context, record_message
 from llm.chat import (
     ChatCompletion,
@@ -27,7 +29,7 @@ from moderation.gate import check_request
 from skills.loader import DEFAULT_SKILL_NAME, DEFAULT_SKILL_VERSION, Skill, load_skill
 from steering.apply import apply_steering
 from steering.queue import SteerNote
-from tools.registry import ToolRegistry, as_openai_tools
+from tools.registry import Tool, ToolRegistry, as_openai_tools
 from write.extraction import build_llm_extractor
 
 if TYPE_CHECKING:
@@ -61,6 +63,7 @@ class GraphState(TypedDict):
     plan_sink: NotRequired[Callable[[str], Awaitable[None]] | None]
     tools: NotRequired[ToolRegistry | None]
     steer_notes: NotRequired[Sequence[SteerNote] | None]
+    progress: NotRequired[RunProgressDraft | None]
     recalled: NotRequired[str]
     system_context: NotRequired[str]
     plan: NotRequired[str]
@@ -80,8 +83,15 @@ def _compiled_graph(settings: Settings) -> CompiledStateGraph:
 
     async def plan(state: GraphState) -> dict[str, str]:
         _raise_if_cancelled(state)
+        resumed = _resumed_plan(state)
+        if resumed:
+            await _emit_plan(state, resumed)
+            return {"plan": resumed}
         plan_text, prompt_tokens, completion_tokens = await complete(_plan_prompt(state), settings)
         await _emit_plan(state, plan_text)
+        progress = state.get("progress")
+        if progress is not None:
+            progress.add_plan(plan_text)
         return {
             "plan": plan_text,
             "prompt_tokens": state.get("prompt_tokens", 0) + prompt_tokens,
@@ -96,8 +106,11 @@ def _compiled_graph(settings: Settings) -> CompiledStateGraph:
         _raise_if_cancelled(state)
         proposed = state.get("operations")
         if proposed:
-            return {"operations": proposed}
-        return {"operations": _operations(state)}
+            operations = proposed
+        else:
+            operations = _resumed_operations(state) or _operations(state)
+        _record_operations(state, operations)
+        return {"operations": operations}
 
     builder = StateGraph(GraphState)
     builder.add_node("memory_search", memory_search)
@@ -123,10 +136,13 @@ async def run_task(
     tools: ToolRegistry | None = None,
     sessions: SessionStore | None = None,
     steering: SessionRunQueue | None = None,
+    checkpoints: RunCheckpointStore | None = None,
+    checkpoint_sink: Callable[[TaskCheckpoint], None] | None = None,
 ) -> list[Operation]:
+    session_id = str(request.taskId)
+    progress = _progress_for(checkpoints, session_id, request)
     await check_request(request.prompt, settings)
     skill = _select_skill(request.options or {})
-    session_id = str(request.taskId)
     if sessions is not None:
         _open_session(sessions, session_id)
     state: GraphState = {
@@ -141,6 +157,7 @@ async def run_task(
         "delta_sink": on_delta,
         "plan_sink": on_plan,
         "tools": tools,
+        "progress": progress,
     }
     if steering is not None:
         notes = steering.drain(session_id)
@@ -150,7 +167,10 @@ async def run_task(
     _record_prompt(session_id, request.prompt)
     if sessions is not None:
         sessions.append_message(session_id, "user", request.prompt)
-    result = await _compiled_graph(settings).ainvoke(state)
+    try:
+        result = await _compiled_graph(settings).ainvoke(state)
+    finally:
+        _emit_checkpoint(progress, checkpoint_sink)
     await asyncio.to_thread(_remember, session_id, result["text"], _configured_extractor(settings))
     if sessions is not None:
         sessions.append_message(session_id, "assistant", result["text"])
@@ -163,6 +183,8 @@ async def _tool_loop(state: GraphState, settings: Settings) -> dict[str, Any]:
     registry = state.get("tools")
     tool_schemas = as_openai_tools(registry.all()) if registry is not None else []
     messages: list[dict[str, Any]] = [{"role": "user", "content": _generate_prompt(state)}]
+    progress = state.get("progress")
+    cursor = _ReplayCursor(_resume_steps(progress))
     prompt_tokens = 0
     completion_tokens = 0
     operations: list[Operation] | None = None
@@ -176,7 +198,9 @@ async def _tool_loop(state: GraphState, settings: Settings) -> dict[str, Any]:
             text = completion.content.strip()
             break
         messages.append(_assistant_message(completion))
-        finished, round_operations = await _run_tool_calls(state, completion, messages, registry)
+        finished, round_operations = await _run_tool_calls(
+            state, completion, messages, registry, settings, cursor, progress
+        )
         if round_operations is not None:
             operations = round_operations
         if finished is not None:
@@ -209,39 +233,224 @@ async def _run_tool_calls(
     completion: ChatCompletion,
     messages: list[dict[str, Any]],
     registry: ToolRegistry | None,
+    settings: Settings,
+    cursor: _ReplayCursor,
+    progress: RunProgressDraft | None,
 ) -> tuple[str | None, list[Operation] | None]:
     finished: str | None = None
     operations: list[Operation] | None = None
     for call in completion.tool_calls:
         _raise_if_cancelled(state)
-        payload, failed = await _invoke_tool(call, registry)
+        recorded, diverged = cursor.take(call)
+        if diverged:
+            _logger.warning(
+                "checkpoint replay diverged taskId=%s tool=%s", state["task_id"], call.name
+            )
+            if progress is not None:
+                progress.truncate_steps(cursor.position)
+        if recorded is not None:
+            payload, failed = recorded.payload, recorded.failed
+        else:
+            payload, failed = await _invoke_tool(state, call, registry, settings)
+            if progress is not None:
+                progress.add_step(
+                    ToolStep(
+                        name=call.name,
+                        arguments=_canonical_arguments(call.arguments),
+                        payload=payload,
+                        failed=failed,
+                    )
+                )
         messages.append(_tool_message(call, payload))
         await _emit_plan(state, _tool_progress(call.name, failed))
-        if failed:
-            continue
-        if call.name == "finish":
-            finished = str(payload["summary"])
+        round_finished, round_operations = _outcome_for(call, payload, failed)
+        if round_finished is not None:
+            finished = round_finished
             break
-        if call.name == "canvas_apply_ops_plan":
-            operations = [Operation.model_validate(item) for item in payload.get("operations", [])]
+        if round_operations is not None:
+            operations = round_operations
     return finished, operations
 
 
 async def _invoke_tool(
-    call: ModelToolCall, registry: ToolRegistry | None
+    state: GraphState,
+    call: ModelToolCall,
+    registry: ToolRegistry | None,
+    settings: Settings,
 ) -> tuple[dict[str, Any], bool]:
     if registry is None:
         return {"error": f"tool_not_available: {call.name}"}, True
     try:
         arguments = _tool_arguments(call)
         tool = registry.get(call.name)
-        return _tool_payload(await asyncio.to_thread(tool.handler, arguments)), False
     except (LookupError, ValueError) as error:
         # Rejections caused by model output are reported back so the next step can correct itself.
         return {"error": str(error)}, True
-    except Exception as error:
-        _logger.warning("tool execution failed name=%s error=%s", call.name, type(error).__name__)
-        return {"error": "tool_failed"}, True
+    return await _invoke_with_policy(state, tool, arguments, settings)
+
+
+async def _invoke_with_policy(
+    state: GraphState,
+    tool: Tool,
+    arguments: dict[str, Any],
+    settings: Settings,
+) -> tuple[dict[str, Any], bool]:
+    attempts = settings.tool_max_attempts
+    attempt = 1
+    while True:
+        _raise_if_cancelled(state)
+        started = time.perf_counter()
+        try:
+            result = await asyncio.wait_for(
+                asyncio.to_thread(tool.handler, arguments),
+                timeout=settings.tool_timeout_seconds,
+            )
+        except (LookupError, ValueError) as error:
+            # Argument rejections come from model output; a retry would repeat the same rejection.
+            return {"error": str(error)}, True
+        except TimeoutError:
+            # wait_for abandons the worker thread; a retry would duplicate a still-running call.
+            _log_tool_failure(state, tool.name, attempt, attempts, "tool_timeout", started)
+            return {"error": "tool_timeout"}, True
+        except Exception as error:
+            _log_tool_failure(state, tool.name, attempt, attempts, type(error).__name__, started)
+            if attempt >= attempts:
+                return {"error": "tool_failed"}, True
+            attempt += 1
+            continue
+        else:
+            try:
+                return _tool_payload(result), False
+            except ValueError as error:
+                return {"error": str(error)}, True
+
+
+def _log_tool_failure(
+    state: GraphState,
+    name: str,
+    attempt: int,
+    attempts: int,
+    code: str,
+    started: float,
+) -> None:
+    _logger.warning(
+        "tool call failed taskId=%s name=%s attempt=%d/%d code=%s elapsedMs=%.1f",
+        state["task_id"],
+        name,
+        attempt,
+        attempts,
+        code,
+        (time.perf_counter() - started) * 1000,
+    )
+
+
+def _outcome_for(
+    call: ModelToolCall, payload: Mapping[str, Any], failed: bool
+) -> tuple[str | None, list[Operation] | None]:
+    if failed:
+        return None, None
+    if call.name == "finish":
+        return str(payload["summary"]), None
+    if call.name == "canvas_apply_ops_plan":
+        return None, [Operation.model_validate(item) for item in payload.get("operations", [])]
+    return None, None
+
+
+class _ReplayCursor:
+    """Matches recorded tool steps against fresh model calls so a resume skips finished work."""
+
+    def __init__(self, steps: Sequence[ToolStep]) -> None:
+        self._steps = steps
+        self._position = 0
+        self._active = bool(steps)
+
+    @property
+    def position(self) -> int:
+        return self._position
+
+    def take(self, call: ModelToolCall) -> tuple[ToolStep | None, bool]:
+        if not self._active:
+            return None, False
+        if self._position >= len(self._steps):
+            self._active = False
+            return None, False
+        step = self._steps[self._position]
+        if step.name != call.name or step.arguments != _canonical_arguments(call.arguments):
+            self._active = False
+            return None, True
+        self._position += 1
+        return step, False
+
+
+def _canonical_arguments(arguments: str) -> str:
+    try:
+        parsed = json.loads(arguments) if arguments.strip() else {}
+    except json.JSONDecodeError:
+        return arguments.strip()
+    return json.dumps(parsed, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def _progress_for(
+    checkpoints: RunCheckpointStore | None, task_id: str, request: RunRequest
+) -> RunProgressDraft | None:
+    if checkpoints is None:
+        return None
+    draft = RunProgressDraft(checkpoints, task_id, _resume_progress(checkpoints, task_id, request))
+    if draft.resume is None:
+        # A new attempt supersedes any progress left behind by an earlier attempt of the same task.
+        draft.begin()
+    return draft
+
+
+def _emit_checkpoint(
+    progress: RunProgressDraft | None, sink: Callable[[TaskCheckpoint], None] | None
+) -> None:
+    if sink is None or progress is None:
+        return
+    checkpoint = progress.checkpoint()
+    if checkpoint is not None:
+        sink(checkpoint)
+
+
+def _resume_progress(
+    checkpoints: RunCheckpointStore, task_id: str, request: RunRequest
+) -> RunProgress | None:
+    checkpoint = request.checkpoint
+    token = None if checkpoint is None else checkpoint.resumeToken
+    if token is None:
+        return None
+    progress = checkpoints.resume(task_id, token)
+    if progress is None:
+        # An unknown token means stored progress is gone; the run restarts instead of failing.
+        _logger.warning("checkpoint resume missed taskId=%s", task_id)
+    return progress
+
+
+def _resume_steps(progress: RunProgressDraft | None) -> tuple[ToolStep, ...]:
+    if progress is None or progress.resume is None:
+        return ()
+    return progress.resume.steps
+
+
+def _resumed_plan(state: GraphState) -> str:
+    progress = state.get("progress")
+    if progress is None or progress.resume is None:
+        return ""
+    return progress.resume.plan
+
+
+def _resumed_operations(state: GraphState) -> list[Operation]:
+    progress = state.get("progress")
+    if progress is None or progress.resume is None:
+        return []
+    return [Operation.model_validate(item) for item in progress.resume.operations]
+
+
+def _record_operations(state: GraphState, operations: Sequence[Operation]) -> None:
+    progress = state.get("progress")
+    if progress is None:
+        return
+    progress.record_operations([operation.model_dump(mode="json") for operation in operations])
 
 
 def _tool_arguments(call: ModelToolCall) -> dict[str, Any]:

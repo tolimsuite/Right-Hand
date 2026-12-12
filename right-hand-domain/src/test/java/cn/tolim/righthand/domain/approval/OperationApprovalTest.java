@@ -61,12 +61,20 @@ class OperationApprovalTest {
     }
 
     @Test
-    void exposesTheThreeDecisionStates() {
-        assertEquals(3, Arrays.stream(ApprovalStatus.values())
-                .filter(status -> status == ApprovalStatus.PENDING
-                        || status == ApprovalStatus.APPROVED
-                        || status == ApprovalStatus.REJECTED)
-                .count());
+    void exposesTheFourApprovalStates() {
+        assertEquals(4, ApprovalStatus.values().length);
+        assertEquals(List.of(ApprovalStatus.PENDING, ApprovalStatus.APPROVED, ApprovalStatus.REJECTED,
+                ApprovalStatus.CANCELLED), Arrays.asList(ApprovalStatus.values()));
+    }
+
+    @Test
+    void buildsACancelledApprovalWithTheSystemDecider() {
+        OperationApproval approval = new OperationApproval(Id.generate(), Id.generate(), HASH,
+                List.of(), ApprovalStatus.CANCELLED, REQUESTED_AT, DECIDED_AT, OperationApproval.SYSTEM_DECIDER);
+
+        assertEquals(ApprovalStatus.CANCELLED, approval.status());
+        assertEquals(DECIDED_AT, approval.decidedAt());
+        assertEquals("system", approval.decidedBy());
     }
 
     @Test

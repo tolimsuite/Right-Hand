@@ -12,7 +12,8 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@SpringBootTest(properties = {"spring.flyway.enabled=false", "right-hand.worker.enabled=false"})
+@SpringBootTest(properties = {"spring.flyway.enabled=false", "right-hand.worker.enabled=false",
+        "spring.session.data.redis.repository-type=default"})
 class MgtApplicationTests {
 
     @DynamicPropertySource

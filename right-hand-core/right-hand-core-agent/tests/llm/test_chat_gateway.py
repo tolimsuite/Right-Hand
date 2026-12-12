@@ -163,6 +163,7 @@ class StreamChatTest(unittest.TestCase):
                 )
             )
         self.assertTrue(captured["body"]["stream"])
+        self.assertEqual(captured["body"]["stream_options"], {"include_usage": True})
         self.assertEqual(captured["body"]["tools"], [TOOL_SCHEMA])
         self.assertEqual(seen, ["Hel", "lo"])
         self.assertEqual(completion.content, "Hello")

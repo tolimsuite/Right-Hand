@@ -3,7 +3,10 @@ package cn.tolim.righthand.ops;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.pagination.PageRequest;
+import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.communal.web.MutationId;
+import cn.tolim.righthand.domain.approval.ApprovalSearchCriteria;
 import cn.tolim.righthand.domain.approval.ApprovalStatus;
 import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.canvas.FieldPrecondition;
@@ -39,6 +42,8 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -153,6 +158,61 @@ class JdbcApprovalRepositoryTest {
     }
 
     @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void searchPagesAllStatusesWhenNoFilterIsGiven() {
+        OperationApproval approval = new OperationApproval(Id.generate(), Id.generate(), HASH, List.of(),
+                ApprovalStatus.PENDING, REQUESTED_AT, null, null);
+        JdbcClient.MappedQuerySpec<Long> count = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(count).when(spec).query(Long.class);
+        when(count.single()).thenReturn(3L);
+        JdbcClient.MappedQuerySpec<OperationApproval> rows = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(rows).when(spec).query(any(RowMapper.class));
+        when(rows.list()).thenReturn(List.of(approval));
+
+        PageResponse<OperationApproval> found = repository.search(new ApprovalSearchCriteria(null),
+                PageRequest.of(1, 2));
+
+        assertEquals(List.of(approval), found.items());
+        assertEquals(3, found.total());
+        assertEquals(1, found.page());
+        assertEquals(2, found.size());
+        assertFalse(found.hasNext());
+        verify(spec).param("limit", 2);
+        verify(spec).param("offset", 2L);
+        verify(spec, never()).param(eq("status"), anyString());
+    }
+
+    @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void searchBindsTheStatusFilterForBothCountAndRows() {
+        JdbcClient.MappedQuerySpec<Long> count = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(count).when(spec).query(Long.class);
+        when(count.single()).thenReturn(1L);
+        JdbcClient.MappedQuerySpec<OperationApproval> rows = mock(JdbcClient.MappedQuerySpec.class);
+        doReturn(rows).when(spec).query(any(RowMapper.class));
+        when(rows.list()).thenReturn(List.of());
+
+        PageResponse<OperationApproval> found = repository.search(
+                new ApprovalSearchCriteria(ApprovalStatus.PENDING), PageRequest.of(0, 20));
+
+        assertEquals(List.of(), found.items());
+        assertEquals(1, found.total());
+        verify(spec, times(2)).param("status", "PENDING");
+    }
+
+    @Test
+    void cancelPendingByTaskCancelsEveryPendingRowOfTheTask() {
+        Id taskId = Id.generate();
+        when(spec.update()).thenReturn(2);
+
+        assertEquals(2, repository.cancelPendingByTask(taskId));
+
+        verify(spec).param("decidedBy", OperationApproval.SYSTEM_DECIDER);
+        verify(spec).param("taskId", UUID.fromString(taskId.value()));
+        verify(spec).update();
+    }
+
+    @Test
     void decideReturnsFalseWhenNoPendingRowExists() {
         when(spec.update()).thenReturn(0);
 
@@ -163,6 +223,15 @@ class JdbcApprovalRepositoryTest {
     void decideRejectsPendingAsADecision() {
         BizException exception = assertThrows(BizException.class,
                 () -> repository.decide(Id.generate(), ApprovalStatus.PENDING, "reviewer-1"));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+        verifyNoInteractions(jdbc);
+    }
+
+    @Test
+    void decideRejectsCancelledAsADecision() {
+        BizException exception = assertThrows(BizException.class,
+                () -> repository.decide(Id.generate(), ApprovalStatus.CANCELLED, "reviewer-1"));
 
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
         verifyNoInteractions(jdbc);
@@ -203,6 +272,21 @@ class JdbcApprovalRepositoryTest {
         assertEquals(ApprovalStatus.REJECTED, approval.status());
         assertEquals(DECIDED_AT, approval.decidedAt());
         assertEquals("reviewer-1", approval.decidedBy());
+    }
+
+    @Test
+    void mapApprovalReadsACancelledRow() throws Exception {
+        ResultSet resultSet = pendingRow();
+        when(resultSet.getString("status")).thenReturn("CANCELLED");
+        when(resultSet.getObject("decided_at", OffsetDateTime.class))
+                .thenReturn(DECIDED_AT.atOffset(ZoneOffset.UTC));
+        when(resultSet.getString("decided_by")).thenReturn(OperationApproval.SYSTEM_DECIDER);
+
+        OperationApproval approval = JdbcApprovalRepository.mapApproval(resultSet, MAPPER);
+
+        assertEquals(ApprovalStatus.CANCELLED, approval.status());
+        assertEquals(DECIDED_AT, approval.decidedAt());
+        assertEquals(OperationApproval.SYSTEM_DECIDER, approval.decidedBy());
     }
 
     @Test

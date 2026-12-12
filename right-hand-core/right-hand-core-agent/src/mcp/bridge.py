@@ -5,7 +5,10 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+import threading
+from asyncio import AbstractEventLoop
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 from tools.registry import Tool
@@ -25,15 +28,34 @@ class McpToolSource(Protocol):
     ) -> McpToolResult: ...
 
 
-def to_registry_tools(server_name: str, client: McpToolSource) -> list[Tool]:
-    return [_bridge_tool(server_name, client, tool) for tool in client.tools]
+@dataclass(frozen=True, slots=True)
+class LoopAffinity:
+    """The event loop an MCP client's transports are bound to, plus that loop's thread."""
+
+    loop: AbstractEventLoop
+    thread_id: int
+
+    @classmethod
+    def capture(cls) -> LoopAffinity:
+        return cls(loop=asyncio.get_running_loop(), thread_id=threading.get_ident())
 
 
-def _bridge_tool(server_name: str, client: McpToolSource, tool: McpTool) -> Tool:
+def to_registry_tools(
+    server_name: str, client: McpToolSource, *, affinity: LoopAffinity | None = None
+) -> list[Tool]:
+    return [_bridge_tool(server_name, client, tool, affinity) for tool in client.tools]
+
+
+def _bridge_tool(
+    server_name: str,
+    client: McpToolSource,
+    tool: McpTool,
+    affinity: LoopAffinity | None,
+) -> Tool:
     description = tool.description.strip()[: _MAX_DESCRIPTION] or f"MCP tool {tool.name}"
 
     def handler(args: Mapping[str, Any]) -> str:
-        return _call_sync(client, tool.name, dict(args))
+        return _call_sync(client, tool.name, dict(args), affinity)
 
     return Tool(
         name=_registry_name(server_name, tool.name),
@@ -43,16 +65,39 @@ def _bridge_tool(server_name: str, client: McpToolSource, tool: McpTool) -> Tool
     )
 
 
-def _call_sync(client: McpToolSource, tool_name: str, arguments: dict[str, Any]) -> str:
+def _call_sync(
+    client: McpToolSource,
+    tool_name: str,
+    arguments: dict[str, Any],
+    affinity: LoopAffinity | None,
+) -> str:
+    if affinity is not None:
+        if not affinity.loop.is_running():
+            raise RuntimeError(f"mcp_server_loop_stopped: {tool_name}")
+        if threading.get_ident() == affinity.thread_id:
+            raise RuntimeError(f"mcp_tool_on_loop_thread: {tool_name}")
+        # The client's transports were created on the serving loop, so the call belongs to it.
+        future = asyncio.run_coroutine_threadsafe(
+            client.call_tool(tool_name, arguments), affinity.loop
+        )
+        return _render_outcome(future.result(), tool_name)
+    _reject_running_loop(tool_name)
+    return _render_outcome(asyncio.run(client.call_tool(tool_name, arguments)), tool_name)
+
+
+def _reject_running_loop(tool_name: str) -> None:
     try:
         asyncio.get_running_loop()
     except RuntimeError:
-        result = asyncio.run(client.call_tool(tool_name, arguments))
-        rendered = _render(result)
-        if result.is_error:
-            raise RuntimeError(rendered or f"mcp_tool_error: {tool_name}")
-        return rendered
-    raise RuntimeError("mcp tool must be called outside an event loop")
+        return
+    raise RuntimeError(f"mcp_tool_requires_worker_thread: {tool_name}")
+
+
+def _render_outcome(result: McpToolResult, tool_name: str) -> str:
+    rendered = _render(result)
+    if result.is_error:
+        raise RuntimeError(rendered or f"mcp_tool_error: {tool_name}")
+    return rendered
 
 
 def _render(result: McpToolResult) -> str:

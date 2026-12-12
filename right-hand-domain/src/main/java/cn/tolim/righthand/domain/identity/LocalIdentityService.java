@@ -5,17 +5,27 @@ import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.validation.Validate;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 public final class LocalIdentityService {
 
     private final UserRepository users;
     private final RoleRepository roles;
+    private final Set<String> bootstrapAdminSubjects;
 
     public LocalIdentityService(UserRepository users, RoleRepository roles) {
+        this(users, roles, Set.of());
+    }
+
+    public LocalIdentityService(UserRepository users, RoleRepository roles,
+                                Collection<String> bootstrapAdminSubjects) {
         this.users = Validate.notNull(users, "users");
         this.roles = Validate.notNull(roles, "roles");
+        this.bootstrapAdminSubjects = Set.copyOf(Validate.notNull(bootstrapAdminSubjects,
+                "bootstrapAdminSubjects"));
     }
 
     public LocalIdentity signIn(String brainIdSubject, String name, String email, Instant signedInAt) {
@@ -40,9 +50,13 @@ public final class LocalIdentityService {
             return users.findByBrainIdSubject(brainIdSubject).orElseThrow(
                     () -> new IllegalStateException("user missing after conflicting insert: " + brainIdSubject));
         }
-        roles.findByCode(RoleCodes.USER)
+        roles.findByCode(initialRoleCode(brainIdSubject))
                 .ifPresent(role -> roles.assign(registered.userId(), role.roleId(), registeredAt));
         return registered;
+    }
+
+    private String initialRoleCode(String brainIdSubject) {
+        return bootstrapAdminSubjects.contains(brainIdSubject) ? RoleCodes.ADMIN : RoleCodes.USER;
     }
 
     private User refreshProfile(User user, String name, String email, Instant changedAt) {

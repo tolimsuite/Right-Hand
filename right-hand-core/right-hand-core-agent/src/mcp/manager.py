@@ -11,7 +11,7 @@ from typing import Any
 
 from tools.registry import Tool, ToolRegistry
 
-from .bridge import to_registry_tools
+from .bridge import LoopAffinity, to_registry_tools
 from .client import McpClient, McpToolResult
 from .transport import DEFAULT_REQUEST_TIMEOUT, StdioTransport, StreamableHttpTransport, Transport
 
@@ -145,12 +145,15 @@ class McpManager:
         self._transport_factory = transport_factory or _default_transport
         self._clients: dict[str, McpClient] = {}
         self._errors: dict[str, str] = {}
+        self._affinity: LoopAffinity | None = None
 
     @property
     def configs(self) -> tuple[McpServerConfig, ...]:
         return self._configs
 
     async def start(self) -> None:
+        # Transports bind asyncio primitives to this loop; tool calls must be scheduled back on it.
+        self._affinity = LoopAffinity.capture()
         for config in self._configs:
             if config.name in self._clients:
                 continue
@@ -160,6 +163,7 @@ class McpManager:
         for client in self._clients.values():
             await _close_quietly(client)
         self._clients.clear()
+        self._affinity = None
 
     async def call(
         self, server: str, tool: str, arguments: Mapping[str, Any] | None = None
@@ -171,10 +175,14 @@ class McpManager:
             raise LookupError(f"mcp_server_unknown: {server}")
         return await client.call_tool(tool, arguments)
 
-    def register_tools(self, registry: ToolRegistry) -> list[Tool]:
+    def register_tools(
+        self, registry: ToolRegistry, *, allow: Callable[[str], bool] | None = None
+    ) -> list[Tool]:
         registered: list[Tool] = []
         for name, client in self._clients.items():
-            for tool in to_registry_tools(name, client):
+            for tool in to_registry_tools(name, client, affinity=self._affinity):
+                if allow is not None and not allow(tool.name):
+                    continue
                 registry.register(tool)
                 registered.append(tool)
         return registered

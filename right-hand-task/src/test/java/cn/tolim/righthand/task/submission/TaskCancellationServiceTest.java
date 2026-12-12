@@ -10,6 +10,10 @@ import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.communal.pagination.PageRequest;
 import cn.tolim.righthand.communal.pagination.PageResponse;
+import cn.tolim.righthand.domain.approval.ApprovalRepository;
+import cn.tolim.righthand.domain.approval.ApprovalSearchCriteria;
+import cn.tolim.righthand.domain.approval.ApprovalStatus;
+import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
@@ -48,8 +52,9 @@ class TaskCancellationServiceTest {
     private final RecordingAgentGateway agent = new RecordingAgentGateway();
     private final RecordingBilling billing = new RecordingBilling();
     private final RecordingPublisher publisher = new RecordingPublisher();
+    private final RecordingApprovalRepository approvals = new RecordingApprovalRepository();
     private final TaskCancellationService service =
-            new TaskCancellationService(repository, agent, billing, publisher);
+            new TaskCancellationService(repository, agent, billing, publisher, approvals);
 
     @Test
     void cancelsANonTerminalTaskAndReleasesItsReservation() {
@@ -70,6 +75,16 @@ class TaskCancellationServiceTest {
     }
 
     @Test
+    void closesPendingApprovalsWhenCancellingATask() {
+        Id taskId = Id.generate();
+        repository.put(task(taskId, TaskStatus.RUNNING, 1));
+
+        service.cancel(taskId);
+
+        assertEquals(List.of(taskId), approvals.closedTaskIds);
+    }
+
+    @Test
     void forfeitsTheReservationWhenCancellationIsCharged() {
         Id taskId = Id.generate();
         repository.put(task(taskId, TaskStatus.RUNNING, 1));
@@ -82,6 +97,7 @@ class TaskCancellationServiceTest {
         assertEquals(List.of(taskId), billing.forfeited);
         assertEquals(List.of(), billing.released);
         assertEquals(List.of(TaskStatus.CANCELLED), publisher.statuses);
+        assertEquals(List.of(taskId), approvals.closedTaskIds);
     }
 
     @Test
@@ -108,6 +124,7 @@ class TaskCancellationServiceTest {
         assertEquals(List.of(), agent.cancelled);
         assertEquals(List.of(), billing.released);
         assertEquals(List.of(), publisher.statuses);
+        assertEquals(List.of(), approvals.closedTaskIds);
     }
 
     @Test
@@ -177,6 +194,7 @@ class TaskCancellationServiceTest {
         assertEquals(TaskStatus.RUNNING, repository.get(taskId).status());
         assertEquals(List.of(), billing.released);
         assertEquals(List.of(), publisher.statuses);
+        assertEquals(List.of(), approvals.closedTaskIds);
     }
 
     private static Task task(Id taskId, TaskStatus status, int attemptCount) {
@@ -329,6 +347,42 @@ class TaskCancellationServiceTest {
         @Override
         public void error(Id taskId, String code, String message) {
             throw new AssertionError("error must not be called");
+        }
+    }
+
+    private static final class RecordingApprovalRepository implements ApprovalRepository {
+
+        private final List<Id> closedTaskIds = new ArrayList<>();
+
+        @Override
+        public void save(OperationApproval approval) {
+            throw new AssertionError("save must not be called");
+        }
+
+        @Override
+        public Optional<OperationApproval> findById(Id approvalId) {
+            throw new AssertionError("findById must not be called");
+        }
+
+        @Override
+        public Optional<OperationApproval> findPendingByTask(Id taskId) {
+            throw new AssertionError("findPendingByTask must not be called");
+        }
+
+        @Override
+        public PageResponse<OperationApproval> search(ApprovalSearchCriteria criteria, PageRequest page) {
+            throw new AssertionError("search must not be called");
+        }
+
+        @Override
+        public int cancelPendingByTask(Id taskId) {
+            closedTaskIds.add(taskId);
+            return 1;
+        }
+
+        @Override
+        public boolean decide(Id approvalId, ApprovalStatus status, String decidedBy) {
+            throw new AssertionError("decide must not be called");
         }
     }
 }

@@ -11,6 +11,10 @@ import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.billing.BillingLimit;
 import cn.tolim.righthand.domain.billing.BillingLimitRepository;
 import cn.tolim.righthand.domain.billing.BillingPeriod;
+import cn.tolim.righthand.domain.identity.PermissionCodes;
+import cn.tolim.righthand.domain.notification.NotificationDraft;
+import cn.tolim.righthand.domain.notification.NotificationPublisher;
+import cn.tolim.righthand.domain.notification.NotificationType;
 import cn.tolim.righthand.domain.usage.UsageQuery;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -45,15 +49,23 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
     private final UsageQuery usageQuery;
     private final Clock clock;
     private final Id walletId;
+    private final NotificationPublisher notificationPublisher;
 
     public JdbcBillingService(JdbcClient jdbc, AuditRepository auditRepository, BillingLimitRepository limitRepository,
                               UsageQuery usageQuery, Clock clock, Id walletId) {
+        this(jdbc, auditRepository, limitRepository, usageQuery, clock, walletId, NotificationPublisher.none());
+    }
+
+    public JdbcBillingService(JdbcClient jdbc, AuditRepository auditRepository, BillingLimitRepository limitRepository,
+                              UsageQuery usageQuery, Clock clock, Id walletId,
+                              NotificationPublisher notificationPublisher) {
         this.jdbc = Validate.notNull(jdbc, "jdbc");
         this.auditRepository = Validate.notNull(auditRepository, "auditRepository");
         this.limitRepository = Validate.notNull(limitRepository, "limitRepository");
         this.usageQuery = Validate.notNull(usageQuery, "usageQuery");
         this.clock = Validate.notNull(clock, "clock");
         this.walletId = Validate.notNull(walletId, "walletId");
+        this.notificationPublisher = Validate.notNull(notificationPublisher, "notificationPublisher");
     }
 
     @Override
@@ -210,7 +222,13 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
 
     @Override
     public void allocate(String reference, Money amount, String reason, String actorId) {
-        credit(reference, amount, Validate.notBlank(reason, "reason"), Validate.notBlank(actorId, "actorId"));
+        String allocationReason = Validate.notBlank(reason, "reason");
+        if (credit(reference, amount, allocationReason, Validate.notBlank(actorId, "actorId"))) {
+            notificationPublisher.notifyPermission(PermissionCodes.BILLING_ADMIN, new NotificationDraft(
+                    NotificationType.BILLING_ALLOCATED, "Billing credits allocated",
+                    "Allocated " + amount.amount().toPlainString() + " " + amount.currency().getCurrencyCode()
+                            + ": " + allocationReason, "wallet", walletId.value()));
+        }
     }
 
     @Override
@@ -229,7 +247,7 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
         return limitRepository.findByWallet(walletId);
     }
 
-    private void credit(String reference, Money amount, String reason, String actorId) {
+    private boolean credit(String reference, Money amount, String reason, String actorId) {
         String creditReference = Validate.notBlank(reference, "reference");
         long amountMinor = toMinorUnits(amount);
         if (amountMinor == 0) {
@@ -237,7 +255,7 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
         }
         // reference uniqueness is the credit idempotency fence, the counterpart of Toonflow's requestId fence.
         if (creditExists(creditReference)) {
-            return;
+            return false;
         }
         requireWalletCurrency(amount);
         creditWallet(amountMinor);
@@ -257,6 +275,7 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
             payload.put("reason", reason);
         }
         auditRepository.append(new AuditEvent(Id.generate(), EVENT_CREDITED, actorId, Instant.now(), payload));
+        return true;
     }
 
     static long toMinorUnits(Money amount) {

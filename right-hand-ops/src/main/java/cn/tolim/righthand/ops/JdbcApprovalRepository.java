@@ -3,8 +3,11 @@ package cn.tolim.righthand.ops;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.pagination.PageRequest;
+import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.approval.ApprovalRepository;
+import cn.tolim.righthand.domain.approval.ApprovalSearchCriteria;
 import cn.tolim.righthand.domain.approval.ApprovalStatus;
 import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.canvas.Operation;
@@ -92,9 +95,45 @@ public final class JdbcApprovalRepository implements ApprovalRepository {
     }
 
     @Override
+    public PageResponse<OperationApproval> search(ApprovalSearchCriteria criteria, PageRequest page) {
+        Validate.notNull(criteria, "criteria");
+        Validate.notNull(page, "page");
+        String filter = criteria.filtersByStatus() ? " where status = :status" : "";
+        JdbcClient.StatementSpec count = jdbc.sql("select count(*) from agent_approvals" + filter);
+        JdbcClient.StatementSpec rows = jdbc.sql("""
+                        select approval_id, task_id, operations_hash, operations, status, requested_at, decided_at,
+                               decided_by
+                        from agent_approvals""" + filter
+                        + " order by requested_at desc, approval_id desc limit :limit offset :offset");
+        if (criteria.filtersByStatus()) {
+            count = count.param("status", criteria.status().name());
+            rows = rows.param("status", criteria.status().name());
+        }
+        long total = count.query(Long.class).single();
+        List<OperationApproval> items = rows
+                .param("limit", page.size())
+                .param("offset", page.offset())
+                .query((resultSet, rowNumber) -> mapApproval(resultSet, mapper))
+                .list();
+        return PageResponse.of(items, total, page);
+    }
+
+    @Override
+    public int cancelPendingByTask(Id taskId) {
+        Validate.notNull(taskId, "taskId");
+        return jdbc.sql("""
+                        update agent_approvals set status = 'CANCELLED', decided_at = now(), decided_by = :decidedBy
+                        where task_id = :taskId and status = 'PENDING'
+                        """)
+                .param("decidedBy", OperationApproval.SYSTEM_DECIDER)
+                .param("taskId", UUID.fromString(taskId.value()))
+                .update();
+    }
+
+    @Override
     public boolean decide(Id approvalId, ApprovalStatus status, String decidedBy) {
         Validate.notNull(approvalId, "approvalId");
-        Validate.isTrue(status != null && status != ApprovalStatus.PENDING,
+        Validate.isTrue(status != null && status != ApprovalStatus.PENDING && status != ApprovalStatus.CANCELLED,
                 CommunalErrorCode.INVALID_ARGUMENT, "status");
         Validate.notBlank(decidedBy, "decidedBy");
         int updated = jdbc.sql("""

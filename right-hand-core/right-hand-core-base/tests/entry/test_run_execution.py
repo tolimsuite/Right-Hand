@@ -1,13 +1,17 @@
 """Wiring checks for the shared run execution path."""
 
 import asyncio
+import tempfile
 import threading
 import unittest
 import uuid
+from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
+from checkpoint.store import RunCheckpointStore, checkpoint_of
 from config.settings import Settings
-from contracts.agent_api import RunRequest, TaskStatus
+from contracts.agent_api import RunRequest, TaskCheckpoint, TaskStatus
 from entry.run_execution import RunDependencies, execute_run
 from observability.tracing import TraceExporter
 from sessions.store import SessionStore
@@ -102,4 +106,110 @@ class ExecuteRunDependencyTest(unittest.TestCase):
         self.assertIsNone(run_task.call_args.kwargs["tools"])
         self.assertIsNone(run_task.call_args.kwargs["sessions"])
         self.assertIsNone(run_task.call_args.kwargs["steering"])
+        self.assertIsNone(run_task.call_args.kwargs["checkpoints"])
         self.assertEqual(response.status, TaskStatus.SUCCEEDED)
+
+
+class CheckpointAndUsageTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temporary.cleanup)
+        self.store = RunCheckpointStore(Path(self._temporary.name))
+
+    def test_persisted_progress_is_forwarded_and_returned_on_success(self):
+        request = run_request()
+        seeded = self.store.save(self.store.start(str(request.taskId)))
+
+        async def fake_run_task(request, settings, **kwargs):
+            kwargs["checkpoint_sink"](checkpoint_of(seeded))
+            return []
+
+        with patch("entry.run_execution.run_task", AsyncMock(side_effect=fake_run_task)) as run_task:
+            response = asyncio.run(
+                execute_run(
+                    request,
+                    run_settings(),
+                    FakeRunState(),
+                    exporter(),
+                    dependencies=RunDependencies(checkpoints=self.store),
+                )
+            )
+
+        self.assertIs(run_task.call_args.kwargs["checkpoints"], self.store)
+        self.assertEqual(response.status, TaskStatus.SUCCEEDED)
+        self.assertEqual(response.checkpoint.resumeToken, seeded.resume_token)
+
+    def test_failed_runs_keep_the_persisted_checkpoint_for_resume(self):
+        request = run_request()
+        seeded = self.store.save(self.store.start(str(request.taskId)))
+
+        async def failing_run_task(request, settings, **kwargs):
+            kwargs["checkpoint_sink"](checkpoint_of(seeded))
+            raise RuntimeError("provider")
+
+        with patch("entry.run_execution.run_task", AsyncMock(side_effect=failing_run_task)):
+            response = asyncio.run(
+                execute_run(
+                    request,
+                    run_settings(),
+                    FakeRunState(),
+                    exporter(),
+                    dependencies=RunDependencies(checkpoints=self.store),
+                )
+            )
+
+        self.assertEqual(response.status, TaskStatus.FAILED)
+        self.assertEqual(response.error.code, "AGENT_FAILED")
+        self.assertEqual(response.checkpoint.resumeToken, seeded.resume_token)
+
+    def test_runs_without_a_store_echo_the_request_checkpoint(self):
+        checkpoint = TaskCheckpoint(
+            providerTaskIds=[],
+            artifacts=[],
+            resumeToken="request-token",
+            updatedAt=datetime.now(UTC),
+        )
+        request = RunRequest(
+            taskId=uuid.uuid4(),
+            canvasId=uuid.uuid4(),
+            canvasVersion=0,
+            prompt="draft a poster",
+            checkpoint=checkpoint,
+        )
+        with patch("entry.run_execution.run_task", AsyncMock(return_value=[])):
+            response = asyncio.run(execute_run(request, run_settings(), FakeRunState(), exporter()))
+
+        self.assertEqual(response.checkpoint, checkpoint)
+
+    def test_cancelled_runs_do_not_advertise_a_checkpoint(self):
+        state = FakeRunState()
+        state.cancelled = True
+        request = run_request()
+        self.store.save(self.store.start(str(request.taskId)))
+        with patch("entry.run_execution.run_task", AsyncMock(return_value=[])):
+            response = asyncio.run(
+                execute_run(
+                    request,
+                    run_settings(),
+                    state,
+                    exporter(),
+                    dependencies=RunDependencies(checkpoints=self.store),
+                )
+            )
+
+        self.assertEqual(response.status, TaskStatus.CANCELLED)
+        self.assertIsNone(response.checkpoint)
+
+    def test_token_usage_is_logged_for_billing_reconciliation(self):
+        async def fake_run_task(request, settings, **kwargs):
+            kwargs["usage_sink"](12, 3)
+            return []
+
+        with patch("entry.run_execution.run_task", AsyncMock(side_effect=fake_run_task)):
+            with self.assertLogs("entry.run_execution", level="INFO") as logs:
+                asyncio.run(execute_run(run_request(), run_settings(), FakeRunState(), exporter()))
+
+        usage_lines = [line for line in logs.output if "run usage" in line]
+        self.assertEqual(len(usage_lines), 1)
+        self.assertIn("promptTokens=12", usage_lines[0])
+        self.assertIn("completionTokens=3", usage_lines[0])

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from enum import StrEnum
@@ -14,13 +14,14 @@ from typing import TYPE_CHECKING, Protocol
 from pydantic import ValidationError
 
 from config.settings import Settings
-from contracts.agent_api import ErrorResponse, RunRequest, RunResponse, TaskStatus
+from contracts.agent_api import ErrorResponse, RunRequest, RunResponse, TaskCheckpoint, TaskStatus
 from entry.trace_hooks import emit_run_trace
 from graph.build import RunCancelled, run_task
 from moderation.gate import AgentRejected
 from observability.tracing import TraceExporter
 
 if TYPE_CHECKING:
+    from checkpoint.store import RunCheckpointStore
     from sessions.store import SessionStore
     from steering.queue import SessionRunQueue
     from tools.registry import ToolRegistry
@@ -75,6 +76,7 @@ class RunDependencies:
     tools: ToolProvider | None = None
     sessions: SessionStore | None = None
     steering: SessionRunQueue | None = None
+    checkpoints: RunCheckpointStore | None = None
 
 
 async def execute_run(request: RunRequest, settings: Settings, state: RunState,
@@ -84,17 +86,22 @@ async def execute_run(request: RunRequest, settings: Settings, state: RunState,
     started = perf_counter()
     usage = {"prompt": 0, "completion": 0}
     resolved = RunDependencies() if dependencies is None else dependencies
+    resumable: list[TaskCheckpoint] = []
 
     def usage_sink(prompt_tokens: int, completion_tokens: int) -> None:
         usage["prompt"] = prompt_tokens
         usage["completion"] = completion_tokens
+
+    def checkpoint_sink(checkpoint: TaskCheckpoint) -> None:
+        resumable.append(checkpoint)
 
     try:
         tools = resolved.tools() if resolved.tools is not None else None
         operations = await run_task(request, settings, is_cancelled=state.is_cancelled,
                                     on_delta=on_delta, usage_sink=usage_sink, on_plan=plan_sink,
                                     tools=tools, sessions=resolved.sessions,
-                                    steering=resolved.steering)
+                                    steering=resolved.steering, checkpoints=resolved.checkpoints,
+                                    checkpoint_sink=checkpoint_sink)
     except RunCancelled:
         response = _cancelled(request.taskId)
     except AgentRejected as rejected:
@@ -114,13 +121,35 @@ async def execute_run(request: RunRequest, settings: Settings, state: RunState,
             operations=operations,
             checkpoint=request.checkpoint,
         )
+    response = _with_checkpoint(response, request, resumable)
     with state.lock:
         if state.cancelled:
             response = _cancelled(request.taskId)
         state.response = response
+    _log_usage(request, usage)
     emit_run_trace(exporter, settings, request.taskId, response.status.value,
                    usage["prompt"], usage["completion"], (perf_counter() - started) * 1000)
     return response
+
+
+def _with_checkpoint(
+    response: RunResponse, request: RunRequest, resumable: list[TaskCheckpoint]
+) -> RunResponse:
+    if response.status not in (TaskStatus.SUCCEEDED, TaskStatus.FAILED):
+        return response
+    return response.model_copy(
+        update={"checkpoint": resumable[0] if resumable else request.checkpoint}
+    )
+
+
+def _log_usage(request: RunRequest, usage: Mapping[str, int]) -> None:
+    # RunResponse has no usage field yet; billing reconciles these lines until the contract adds one.
+    _logger.info(
+        "run usage taskId=%s promptTokens=%d completionTokens=%d",
+        request.taskId,
+        usage["prompt"],
+        usage["completion"],
+    )
 
 
 def _failed(request: RunRequest, code: str, message: str) -> RunResponse:

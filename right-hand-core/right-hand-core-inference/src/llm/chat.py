@@ -74,6 +74,8 @@ def _payload(
         payload["tools"] = [dict(tool) for tool in tools]
     if stream:
         payload["stream"] = True
+        # OpenAI-compatible providers only report token usage for streams when asked.
+        payload["stream_options"] = {"include_usage": True}
     return payload
 
 

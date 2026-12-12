@@ -3,6 +3,7 @@
 import asyncio
 import itertools
 import json
+import time
 import unittest
 import uuid
 from unittest.mock import AsyncMock, patch
@@ -193,6 +194,160 @@ class ToolLoopTest(unittest.TestCase):
         self.assertEqual(seen, {})
         entries = message_log.recent(str(request.taskId), 10)
         self.assertEqual([entry.role for entry in entries], ["user"])
+
+
+class ToolPolicyTest(unittest.TestCase):
+    def _run(self, request, settings, gateway, **kwargs):
+        with patch("graph.build.complete", AsyncMock(return_value=("Plan the beats.", 1, 1))), patch(
+            "graph.build.complete_chat", gateway
+        ):
+            return asyncio.run(run_task(request, settings, **kwargs))
+
+    def _single_probe_gateway(self) -> RecordingGateway:
+        return RecordingGateway(
+            ChatCompletion(
+                content="",
+                tool_calls=(ToolCall(call_id="c1", name="probe", arguments="{}"),),
+            ),
+            ChatCompletion(content="Recovered answer."),
+        )
+
+    def test_slow_tools_time_out_and_are_not_retried(self):
+        calls: list[dict] = []
+
+        def slow(args):
+            calls.append(dict(args))
+            time.sleep(0.2)
+            return {"ok": True}
+
+        registry = default_tools()
+        registry.register(Tool(name="probe", description="Slow tool.", handler=slow))
+        gateway = self._single_probe_gateway()
+        plan_lines, on_plan = plan_recorder()
+
+        operations = self._run(
+            run_request(),
+            run_settings(tool_timeout_seconds=0.05),
+            gateway,
+            tools=registry,
+            on_plan=on_plan,
+        )
+
+        self.assertEqual(len(calls), 1)
+        self.assertIn("tool probe failed\n", plan_lines)
+        self.assertIn('"error": "tool_timeout"', gateway.calls[1][-1]["content"])
+        self.assertEqual(len(operations), 1)
+
+    def test_transient_tool_failures_are_retried_up_to_the_configured_limit(self):
+        calls: list[dict] = []
+
+        def flaky(args):
+            calls.append(dict(args))
+            if len(calls) < 3:
+                raise RuntimeError("temporary outage")
+            return {"ok": True}
+
+        registry = default_tools()
+        registry.register(Tool(name="probe", description="Flaky tool.", handler=flaky))
+        gateway = self._single_probe_gateway()
+
+        self._run(
+            run_request(),
+            run_settings(tool_max_attempts=3),
+            gateway,
+            tools=registry,
+        )
+
+        self.assertEqual(len(calls), 3)
+        self.assertIn('"ok": true', gateway.calls[1][-1]["content"])
+
+    def test_tool_failures_return_to_the_model_after_the_attempt_limit(self):
+        calls: list[dict] = []
+
+        def broken(args):
+            calls.append(dict(args))
+            raise RuntimeError("provider unavailable")
+
+        registry = default_tools()
+        registry.register(Tool(name="probe", description="Broken tool.", handler=broken))
+        gateway = self._single_probe_gateway()
+
+        self._run(
+            run_request(),
+            run_settings(tool_max_attempts=2),
+            gateway,
+            tools=registry,
+        )
+
+        self.assertEqual(len(calls), 2)
+        self.assertIn('"error": "tool_failed"', gateway.calls[1][-1]["content"])
+
+    def test_argument_rejections_are_not_retried(self):
+        calls: list[dict] = []
+
+        def rejecting(args):
+            calls.append(dict(args))
+            raise ValueError("tool_invalid_args: probe")
+
+        registry = default_tools()
+        registry.register(Tool(name="probe", description="Rejecting tool.", handler=rejecting))
+        gateway = self._single_probe_gateway()
+
+        self._run(
+            run_request(),
+            run_settings(tool_max_attempts=3),
+            gateway,
+            tools=registry,
+        )
+
+        self.assertEqual(len(calls), 1)
+        self.assertIn("tool_invalid_args: probe", gateway.calls[1][-1]["content"])
+
+    def test_cancellation_between_tool_attempts_stops_the_run(self):
+        calls: list[dict] = []
+        state = {"cancelled": False}
+
+        def cancelling(args):
+            calls.append(dict(args))
+            state["cancelled"] = True
+            raise RuntimeError("temporary outage")
+
+        registry = default_tools()
+        registry.register(Tool(name="probe", description="Cancelling tool.", handler=cancelling))
+
+        with self.assertRaises(RunCancelled):
+            self._run(
+                run_request(),
+                run_settings(tool_max_attempts=3),
+                self._single_probe_gateway(),
+                tools=registry,
+                is_cancelled=lambda: state["cancelled"],
+            )
+
+        self.assertEqual(len(calls), 1)
+
+    def test_usage_sink_receives_tokens_from_every_model_round(self):
+        registry, _seen = probe_registry()
+        gateway = RecordingGateway(
+            ChatCompletion(
+                content="",
+                tool_calls=(ToolCall(call_id="c1", name="probe", arguments="{}"),),
+                prompt_tokens=5,
+                completion_tokens=2,
+            ),
+            ChatCompletion(content="Final answer.", prompt_tokens=7, completion_tokens=3),
+        )
+        recorded: list[tuple[int, int]] = []
+
+        self._run(
+            run_request(),
+            run_settings(),
+            gateway,
+            tools=registry,
+            usage_sink=lambda prompt, completion: recorded.append((prompt, completion)),
+        )
+
+        self.assertEqual(recorded, [(13, 6)])
 
 
 class RunSessionAndSteeringTest(unittest.TestCase):

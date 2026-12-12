@@ -11,6 +11,7 @@ import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.communal.retry.FixedBackoff;
 import cn.tolim.righthand.communal.web.MutationId;
 import cn.tolim.righthand.domain.approval.ApprovalRepository;
+import cn.tolim.righthand.domain.approval.ApprovalSearchCriteria;
 import cn.tolim.righthand.domain.approval.ApprovalStatus;
 import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.asset.AssetRepository;
@@ -1109,6 +1110,16 @@ class TaskWorkerTest {
                     .filter(approval -> approval.taskId().equals(taskId)
                             && approval.status() == ApprovalStatus.PENDING)
                     .findFirst();
+        }
+
+        @Override
+        public PageResponse<OperationApproval> search(ApprovalSearchCriteria criteria, PageRequest page) {
+            throw new AssertionError("search must not be called");
+        }
+
+        @Override
+        public int cancelPendingByTask(Id taskId) {
+            throw new AssertionError("cancelPendingByTask must not be called");
         }
 
         @Override

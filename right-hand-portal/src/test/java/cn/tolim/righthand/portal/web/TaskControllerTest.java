@@ -3,6 +3,12 @@ package cn.tolim.righthand.portal.web;
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.money.Money;
+import cn.tolim.righthand.communal.pagination.PageRequest;
+import cn.tolim.righthand.communal.pagination.PageResponse;
+import cn.tolim.righthand.domain.approval.ApprovalRepository;
+import cn.tolim.righthand.domain.approval.ApprovalSearchCriteria;
+import cn.tolim.righthand.domain.approval.ApprovalStatus;
+import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
@@ -20,6 +26,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -44,8 +51,9 @@ class TaskControllerTest {
     private final InMemoryAgentGateway agent = new InMemoryAgentGateway();
     private final RecordingBilling billing = new RecordingBilling();
     private final RecordingPublisher publisher = new RecordingPublisher();
+    private final RecordingApprovalRepository approvals = new RecordingApprovalRepository();
     private final TaskCancellationService cancellationService =
-            new TaskCancellationService(repository, agent, billing, publisher);
+            new TaskCancellationService(repository, agent, billing, publisher, approvals);
     private final TaskSubmissionService submissionService = new TaskSubmissionService(repository, queue);
     private final MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new TaskController(repository, submissionService, cancellationService))
@@ -372,6 +380,39 @@ class TaskControllerTest {
         @Override
         public void error(Id taskId, String code, String message) {
             throw new AssertionError("error must not be called");
+        }
+    }
+
+    private static final class RecordingApprovalRepository implements ApprovalRepository {
+
+        @Override
+        public void save(OperationApproval approval) {
+            throw new AssertionError("save must not be called");
+        }
+
+        @Override
+        public Optional<OperationApproval> findById(Id approvalId) {
+            throw new AssertionError("findById must not be called");
+        }
+
+        @Override
+        public Optional<OperationApproval> findPendingByTask(Id taskId) {
+            throw new AssertionError("findPendingByTask must not be called");
+        }
+
+        @Override
+        public PageResponse<OperationApproval> search(ApprovalSearchCriteria criteria, PageRequest page) {
+            throw new AssertionError("search must not be called");
+        }
+
+        @Override
+        public int cancelPendingByTask(Id taskId) {
+            return 0;
+        }
+
+        @Override
+        public boolean decide(Id approvalId, ApprovalStatus status, String decidedBy) {
+            throw new AssertionError("decide must not be called");
         }
     }
 }

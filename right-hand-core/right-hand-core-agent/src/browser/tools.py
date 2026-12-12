@@ -129,9 +129,18 @@ def browser_tools(settings: Settings, *, connect: Connector | None = None) -> li
 
 
 def register_browser_tools(
-    registry: ToolRegistry, settings: Settings, *, connect: Connector | None = None
+    registry: ToolRegistry,
+    settings: Settings,
+    *,
+    connect: Connector | None = None,
+    allow: Callable[[str], bool] | None = None,
 ) -> list[Tool]:
-    registered = browser_tools(settings, connect=connect)
+    if settings.browser_cdp_url is None:
+        return []
+    allowed = {name for name in BROWSER_TOOL_NAMES if allow is None or allow(name)}
+    if not allowed:
+        return []
+    registered = [tool for tool in browser_tools(settings, connect=connect) if tool.name in allowed]
     for tool in registered:
         registry.register(tool)
     return registered

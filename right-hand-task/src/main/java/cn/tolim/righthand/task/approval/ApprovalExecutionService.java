@@ -11,6 +11,10 @@ import cn.tolim.righthand.domain.approval.ApprovalStatus;
 import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
+import cn.tolim.righthand.domain.identity.PermissionCodes;
+import cn.tolim.righthand.domain.notification.NotificationDraft;
+import cn.tolim.righthand.domain.notification.NotificationPublisher;
+import cn.tolim.righthand.domain.notification.NotificationType;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskFailure;
@@ -23,6 +27,7 @@ public final class ApprovalExecutionService {
     private static final String CURRENCY = "currency";
     private static final String DEFAULT_CURRENCY = "CNY";
     private static final String REJECTED_CODE = "APPROVAL_REJECTED";
+    private static final String REF_TASK = "task";
     private static final TaskFailure APPLY_FAILED = new TaskFailure("APPROVAL_APPLY_FAILED",
             "Approved operations could not be applied");
 
@@ -31,15 +36,25 @@ public final class ApprovalExecutionService {
     private final CanvasOperationApplier operationApplier;
     private final BillingGateway billingGateway;
     private final TaskProgressPublisher progressPublisher;
+    private final NotificationPublisher notificationPublisher;
 
     public ApprovalExecutionService(TaskRepository taskRepository, ApprovalRepository approvalRepository,
                                     CanvasOperationApplier operationApplier, BillingGateway billingGateway,
                                     TaskProgressPublisher progressPublisher) {
+        this(taskRepository, approvalRepository, operationApplier, billingGateway, progressPublisher,
+                NotificationPublisher.none());
+    }
+
+    public ApprovalExecutionService(TaskRepository taskRepository, ApprovalRepository approvalRepository,
+                                    CanvasOperationApplier operationApplier, BillingGateway billingGateway,
+                                    TaskProgressPublisher progressPublisher,
+                                    NotificationPublisher notificationPublisher) {
         this.taskRepository = Validate.notNull(taskRepository, "taskRepository");
         this.approvalRepository = Validate.notNull(approvalRepository, "approvalRepository");
         this.operationApplier = Validate.notNull(operationApplier, "operationApplier");
         this.billingGateway = Validate.notNull(billingGateway, "billingGateway");
         this.progressPublisher = Validate.notNull(progressPublisher, "progressPublisher");
+        this.notificationPublisher = Validate.notNull(notificationPublisher, "notificationPublisher");
     }
 
     public OperationApproval approve(Id approvalId, String decidedBy) {
@@ -58,6 +73,7 @@ public final class ApprovalExecutionService {
         billingGateway.settle(task.taskId(), estimateOf(task));
         progressPublisher.result(task.taskId(), approval.operations());
         progressPublisher.status(task.taskId(), TaskStatus.SUCCEEDED);
+        notifyDecision(approval, "approved", decidedBy);
         return approval;
     }
 
@@ -72,6 +88,7 @@ public final class ApprovalExecutionService {
         billingGateway.release(task.taskId());
         progressPublisher.error(task.taskId(), failure.code(), failure.message());
         progressPublisher.status(task.taskId(), TaskStatus.FAILED);
+        notifyDecision(approval, "rejected", decidedBy);
         return approval;
     }
 
@@ -113,6 +130,13 @@ public final class ApprovalExecutionService {
         billingGateway.release(task.taskId());
         progressPublisher.error(task.taskId(), APPLY_FAILED.code(), APPLY_FAILED.message());
         progressPublisher.status(task.taskId(), TaskStatus.FAILED);
+    }
+
+    private void notifyDecision(OperationApproval approval, String outcome, String decidedBy) {
+        notificationPublisher.notifyPermission(PermissionCodes.APPROVAL_ADMIN, new NotificationDraft(
+                NotificationType.APPROVAL_DECIDED, "Approval " + outcome,
+                "Task " + approval.taskId().value() + " approval was " + outcome + " by " + decidedBy,
+                REF_TASK, approval.taskId().value()));
     }
 
     private Task requireRunningTask(Id taskId) {

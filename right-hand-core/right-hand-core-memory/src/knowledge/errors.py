@@ -11,9 +11,21 @@ class KnowledgePathError(KnowledgeError):
     code = "KNOWLEDGE_INVALID_PATH"
 
 
+class KnowledgeMediaTypeError(KnowledgeError):
+    code = "KNOWLEDGE_UNSUPPORTED_MEDIA_TYPE"
+
+
 class KnowledgePageNotFoundError(KnowledgeError):
     code = "KNOWLEDGE_PAGE_NOT_FOUND"
 
     def __init__(self, path: str) -> None:
         super().__init__(f"knowledge page not found: {path}")
+        self.path = path
+
+
+class KnowledgeSourceNotFoundError(KnowledgeError):
+    code = "KNOWLEDGE_SOURCE_NOT_FOUND"
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"knowledge source not found: {path}")
         self.path = path

@@ -9,6 +9,7 @@ import cn.tolim.righthand.communal.pagination.PageRequest;
 import cn.tolim.righthand.communal.pagination.PageResponse;
 import cn.tolim.righthand.communal.web.MutationId;
 import cn.tolim.righthand.domain.approval.ApprovalRepository;
+import cn.tolim.righthand.domain.approval.ApprovalSearchCriteria;
 import cn.tolim.righthand.domain.approval.ApprovalStatus;
 import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.billing.BillingGateway;
@@ -16,6 +17,8 @@ import cn.tolim.righthand.domain.canvas.ApplyResult;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationTarget;
+import cn.tolim.righthand.domain.identity.PermissionCodes;
+import cn.tolim.righthand.domain.notification.NotificationType;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.Task;
@@ -35,6 +38,7 @@ import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import cn.tolim.righthand.task.error.TaskErrorCode;
 
 class ApprovalExecutionServiceTest {
@@ -47,8 +51,9 @@ class ApprovalExecutionServiceTest {
     private final RecordingApplier applier = new RecordingApplier();
     private final RecordingPublisher publisher = new RecordingPublisher();
     private final RecordingBilling billing = new RecordingBilling();
+    private final RecordingNotificationPublisher notifications = new RecordingNotificationPublisher();
     private final ApprovalExecutionService service = new ApprovalExecutionService(tasks, approvals, applier, billing,
-            publisher);
+            publisher, notifications);
 
     @Test
     void approveAppliesOperationsSettlesAndPublishes() {
@@ -68,6 +73,39 @@ class ApprovalExecutionServiceTest {
         assertEquals(List.of(List.of(operation)), publisher.results);
         assertEquals(List.of(TaskStatus.SUCCEEDED), publisher.statuses);
         assertEquals(List.of(), publisher.errors);
+    }
+
+    @Test
+    void approveNotifiesEveryApprovalAdministrator() {
+        Task task = tasks.runningTask(Map.of("estimatedCost", "0.25"));
+        OperationApproval approval = approvals.pending(task.taskId(), List.of(operation()));
+
+        service.approve(approval.approvalId(), "reviewer-1");
+
+        assertEquals(1, notifications.permissionNotifications.size());
+        RecordingNotificationPublisher.PermissionNotification notification =
+                notifications.permissionNotifications.get(0);
+        assertEquals(PermissionCodes.APPROVAL_ADMIN, notification.permissionCode());
+        assertEquals(NotificationType.APPROVAL_DECIDED, notification.draft().type());
+        assertEquals("task", notification.draft().refType());
+        assertEquals(task.taskId().value(), notification.draft().refId());
+        assertTrue(notification.draft().title().contains("approved"));
+    }
+
+    @Test
+    void rejectNotifiesEveryApprovalAdministrator() {
+        Task task = tasks.runningTask(Map.of("estimatedCost", "0.25"));
+        OperationApproval approval = approvals.pending(task.taskId(), List.of(operation()));
+
+        service.reject(approval.approvalId(), "reviewer-1");
+
+        assertEquals(1, notifications.permissionNotifications.size());
+        RecordingNotificationPublisher.PermissionNotification notification =
+                notifications.permissionNotifications.get(0);
+        assertEquals(PermissionCodes.APPROVAL_ADMIN, notification.permissionCode());
+        assertEquals(NotificationType.APPROVAL_DECIDED, notification.draft().type());
+        assertTrue(notification.draft().title().contains("rejected"));
+        assertTrue(notification.draft().body().contains("reviewer-1"));
     }
 
     @Test
@@ -104,6 +142,23 @@ class ApprovalExecutionServiceTest {
         assertEquals(TaskStatus.SUCCEEDED, tasks.get(task.taskId()).status());
         assertEquals(1, applier.batches.size());
         assertEquals(1, billing.settled.size());
+    }
+
+    @Test
+    void decideOfACancelledApprovalConflicts() {
+        Task task = tasks.runningTask(Map.of("estimatedCost", "0.25"));
+        OperationApproval approval = approvals.pending(task.taskId(), List.of(operation()));
+        approvals.cancelPendingByTask(task.taskId());
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service.approve(approval.approvalId(), "reviewer-1"));
+
+        assertEquals(TaskErrorCode.APPROVAL_CONFLICT, exception.errorCode());
+        assertEquals(List.of(ApprovalStatus.CANCELLED.name()), exception.arguments());
+        assertEquals(ApprovalStatus.CANCELLED, approvals.get(approval.approvalId()).status());
+        assertEquals(OperationApproval.SYSTEM_DECIDER, approvals.get(approval.approvalId()).decidedBy());
+        assertEquals(List.of(), applier.batches);
+        assertEquals(List.of(), billing.released);
     }
 
     @Test
@@ -220,6 +275,8 @@ class ApprovalExecutionServiceTest {
                 () -> new ApprovalExecutionService(tasks, approvals, applier, null, publisher));
         assertThrows(BizException.class,
                 () -> new ApprovalExecutionService(tasks, approvals, applier, billing, null));
+        assertThrows(BizException.class,
+                () -> new ApprovalExecutionService(tasks, approvals, applier, billing, publisher, null));
     }
 
     private static Operation operation() {
@@ -310,6 +367,25 @@ class ApprovalExecutionServiceTest {
                     .filter(approval -> approval.taskId().equals(taskId)
                             && approval.status() == ApprovalStatus.PENDING)
                     .findFirst();
+        }
+
+        @Override
+        public PageResponse<OperationApproval> search(ApprovalSearchCriteria criteria, PageRequest page) {
+            throw new AssertionError("search must not be called");
+        }
+
+        @Override
+        public int cancelPendingByTask(Id taskId) {
+            int cancelled = 0;
+            for (OperationApproval approval : List.copyOf(store.values())) {
+                if (approval.taskId().equals(taskId) && approval.status() == ApprovalStatus.PENDING) {
+                    store.put(approval.approvalId(), new OperationApproval(approval.approvalId(), approval.taskId(),
+                            approval.operationsHash(), approval.operations(), ApprovalStatus.CANCELLED,
+                            approval.requestedAt(), Instant.now(), OperationApproval.SYSTEM_DECIDER));
+                    cancelled++;
+                }
+            }
+            return cancelled;
         }
 
         @Override

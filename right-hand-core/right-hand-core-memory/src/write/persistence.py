@@ -9,11 +9,14 @@ import re
 import sqlite3
 import tempfile
 import threading
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import cast
 
+from knowledge.chunk_search import ChunkCorpus
+from knowledge.chunks import KnowledgeChunk
 from knowledge.corpus import KnowledgeCorpus, KnowledgeCorpusCache
 from knowledge.pages import KnowledgePage
 from retrieval.corpus import RecallCorpus, RecallCorpusCache
@@ -135,6 +138,18 @@ CREATE TABLE IF NOT EXISTS knowledge_links (
 );
 CREATE INDEX IF NOT EXISTS idx_knowledge_links_target
     ON knowledge_links (team_id, agent_id, user_id, target_path);
+CREATE TABLE IF NOT EXISTS knowledge_chunks (
+    team_id TEXT NOT NULL,
+    agent_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    path TEXT NOT NULL,
+    chunk_index INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    revision INTEGER NOT NULL,
+    content TEXT NOT NULL,
+    vector TEXT,
+    PRIMARY KEY (team_id, agent_id, user_id, path, chunk_index)
+);
 CREATE TABLE IF NOT EXISTS knowledge_state (
     state_key TEXT PRIMARY KEY,
     state_value INTEGER NOT NULL
@@ -818,6 +833,78 @@ class MemoryStore:
         )
         return int(rows[0]["state_value"])
 
+    def knowledge_chunks(
+        self,
+        *,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> list[KnowledgeChunk]:
+        rows = self._fetch(
+            "SELECT path, chunk_index, title, revision, content, vector FROM knowledge_chunks"
+            f" WHERE {_WORKSPACE_SCOPE_COLUMNS} ORDER BY path, chunk_index",
+            (team_id, agent_id, user_id),
+        )
+        return [_knowledge_chunk(row) for row in rows]
+
+    def knowledge_chunk_stats(
+        self,
+        *,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> dict[str, tuple[int, int]]:
+        rows = self._fetch(
+            "SELECT path, COUNT(*) AS chunk_count,"
+            " SUM(CASE WHEN vector IS NULL THEN 0 ELSE 1 END) AS embedded_count"
+            f" FROM knowledge_chunks WHERE {_WORKSPACE_SCOPE_COLUMNS} GROUP BY path",
+            (team_id, agent_id, user_id),
+        )
+        return {
+            str(row["path"]): (int(row["chunk_count"]), int(row["embedded_count"]))
+            for row in rows
+        }
+
+    def knowledge_chunk_corpus(
+        self,
+        *,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> ChunkCorpus:
+        return self._knowledge_corpus.chunk_corpus(
+            self, team_id=team_id, agent_id=agent_id, user_id=user_id
+        )
+
+    def save_knowledge_chunks(
+        self,
+        path: str,
+        title: str,
+        revision: int,
+        chunks: Sequence[tuple[str, tuple[float, ...] | None]],
+        *,
+        team_id: str = SCOPE_DEFAULT,
+        agent_id: str = SCOPE_DEFAULT,
+        user_id: str = SCOPE_DEFAULT,
+    ) -> int:
+        scope = (team_id, agent_id, user_id)
+        with self._lock, self._connection:
+            self._connection.execute(
+                f"DELETE FROM knowledge_chunks WHERE {_WORKSPACE_SCOPE_COLUMNS} AND path = ?",
+                (*scope, path),
+            )
+            self._connection.executemany(
+                "INSERT INTO knowledge_chunks (team_id, agent_id, user_id, path, chunk_index,"
+                " title, revision, content, vector) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    (*scope, path, index, title, revision, content, _vector_json(vector))
+                    for index, (content, vector) in enumerate(chunks, start=1)
+                ],
+            )
+            self._bump_knowledge_revision()
+        self._knowledge_corpus.invalidate(team_id=team_id, agent_id=agent_id, user_id=user_id)
+        return len(chunks)
+
     def save_knowledge_page(
         self,
         path: str,
@@ -883,6 +970,10 @@ class MemoryStore:
                 return False
             self._connection.execute(
                 f"DELETE FROM knowledge_links WHERE {_WORKSPACE_SCOPE_COLUMNS} AND source_path = ?",
+                (*scope, path),
+            )
+            self._connection.execute(
+                f"DELETE FROM knowledge_chunks WHERE {_WORKSPACE_SCOPE_COLUMNS} AND path = ?",
                 (*scope, path),
             )
             self._bump_knowledge_revision()
@@ -1279,3 +1370,19 @@ def _knowledge_page(row: sqlite3.Row) -> KnowledgePage:
         revision=cast(int, row["revision"]),
         updated_at=datetime.fromisoformat(row["updated_at"]),
     )
+
+
+def _knowledge_chunk(row: sqlite3.Row) -> KnowledgeChunk:
+    raw = row["vector"]
+    return KnowledgeChunk(
+        path=cast(str, row["path"]),
+        index=int(row["chunk_index"]),
+        title=cast(str, row["title"]),
+        revision=cast(int, row["revision"]),
+        content=cast(str, row["content"]),
+        vector=None if raw is None else tuple(float(value) for value in json.loads(raw)),
+    )
+
+
+def _vector_json(vector: tuple[float, ...] | None) -> str | None:
+    return None if vector is None else json.dumps(list(vector))

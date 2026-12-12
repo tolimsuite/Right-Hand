@@ -12,6 +12,9 @@ import java.util.regex.Pattern;
 public record OperationApproval(Id approvalId, Id taskId, String operationsHash, List<Operation> operations,
                                 ApprovalStatus status, Instant requestedAt, Instant decidedAt, String decidedBy) {
 
+    // Cancelling a task closes its pending approvals without a human decider, so the actor is recorded as system.
+    public static final String SYSTEM_DECIDER = "system";
+
     private static final Pattern OPERATIONS_HASH = Pattern.compile("^[0-9a-f]{64}$");
 
     public OperationApproval {

@@ -3,11 +3,16 @@ package cn.tolim.righthand.portal;
 import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.canvas.ShareRepository;
 import cn.tolim.righthand.domain.channel.ChannelSettingsRepository;
+import cn.tolim.righthand.domain.identity.User;
+import cn.tolim.righthand.domain.identity.UserRepository;
+import cn.tolim.righthand.domain.identity.UserStatus;
 import cn.tolim.righthand.request.web.ApiRoutes;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -20,12 +25,15 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -37,6 +45,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PortalSecurityTest {
 
     private static final String UNKNOWN_ID = "11111111-1111-1111-1111-111111111111";
+    private static final Instant NOW = Instant.parse("2026-12-12T00:00:00Z");
 
     @Autowired
     private WebApplicationContext context;
@@ -49,6 +58,19 @@ class PortalSecurityTest {
 
     @MockitoBean
     private ChannelSettingsRepository channelSettingsRepository;
+
+    @MockitoBean
+    private UserRepository userRepository;
+
+    @BeforeEach
+    void activeLocalAccounts() {
+        when(userRepository.findByBrainIdSubject(anyString()))
+                .thenReturn(Optional.of(localUser("alice", UserStatus.ACTIVE)));
+    }
+
+    private static User localUser(String subject, UserStatus status) {
+        return User.register(subject, null, null, NOW).withStatus(status, NOW);
+    }
 
     @DynamicPropertySource
     static void fakeFfmpeg(DynamicPropertyRegistry registry) throws IOException {
@@ -106,6 +128,19 @@ class PortalSecurityTest {
         mockMvc().perform(get(ApiRoutes.ASSETS + "/canvases/{canvasId}", UNKNOWN_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assets.length()").value(0));
+    }
+
+    @Test
+    void disabledAccountSessionsAreInvalidatedAndRejected() throws Exception {
+        when(userRepository.findByBrainIdSubject("blocked"))
+                .thenReturn(Optional.of(localUser("blocked", UserStatus.DISABLED)));
+        MockHttpSession session = new MockHttpSession();
+
+        mockMvc().perform(get(ApiRoutes.ME).session(session).with(user("blocked")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1006"));
+
+        assertTrue(session.isInvalid());
     }
 
     @Test

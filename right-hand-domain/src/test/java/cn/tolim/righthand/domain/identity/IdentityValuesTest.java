@@ -55,6 +55,7 @@ class IdentityValuesTest {
         assertEquals("identity.read", PermissionCodes.IDENTITY_READ);
         assertEquals("identity.admin", PermissionCodes.IDENTITY_ADMIN);
         assertEquals("audit.read", PermissionCodes.AUDIT_READ);
+        assertEquals("approval.admin", PermissionCodes.APPROVAL_ADMIN);
         assertEquals("billing.admin", PermissionCodes.BILLING_ADMIN);
         assertEquals("channel.admin", PermissionCodes.CHANNEL_ADMIN);
         assertEquals("plugin.admin", PermissionCodes.PLUGIN_ADMIN);

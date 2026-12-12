@@ -117,8 +117,9 @@ class IdentityRepositoriesPostgresTest {
         assertEquals(Set.of(RoleCodes.ADMIN, RoleCodes.USER), assigned.roleCodes());
         assertEquals(Set.of(PermissionCodes.MGT_ACCESS, PermissionCodes.IDENTITY_READ,
                         PermissionCodes.IDENTITY_ADMIN, PermissionCodes.AUDIT_READ,
-                        PermissionCodes.BILLING_ADMIN, PermissionCodes.CHANNEL_ADMIN,
-                        PermissionCodes.PLUGIN_ADMIN, PermissionCodes.PROTOCOL_ADMIN),
+                        PermissionCodes.APPROVAL_ADMIN, PermissionCodes.BILLING_ADMIN,
+                        PermissionCodes.CHANNEL_ADMIN, PermissionCodes.PLUGIN_ADMIN,
+                        PermissionCodes.PROTOCOL_ADMIN),
                 service.describe(subject).orElseThrow().permissionCodes());
     }
 
@@ -183,7 +184,7 @@ class IdentityRepositoriesPostgresTest {
 
         assertEquals(List.of(RoleCodes.ADMIN, RoleCodes.USER),
                 roles.findAll().stream().map(Role::code).toList());
-        assertEquals(List.of("audit.read", "billing.admin", "channel.admin", "identity.admin",
+        assertEquals(List.of("approval.admin", "audit.read", "billing.admin", "channel.admin", "identity.admin",
                         "identity.read", "mgt.access", "plugin.admin", "protocol.admin"),
                 roles.findAllPermissions().stream().map(Permission::code).toList());
     }

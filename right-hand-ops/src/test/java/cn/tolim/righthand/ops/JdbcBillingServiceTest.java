@@ -10,6 +10,10 @@ import cn.tolim.righthand.domain.audit.AuditRepository;
 import cn.tolim.righthand.domain.billing.BillingLimit;
 import cn.tolim.righthand.domain.billing.BillingLimitRepository;
 import cn.tolim.righthand.domain.billing.BillingPeriod;
+import cn.tolim.righthand.domain.identity.PermissionCodes;
+import cn.tolim.righthand.domain.notification.NotificationDraft;
+import cn.tolim.righthand.domain.notification.NotificationPublisher;
+import cn.tolim.righthand.domain.notification.NotificationType;
 import cn.tolim.righthand.domain.usage.DailyTaskCount;
 import cn.tolim.righthand.domain.usage.UsageQuery;
 import cn.tolim.righthand.domain.usage.UsageSummary;
@@ -32,6 +36,7 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -54,8 +59,9 @@ class JdbcBillingServiceTest {
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final Id walletId = Id.generate();
     private final Id taskId = Id.generate();
+    private final RecordingNotificationPublisher notifications = new RecordingNotificationPublisher();
     private final JdbcBillingService service = new JdbcBillingService(jdbc, audit, limits, usageQuery, clock,
-            walletId);
+            walletId, notifications);
 
     @Test
     void reserveInsertsAReservedLedgerRowAndDebitsTheWallet() {
@@ -721,6 +727,8 @@ class JdbcBillingServiceTest {
                 () -> new JdbcBillingService(jdbc, audit, limits, null, clock, walletId)).errorCode());
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
                 () -> new JdbcBillingService(jdbc, audit, limits, usageQuery, null, walletId)).errorCode());
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, assertThrows(BizException.class,
+                () -> new JdbcBillingService(jdbc, audit, limits, usageQuery, clock, walletId, null)).errorCode());
     }
 
     @Test
@@ -775,6 +783,26 @@ class JdbcBillingServiceTest {
         assertEquals(10000L, event.details().get("amountMinor"));
         assertEquals("alloc-1", event.details().get("reference"));
         assertEquals("Q4 enterprise quota", event.details().get("reason"));
+        assertEquals(1, notifications.permissionNotifications.size());
+        NotificationDraft draft = notifications.permissionNotifications.get(0);
+        assertEquals(PermissionCodes.BILLING_ADMIN, notifications.permissionCodes.get(0));
+        assertEquals(NotificationType.BILLING_ALLOCATED, draft.type());
+        assertEquals("wallet", draft.refType());
+        assertEquals(walletId.value(), draft.refId());
+        assertTrue(draft.body().contains("100.00 CNY"));
+    }
+
+    @Test
+    void allocateDoesNotNotifyAgainWhenTheReferenceWasAlreadyCredited() {
+        JdbcClient.StatementSpec exists = statement();
+        stubStatements(exists);
+        stubExists(exists, true);
+
+        service.allocate("alloc-1", Money.of("100.00", "CNY"), "Q4 enterprise quota", "admin-sub");
+
+        verify(jdbc, times(1)).sql(anyString());
+        assertEquals(List.of(), notifications.permissionNotifications);
+        assertEquals(List.of(), notifications.permissionCodes);
     }
 
     @Test
@@ -1031,6 +1059,28 @@ class JdbcBillingServiceTest {
         JdbcClient.MappedQuerySpec<TaskLedger> query = mock(JdbcClient.MappedQuerySpec.class);
         doReturn(query).when(statement).query(any(RowMapper.class));
         when(query.optional()).thenReturn(ledger);
+    }
+
+    private static final class RecordingNotificationPublisher implements NotificationPublisher {
+
+        private final List<String> permissionCodes = new ArrayList<>();
+        private final List<NotificationDraft> permissionNotifications = new ArrayList<>();
+
+        @Override
+        public void notifyUser(String recipientSub, NotificationDraft draft) {
+            throw new AssertionError("notifyUser must not be called");
+        }
+
+        @Override
+        public void notifyPermission(String permissionCode, NotificationDraft draft) {
+            permissionCodes.add(permissionCode);
+            permissionNotifications.add(draft);
+        }
+
+        @Override
+        public void broadcast(NotificationDraft draft) {
+            throw new AssertionError("broadcast must not be called");
+        }
     }
 
     private static final class RecordingAuditRepository implements AuditRepository {

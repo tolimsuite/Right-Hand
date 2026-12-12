@@ -14,9 +14,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from checkpoint.store import RunCheckpointStore
 from config.api import API_PREFIX
 from config.settings import Settings
 from contracts.agent_api import ErrorResponse, HealthResponse, RunRequest, RunResponse, TaskStatus
+from entry.auth import install_internal_auth
 from entry.kernel_routes import create_kernel_router, memory_kernel_error_handler
 from entry.knowledge_routes import create_knowledge_router
 from entry.mcp_routes import create_mcp_router
@@ -30,6 +32,7 @@ from entry.run_execution import (
     replayed_response,
 )
 from entry.run_stream_routes import create_run_stream_router
+from entry.trace_context import install_trace_context
 from kernel.service import MemoryKernelError
 from llm.chat import complete as complete_chat
 from mcp.manager import McpManager, load_configs
@@ -59,6 +62,7 @@ _trace_exporter = TraceExporter.from_settings(_settings)
 _mcp_manager = McpManager(load_configs())
 _sessions = SessionStore()
 _steering = SessionRunQueue()
+_checkpoints = RunCheckpointStore(_settings.checkpoint_dir)
 
 
 class _RunState:
@@ -106,7 +110,9 @@ def _run_tools() -> ToolRegistry:
 
 
 def _run_dependencies() -> RunDependencies:
-    return RunDependencies(tools=_run_tools, sessions=_sessions, steering=_steering)
+    return RunDependencies(
+        tools=_run_tools, sessions=_sessions, steering=_steering, checkpoints=_checkpoints
+    )
 
 
 class SkillDescriptor(BaseModel):
@@ -141,6 +147,8 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title=_settings.app_name, lifespan=lifespan)
+install_internal_auth(app, _settings)
+install_trace_context(app)
 app.add_exception_handler(MemoryKernelError, memory_kernel_error_handler)
 
 

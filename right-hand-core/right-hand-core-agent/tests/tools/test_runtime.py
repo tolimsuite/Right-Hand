@@ -5,7 +5,9 @@ import unittest
 from browser.tools import BROWSER_TOOL_NAMES
 from config.settings import Settings
 from tools.registry import Tool, ToolRegistry, as_openai_tools
-from tools.runtime import build_run_tools
+from tools.runtime import build_run_tools, parse_tool_allowlist, tool_allowed
+
+CDP_URL = "ws://127.0.0.1:9222/devtools/browser/1"
 
 
 class MemoryDocumentStub:
@@ -42,7 +44,7 @@ class ToolSchemaTest(unittest.TestCase):
 
     def test_builtin_and_browser_tools_declare_required_parameters(self):
         registry = build_run_tools(
-            Settings(browser_cdp_url="ws://127.0.0.1:9222/devtools/browser/1"), doc_tool=doc_tool
+            Settings(browser_cdp_url=CDP_URL, tool_allowlist="browser_"), doc_tool=doc_tool
         )
 
         by_name = {tool.name: tool.parameters for tool in registry.all()}
@@ -61,6 +63,51 @@ class ToolSchemaTest(unittest.TestCase):
             Tool(name="bad", description="Bad tool.", handler=lambda args: {}, parameters="object")
 
 
+class ToolAllowlistTest(unittest.TestCase):
+    def test_blank_configuration_parses_to_an_empty_allowlist(self):
+        self.assertEqual(parse_tool_allowlist(" "), ())
+        self.assertEqual(parse_tool_allowlist(""), ())
+
+    def test_entries_are_trimmed_and_prefix_matched(self):
+        allowlist = parse_tool_allowlist(" mcp_github_ , browser_ ")
+
+        self.assertEqual(allowlist, ("mcp_github_", "browser_"))
+        self.assertTrue(tool_allowed("mcp_github_search", allowlist))
+        self.assertTrue(tool_allowed("browser_click", allowlist))
+        self.assertFalse(tool_allowed("mcp_slack_post", allowlist))
+        self.assertFalse(tool_allowed("browser_click", ()))
+
+    def test_empty_allowlist_keeps_only_builtin_tools(self):
+        registry = build_run_tools(
+            Settings(browser_cdp_url=CDP_URL), doc_tool=doc_tool
+        )
+
+        for name in BROWSER_TOOL_NAMES:
+            self.assertNotIn(name, registry.names())
+        self.assertEqual(
+            registry.names(),
+            (
+                "canvas_apply_ops_plan",
+                "finish",
+                "memory_doc_merge_save",
+                "memory_doc_read",
+            ),
+        )
+
+    def test_browser_tools_need_a_cdp_endpoint_and_an_allowlist_entry(self):
+        with_endpoint = build_run_tools(
+            Settings(browser_cdp_url=CDP_URL, tool_allowlist="browser_")
+        )
+        without_entry = build_run_tools(
+            Settings(browser_cdp_url=CDP_URL, tool_allowlist="mcp_")
+        )
+
+        for name in BROWSER_TOOL_NAMES:
+            self.assertIn(name, with_endpoint.names())
+            self.assertNotIn(name, without_entry.names())
+        self.assertNotIn("browser_navigate", build_run_tools(Settings()).names())
+
+
 class RunToolAssemblyTest(unittest.TestCase):
     def test_builtin_tools_only_without_memory_doc_or_browser(self):
         registry = build_run_tools(Settings())
@@ -76,26 +123,36 @@ class RunToolAssemblyTest(unittest.TestCase):
         self.assertIn("memory_doc_merge_save", registry.names())
         self.assertEqual(registry.get("memory_doc_read").handler({"session_id": "s1"}), {"document": "document"})
 
-    def test_browser_tools_register_only_with_a_cdp_endpoint(self):
-        registry = build_run_tools(Settings(browser_cdp_url="ws://127.0.0.1:9222/devtools/browser/1"))
-
-        for name in BROWSER_TOOL_NAMES:
-            self.assertIn(name, registry.names())
-        self.assertNotIn("browser_navigate", build_run_tools(Settings()).names())
-
-    def test_connected_mcp_manager_tools_join_the_registry(self):
+    def test_connected_mcp_manager_tools_join_the_registry_when_allowlisted(self):
         class StubManager:
-            def register_tools(self, registry: ToolRegistry) -> list[Tool]:
-                return [
-                    registry.register(
-                        Tool(name="mcp_stub_echo", description="Stub MCP tool.", handler=lambda args: {"ok": True})
-                    )
-                ]
+            def register_tools(self, registry: ToolRegistry, *, allow=None) -> list[Tool]:
+                tool = Tool(
+                    name="mcp_stub_echo", description="Stub MCP tool.", handler=lambda args: {"ok": True}
+                )
+                if allow is not None and not allow(tool.name):
+                    return []
+                return [registry.register(tool)]
 
-        registry = build_run_tools(Settings(), mcp_manager=StubManager())
+        registry = build_run_tools(
+            Settings(tool_allowlist="mcp_"), mcp_manager=StubManager()
+        )
 
         self.assertIn("mcp_stub_echo", registry.names())
         self.assertEqual(registry.get("mcp_stub_echo").handler({}), {"ok": True})
+
+    def test_mcp_tools_stay_hidden_without_an_allowlist_entry(self):
+        class StubManager:
+            def register_tools(self, registry: ToolRegistry, *, allow=None) -> list[Tool]:
+                tool = Tool(
+                    name="mcp_stub_echo", description="Stub MCP tool.", handler=lambda args: {"ok": True}
+                )
+                if allow is not None and not allow(tool.name):
+                    return []
+                return [registry.register(tool)]
+
+        registry = build_run_tools(Settings(), mcp_manager=StubManager())
+
+        self.assertNotIn("mcp_stub_echo", registry.names())
 
     def test_duplicate_tool_registration_fails_loudly(self):
         registry = ToolRegistry()

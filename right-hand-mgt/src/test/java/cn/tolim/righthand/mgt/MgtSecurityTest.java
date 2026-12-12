@@ -4,14 +4,20 @@ import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.communal.pagination.PageRequest;
 import cn.tolim.righthand.communal.pagination.PageResponse;
+import cn.tolim.righthand.domain.audit.AuditEvent;
+import cn.tolim.righthand.domain.audit.AuditRepository;
 import cn.tolim.righthand.domain.billing.BillingPeriod;
+import cn.tolim.righthand.domain.channel.ChannelConfigurationRepository;
 import cn.tolim.righthand.domain.channel.ChannelSettingsRepository;
 import cn.tolim.righthand.domain.identity.RoleRepository;
+import cn.tolim.righthand.domain.identity.SessionRevocation;
 import cn.tolim.righthand.domain.identity.User;
 import cn.tolim.righthand.domain.identity.UserRepository;
 import cn.tolim.righthand.ops.JdbcBillingService;
 import cn.tolim.righthand.request.web.ApiRoutes;
+import cn.tolim.righthand.request.web.AuditTrailFilter;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
@@ -33,8 +39,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -48,7 +56,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = {"spring.flyway.enabled=false", "right-hand.worker.enabled=false"})
+@SpringBootTest(properties = {"spring.flyway.enabled=false", "right-hand.worker.enabled=false",
+        "spring.session.data.redis.repository-type=default"})
 class MgtSecurityTest {
 
     private static final Instant NOW = Instant.parse("2026-12-12T00:00:00Z");
@@ -66,7 +75,16 @@ class MgtSecurityTest {
     private ChannelSettingsRepository channelSettingsRepository;
 
     @MockitoBean
+    private ChannelConfigurationRepository channelConfigurationRepository;
+
+    @MockitoBean
     private JdbcBillingService billingService;
+
+    @MockitoBean
+    private AuditRepository auditRepository;
+
+    @MockitoBean
+    private SessionRevocation sessionRevocation;
 
     @DynamicPropertySource
     static void fakeFfmpeg(DynamicPropertyRegistry registry) throws IOException {
@@ -213,6 +231,103 @@ class MgtSecurityTest {
                 .andExpect(jsonPath("$.amount").value("100.00"));
 
         verify(billingService).allocate(eq("alloc-1"), eq(Money.of("100.00", "CNY")), eq("quota"), eq("alice"));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", authorities = "mgt.access")
+    void managementAccessAloneDoesNotGrantAuditReads() throws Exception {
+        mockMvc().perform(get(ApiRoutes.V1 + "/audit"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1007"));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", authorities = {"mgt.access", "audit.read"})
+    void auditReadersQueryTheAuditTrail() throws Exception {
+        when(auditRepository.findByTimeRange(any(), anyInt())).thenReturn(List.of());
+
+        mockMvc().perform(get(ApiRoutes.V1 + "/audit"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", authorities = "mgt.access")
+    void managementAccessAloneDoesNotGrantChannelAdministration() throws Exception {
+        mockMvc().perform(get(ApiRoutes.CHANNELS))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1007"));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", authorities = {"mgt.access", "channel.admin"})
+    void channelAdministratorsListChannels() throws Exception {
+        mockMvc().perform(get(ApiRoutes.CHANNELS))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.channels.length()").value(0));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", authorities = "mgt.access")
+    void managementAccessAloneDoesNotGrantPluginAdministration() throws Exception {
+        mockMvc().perform(get(ApiRoutes.PLUGINS))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1007"));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", authorities = "mgt.access")
+    void managementAccessAloneDoesNotGrantProtocolAdministration() throws Exception {
+        mockMvc().perform(get(ApiRoutes.PROTOCOLS))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1007"));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", authorities = "mgt.access")
+    void stateChangingRequestsWithoutTheCsrfTokenAreForbidden() throws Exception {
+        mockMvc().perform(post(ApiRoutes.SESSION_LOGOUT))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("COMMUNAL_1007"));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", authorities = {"mgt.access", "identity.admin"})
+    void managementMutationsAreAuditedWithTheActorPathMethodAndStatus() throws Exception {
+        User user = User.register("sub-1", "Alice", "alice@example.com", NOW);
+        when(userRepository.findById(user.userId())).thenReturn(Optional.of(user));
+        when(roleRepository.roleCodesOf(user.userId())).thenReturn(Set.of("USER"));
+
+        mockMvc().perform(patch(ApiRoutes.USERS + "/{userId}/status", user.userId().value())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"DISABLED\"}"))
+                .andExpect(status().isOk());
+
+        ArgumentCaptor<AuditEvent> event = ArgumentCaptor.forClass(AuditEvent.class);
+        verify(auditRepository).append(event.capture());
+        assertEquals(AuditTrailFilter.CHANGE_EVENT_CODE, event.getValue().code());
+        assertEquals("alice", event.getValue().actorId());
+        assertEquals("PATCH", event.getValue().details().get("method"));
+        assertEquals(ApiRoutes.USERS + "/" + user.userId().value() + "/status",
+                event.getValue().details().get("path"));
+        assertEquals(200, event.getValue().details().get("status"));
+    }
+
+    @Test
+    @WithMockUser(username = "alice", authorities = {"mgt.access", "identity.admin"})
+    void disablingAUserRevokesTheSubjectsSessions() throws Exception {
+        User user = User.register("sub-1", "Alice", "alice@example.com", NOW);
+        when(userRepository.findById(user.userId())).thenReturn(Optional.of(user));
+        when(roleRepository.roleCodesOf(user.userId())).thenReturn(Set.of("USER"));
+
+        mockMvc().perform(patch(ApiRoutes.USERS + "/{userId}/status", user.userId().value())
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"DISABLED\"}"))
+                .andExpect(status().isOk());
+
+        verify(sessionRevocation).revokeAll("sub-1");
     }
 
     @Test

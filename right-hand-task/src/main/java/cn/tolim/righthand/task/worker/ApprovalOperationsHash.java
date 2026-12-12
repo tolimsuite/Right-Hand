@@ -12,12 +12,12 @@ import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 
-final class ApprovalOperationsHash {
+public final class ApprovalOperationsHash {
 
     private ApprovalOperationsHash() {
     }
 
-    static String of(List<Operation> operations) {
+    public static String of(List<Operation> operations) {
         Validate.notNull(operations, "operations");
         List<String> lines = new ArrayList<>(operations.size());
         for (Operation operation : operations) {

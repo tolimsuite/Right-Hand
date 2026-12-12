@@ -16,11 +16,18 @@ public final class IdentityAdministrationService {
     private final UserRepository users;
     private final RoleRepository roles;
     private final Clock clock;
+    private final SessionRevocation sessionRevocation;
 
     public IdentityAdministrationService(UserRepository users, RoleRepository roles, Clock clock) {
+        this(users, roles, clock, SessionRevocation.none());
+    }
+
+    public IdentityAdministrationService(UserRepository users, RoleRepository roles, Clock clock,
+                                         SessionRevocation sessionRevocation) {
         this.users = Validate.notNull(users, "users");
         this.roles = Validate.notNull(roles, "roles");
         this.clock = Validate.notNull(clock, "clock");
+        this.sessionRevocation = Validate.notNull(sessionRevocation, "sessionRevocation");
     }
 
     public PageResponse<UserSummary> pageUsers(PageRequest page) {
@@ -37,6 +44,9 @@ public final class IdentityAdministrationService {
         }
         Instant changedAt = clock.instant();
         users.updateStatus(userId, status, changedAt);
+        if (status == UserStatus.DISABLED) {
+            sessionRevocation.revokeAll(user.brainIdSubject());
+        }
         return summarize(user.withStatus(status, changedAt));
     }
 

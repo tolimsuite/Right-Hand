@@ -4,6 +4,7 @@ import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.approval.ApprovalRepository;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
@@ -22,13 +23,16 @@ public final class TaskCancellationService {
     private final AgentGateway agentGateway;
     private final BillingGateway billingGateway;
     private final TaskProgressPublisher progressPublisher;
+    private final ApprovalRepository approvalRepository;
 
     public TaskCancellationService(TaskRepository repository, AgentGateway agentGateway,
-                                   BillingGateway billingGateway, TaskProgressPublisher progressPublisher) {
+                                   BillingGateway billingGateway, TaskProgressPublisher progressPublisher,
+                                   ApprovalRepository approvalRepository) {
         this.repository = Validate.notNull(repository, "repository");
         this.agentGateway = Validate.notNull(agentGateway, "agentGateway");
         this.billingGateway = Validate.notNull(billingGateway, "billingGateway");
         this.progressPublisher = Validate.notNull(progressPublisher, "progressPublisher");
+        this.approvalRepository = Validate.notNull(approvalRepository, "approvalRepository");
     }
 
     public Task cancel(Id taskId) {
@@ -53,6 +57,8 @@ public final class TaskCancellationService {
         } else {
             billingGateway.release(taskId);
         }
+        // A parked approval must not outlive its task; the release above already returned the reservation.
+        approvalRepository.cancelPendingByTask(taskId);
         progressPublisher.status(taskId, TaskStatus.CANCELLED);
         return cancelled;
     }
