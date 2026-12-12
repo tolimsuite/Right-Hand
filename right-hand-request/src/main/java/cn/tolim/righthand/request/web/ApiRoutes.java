@@ -23,6 +23,12 @@ public final class ApiRoutes {
     public static final String PLUGINS = V1 + "/plugins";
     public static final String VOICE_PROFILES = V1 + "/voice-profiles";
     public static final String SUBJECTS = V1 + "/subjects";
+    public static final String USERS = V1 + "/users";
+    public static final String ROLES = V1 + "/roles";
+    public static final String PERMISSIONS = V1 + "/permissions";
+    public static final String ME = V1 + "/me";
+    public static final String SESSION = V1 + "/session";
+    public static final String SESSION_LOGOUT = SESSION + "/logout";
 
     private ApiRoutes() {
     }
