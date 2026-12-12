@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package right_hand.agent.v1;
+
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+option java_multiple_files = true;
+option java_package = "cn.tolim.righthand.contracts.proto.v1";
+
+service RunStreamService {
+  rpc StreamRun(StreamRunRequest) returns (stream StreamRunResponse);
+}
+
+message StreamRunRequest {
+  string task_id = 1;
+  string canvas_id = 2;
+  int64 canvas_version = 3;
+  string prompt = 4;
+  google.protobuf.Struct options = 5;
+  TaskCheckpoint checkpoint = 6;
+}
+
+message StreamRunResponse {
+  oneof event {
+    RunDelta delta = 1;
+    RunCompleted completed = 2;
+  }
+}
+
+message RunDelta {
+  string text = 1;
+}
+
+message RunCompleted {
+  RunResponse response = 1;
+}
+
+message RunResponse {
+  string task_id = 1;
+  TaskStatus status = 2;
+  repeated Operation operations = 3;
+  ErrorResponse error = 4;
+  bool replayed = 5;
+  TaskCheckpoint checkpoint = 6;
+}
+
+enum TaskStatus {
+  TASK_STATUS_UNSPECIFIED = 0;
+  TASK_STATUS_PENDING = 1;
+  TASK_STATUS_RUNNING = 2;
+  TASK_STATUS_RETRYING = 3;
+  TASK_STATUS_SUCCEEDED = 4;
+  TASK_STATUS_FAILED = 5;
+  TASK_STATUS_CANCELLED = 6;
+}
+
+message ErrorResponse {
+  string code = 1;
+  string message = 2;
+}
+
+message TaskCheckpoint {
+  repeated string provider_task_ids = 1;
+  repeated CheckpointArtifact artifacts = 2;
+  string resume_token = 3;
+  google.protobuf.Timestamp updated_at = 4;
+}
+
+message CheckpointArtifact {
+  string uri = 1;
+  string sha256 = 2;
+  int64 size_bytes = 3;
+}
+
+message Operation {
+  string operation_id = 1;
+  string task_id = 2;
+  string type = 3;
+  OperationTarget target = 4;
+  google.protobuf.Struct params = 5;
+  OperationPreconditions preconditions = 6;
+  string idempotency_key = 7;
+  int64 canvas_version = 8;
+}
+
+message OperationTarget {
+  string canvas_id = 1;
+  string element_id = 2;
+}
+
+message OperationPreconditions {
+  string snapshot_hash = 1;
+  repeated FieldPrecondition fields = 2;
+}
+
+message FieldPrecondition {
+  string path = 1;
+  google.protobuf.Value expected = 2;
+}

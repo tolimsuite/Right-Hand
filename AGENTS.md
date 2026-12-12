@@ -10,7 +10,9 @@ These instructions apply to the entire repository.
   state, billing, audit, and progress delivery; a Python AI plane (`right-hand-core`) owns model
   inference, LangGraph orchestration, memory, and knowledge.
 - The planes communicate over HTTP/JSON against one committed contract in `contracts/openapi`;
-  `contracts/proto` stays empty until a high-throughput channel decision is recorded.
+  the internal run-delta channel is gRPC server-streaming governed by
+  `contracts/proto/right_hand/agent/v1/run_stream.proto` (decision recorded in
+  `contracts/proto/README.md`), while OpenAPI stays the source of truth for request/response APIs.
 - Build: Java 25, Spring Boot 4.2 (BOM imported once in the root build; versions in
   `gradle/libs.versions.toml`), Gradle 9.9.3 wrapper, group `cn.tolim`, base package
   `cn.tolim.righthand`. Python is a uv workspace requiring 3.11+.
@@ -169,6 +171,10 @@ Frontend applications and realtime collaboration (WebSocket presence).
   enable/disable endpoints, recall budget parameters and the documented tool-approval error codes.
 - Operation batches apply atomically in array order; a version or type mismatch rejects the batch.
   A contract version bump is a contract change; never silently alter v1 schemas or paths.
+- The proto channel mirrors the frozen v1 SSE semantics (`run.delta` → `StreamRunResponse.delta`,
+  `run.completed` → `StreamRunResponse.completed`), keeps canonical lowercase UUID identifiers and
+  the operation envelope, and carries the internal token as call metadata. Runtime adoption is
+  staged with HTTP/SSE as the fallback; the public SSE surface is unchanged.
 
 ## Build and Verification
 
@@ -180,6 +186,8 @@ Frontend applications and realtime collaboration (WebSocket presence).
   `validateOpenApiDocs` runs with `check` and `assemble` and fails when a path leaves the
   `/apis/right-hand.tolim.cn/v1` prefix.
 - Contract: `npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.yaml`.
+- Proto: `buf lint contracts/proto` and `buf breaking contracts/proto --against '.git#branch=main'`
+  once the buf CLI is installed; no protobuf toolchain exists in this environment.
 - Python: `PYTHONPATH=right-hand-core/right-hand-core-memory/src python3 -m unittest discover -s right-hand-core/right-hand-core-memory -p "test_*.py"`.
   Per-member unittest suites are the pattern; report only checks that actually ran. Agent suite:
   `PYTHONPATH=right-hand-core/right-hand-core-base/src:right-hand-core/right-hand-core-agent/src:right-hand-core/right-hand-core-memory/src:right-hand-core/right-hand-core-inference/src python3 -m unittest discover -s right-hand-core/right-hand-core-agent -p "test_*.py"`.
