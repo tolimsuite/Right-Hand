@@ -1,0 +1,4142 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Right-Hand Agent API",
+    "version": "1.9.0",
+    "description": "Right-Hand agent-plane API"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8000",
+      "description": "right-hand-core（Python）本地开发环境"
+    }
+  ],
+  "security": [],
+  "paths": {
+    "/apis/right-hand.tolim.cn/v1/runs": {
+      "post": {
+        "operationId": "createRun",
+        "summary": "提交 Agent 运行并同步返回终态",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "运行结束（终态）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "相同 taskId 正在运行，ErrorResponse.code 为 RUN_IN_PROGRESS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/runs/stream": {
+      "post": {
+        "operationId": "streamRun",
+        "summary": "提交 Agent 运行并以 SSE 流式返回增量与终态",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SSE 流（run.delta → run.completed）",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "相同 taskId 正在运行，ErrorResponse.code 为 RUN_IN_PROGRESS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/runs/{taskId}/cancel": {
+      "post": {
+        "operationId": "cancelRun",
+        "summary": "取消运行（幂等）",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "已取消或本就处于 CANCELLED"
+          },
+          "404": {
+            "description": "未知 taskId",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "运行已处于不可取消的终态",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/runs/{taskId}/tool-approvals/{token}/approve": {
+      "post": {
+        "operationId": "approveToolCall",
+        "summary": "批准等待中的工具调用（幂等）",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "审批结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolApprovalView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未知 taskId 或 token，ErrorResponse.code 为 TOOL_APPROVAL_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "审批已被拒绝，ErrorResponse.code 为 TOOL_APPROVAL_DECIDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/runs/{taskId}/tool-approvals/{token}/reject": {
+      "post": {
+        "operationId": "rejectToolCall",
+        "summary": "拒绝等待中的工具调用（幂等）",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "审批结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolApprovalView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未知 taskId 或 token，ErrorResponse.code 为 TOOL_APPROVAL_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "审批已被批准，ErrorResponse.code 为 TOOL_APPROVAL_DECIDED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/kernel/chat": {
+      "post": {
+        "operationId": "chatMemoryKernel",
+        "summary": "记忆内核的对话 / 生成入口",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KernelChatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "生成完成且交换已入库",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KernelChatResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不合法或内容被门禁拦截",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "推理或审核服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/kernel/recall": {
+      "post": {
+        "operationId": "recallMemoryKernel",
+        "summary": "调用方自托管生成的召回阶段",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KernelRecallRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "召回完成",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KernelRecallResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不合法或内容被门禁拦截",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "审核服务不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/kernel/remember": {
+      "post": {
+        "operationId": "rememberMemoryKernel",
+        "summary": "调用方自托管生成的写回阶段",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KernelRememberRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "已写入记忆"
+          },
+          "400": {
+            "description": "请求不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/skills": {
+      "get": {
+        "operationId": "listSkills",
+        "summary": "列出已注册技能",
+        "responses": {
+          "200": {
+            "description": "技能列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillsResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/memory/sessions/{sessionId}/atoms": {
+      "get": {
+        "operationId": "listSessionAtoms",
+        "summary": "列出会话的 L1 记忆原子",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "会话原子列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryAtomsResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/memory/sessions/{sessionId}/scenes": {
+      "get": {
+        "operationId": "listSessionScenes",
+        "summary": "列出会话的场景摘要",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "会话场景列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryScenesResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/memory/sessions/{sessionId}/persona": {
+      "get": {
+        "operationId": "getSessionPersona",
+        "summary": "读取会话人格画像",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "人格画像（可为空）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryPersonaResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/memory/sessions/{sessionId}/doc": {
+      "get": {
+        "operationId": "getSessionDoc",
+        "summary": "读取会话记忆文档",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "记忆文档与修订号",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryDocResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "putSessionDoc",
+        "summary": "合并保存会话记忆文档（CAS）",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryDocWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "写入成功后的文档与修订号",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryDocResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "修订号与当前不一致（code 为 20002）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/memory/sessions/{sessionId}": {
+      "delete": {
+        "operationId": "purgeSession",
+        "summary": "清空会话记忆",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          },
+          {
+            "name": "keepAssets",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "true 表示保留会话关联的资产文件"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "删除统计",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryPurgeResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/memory/recall": {
+      "get": {
+        "operationId": "recallMemory",
+        "summary": "混合检索记忆",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "检索查询"
+          },
+          {
+            "name": "topK",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 5
+            },
+            "description": "返回条数上限"
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "限定会话；省略时检索作用域内全部会话"
+          },
+          {
+            "name": "strategy",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hybrid",
+                "bm25",
+                "vector"
+              ],
+              "default": "hybrid"
+            },
+            "description": "检索策略"
+          },
+          {
+            "name": "timeoutMs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 60000,
+              "default": 0
+            },
+            "description": "检索超时（毫秒）；0 表示不限"
+          },
+          {
+            "name": "budget",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 3
+            },
+            "description": "本次请求允许的检索次数上限（默认与 TurnSearchBudget 一致）；\n省略 session_id 时每个会话消耗一次，用尽后不再检索剩余会话。\n"
+          },
+          {
+            "name": "charBudget",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            },
+            "description": "命中文本的字符预算；0 表示不限制"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "检索命中",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryRecallResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "查询参数不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "向量检索不可用（code 为 20001）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/memory/citations": {
+      "get": {
+        "operationId": "recallMemoryCitations",
+        "summary": "带引用的融合检索",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "检索查询"
+          },
+          {
+            "name": "topK",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 5
+            },
+            "description": "返回条数上限"
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "限定会话；省略时检索作用域内全部会话"
+          },
+          {
+            "name": "includeKnowledge",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true
+            },
+            "description": "是否融合知识库页面"
+          },
+          {
+            "name": "timeoutMs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 60000,
+              "default": 0
+            },
+            "description": "检索超时（毫秒）；0 表示不限"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "引用列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryCitationsResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "查询参数不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "向量检索不可用（code 为 20001）",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/memory/metrics": {
+      "get": {
+        "operationId": "getRecallMetrics",
+        "summary": "读取召回指标快照",
+        "responses": {
+          "200": {
+            "description": "指标快照",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MemoryMetricsResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/knowledge/ingest": {
+      "post": {
+        "operationId": "ingestKnowledgeDocument",
+        "summary": "摄取知识文档（清洗、切片、向量化）",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeIngestRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "文档已摄取",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "页面读取地址"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeIngestView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "页面路径或请求不合法，ErrorResponse.code 为 KNOWLEDGE_INVALID_PATH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "mediaType 不受支持（仅 text/markdown 与 text/plain），ErrorResponse.code 为 KNOWLEDGE_UNSUPPORTED_MEDIA_TYPE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/knowledge/pages": {
+      "post": {
+        "operationId": "ingestKnowledgePage",
+        "summary": "写入知识页面",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgePageWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "页面已写入",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "新页面的读取地址"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgePageView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "页面路径不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listKnowledgePages",
+        "summary": "分页列出知识页面",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "页面分页",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgePageListView"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/knowledge/search": {
+      "post": {
+        "operationId": "searchKnowledgePages",
+        "summary": "检索知识页面与切片（BM25 + 混合检索）",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeSearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检索命中",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeSearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "查询不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/knowledge/sources": {
+      "get": {
+        "operationId": "listKnowledgeSources",
+        "summary": "分页列出知识源与切片统计",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "知识源分页",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeSourceListView"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/knowledge/sources/{path}": {
+      "delete": {
+        "operationId": "deleteKnowledgeSource",
+        "summary": "删除知识源",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/KnowledgePath"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "知识源已删除"
+          },
+          "400": {
+            "description": "页面路径不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "知识源不存在，ErrorResponse.code 为 KNOWLEDGE_SOURCE_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/knowledge/pages/{path}/links": {
+      "get": {
+        "operationId": "getKnowledgePageLinks",
+        "summary": "读取页面的 wikilink 图",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/KnowledgePath"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "入链与出链",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeLinksView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "页面路径不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "页面不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/knowledge/pages/{path}": {
+      "get": {
+        "operationId": "readKnowledgePage",
+        "summary": "读取知识页面",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/KnowledgePath"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "页面内容",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgePageView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "页面路径不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "页面不存在",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/mcp": {
+      "post": {
+        "operationId": "mcpExchange",
+        "summary": "MCP 只读服务（单次 JSON-RPC 交换）",
+        "parameters": [
+          {
+            "name": "MCP-Protocol-Version",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "现代协议版本；与 params._meta 中的版本不一致时返回 400"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdHeader"
+          },
+          {
+            "$ref": "#/components/parameters/TeamIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/AgentIdQuery"
+          },
+          {
+            "$ref": "#/components/parameters/UserIdQuery"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/McpRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON-RPC 结果或错误对象",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "通知已接收（无响应体）"
+          },
+          "400": {
+            "description": "解析失败、非法请求 / 参数或协议版本头不一致",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未知方法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "工具执行内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/automations": {
+      "get": {
+        "operationId": "listAutomations",
+        "summary": "列出定时任务",
+        "responses": {
+          "200": {
+            "description": "任务列表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationListResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAutomation",
+        "summary": "登记定时任务",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "已登记",
+            "headers": {
+              "Location": {
+                "description": "新任务的资源地址",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "定义或 cron 表达式不合法，ErrorResponse.code 为 AUTOMATION_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "名称已存在，ErrorResponse.code 为 AUTOMATION_EXISTS",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/automations/{name}": {
+      "delete": {
+        "operationId": "deleteAutomation",
+        "summary": "删除定时任务",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "已删除"
+          },
+          "404": {
+            "description": "未知任务名",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/automations/{name}/run": {
+      "post": {
+        "operationId": "runAutomation",
+        "summary": "手动触发定时任务",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "已执行",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationRunResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "prompt 被内容门禁拒绝",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未知任务名",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "内存内核不可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/sessions/{sessionId}/enable": {
+      "post": {
+        "operationId": "enableSession",
+        "summary": "启用会话",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "会话已启用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未知会话，ErrorResponse.code 为 SESSION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/sessions/{sessionId}/disable": {
+      "post": {
+        "operationId": "disableSession",
+        "summary": "停用会话",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "会话已停用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未知会话，ErrorResponse.code 为 SESSION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/sessions/{sessionId}/steering": {
+      "post": {
+        "operationId": "steerSession",
+        "summary": "向会话注入转向指令",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/SessionId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SteeringRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "指令已入队",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SteeringNoteView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "请求不合法",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "未知会话，ErrorResponse.code 为 SESSION_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "服务内部错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "探活",
+        "responses": {
+          "200": {
+            "description": "服务可用",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok"
+          }
+        }
+      },
+      "TaskStatus": {
+        "type": "string",
+        "description": "任务状态机。允许的迁移：\nPENDING → RUNNING；\nRUNNING → SUCCEEDED | FAILED | RETRYING；\nRETRYING → RUNNING；\n非终态（PENDING / RUNNING / RETRYING）→ CANCELLED。\nSUCCEEDED、FAILED 与 CANCELLED 为终态，不可再迁移。\n",
+        "enum": [
+          "PENDING",
+          "RUNNING",
+          "RETRYING",
+          "SUCCEEDED",
+          "FAILED",
+          "CANCELLED"
+        ]
+      },
+      "Operation": {
+        "type": "object",
+        "description": "画布操作信封。字段冻结；params 内的具体结构由画布操作类型注册表定义。\n同一批 operations 严格按数组顺序、在一个事务内原子应用；\n任一操作校验失败则整批拒绝。\n",
+        "additionalProperties": false,
+        "required": [
+          "operationId",
+          "taskId",
+          "type",
+          "target",
+          "params",
+          "idempotencyKey",
+          "canvasVersion"
+        ],
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "操作自身的全局唯一 id"
+          },
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "产生该操作的任务 id"
+          },
+          "type": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9]*)+$",
+            "description": "操作类型，命名约定 `<domain>.<action>`。当前画布域示例：\nelement.add / element.update / element.remove / element.move。\n未知 type 由 Java 校验阶段拒绝。\n",
+            "examples": [
+              "element.add",
+              "element.update"
+            ]
+          },
+          "target": {
+            "$ref": "#/components/schemas/OperationTarget"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "与 type 对应的参数载荷，结构由操作类型注册表定义"
+          },
+          "preconditions": {
+            "$ref": "#/components/schemas/OperationPreconditions"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128,
+            "description": "幂等键；(canvasId, idempotencyKey) 全局去重，重复应用返回既有结果"
+          },
+          "canvasVersion": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "操作基于的画布基线版本；应用前与当前版本比对，不一致则整批拒绝"
+          }
+        }
+      },
+      "OperationTarget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "canvasId"
+        ],
+        "properties": {
+          "canvasId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "elementId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "目标元素 id；新增元素时省略"
+          }
+        }
+      },
+      "OperationPreconditions": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "应用前置条件。snapshotHash 与 fields 至少提供其一，fields 提供时至少含一个元素；\n两者都提供时必须全部通过，否则整批拒绝。\n",
+        "anyOf": [
+          {
+            "required": [
+              "snapshotHash"
+            ]
+          },
+          {
+            "required": [
+              "fields"
+            ]
+          }
+        ],
+        "properties": {
+          "snapshotHash": {
+            "type": "string",
+            "description": "目标画布快照 sha256；应用前与当前快照比对"
+          },
+          "fields": {
+            "type": "array",
+            "minItems": 1,
+            "description": "字段级前置条件；目标元素内路径的现值必须等于 expected",
+            "items": {
+              "$ref": "#/components/schemas/FieldPrecondition"
+            }
+          }
+        }
+      },
+      "FieldPrecondition": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "expected"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_.\\[\\]-]*$",
+            "description": "目标元素内的字段路径，例如 content.text"
+          },
+          "expected": {
+            "description": "期望现值（任意 JSON 值；null 表示期望字段不存在或为 null）"
+          }
+        }
+      },
+      "TaskCheckpoint": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "providerTaskIds",
+          "artifacts",
+          "updatedAt"
+        ],
+        "description": "可恢复任务检查点；FAILED 且携带检查点表示可续跑",
+        "properties": {
+          "providerTaskIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CheckpointArtifact"
+            }
+          },
+          "resumeToken": {
+            "type": "string",
+            "description": "渠道侧不透明续跑句柄"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CheckpointArtifact": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "uri",
+          "sha256"
+        ],
+        "properties": {
+          "uri": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "RunRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "canvasId",
+          "canvasVersion",
+          "prompt"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "控制面任务 id，同时作为提交幂等键"
+          },
+          "canvasId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "canvasVersion": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0,
+            "description": "客户端提交任务时的画布版本"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "用户指令"
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "模型 / 模态等透传选项"
+          },
+          "checkpoint": {
+            "$ref": "#/components/schemas/TaskCheckpoint"
+          }
+        }
+      },
+      "RunResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "status",
+          "operations"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus",
+            "description": "终态：SUCCEEDED、FAILED 或 CANCELLED"
+          },
+          "operations": {
+            "type": "array",
+            "description": "按数组顺序原子应用；空数组表示无需变更画布",
+            "items": {
+              "$ref": "#/components/schemas/Operation"
+            }
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorResponse"
+          },
+          "replayed": {
+            "type": "boolean",
+            "default": false,
+            "description": "true 表示命中历史终态回执（幂等重放）"
+          },
+          "checkpoint": {
+            "$ref": "#/components/schemas/TaskCheckpoint"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "机器可读错误码",
+            "examples": [
+              "INVALID_REQUEST",
+              "RUN_IN_PROGRESS",
+              "TASK_IN_PROGRESS",
+              "AGENT_FAILED",
+              "AGENT_TOOL_APPROVAL_REQUIRED",
+              "TOOL_APPROVAL_NOT_FOUND",
+              "TOOL_APPROVAL_DECIDED",
+              "AUTOMATION_EXISTS",
+              "AUTOMATION_INVALID",
+              "AUTOMATION_NOT_FOUND",
+              "SESSION_NOT_FOUND"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "traceId": {
+            "type": "string",
+            "description": "追踪 id（可缺省）"
+          }
+        }
+      },
+      "KernelChatRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "prompt"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "记忆会话 id；同一会话共享召回与写入作用域"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "用户消息 / 生成指令"
+          }
+        }
+      },
+      "KernelChatResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "text",
+          "promptTokens",
+          "completionTokens"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string",
+            "description": "模型生成的文本"
+          },
+          "promptTokens": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "completionTokens": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "KernelRecallRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "prompt"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "即将交给调用方生成模型的用户消息"
+          }
+        }
+      },
+      "KernelRecallResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "recalled",
+          "persistent",
+          "prompt"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "recalled": {
+            "type": "string",
+            "description": "本轮命中的 L1 记忆块（易变通道）；无命中时为空串"
+          },
+          "persistent": {
+            "type": "string",
+            "description": "L2/L3 稳定上下文块；无内容时为空串"
+          },
+          "prompt": {
+            "type": "string",
+            "description": "内核组装好的生成提示词（已注入两个记忆通道与原始请求），调用方可直接使用"
+          }
+        }
+      },
+      "KernelRememberRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "userText",
+          "assistantText"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "userText": {
+            "type": "string",
+            "minLength": 1,
+            "description": "用户消息 / 指令"
+          },
+          "assistantText": {
+            "type": "string",
+            "minLength": 1,
+            "description": "生成结果或产物描述（媒体任务填产物摘要与 URI）"
+          }
+        }
+      },
+      "RunDeltaEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "seq",
+          "channel",
+          "delta"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "seq": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1,
+            "description": "流内单调递增序号，从 1 开始"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "text"
+            ],
+            "description": "增量所属阶段；plan 为规划文本，text 为最终产出文本"
+          },
+          "delta": {
+            "type": "string",
+            "minLength": 1,
+            "description": "本段增量文本"
+          }
+        }
+      },
+      "ToolApprovalStatus": {
+        "type": "string",
+        "description": "工具人工确认状态机：PENDING → APPROVED | REJECTED；\n已决状态幂等返回，反向决定返回 409。\n",
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED"
+        ]
+      },
+      "ToolApprovalView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "token",
+          "tool",
+          "argumentsDigest",
+          "status",
+          "createdAt"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "description": "审批令牌，同时出现在 AGENT_TOOL_APPROVAL_REQUIRED 失败消息中"
+          },
+          "tool": {
+            "type": "string",
+            "minLength": 1,
+            "description": "被拦截的工具名"
+          },
+          "argumentsDigest": {
+            "type": "string",
+            "minLength": 1,
+            "description": "工具参数的规范化 JSON 的 sha256，用于识别同一调用"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ToolApprovalStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "决策时间；PENDING 时为空"
+          }
+        }
+      },
+      "AutomationCreateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "cron",
+          "prompt"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_.-]*$",
+            "description": "任务名，全局唯一"
+          },
+          "cron": {
+            "type": "string",
+            "minLength": 1,
+            "description": "五段 cron 表达式（分 时 日 月 周），按分钟粒度评估"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "触发时执行的提示词"
+          },
+          "enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "是否参与调度；手动触发不看该标记"
+          }
+        }
+      },
+      "AutomationView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "cron",
+          "prompt",
+          "enabled"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "cron": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AutomationListResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "automations"
+        ],
+        "properties": {
+          "automations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AutomationView"
+            }
+          }
+        }
+      },
+      "AutomationRunResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "ranAt"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "ranAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "本次（手动）运行时间，UTC"
+          }
+        }
+      },
+      "SessionView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "title",
+          "enabled",
+          "updatedAt"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "false 表示会话已停用，新运行会在开始前取消"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "最近状态变更时间，UTC"
+          }
+        }
+      },
+      "SteeringRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "description": "转向指令文本；在该会话下一次运行的规划阶段前追加到提示词"
+          }
+        }
+      },
+      "SteeringNoteView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "text",
+          "enqueuedAt"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "enqueuedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "入队时间，UTC"
+          }
+        }
+      },
+      "SseEventType": {
+        "type": "string",
+        "description": "SSE 事件类型（`event:` 字段取值）。线格式：\nid: <seq>\nevent: <type>\ndata: <对应 Data 的 JSON>\ndata 的 schema 映射：\n- task.snapshot → SseTaskSnapshotData\n- task.status   → SseTaskStatusData\n- task.progress → SseTaskProgressData\n- task.delta    → SseTaskDeltaData\n- task.result   → SseTaskResultData\n- task.error    → SseTaskErrorData\n顺序与重放：`id:` 为按 task 单调递增的整数序号；客户端重连时携带\nLast-Event-ID，服务端重发序号大于该值的事件；连接建立后先发一帧\ntask.snapshot 汇总当前状态。心跳以 SSE 注释行发送（建议每 15 秒），\n不占用序号。客户端按 taskId 过滤。\n",
+        "enum": [
+          "task.snapshot",
+          "task.status",
+          "task.progress",
+          "task.delta",
+          "task.result",
+          "task.error"
+        ]
+      },
+      "SseTaskStatusData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "status"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "状态变更时间"
+          }
+        }
+      },
+      "SseTaskProgressData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "percent"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "SseTaskDeltaData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "channel",
+          "delta"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "plan",
+              "text"
+            ],
+            "description": "增量所属阶段"
+          },
+          "delta": {
+            "type": "string",
+            "minLength": 1,
+            "description": "本段增量文本；事件 id 承载流内序号"
+          }
+        }
+      },
+      "SseTaskResultData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "operations"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Operation"
+            }
+          }
+        }
+      },
+      "SseTaskErrorData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "error"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "error": {
+            "$ref": "#/components/schemas/ErrorResponse"
+          }
+        }
+      },
+      "SseTaskSnapshotData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "taskId",
+          "status"
+        ],
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "$ref": "#/components/schemas/TaskStatus"
+          },
+          "percent": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SkillDescriptor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "version",
+          "description"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "description": "技能定义版本号"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "SkillsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "skills"
+        ],
+        "properties": {
+          "skills": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkillDescriptor"
+            }
+          }
+        }
+      },
+      "MemoryAtomVersionView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "atomId",
+          "version"
+        ],
+        "properties": {
+          "atomId": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "MemoryAtomView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "atomId",
+          "kind",
+          "content",
+          "priority",
+          "sceneName",
+          "version",
+          "sourceMessageIds",
+          "timestamps",
+          "createdAt",
+          "updatedAt"
+        ],
+        "properties": {
+          "atomId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "原子类型（例如 preference / fact）"
+          },
+          "content": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "sceneName": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "sourceMessageIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "timestamps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "RFC 3339 时间"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC 3339 时间"
+          }
+        }
+      },
+      "MemoryAtomsData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "atoms"
+        ],
+        "properties": {
+          "atoms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemoryAtomView"
+            }
+          }
+        }
+      },
+      "MemoryAtomsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "default": "OK"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MemoryAtomsData"
+          }
+        }
+      },
+      "MemorySceneView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "sceneName",
+          "summary",
+          "priority",
+          "atomVersions",
+          "updatedAt"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "sceneName": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "atomVersions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemoryAtomVersionView"
+            }
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC 3339 时间"
+          }
+        }
+      },
+      "MemoryScenesData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scenes"
+        ],
+        "properties": {
+          "scenes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemorySceneView"
+            }
+          }
+        }
+      },
+      "MemoryScenesResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "default": "OK"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MemoryScenesData"
+          }
+        }
+      },
+      "MemoryPersonaView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "content",
+          "version",
+          "updatedAt"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC 3339 时间"
+          }
+        }
+      },
+      "MemoryPersonaData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "persona"
+        ],
+        "properties": {
+          "persona": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MemoryPersonaView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "MemoryPersonaResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "default": "OK"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MemoryPersonaData"
+          }
+        }
+      },
+      "MemoryDocData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "content",
+          "revision"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "description": "当前修订号；写入时作为下一次 CAS 的期望值"
+          }
+        }
+      },
+      "MemoryDocWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "content",
+          "expectedRevision"
+        ],
+        "properties": {
+          "content": {
+            "type": "string"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "期望的当前修订号；与实际不一致时返回 409"
+          }
+        }
+      },
+      "MemoryDocResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "default": "OK"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MemoryDocData"
+          }
+        }
+      },
+      "MemoryRecallHitView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "sessionId",
+          "kind",
+          "id",
+          "text",
+          "score"
+        ],
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "description": "atom 或 message"
+          },
+          "id": {
+            "type": "string",
+            "description": "命中的原子 id 或消息 id"
+          },
+          "text": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          }
+        }
+      },
+      "MemoryRecallData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hits",
+          "topScore",
+          "tookMs"
+        ],
+        "properties": {
+          "hits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemoryRecallHitView"
+            }
+          },
+          "topScore": {
+            "type": "number",
+            "description": "首条命中的分数；无命中时为 0"
+          },
+          "tookMs": {
+            "type": "number",
+            "description": "检索耗时（毫秒）"
+          }
+        }
+      },
+      "MemoryRecallResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "default": "OK"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MemoryRecallData"
+          }
+        }
+      },
+      "MemoryCitationView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "source",
+          "identifier",
+          "reference",
+          "text",
+          "score",
+          "kind",
+          "revision",
+          "sessionId",
+          "title"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "description": "引用来源：memory 或 knowledge"
+          },
+          "identifier": {
+            "type": "string"
+          },
+          "reference": {
+            "type": "string",
+            "description": "来源引用：会话 id 或知识页面路径"
+          },
+          "text": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number"
+          },
+          "kind": {
+            "type": "string",
+            "description": "atom / message / page"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "MemoryCitationsData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "citations",
+          "topScore",
+          "tookMs"
+        ],
+        "properties": {
+          "citations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MemoryCitationView"
+            }
+          },
+          "topScore": {
+            "type": "number"
+          },
+          "tookMs": {
+            "type": "number"
+          }
+        }
+      },
+      "MemoryCitationsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "default": "OK"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MemoryCitationsData"
+          }
+        }
+      },
+      "MemoryPurgeData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "messages",
+          "atoms",
+          "scenes",
+          "personas",
+          "documents",
+          "shardsRemoved"
+        ],
+        "properties": {
+          "messages": {
+            "type": "integer"
+          },
+          "atoms": {
+            "type": "integer"
+          },
+          "scenes": {
+            "type": "integer"
+          },
+          "personas": {
+            "type": "integer"
+          },
+          "documents": {
+            "type": "integer"
+          },
+          "shardsRemoved": {
+            "type": "integer"
+          }
+        }
+      },
+      "MemoryPurgeResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "default": "OK"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MemoryPurgeData"
+          }
+        }
+      },
+      "MemoryMetricsData": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recall_hit_count",
+          "top_score",
+          "latency_ms"
+        ],
+        "properties": {
+          "recall_hit_count": {
+            "type": "integer"
+          },
+          "top_score": {
+            "type": "number"
+          },
+          "latency_ms": {
+            "type": "number"
+          }
+        }
+      },
+      "MemoryMetricsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "default": "OK"
+          },
+          "data": {
+            "$ref": "#/components/schemas/MemoryMetricsData"
+          }
+        }
+      },
+      "KnowledgePageWrite": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "content"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "页面路径（相对知识库根）"
+          },
+          "content": {
+            "type": "string",
+            "description": "Markdown 正文"
+          },
+          "title": {
+            "description": "页面标题；省略或为 null 时由路径推导",
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "KnowledgePageSummaryView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "title",
+          "revision",
+          "updatedAt"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC 3339 时间"
+          }
+        }
+      },
+      "KnowledgePageView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "title",
+          "content",
+          "revision",
+          "updatedAt"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC 3339 时间"
+          }
+        }
+      },
+      "KnowledgePageListView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgePageSummaryView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "KnowledgeIngestRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "content"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "minLength": 1,
+            "description": "页面路径（相对知识库根）"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "原始文档正文；清洗后用于切片"
+          },
+          "mediaType": {
+            "type": "string",
+            "minLength": 1,
+            "default": "text/markdown",
+            "description": "文档媒体类型；仅接受 text/markdown 与 text/plain，参数（如 charset）在归一化时忽略"
+          },
+          "title": {
+            "description": "页面标题；省略或为 null 时由路径推导",
+            "oneOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
+      "KnowledgeIngestView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "title",
+          "revision",
+          "updatedAt",
+          "mediaType",
+          "chunkCount",
+          "embeddedChunks"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC 3339 时间"
+          },
+          "mediaType": {
+            "type": "string",
+            "description": "归一化后的媒体类型"
+          },
+          "chunkCount": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "切片总数"
+          },
+          "embeddedChunks": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "已完成向量化的切片数；未配置 embedding 网关时与向量化失败时为 0"
+          }
+        }
+      },
+      "KnowledgeSourceView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "title",
+          "revision",
+          "updatedAt",
+          "chunkCount",
+          "embeddedChunks"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC 3339 时间"
+          },
+          "chunkCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "embeddedChunks": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "KnowledgeSourceListView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "items",
+          "page",
+          "size",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeSourceView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "KnowledgeSearchRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1
+          },
+          "topK": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 5
+          },
+          "minScore": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "default": 0.3
+          }
+        }
+      },
+      "KnowledgeSearchHitView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "title",
+          "revision",
+          "updatedAt",
+          "score"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC 3339 时间"
+          },
+          "score": {
+            "type": "number"
+          }
+        }
+      },
+      "KnowledgeChunkHitView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "title",
+          "revision",
+          "chunkIndex",
+          "chunkId",
+          "reference",
+          "score",
+          "snippet"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "chunkIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "切片在页面内的序号（从 0 开始）"
+          },
+          "chunkId": {
+            "type": "string",
+            "description": "稳定切片 id，形如 <path>#chunk-<三位序号>"
+          },
+          "reference": {
+            "type": "string",
+            "description": "引用地址，形如 knowledge://<chunkId>"
+          },
+          "score": {
+            "type": "number"
+          },
+          "snippet": {
+            "type": "string",
+            "description": "切片正文片段"
+          }
+        }
+      },
+      "KnowledgeSearchResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "hits",
+          "chunks"
+        ],
+        "properties": {
+          "hits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeSearchHitView"
+            }
+          },
+          "chunks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/KnowledgeChunkHitView"
+            }
+          }
+        }
+      },
+      "KnowledgeLinksView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "path",
+          "outbound",
+          "inbound"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "outbound": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "inbound": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "McpRequest": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "jsonrpc",
+          "method"
+        ],
+        "description": "单条 JSON-RPC 2.0 消息；通知省略 id",
+        "properties": {
+          "jsonrpc": {
+            "type": "string",
+            "const": "2.0"
+          },
+          "id": {
+            "description": "请求 id；通知省略",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "method": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "McpError": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "code",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "integer",
+            "description": "JSON-RPC 错误码"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "description": "可选的结构化错误数据"
+          }
+        }
+      },
+      "McpResponse": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "jsonrpc"
+        ],
+        "description": "JSON-RPC 2.0 响应；result 与 error 至少出现其一",
+        "properties": {
+          "jsonrpc": {
+            "type": "string",
+            "const": "2.0"
+          },
+          "id": {
+            "description": "对应请求 id；解析失败时为 null",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "方法结果；现代协议下携带 resultType 与 _meta"
+          },
+          "error": {
+            "$ref": "#/components/schemas/McpError"
+          }
+        }
+      }
+    },
+    "parameters": {
+      "SessionId": {
+        "name": "sessionId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "记忆会话 id（不透明字符串）"
+      },
+      "KnowledgePath": {
+        "name": "path",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": "知识页面路径；可包含 / 的多级路径"
+      },
+      "TeamIdHeader": {
+        "name": "X-Team-Id",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "记忆作用域团队 id；缺省为 *"
+      },
+      "AgentIdHeader": {
+        "name": "X-Agent-Id",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "记忆作用域智能体 id；缺省为 *"
+      },
+      "UserIdHeader": {
+        "name": "X-User-Id",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "记忆作用域用户 id；缺省为 *"
+      },
+      "TeamIdQuery": {
+        "name": "team_id",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "团队作用域；优先于 X-Team-Id"
+      },
+      "AgentIdQuery": {
+        "name": "agent_id",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "智能体作用域；优先于 X-Agent-Id"
+      },
+      "UserIdQuery": {
+        "name": "user_id",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "用户作用域；优先于 X-User-Id"
+      }
+    }
+  }
+}

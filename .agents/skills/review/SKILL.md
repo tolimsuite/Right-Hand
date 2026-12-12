@@ -36,7 +36,7 @@ Read the applicable rule files before judging the changes:
 - `.agents/rules/commit.md`
 
 Read only the rules that apply to the changed files. Changes touching
-`contracts/openapi/apis_api_agent_v1.yaml` also require checking that the Pydantic mirror in
+`contracts/openapi/apis_api_agent_v1.json` also require checking that the Pydantic mirror in
 `right-hand-core-base/src/contracts/agent_api.py` was updated in the same change.
 
 ## 2. Inspect the Change
@@ -57,7 +57,7 @@ Review correctness, not formatting preferences:
 Run the relevant checks and record their actual results:
 
 - `./gradlew build`;
-- `npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.yaml`;
+- `npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.json`;
 - Python tests once a runner is configured;
 - `git diff --check` and `git diff --cached --check`.
 

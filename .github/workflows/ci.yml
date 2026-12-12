@@ -128,4 +128,4 @@ jobs:
         with:
           node-version: '22'
       - name: Lint the committed OpenAPI contract
-        run: npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.yaml
+        run: npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.json

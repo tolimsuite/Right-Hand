@@ -19,8 +19,8 @@ These rules apply to all test changes.
 - Python: stdlib `unittest`, discovered per member from its `tests` package. Memory member:
   `PYTHONPATH=right-hand-core/right-hand-core-memory/src python3 -m unittest discover -s right-hand-core/right-hand-core-memory -p "test_*.py"`.
   Record a member's command here when its suite lands; do not claim Python test results otherwise.
-- Contract: changes to `contracts/openapi/apis_api_agent_v1.yaml` must keep
-  `npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.yaml` green and update the Pydantic
+- Contract: changes to `contracts/openapi/apis_api_agent_v1.json` must keep
+  `npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.json` green and update the Pydantic
   mirror in `right-hand-core-base/src/contracts/agent_api.py` in the same change.
 
 ## Test Design

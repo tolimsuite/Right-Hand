@@ -32,7 +32,7 @@ the requested commit.
 
 Skip generated output and files ignored by Git. Run the repository's documented verification
 commands before committing — `./gradlew build` and
-`npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.yaml`, plus Python tests once one is
+`npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.json`, plus Python tests once one is
 configured — and skip them only when the user explicitly waives testing. Report failures instead
 of bypassing them. Also run:
 

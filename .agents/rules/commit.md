@@ -68,7 +68,7 @@ Before committing:
 - Confirm the staged change is coherent and belongs to the current task.
 - Run the repository's documented verification commands when source, resource, contract, or
   build files change: `./gradlew build` and
-  `npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.yaml`. If a command cannot run,
+  `npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.json`. If a command cannot run,
   state that and do not pretend it ran.
 - Run `git diff --check` and `git diff --cached --check`.
 - Confirm `git status --short` and `git diff --cached --stat` contain only intended paths.

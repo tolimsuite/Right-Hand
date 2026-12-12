@@ -29,7 +29,16 @@ message StreamRunResponse {
 }
 
 message RunDelta {
-  string text = 1;
+  string task_id = 1;
+  int64 seq = 2;
+  DeltaChannel channel = 3;
+  string text = 4;
+}
+
+enum DeltaChannel {
+  DELTA_CHANNEL_UNSPECIFIED = 0;
+  DELTA_CHANNEL_PLAN = 1;
+  DELTA_CHANNEL_TEXT = 2;
 }
 
 message RunCompleted {
@@ -58,6 +67,7 @@ enum TaskStatus {
 message ErrorResponse {
   string code = 1;
   string message = 2;
+  string trace_id = 3;
 }
 
 message TaskCheckpoint {

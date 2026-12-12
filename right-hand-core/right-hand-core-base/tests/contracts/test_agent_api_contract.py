@@ -1,5 +1,6 @@
 """Consistency checks between the committed OpenAPI contract and the Python AI plane."""
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -11,12 +12,7 @@ from config.api import API_PREFIX
 from contracts import agent_api
 from entry import knowledge_routes, main as entry_main
 
-try:
-    import yaml
-except ModuleNotFoundError:
-    yaml = None
-
-CONTRACT_PATH = Path(__file__).resolve().parents[4] / "contracts/openapi/apis_api_agent_v1.yaml"
+CONTRACT_PATH = Path(__file__).resolve().parents[4] / "contracts/openapi/apis_api_agent_v1.json"
 _PLACEHOLDER = re.compile(r"\{[^}]+\}")
 
 _SCHEMAS: dict[str, Any] = {
@@ -115,11 +111,10 @@ def _operations(paths: dict[str, dict[str, Any]]) -> set[tuple[str, str]]:
     }
 
 
-@unittest.skipUnless(yaml is not None, "pyyaml is not installed")
 class ContractConsistencyTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.document = yaml.safe_load(CONTRACT_PATH.read_text(encoding="utf-8"))
+        cls.document = json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
         cls.schemas = cls.document["components"]["schemas"]
 
     def test_contract_is_version_1_9_0(self):
@@ -208,8 +203,8 @@ class ContractConsistencyTest(unittest.TestCase):
             self.assertIn("404", path)
             self.assertIn("409", path)
 
-        run_description = self.document["paths"][API_PREFIX + "/runs"]["post"]["description"]
-        self.assertIn("AGENT_TOOL_APPROVAL_REQUIRED", run_description)
+        error_codes = self.schemas["ErrorResponse"]["properties"]["code"]["examples"]
+        self.assertIn("AGENT_TOOL_APPROVAL_REQUIRED", error_codes)
         self.assertEqual(
             set(self.schemas["ToolApprovalStatus"]["enum"]),
             {status.value for status in agent_api.ToolApprovalStatus},

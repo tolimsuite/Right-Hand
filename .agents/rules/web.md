@@ -18,7 +18,7 @@ These rules apply to HTTP handlers in both stacks: Spring MVC controllers in
 
 - Define request and response types as dedicated, immutable transport types: Java records or DTO
   classes on the Java side, Pydantic models on the Python side.
-- Types that cross the Java ↔ Python boundary mirror `contracts/openapi/apis_api_agent_v1.yaml` exactly
+- Types that cross the Java ↔ Python boundary mirror `contracts/openapi/apis_api_agent_v1.json` exactly
   (fields, nullability, constraints). Do not invent parallel shapes; update the contract and
   both sides in the same change.
 - Do not accept or return untyped maps, arbitrary objects, raw data trees, entities, or domain
