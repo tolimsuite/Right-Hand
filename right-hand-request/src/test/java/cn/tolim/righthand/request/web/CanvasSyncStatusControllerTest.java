@@ -26,7 +26,7 @@ class CanvasSyncStatusControllerTest {
     private static final Id CANVAS_ID = Id.of("22222222-2222-2222-2222-222222222222");
     private static final Id FIRST_NODE_ID = Id.of("11111111-1111-1111-1111-111111111111");
     private static final Id SECOND_NODE_ID = Id.of("22222222-2222-2222-2222-222222222223");
-    private static final Instant EXPIRES_AT = Instant.parse("2026-12-12T00:05:00Z");
+    private static final Instant EXPIRES_AT = Instant.parse("2099-01-01T00:00:00Z");
 
     private final LeaseFixture leases = new LeaseFixture();
     private final InMemoryTaskRepository tasks = new InMemoryTaskRepository();
