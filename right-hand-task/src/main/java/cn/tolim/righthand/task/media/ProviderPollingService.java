@@ -3,6 +3,7 @@ package cn.tolim.righthand.task.media;
 import cn.tolim.righthand.communal.dictionary.ChannelCapability;
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.communal.validation.Validate;
@@ -13,9 +14,11 @@ import cn.tolim.righthand.domain.channel.AsyncChannelGateway;
 import cn.tolim.righthand.domain.channel.Channel;
 import cn.tolim.righthand.domain.channel.ChannelCost;
 import cn.tolim.righthand.domain.channel.ChannelRepository;
+import cn.tolim.righthand.domain.channel.ChannelRequest;
 import cn.tolim.righthand.domain.channel.ChannelResponse;
 import cn.tolim.righthand.domain.channel.ChannelTaskState;
 import cn.tolim.righthand.domain.channel.GenerationArtifact;
+import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.CheckpointArtifact;
 import cn.tolim.righthand.domain.task.Task;
@@ -24,6 +27,7 @@ import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskRepository;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -46,6 +50,9 @@ public final class ProviderPollingService {
     private static final double RUNNING_PROGRESS_PERCENT = 50.0;
     private static final String RUNNING_PROGRESS_MESSAGE = "provider task running";
     private static final int DEFAULT_MAX_ATTEMPTS = 5;
+    private static final Duration DEFAULT_POLL_TIMEOUT = Duration.ofMinutes(30);
+    private static final TaskFailure PROVIDER_TIMEOUT = new TaskFailure("PROVIDER_TIMEOUT",
+            "Provider task did not finish before the timeout");
 
     private final TaskRepository taskRepository;
     private final ChannelRepository channelRepository;
@@ -53,28 +60,56 @@ public final class ProviderPollingService {
     private final AssetRepository assetRepository;
     private final BillingGateway billingGateway;
     private final TaskProgressPublisher progressPublisher;
+    private final MemoryKernelGateway memoryKernel;
     private final Clock clock;
     private final int maxAttempts;
+    private final Duration pollTimeout;
 
     public ProviderPollingService(TaskRepository taskRepository, ChannelRepository channelRepository,
                                   AsyncChannelGateway channelGateway, AssetRepository assetRepository,
-                                  BillingGateway billingGateway, TaskProgressPublisher progressPublisher, Clock clock) {
+                                  BillingGateway billingGateway, TaskProgressPublisher progressPublisher,
+                                  MemoryKernelGateway memoryKernel, Clock clock) {
         this(taskRepository, channelRepository, channelGateway, assetRepository, billingGateway, progressPublisher,
-                clock, DEFAULT_MAX_ATTEMPTS);
+                memoryKernel, clock, DEFAULT_MAX_ATTEMPTS, DEFAULT_POLL_TIMEOUT);
     }
 
     public ProviderPollingService(TaskRepository taskRepository, ChannelRepository channelRepository,
                                   AsyncChannelGateway channelGateway, AssetRepository assetRepository,
-                                  BillingGateway billingGateway, TaskProgressPublisher progressPublisher, Clock clock,
-                                  int maxAttempts) {
+                                  BillingGateway billingGateway, TaskProgressPublisher progressPublisher,
+                                  MemoryKernelGateway memoryKernel, Clock clock, int maxAttempts) {
+        this(taskRepository, channelRepository, channelGateway, assetRepository, billingGateway, progressPublisher,
+                memoryKernel, clock, maxAttempts, DEFAULT_POLL_TIMEOUT);
+    }
+
+    public ProviderPollingService(TaskRepository taskRepository, ChannelRepository channelRepository,
+                                  AsyncChannelGateway channelGateway, AssetRepository assetRepository,
+                                  BillingGateway billingGateway, TaskProgressPublisher progressPublisher,
+                                  MemoryKernelGateway memoryKernel, Clock clock, int maxAttempts,
+                                  Duration pollTimeout) {
         this.taskRepository = Validate.notNull(taskRepository, "taskRepository");
         this.channelRepository = Validate.notNull(channelRepository, "channelRepository");
         this.channelGateway = Validate.notNull(channelGateway, "channelGateway");
         this.assetRepository = Validate.notNull(assetRepository, "assetRepository");
         this.billingGateway = Validate.notNull(billingGateway, "billingGateway");
         this.progressPublisher = Validate.notNull(progressPublisher, "progressPublisher");
+        this.memoryKernel = Validate.notNull(memoryKernel, "memoryKernel");
         this.clock = Validate.notNull(clock, "clock");
         this.maxAttempts = Validate.range(maxAttempts, "maxAttempts", 1, Integer.MAX_VALUE);
+        Validate.notNull(pollTimeout, "pollTimeout");
+        Validate.isTrue(!pollTimeout.isZero() && !pollTimeout.isNegative(), CommunalErrorCode.INVALID_ARGUMENT,
+                "pollTimeout");
+        this.pollTimeout = pollTimeout;
+    }
+
+    public Task submit(Task task, Channel channel, ChannelRequest request) {
+        Validate.notNull(task, "task");
+        Validate.notNull(channel, "channel");
+        Validate.notNull(request, "request");
+        String providerTaskId = channelGateway.submit(channel, request);
+        TaskCheckpoint checkpoint = task.checkpoint();
+        // The resume token carries the resolved channel name so a redelivered poll reaches the same provider.
+        return task.withCheckpoint(new TaskCheckpoint(List.of(providerTaskId),
+                checkpoint == null ? List.of() : checkpoint.artifacts(), channel.name(), clock.instant()));
     }
 
     public Task poll(Task task) {
@@ -83,12 +118,15 @@ public final class ProviderPollingService {
         if (!isMediaAsync(task) || task.status() != TaskStatus.RUNNING || providerTaskId.isEmpty()) {
             return task;
         }
+        if (pollExpired(task)) {
+            return fail(task, PROVIDER_TIMEOUT);
+        }
         ChannelTaskState state = channelGateway.poll(requireChannel(task), providerTaskId.get());
         return switch (state.status()) {
             case PENDING -> task;
             case RUNNING -> publishRunning(task);
             case SUCCEEDED -> succeed(task, state.result());
-            case FAILED -> fail(task, state);
+            case FAILED -> fail(task, new TaskFailure(state.failureCode(), state.failureMessage()));
             case CANCELLED -> cancel(task);
         };
     }
@@ -110,6 +148,15 @@ public final class ProviderPollingService {
         }
     }
 
+    public static boolean hasProviderTask(Task task) {
+        Validate.notNull(task, "task");
+        return providerTaskId(task).isPresent();
+    }
+
+    private boolean pollExpired(Task task) {
+        return task.checkpoint().updatedAt().plus(pollTimeout).isBefore(clock.instant());
+    }
+
     private Task publishRunning(Task task) {
         progressPublisher.progress(task.taskId(), RUNNING_PROGRESS_PERCENT, RUNNING_PROGRESS_MESSAGE);
         return task;
@@ -118,6 +165,7 @@ public final class ProviderPollingService {
     private Task succeed(Task task, ChannelResponse result) {
         Task finished = task.withCheckpoint(updatedCheckpoint(task.checkpoint(), result))
                 .withStatus(TaskStatus.SUCCEEDED);
+        memoryKernel.remember(task.taskId().value(), task.prompt(), MediaTaskService.artifactSummary(result.artifacts()));
         taskRepository.save(finished);
         registerArtifacts(finished, result.artifacts());
         billingGateway.settle(task.taskId(), actualCost(task, result));
@@ -126,11 +174,11 @@ public final class ProviderPollingService {
         return finished;
     }
 
-    private Task fail(Task task, ChannelTaskState state) {
-        TaskFailure failure = new TaskFailure(state.failureCode(), state.failureMessage());
+    private Task fail(Task task, TaskFailure failure) {
         if (task.attemptCount() < maxAttempts) {
             // A provider failure keeps the reservation, matching the worker retry semantics.
-            Task retrying = task.withStatus(TaskStatus.RETRYING);
+            Task retrying = task.withCheckpoint(withoutProviderTask(task.checkpoint()))
+                    .withStatus(TaskStatus.RETRYING);
             taskRepository.save(retrying);
             progressPublisher.status(task.taskId(), TaskStatus.RETRYING);
             return retrying;
@@ -162,6 +210,11 @@ public final class ProviderPollingService {
             }
         }
         return new TaskCheckpoint(checkpoint.providerTaskIds(), artifacts, checkpoint.resumeToken(), clock.instant());
+    }
+
+    // A retry resubmits the provider request, so the stale provider task id must not be polled again.
+    private TaskCheckpoint withoutProviderTask(TaskCheckpoint checkpoint) {
+        return new TaskCheckpoint(List.of(), checkpoint.artifacts(), checkpoint.resumeToken(), clock.instant());
     }
 
     private static Optional<CheckpointArtifact> checkpointArtifact(GenerationArtifact artifact) {
@@ -201,6 +254,13 @@ public final class ProviderPollingService {
     }
 
     private Optional<Channel> findChannel(Task task) {
+        String resumeChannel = resumeChannel(task);
+        if (resumeChannel != null) {
+            Optional<Channel> named = channelNamed(resumeChannel);
+            if (named.isPresent()) {
+                return named;
+            }
+        }
         for (ChannelCapability capability : ChannelCapability.values()) {
             for (Channel channel : channelRepository.findByCapability(capability)) {
                 if (matches(channel, task)) {
@@ -209,6 +269,22 @@ public final class ProviderPollingService {
             }
         }
         return Optional.empty();
+    }
+
+    private Optional<Channel> channelNamed(String name) {
+        for (ChannelCapability capability : ChannelCapability.values()) {
+            for (Channel channel : channelRepository.findByCapability(capability)) {
+                if (channel.name().equals(name)) {
+                    return Optional.of(channel);
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static String resumeChannel(Task task) {
+        TaskCheckpoint checkpoint = task.checkpoint();
+        return checkpoint == null ? null : checkpoint.resumeToken();
     }
 
     private static boolean matches(Channel channel, Task task) {

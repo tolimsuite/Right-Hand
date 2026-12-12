@@ -13,6 +13,7 @@ import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.Operation;
+import cn.tolim.righthand.domain.channel.AsyncChannelGateway;
 import cn.tolim.righthand.domain.channel.Channel;
 import cn.tolim.righthand.domain.channel.ChannelCost;
 import cn.tolim.righthand.domain.channel.ChannelGateway;
@@ -20,6 +21,7 @@ import cn.tolim.righthand.domain.channel.ChannelModel;
 import cn.tolim.righthand.domain.channel.ChannelRepository;
 import cn.tolim.righthand.domain.channel.ChannelRequest;
 import cn.tolim.righthand.domain.channel.ChannelResponse;
+import cn.tolim.righthand.domain.channel.ChannelTaskState;
 import cn.tolim.righthand.domain.channel.ChannelUsage;
 import cn.tolim.righthand.domain.channel.GenerationArtifact;
 import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
@@ -27,6 +29,7 @@ import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.DelayedTaskScheduler;
 import cn.tolim.righthand.domain.task.Task;
+import cn.tolim.righthand.domain.task.TaskCheckpoint;
 import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.domain.task.TaskSearchCriteria;
 import cn.tolim.righthand.domain.task.TaskStatusSummary;
@@ -61,11 +64,14 @@ class MediaTaskServiceTest {
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingChannelRepository channels = new RecordingChannelRepository();
     private final RecordingChannelGateway gateway = new RecordingChannelGateway();
+    private final RecordingAsyncChannelGateway asyncGateway = new RecordingAsyncChannelGateway();
     private final RecordingMemoryKernel memory = new RecordingMemoryKernel();
     private final RecordingAssetRepository assets = new RecordingAssetRepository();
     private final RecordingBilling billing = new RecordingBilling();
     private final RecordingPublisher publisher = new RecordingPublisher();
     private final RecordingScheduler scheduler = new RecordingScheduler();
+    private final ProviderPollingService polling = new ProviderPollingService(repository, channels, asyncGateway,
+            assets, billing, publisher, memory, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void settlesTheReportedActualCostAndRegistersTheArtifacts() {
@@ -294,56 +300,156 @@ class MediaTaskServiceTest {
         ModelAdmissionLimiter limiter = new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC));
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         FixedBackoff backoff = FixedBackoff.of(Duration.ofSeconds(30));
+        Duration pollInterval = Duration.ofSeconds(5);
 
         assertThrows(BizException.class,
                 () -> new MediaTaskService(null, channels, gateway, memory, assets, billing, publisher, limiter, clock,
-                        backoff, scheduler, 2));
+                        backoff, scheduler, polling, pollInterval, 2));
         assertThrows(BizException.class,
                 () -> new MediaTaskService(repository, null, gateway, memory, assets, billing, publisher, limiter, clock,
-                        backoff, scheduler, 2));
+                        backoff, scheduler, polling, pollInterval, 2));
         assertThrows(BizException.class,
                 () -> new MediaTaskService(repository, channels, null, memory, assets, billing, publisher, limiter,
-                        clock, backoff, scheduler, 2));
+                        clock, backoff, scheduler, polling, pollInterval, 2));
         assertThrows(BizException.class,
                 () -> new MediaTaskService(repository, channels, gateway, null, assets, billing, publisher, limiter,
-                        clock, backoff, scheduler, 2));
+                        clock, backoff, scheduler, polling, pollInterval, 2));
         assertThrows(BizException.class,
                 () -> new MediaTaskService(repository, channels, gateway, memory, null, billing, publisher, limiter,
-                        clock, backoff, scheduler, 2));
+                        clock, backoff, scheduler, polling, pollInterval, 2));
         assertThrows(BizException.class,
                 () -> new MediaTaskService(repository, channels, gateway, memory, assets, null, publisher, limiter,
-                        clock, backoff, scheduler, 2));
+                        clock, backoff, scheduler, polling, pollInterval, 2));
         assertThrows(BizException.class,
                 () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, null, limiter,
-                        clock, backoff, scheduler, 2));
+                        clock, backoff, scheduler, polling, pollInterval, 2));
         assertThrows(BizException.class,
                 () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, null,
-                        clock, backoff, scheduler, 2));
+                        clock, backoff, scheduler, polling, pollInterval, 2));
         assertThrows(BizException.class,
                 () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
-                        null, backoff, scheduler, 2));
+                        null, backoff, scheduler, polling, pollInterval, 2));
         assertThrows(BizException.class,
                 () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
-                        clock, null, scheduler, 2));
+                        clock, null, scheduler, polling, pollInterval, 2));
         assertThrows(BizException.class,
                 () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
-                        clock, backoff, null, 2));
+                        clock, backoff, null, polling, pollInterval, 2));
         assertThrows(BizException.class,
                 () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
-                        clock, backoff, scheduler, 0));
+                        clock, backoff, scheduler, null, pollInterval, 2));
+        assertThrows(BizException.class,
+                () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
+                        clock, backoff, scheduler, polling, Duration.ZERO, 2));
+        assertThrows(BizException.class,
+                () -> new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
+                        clock, backoff, scheduler, polling, pollInterval, 0));
     }
 
     @Test
     void detectsMediaTasksFromTheKindOption() {
         assertTrue(MediaTaskService.isMediaTask(task(0, Map.of("kind", "media"))));
         assertTrue(MediaTaskService.isMediaTask(task(0, Map.of("kind", " MEDIA "))));
+        assertTrue(MediaTaskService.isMediaTask(task(0, Map.of("kind", "media-async"))));
+        assertTrue(MediaTaskService.isAsyncMediaTask(task(0, Map.of("kind", " MEDIA-ASYNC "))));
+        assertFalse(MediaTaskService.isAsyncMediaTask(task(0, Map.of("kind", "media"))));
         assertFalse(MediaTaskService.isMediaTask(task(0, Map.of("kind", "agent"))));
         assertFalse(MediaTaskService.isMediaTask(agentTask()));
     }
 
+    @Test
+    void submitsTheProviderJobAndSchedulesTheFirstPoll() {
+        repository.put(asyncTask(0, Map.of()));
+        channels.put(videoChannel("veo-1"));
+        asyncGateway.submitted = "provider-9";
+
+        TaskWorkerOutcome outcome = service(3, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
+                .executeMedia(repository.task());
+
+        assertEquals(new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, TASK_ID,
+                Duration.ofSeconds(5)), outcome);
+        Task saved = repository.find(TASK_ID);
+        assertEquals(TaskStatus.RUNNING, saved.status());
+        assertEquals(1, saved.attemptCount());
+        assertEquals(List.of("provider-9"), saved.checkpoint().providerTaskIds());
+        assertEquals(List.of("videos:a red fox"), asyncGateway.submits);
+        assertEquals(List.of("10.0:provider task submitted"), publisher.progresses);
+        assertEquals(List.of(TASK_ID + "@PT5S"), scheduler.scheduled);
+        assertEquals(List.of(TaskStatus.RUNNING), publisher.statuses);
+        assertEquals(List.of(), billing.settled);
+    }
+
+    @Test
+    void keepsPollingWhileTheProviderTaskRuns() {
+        repository.put(asyncSubmittedTask(1));
+        channels.put(videoChannel("veo-1"));
+        asyncGateway.state = ChannelTaskState.running();
+
+        TaskWorkerOutcome outcome = service(3, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
+                .executeMedia(repository.task());
+
+        assertEquals(new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, TASK_ID,
+                Duration.ofSeconds(5)), outcome);
+        assertEquals(List.of("videos:provider-9"), asyncGateway.polls);
+        assertEquals(List.of("50.0:provider task running"), publisher.progresses);
+        assertEquals(List.of(TASK_ID + "@PT5S"), scheduler.scheduled);
+        assertEquals(TaskStatus.RUNNING, repository.find(TASK_ID).status());
+    }
+
+    @Test
+    void completesTheTaskWhenTheProviderTaskSucceeded() {
+        repository.put(asyncSubmittedTask(1));
+        channels.put(videoChannel("veo-1"));
+        asyncGateway.state = ChannelTaskState.succeeded(artifactResponse(null));
+
+        TaskWorkerOutcome outcome = service(3, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
+                .executeMedia(repository.task());
+
+        assertEquals(new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, TASK_ID, null), outcome);
+        Task saved = repository.find(TASK_ID);
+        assertEquals(TaskStatus.SUCCEEDED, saved.status());
+        assertEquals(List.of(), scheduler.scheduled);
+        assertEquals(1, assets.saved.size());
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.settled);
+        assertEquals(1, memory.remembered.size());
+        assertTrue(memory.remembered.get(0).contains(URI));
+        assertEquals(List.of(TaskStatus.SUCCEEDED), publisher.statuses);
+    }
+
+    @Test
+    void schedulesABackoffWhenTheProviderTaskFailed() {
+        repository.put(asyncSubmittedTask(1));
+        channels.put(videoChannel("veo-1"));
+        asyncGateway.state = ChannelTaskState.failed("PROVIDER_REJECTED", "provider rejected the request");
+
+        TaskWorkerOutcome outcome = service(3, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
+                .executeMedia(repository.task());
+
+        assertEquals(new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, TASK_ID,
+                Duration.ofSeconds(30)), outcome);
+        Task saved = repository.find(TASK_ID);
+        assertEquals(TaskStatus.RETRYING, saved.status());
+        assertEquals(List.of(), saved.checkpoint().providerTaskIds());
+        assertEquals(List.of(TASK_ID + "@PT30S"), scheduler.scheduled);
+        assertEquals(List.of(), billing.released);
+    }
+
+    @Test
+    void rejectsAnAsyncJobForANonVideoCapability() {
+        repository.put(asyncTask(0, Map.of("capability", "image")));
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service(3, new ModelAdmissionLimiter(1, Clock.fixed(NOW, ZoneOffset.UTC)))
+                        .executeMedia(repository.task()));
+
+        assertEquals(TaskErrorCode.MEDIA_MODEL_UNAVAILABLE, exception.errorCode());
+        assertEquals(List.of(), asyncGateway.submits);
+    }
+
     private MediaTaskService service(int maxAttempts, ModelAdmissionLimiter limiter) {
         return new MediaTaskService(repository, channels, gateway, memory, assets, billing, publisher, limiter,
-                Clock.fixed(NOW, ZoneOffset.UTC), FixedBackoff.of(Duration.ofSeconds(30)), scheduler, maxAttempts);
+                Clock.fixed(NOW, ZoneOffset.UTC), FixedBackoff.of(Duration.ofSeconds(30)), scheduler, polling,
+                Duration.ofSeconds(5), maxAttempts);
     }
 
     private static Task task(int attemptCount, Map<String, Object> overrides) {
@@ -355,6 +461,23 @@ class MediaTaskServiceTest {
                 options, TaskStatus.PENDING, null, null, attemptCount, NOW);
     }
 
+    private static Task asyncTask(int attemptCount, Map<String, Object> overrides) {
+        Map<String, Object> options = new HashMap<>();
+        options.put("kind", "media-async");
+        options.put("capability", "video");
+        options.put("estimatedCost", "0.10");
+        options.putAll(overrides);
+        return new Task(TASK_ID, CANVAS_ID, 1, "a red fox", null, (String) options.remove("modelId"),
+                options, TaskStatus.PENDING, null, null, attemptCount, NOW);
+    }
+
+    private static Task asyncSubmittedTask(int attemptCount) {
+        Task pending = asyncTask(attemptCount, Map.of());
+        return new Task(pending.taskId(), pending.canvasId(), pending.canvasVersion(), pending.prompt(),
+                pending.providerId(), pending.modelId(), pending.options(), TaskStatus.RUNNING, null,
+                new TaskCheckpoint(List.of("provider-9"), List.of(), "videos", NOW), attemptCount, NOW);
+    }
+
     private static Task agentTask() {
         return new Task(TASK_ID, CANVAS_ID, 1, "a red fox", null, null, Map.of(), TaskStatus.PENDING, null, null, 0,
                 NOW);
@@ -363,6 +486,11 @@ class MediaTaskServiceTest {
     private static Channel imageChannel(String modelId) {
         return new Channel(Id.generate(), "images", true,
                 List.of(new ChannelModel(modelId, ChannelCapability.IMAGE)));
+    }
+
+    private static Channel videoChannel(String modelId) {
+        return new Channel(Id.generate(), "videos", true,
+                List.of(new ChannelModel(modelId, ChannelCapability.VIDEO)));
     }
 
     private static ChannelResponse artifactResponse(ChannelCost cost) {
@@ -464,6 +592,32 @@ class MediaTaskServiceTest {
                 throw failure;
             }
             return response;
+        }
+    }
+
+    private static final class RecordingAsyncChannelGateway implements AsyncChannelGateway {
+
+        private final List<String> submits = new ArrayList<>();
+        private final List<String> polls = new ArrayList<>();
+        private final List<String> cancels = new ArrayList<>();
+        private String submitted = "provider-1";
+        private ChannelTaskState state = ChannelTaskState.pending();
+
+        @Override
+        public String submit(Channel channel, ChannelRequest request) {
+            submits.add(channel.name() + ':' + request.prompt());
+            return submitted;
+        }
+
+        @Override
+        public ChannelTaskState poll(Channel channel, String providerTaskId) {
+            polls.add(channel.name() + ':' + providerTaskId);
+            return state;
+        }
+
+        @Override
+        public void cancel(Channel channel, String providerTaskId) {
+            cancels.add(providerTaskId);
         }
     }
 
@@ -574,6 +728,7 @@ class MediaTaskServiceTest {
     private static final class RecordingPublisher implements TaskProgressPublisher {
 
         private final List<TaskStatus> statuses = new ArrayList<>();
+        private final List<String> progresses = new ArrayList<>();
         private final List<String> results = new ArrayList<>();
         private final List<String> errors = new ArrayList<>();
 
@@ -584,7 +739,7 @@ class MediaTaskServiceTest {
 
         @Override
         public void progress(Id taskId, double percent, String message) {
-            throw new AssertionError("progress must not be called");
+            progresses.add(percent + ":" + message);
         }
 
         @Override

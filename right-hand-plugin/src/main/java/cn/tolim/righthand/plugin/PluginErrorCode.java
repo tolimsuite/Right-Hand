@@ -45,7 +45,9 @@ public enum PluginErrorCode implements ErrorCode {
     VIDEO_COMPOSITION_EXECUTABLE_UNAVAILABLE(4026, HttpStatus.SERVICE_UNAVAILABLE,
             "plugin.video_composition_executable_unavailable", false),
     VIDEO_COMPOSITION_IO_FAILED(4027, HttpStatus.INTERNAL_SERVER_ERROR,
-            "plugin.video_composition_io_failed", false);
+            "plugin.video_composition_io_failed", false),
+    ASYNC_MEDIA_UNSUPPORTED(4028, HttpStatus.UNPROCESSABLE_ENTITY, "plugin.async_media_unsupported", false),
+    ASYNC_CANCEL_UNSUPPORTED(4029, HttpStatus.SERVICE_UNAVAILABLE, "plugin.async_cancel_unsupported", false);
 
     private final int number;
     private final HttpStatus httpStatus;

@@ -19,6 +19,7 @@ import cn.tolim.cuckoo4j.provider.OpenAiCompatibleProvider;
 import cn.tolim.righthand.communal.dictionary.ChannelCapability;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.domain.channel.AsyncChannelGateway;
 import cn.tolim.righthand.domain.channel.ChannelGateway;
 import cn.tolim.righthand.plugin.ChannelGatewayRouter;
 import cn.tolim.righthand.plugin.PluginErrorCode;
@@ -60,6 +61,12 @@ public final class Cuckoo4jAssembly {
             gateways.add(new LlmChannelGateway(llmClientsByChannel));
         }
         return new ChannelGatewayRouter(gateways);
+    }
+
+    public static AsyncChannelGateway asyncGateway(List<MediaModelConfig> media, Path workDirectory) {
+        Validate.notNull(media, "media");
+        Path workDir = Validate.notNull(workDirectory, "workDirectory");
+        return new Cuckoo4jAsyncChannelGateway(build(media, workDir).registry());
     }
 
     private static Cuckoo4j build(List<MediaModelConfig> media, Path workDirectory) {

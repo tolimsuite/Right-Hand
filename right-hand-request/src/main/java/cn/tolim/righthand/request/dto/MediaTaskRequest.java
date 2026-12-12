@@ -8,5 +8,6 @@ public record MediaTaskRequest(@NotBlank String canvasId,
                                @NotBlank String capability,
                                @NotBlank String prompt,
                                String modelId,
-                               Map<String, Object> options) {
+                               Map<String, Object> options,
+                               Boolean async) {
 }

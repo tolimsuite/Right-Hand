@@ -46,12 +46,15 @@ public final class MediaTaskService {
 
     static final String KIND_OPTION = "kind";
     static final String MEDIA_KIND = "media";
+    static final String MEDIA_ASYNC_KIND = "media-async";
     static final String CAPABILITY_OPTION = "capability";
 
     private static final String SHA256_METADATA = "sha256";
     private static final String SIZE_BYTES_METADATA = "sizeBytes";
     // A lease outlives a slow provider call but still frees the slot when a worker dies without releasing it.
     private static final Duration LEASE_TTL = Duration.ofMinutes(10);
+    private static final double SUBMITTED_PROGRESS_PERCENT = 10.0;
+    private static final String SUBMITTED_PROGRESS_MESSAGE = "provider task submitted";
     private static final TaskFailure MEDIA_FAILURE = new TaskFailure("MEDIA_FAILED", "Media generation failed");
 
     private final TaskRepository repository;
@@ -65,6 +68,8 @@ public final class MediaTaskService {
     private final Clock clock;
     private final BackoffPolicy backoffPolicy;
     private final DelayedTaskScheduler scheduler;
+    private final ProviderPollingService providerPollingService;
+    private final Duration providerPollInterval;
     private final int maxAttempts;
 
     public MediaTaskService(TaskRepository repository, ChannelRepository channelRepository,
@@ -72,6 +77,7 @@ public final class MediaTaskService {
                             AssetRepository assetRepository, BillingGateway billingGateway,
                             TaskProgressPublisher progressPublisher, ModelAdmissionLimiter admissionLimiter,
                             Clock clock, BackoffPolicy backoffPolicy, DelayedTaskScheduler scheduler,
+                            ProviderPollingService providerPollingService, Duration providerPollInterval,
                             int maxAttempts) {
         this.repository = Validate.notNull(repository, "repository");
         this.channelRepository = Validate.notNull(channelRepository, "channelRepository");
@@ -84,17 +90,35 @@ public final class MediaTaskService {
         this.clock = Validate.notNull(clock, "clock");
         this.backoffPolicy = Validate.notNull(backoffPolicy, "backoffPolicy");
         this.scheduler = Validate.notNull(scheduler, "scheduler");
+        this.providerPollingService = Validate.notNull(providerPollingService, "providerPollingService");
+        Validate.notNull(providerPollInterval, "providerPollInterval");
+        Validate.isTrue(!providerPollInterval.isZero() && !providerPollInterval.isNegative(),
+                CommunalErrorCode.INVALID_ARGUMENT, "providerPollInterval");
+        this.providerPollInterval = providerPollInterval;
         this.maxAttempts = Validate.range(maxAttempts, "maxAttempts", 1, Integer.MAX_VALUE);
     }
 
     public static boolean isMediaTask(Task task) {
         Validate.notNull(task, "task");
         Object kind = task.options().get(KIND_OPTION);
-        return kind != null && MEDIA_KIND.equalsIgnoreCase(String.valueOf(kind).strip());
+        if (kind == null) {
+            return false;
+        }
+        String value = String.valueOf(kind).strip();
+        return MEDIA_KIND.equalsIgnoreCase(value) || MEDIA_ASYNC_KIND.equalsIgnoreCase(value);
+    }
+
+    public static boolean isAsyncMediaTask(Task task) {
+        Validate.notNull(task, "task");
+        Object kind = task.options().get(KIND_OPTION);
+        return kind != null && MEDIA_ASYNC_KIND.equalsIgnoreCase(String.valueOf(kind).strip());
     }
 
     public TaskWorkerOutcome executeMedia(Task task) {
         Validate.notNull(task, "task");
+        if (isAsyncMediaTask(task)) {
+            return executeAsyncMedia(task);
+        }
         ChannelCapability capability = requireCapability(task);
         Money estimate = ApprovalExecutionService.estimateOf(task);
         Channel channel = requireChannel(capability, task.modelId());
@@ -143,9 +167,78 @@ public final class MediaTaskService {
         return new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, task.taskId(), null);
     }
 
+    private TaskWorkerOutcome executeAsyncMedia(Task task) {
+        ChannelCapability capability = requireCapability(task);
+        if (capability != ChannelCapability.VIDEO) {
+            // A provider-hosted job only exists for the asynchronous video protocol.
+            throw new BizException(TaskErrorCode.MEDIA_MODEL_UNAVAILABLE, capability.code());
+        }
+        Channel channel = requireChannel(capability, task.modelId());
+        if (ProviderPollingService.hasProviderTask(task)) {
+            return pollProvider(task);
+        }
+        String modelId = task.modelId() == null ? channel.models().get(0).modelId() : task.modelId();
+        String modelKey = channel.name() + ':' + modelId;
+        Optional<ModelAdmissionLimiter.Lease> lease = admissionLimiter.acquire(modelKey, LEASE_TTL);
+        if (lease.isEmpty()) {
+            throw new BizException(TaskErrorCode.MODEL_ADMISSION_REJECTED, modelKey);
+        }
+        try {
+            Task running = task.withAttempt().withStatus(TaskStatus.RUNNING);
+            repository.save(running);
+            progressPublisher.status(running.taskId(), TaskStatus.RUNNING);
+            Task parked;
+            try {
+                String generationPrompt = memoryKernel.recall(running.taskId().value(), running.prompt());
+                parked = providerPollingService.submit(running, channel,
+                        new ChannelRequest(modelId, generationPrompt, running.options()));
+            } catch (RuntimeException ignored) {
+                return failed(running);
+            }
+            if (isCancelled(running.taskId())) {
+                providerPollingService.cancelRemote(parked);
+                return new TaskWorkerOutcome(TaskWorkerOutcome.State.CANCELLED, running.taskId(), null);
+            }
+            repository.save(parked);
+            progressPublisher.progress(running.taskId(), SUBMITTED_PROGRESS_PERCENT, SUBMITTED_PROGRESS_MESSAGE);
+            scheduler.schedule(running.taskId(), providerPollInterval);
+            return new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, running.taskId(),
+                    providerPollInterval);
+        } finally {
+            admissionLimiter.release(lease.get());
+        }
+    }
+
+    private TaskWorkerOutcome pollProvider(Task task) {
+        Task polled;
+        try {
+            polled = providerPollingService.poll(task);
+        } catch (RuntimeException failure) {
+            // A provider or memory-kernel failure keeps the task running; the next wake-up polls again.
+            scheduler.schedule(task.taskId(), providerPollInterval);
+            return new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, task.taskId(),
+                    providerPollInterval);
+        }
+        return switch (polled.status()) {
+            case SUCCEEDED -> new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, task.taskId(), null);
+            case FAILED -> new TaskWorkerOutcome(TaskWorkerOutcome.State.FAILED, task.taskId(), null);
+            case CANCELLED -> new TaskWorkerOutcome(TaskWorkerOutcome.State.CANCELLED, task.taskId(), null);
+            case RETRYING -> {
+                Duration delay = backoffPolicy.delay(polled.attemptCount());
+                scheduler.schedule(task.taskId(), delay);
+                yield new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, task.taskId(), delay);
+            }
+            case PENDING, RUNNING -> {
+                scheduler.schedule(task.taskId(), providerPollInterval);
+                yield new TaskWorkerOutcome(TaskWorkerOutcome.State.RETRY_SCHEDULED, task.taskId(),
+                        providerPollInterval);
+            }
+        };
+    }
+
     private TaskWorkerOutcome succeeded(Task running, ChannelResponse response, Money estimate) {
         try {
-            memoryKernel.remember(running.taskId().value(), running.prompt(), summaryOf(response));
+            memoryKernel.remember(running.taskId().value(), running.prompt(), artifactSummary(response.artifacts()));
         } catch (RuntimeException ignored) {
             // A generation that cannot be written back retries so the memory kernel stays authoritative.
             return failed(running);
@@ -187,11 +280,11 @@ public final class MediaTaskService {
         return cost == null ? estimate : cost.actual();
     }
 
-    private static String summaryOf(ChannelResponse response) {
-        if (response.artifacts().isEmpty()) {
+    static String artifactSummary(List<GenerationArtifact> artifacts) {
+        if (artifacts.isEmpty()) {
             return "Media task succeeded without artifacts";
         }
-        return response.artifacts().stream()
+        return artifacts.stream()
                 .map(artifact -> artifact.mediaType() + " " + artifact.uri())
                 .collect(Collectors.joining("\n"));
     }

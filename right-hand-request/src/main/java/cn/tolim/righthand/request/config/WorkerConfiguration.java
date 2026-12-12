@@ -17,6 +17,7 @@ import cn.tolim.righthand.domain.task.TaskReclaimer;
 import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.task.media.MediaTaskService;
 import cn.tolim.righthand.task.media.ModelAdmissionLimiter;
+import cn.tolim.righthand.task.media.ProviderPollingService;
 import cn.tolim.righthand.task.worker.RetryPromoter;
 import cn.tolim.righthand.task.worker.TaskRecoveryService;
 import cn.tolim.righthand.task.worker.TaskWorker;
@@ -67,10 +68,13 @@ public class WorkerConfiguration {
                                              TaskProgressPublisher progressPublisher,
                                              ModelAdmissionLimiter modelAdmissionLimiter,
                                              BackoffPolicy backoffPolicy, DelayedTaskScheduler delayedTaskScheduler,
+                                             ProviderPollingService providerPollingService,
+                                             @Value("${right-hand.media.provider-poll-interval:5s}")
+                                             Duration providerPollInterval,
                                              @Value("${right-hand.worker.max-attempts:5}") int maxAttempts) {
         return new MediaTaskService(taskRepository, channelRepository, channelGateway, memoryKernel,
                 assetRepository, billingGateway, progressPublisher, modelAdmissionLimiter, Clock.systemUTC(),
-                backoffPolicy, delayedTaskScheduler, maxAttempts);
+                backoffPolicy, delayedTaskScheduler, providerPollingService, providerPollInterval, maxAttempts);
     }
 
     @Bean

@@ -22,6 +22,7 @@ import cn.tolim.righthand.domain.channel.ChannelTaskState;
 import cn.tolim.righthand.domain.channel.ChannelUsage;
 import cn.tolim.righthand.domain.channel.GenerationArtifact;
 import cn.tolim.righthand.domain.canvas.Operation;
+import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.CheckpointArtifact;
@@ -34,6 +35,7 @@ import cn.tolim.righthand.domain.task.TaskStatusSummary;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -63,8 +65,9 @@ class ProviderPollingServiceTest {
     private final RecordingAssetRepository assets = new RecordingAssetRepository();
     private final RecordingBilling billing = new RecordingBilling();
     private final RecordingPublisher publisher = new RecordingPublisher();
+    private final RecordingMemoryKernel memoryKernel = new RecordingMemoryKernel();
     private final ProviderPollingService service = new ProviderPollingService(tasks, channels, gateway, assets,
-            billing, publisher, Clock.fixed(NOW, ZoneOffset.UTC));
+            billing, publisher, memoryKernel, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void publishesProgressWhileTheProviderRuns() {
@@ -117,6 +120,7 @@ class ProviderPollingServiceTest {
         assertEquals(List.of(), billing.released);
         assertEquals(List.of(List.of()), publisher.results);
         assertEquals(List.of(TaskStatus.SUCCEEDED), publisher.statuses);
+        assertEquals(List.of(task.taskId().value() + ":image/png file:///a.png"), memoryKernel.remembered);
         MediaAsset asset = singleAsset();
         assertEquals(task.taskId(), asset.taskId());
         assertEquals(task.canvasId(), asset.canvasId());
@@ -166,6 +170,7 @@ class ProviderPollingServiceTest {
 
         assertEquals(TaskStatus.RETRYING, polled.status());
         assertEquals(TaskStatus.RETRYING, tasks.get(task.taskId()).status());
+        assertEquals(List.of(), tasks.get(task.taskId()).checkpoint().providerTaskIds());
         assertEquals(List.of(TaskStatus.RETRYING), publisher.statuses);
         assertEquals(List.of(), publisher.errors);
         assertEquals(List.of(), billing.settled);
@@ -173,9 +178,54 @@ class ProviderPollingServiceTest {
     }
 
     @Test
+    void failsWithAProviderTimeoutWhenTheProviderOutlivesThePollTimeout() {
+        ProviderPollingService timedOut = new ProviderPollingService(tasks, channels, gateway, assets, billing,
+                publisher, memoryKernel, Clock.fixed(NOW.plusSeconds(61), ZoneOffset.UTC), 1, Duration.ofMinutes(1));
+        Task task = runningTask(Map.of("kind", "media-async", "estimatedCost", "0.10"));
+        tasks.put(task);
+
+        Task polled = timedOut.poll(task);
+
+        assertEquals(TaskStatus.FAILED, polled.status());
+        assertEquals("PROVIDER_TIMEOUT", tasks.get(task.taskId()).failure().code());
+        assertEquals(List.of(task.taskId()), billing.released);
+        assertEquals(List.of("PROVIDER_TIMEOUT:Provider task did not finish before the timeout"), publisher.errors);
+        assertEquals(List.of(TaskStatus.FAILED), publisher.statuses);
+        assertEquals(List.of(), gateway.polls);
+    }
+
+    @Test
+    void leavesTheTaskRunningWhenThePollStaysInsideTheTimeout() {
+        ProviderPollingService patient = new ProviderPollingService(tasks, channels, gateway, assets, billing,
+                publisher, memoryKernel, Clock.fixed(NOW.plusSeconds(59), ZoneOffset.UTC), 1, Duration.ofMinutes(1));
+        Task task = runningTask(Map.of("kind", "media-async", "estimatedCost", "0.10"));
+        tasks.put(task);
+        gateway.state = ChannelTaskState.running();
+
+        Task polled = patient.poll(task);
+
+        assertEquals(TaskStatus.RUNNING, polled.status());
+        assertEquals(List.of("openai:" + PROVIDER_TASK_ID), gateway.polls);
+    }
+
+    @Test
+    void submitsTheProviderTaskAndParksItsIdentifier() {
+        Task task = runningTask(Map.of("kind", "media-async", "estimatedCost", "0.10"), null);
+        gateway.submitted = "provider-2";
+
+        Task parked = service.submit(task, channel(), ChannelRequest.of("gpt-image-1", "draw a cat"));
+
+        assertEquals(List.of("provider-2"), parked.checkpoint().providerTaskIds());
+        assertEquals("openai", parked.checkpoint().resumeToken());
+        assertEquals(NOW, parked.checkpoint().updatedAt());
+        assertEquals(TaskStatus.RUNNING, parked.status());
+        assertEquals(List.of("openai:draw a cat"), gateway.submits);
+    }
+
+    @Test
     void failsTerminallyAndReleasesTheReservationWhenAttemptsAreExhausted() {
         ProviderPollingService exhausted = new ProviderPollingService(tasks, channels, gateway, assets, billing,
-                publisher, Clock.fixed(NOW, ZoneOffset.UTC), 1);
+                publisher, memoryKernel, Clock.fixed(NOW, ZoneOffset.UTC), 1);
         Task task = runningTask(Map.of("kind", "media-async", "estimatedCost", "0.10"));
         tasks.put(task);
         gateway.state = ChannelTaskState.failed("PROVIDER_TIMEOUT", "provider timed out");
@@ -294,21 +344,32 @@ class ProviderPollingServiceTest {
     void rejectsInvalidConstruction() {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         assertThrows(BizException.class,
-                () -> new ProviderPollingService(null, channels, gateway, assets, billing, publisher, clock));
+                () -> new ProviderPollingService(null, channels, gateway, assets, billing, publisher, memoryKernel,
+                        clock));
         assertThrows(BizException.class,
-                () -> new ProviderPollingService(tasks, null, gateway, assets, billing, publisher, clock));
+                () -> new ProviderPollingService(tasks, null, gateway, assets, billing, publisher, memoryKernel, clock));
         assertThrows(BizException.class,
-                () -> new ProviderPollingService(tasks, channels, null, assets, billing, publisher, clock));
+                () -> new ProviderPollingService(tasks, channels, null, assets, billing, publisher, memoryKernel,
+                        clock));
         assertThrows(BizException.class,
-                () -> new ProviderPollingService(tasks, channels, gateway, null, billing, publisher, clock));
+                () -> new ProviderPollingService(tasks, channels, gateway, null, billing, publisher, memoryKernel,
+                        clock));
         assertThrows(BizException.class,
-                () -> new ProviderPollingService(tasks, channels, gateway, assets, null, publisher, clock));
+                () -> new ProviderPollingService(tasks, channels, gateway, assets, null, publisher, memoryKernel,
+                        clock));
         assertThrows(BizException.class,
-                () -> new ProviderPollingService(tasks, channels, gateway, assets, billing, null, clock));
+                () -> new ProviderPollingService(tasks, channels, gateway, assets, billing, null, memoryKernel, clock));
         assertThrows(BizException.class,
-                () -> new ProviderPollingService(tasks, channels, gateway, assets, billing, publisher, null));
+                () -> new ProviderPollingService(tasks, channels, gateway, assets, billing, publisher, null, clock));
         assertThrows(BizException.class,
-                () -> new ProviderPollingService(tasks, channels, gateway, assets, billing, publisher, clock, 0));
+                () -> new ProviderPollingService(tasks, channels, gateway, assets, billing, publisher, memoryKernel,
+                        null));
+        assertThrows(BizException.class,
+                () -> new ProviderPollingService(tasks, channels, gateway, assets, billing, publisher, memoryKernel,
+                        clock, 0));
+        assertThrows(BizException.class,
+                () -> new ProviderPollingService(tasks, channels, gateway, assets, billing, publisher, memoryKernel,
+                        clock, 1, Duration.ZERO));
     }
 
     private MediaAsset singleAsset() {
@@ -338,6 +399,11 @@ class ProviderPollingServiceTest {
         return new ChannelResponse(null,
                 List.of(new GenerationArtifact("file:///a.png", "image/png", artifactMetadata)), List.of(), cost,
                 ChannelUsage.empty(), Map.of());
+    }
+
+    private static Channel channel() {
+        return new Channel(Id.generate(), "openai", true,
+                List.of(new ChannelModel("gpt-image-1", ChannelCapability.IMAGE)));
     }
 
     private static final class InMemoryTaskRepository implements TaskRepository {
@@ -423,12 +489,15 @@ class ProviderPollingServiceTest {
 
         private final List<String> polls = new ArrayList<>();
         private final List<String> cancels = new ArrayList<>();
+        private final List<String> submits = new ArrayList<>();
         private ChannelTaskState state = ChannelTaskState.running();
         private RuntimeException cancelFailure;
+        private String submitted = "provider-submitted";
 
         @Override
         public String submit(Channel channel, ChannelRequest request) {
-            throw new AssertionError("submit must not be called");
+            submits.add(channel.name() + ":" + request.prompt());
+            return submitted;
         }
 
         @Override
@@ -443,6 +512,21 @@ class ProviderPollingServiceTest {
                 throw cancelFailure;
             }
             cancels.add(providerTaskId);
+        }
+    }
+
+    private static final class RecordingMemoryKernel implements MemoryKernelGateway {
+
+        private final List<String> remembered = new ArrayList<>();
+
+        @Override
+        public String recall(String sessionId, String prompt) {
+            return prompt;
+        }
+
+        @Override
+        public void remember(String sessionId, String userText, String assistantText) {
+            remembered.add(sessionId + ":" + assistantText);
         }
     }
 
