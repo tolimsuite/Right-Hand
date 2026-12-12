@@ -7,18 +7,21 @@ import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter.DataWithMediaType;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
 import java.time.Duration;
-import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -26,22 +29,29 @@ import java.util.concurrent.TimeUnit;
 import cn.tolim.righthand.sse.event.SseEvent;
 import cn.tolim.righthand.sse.event.SseEventType;
 import cn.tolim.righthand.sse.event.TaskStatusData;
+import cn.tolim.righthand.sse.store.SseEventStore;
 
 public final class SseEmitterRegistry {
 
     // Ported from open-ai-canvas (MIT), backend/internal/handler/agent.go (15s ": heartbeat" comment frame).
     static final String HEARTBEAT_FRAME = ": heartbeat\n\n";
     static final Duration DEFAULT_HEARTBEAT_INTERVAL = Duration.ofSeconds(15);
+    static final int MAX_PENDING_EVENTS = SseEventStore.RETAINED_EVENTS_PER_TASK;
+
+    private static final Logger log = LoggerFactory.getLogger(SseEmitterRegistry.class);
 
     private final Map<Id, CopyOnWriteArrayList<SseSubscription>> subscriptions = new ConcurrentHashMap<>();
     private final Map<SseEmitter, SseSubscription> byEmitter = new ConcurrentHashMap<>();
     private final Map<SseEmitter, ScheduledFuture<?>> heartbeats = new ConcurrentHashMap<>();
-    private final ScheduledExecutorService heartbeatExecutor = Executors.newSingleThreadScheduledExecutor(
+    private final ScheduledExecutorService heartbeatScheduler = Executors.newSingleThreadScheduledExecutor(
             runnable -> {
                 Thread thread = new Thread(runnable, "sse-heartbeat");
                 thread.setDaemon(true);
                 return thread;
             });
+    // Writes block on slow clients, so they run on virtual threads instead of the publishing worker.
+    private final ExecutorService deliveryExecutor = Executors.newThreadPerTaskExecutor(
+            Thread.ofVirtual().name("sse-delivery-", 0).factory());
     private final ObjectMapper mapper;
     private final Duration heartbeatInterval;
 
@@ -71,17 +81,18 @@ public final class SseEmitterRegistry {
         SseSubscription subscription = new SseSubscription(taskId, emitter, replaying);
         subscriptions.computeIfAbsent(taskId, ignored -> new CopyOnWriteArrayList<>()).add(subscription);
         byEmitter.put(emitter, subscription);
-        emitter.onCompletion(() -> unregister(taskId, emitter));
-        emitter.onTimeout(() -> unregister(taskId, emitter));
-        emitter.onError(error -> unregister(taskId, emitter));
+        emitter.onCompletion(() -> unregister(emitter));
+        emitter.onTimeout(() -> unregister(emitter));
+        emitter.onError(error -> unregister(emitter));
         startHeartbeat(subscription);
         return subscription;
     }
 
-    public void unregister(Id taskId, SseEmitter emitter) {
+    public void unregister(SseEmitter emitter) {
         SseSubscription subscription = byEmitter.remove(emitter);
         if (subscription != null) {
-            remove(taskId, subscription);
+            subscription.close();
+            remove(subscription.taskId, subscription);
         }
         cancelHeartbeat(emitter);
     }
@@ -161,15 +172,16 @@ public final class SseEmitterRegistry {
 
     private void startHeartbeat(SseSubscription subscription) {
         long intervalMillis = heartbeatInterval.toMillis();
-        heartbeats.put(subscription.emitter, heartbeatExecutor.scheduleAtFixedRate(
-                () -> heartbeat(subscription), intervalMillis, intervalMillis, TimeUnit.MILLISECONDS));
+        heartbeats.put(subscription.emitter, heartbeatScheduler.scheduleAtFixedRate(
+                () -> deliveryExecutor.execute(() -> heartbeat(subscription)),
+                intervalMillis, intervalMillis, TimeUnit.MILLISECONDS));
     }
 
     private void heartbeat(SseSubscription subscription) {
         try {
-            subscription.sendComment();
+            subscription.sendHeartbeat();
         } catch (IOException | IllegalStateException disconnected) {
-            unregister(subscription.taskId, subscription.emitter);
+            unregister(subscription.emitter);
         }
     }
 
@@ -212,17 +224,20 @@ public final class SseEmitterRegistry {
     }
 
     static boolean isTerminal(TaskStatus status) {
-        return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED;
+        return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED
+                || status == TaskStatus.CANCELLED;
     }
 
     final class SseSubscription {
 
         private final Id taskId;
         private final SseEmitter emitter;
-        private final List<SseEvent> pending = new ArrayList<>();
+        private final ArrayDeque<SseEvent> queue = new ArrayDeque<>();
         private long lastSentSeq;
         private boolean replaying;
-        private boolean completeAtHandoff;
+        private boolean draining;
+        private boolean pendingCompletion;
+        private boolean overflowed;
         private volatile boolean closed;
 
         private SseSubscription(Id taskId, SseEmitter emitter, boolean replaying) {
@@ -231,79 +246,137 @@ public final class SseEmitterRegistry {
             this.replaying = replaying;
         }
 
-        private synchronized void sendEvent(SseEvent event) throws IOException {
-            if (closed || event.seq() <= lastSentSeq) {
-                return;
+        private void sendEvent(SseEvent event) throws IOException {
+            synchronized (this) {
+                if (closed || event.seq() <= lastSentSeq) {
+                    return;
+                }
+                lastSentSeq = event.seq();
             }
             writeFrame(emitter, eventFrame(event));
-            lastSentSeq = event.seq();
         }
 
-        private synchronized void sendFrame(SseEventType type, Object data) throws IOException {
-            if (closed) {
-                return;
+        private void sendFrame(SseEventType type, Object data) throws IOException {
+            synchronized (this) {
+                if (closed) {
+                    return;
+                }
             }
             writeFrame(emitter, dataFrame(type, data));
         }
 
-        private synchronized void sendComment() throws IOException {
-            if (closed) {
-                throw new IllegalStateException("subscription closed");
+        // The write stays outside the lock so a blocked client cannot stall fan-out or other writers.
+        private void sendHeartbeat() throws IOException {
+            synchronized (this) {
+                if (closed || replaying || draining) {
+                    return;
+                }
             }
             writeFrame(emitter, HEARTBEAT_FRAME);
         }
 
-        // Live delivery tracks the last sent seq: events already replayed are dropped, gaps stay impossible.
         private synchronized void deliver(SseEvent event, boolean terminal) {
-            if (closed) {
+            if (closed || overflowed) {
                 return;
             }
-            if (replaying) {
-                if (event.seq() > lastSentSeq) {
-                    pending.add(event);
+            if (event.seq() > lastSentSeq) {
+                if (queue.size() >= MAX_PENDING_EVENTS) {
+                    overflow();
+                    return;
                 }
-                completeAtHandoff = completeAtHandoff || terminal;
-                return;
+                queue.addLast(event);
             }
-            if (writeLive(event) && terminal) {
-                completeSubscription(this);
+            pendingCompletion = pendingCompletion || terminal;
+            if (!replaying && (!queue.isEmpty() || pendingCompletion)) {
+                startDrain();
             }
         }
 
         private synchronized void finishReplay() {
             replaying = false;
             if (closed) {
-                pending.clear();
+                queue.clear();
                 return;
             }
-            List<SseEvent> buffered = List.copyOf(pending);
-            pending.clear();
-            for (SseEvent event : buffered) {
-                if (!writeLive(event)) {
+            while (!queue.isEmpty() && queue.peekFirst().seq() <= lastSentSeq) {
+                queue.removeFirst();
+            }
+            if (!queue.isEmpty() || pendingCompletion) {
+                startDrain();
+            }
+        }
+
+        private synchronized void close() {
+            closed = true;
+            queue.clear();
+        }
+
+        private synchronized boolean markCompleted() {
+            boolean wasClosed = closed;
+            closed = true;
+            queue.clear();
+            return wasClosed;
+        }
+
+        private void startDrain() {
+            if (draining || replaying) {
+                return;
+            }
+            draining = true;
+            deliveryExecutor.execute(this::drain);
+        }
+
+        // A consumer that fell further behind than the replay window cannot recover, so it is closed to resync.
+        private void overflow() {
+            log.warn("sse subscription dropped taskId={} reason=slow-consumer pending={}", taskId.value(),
+                    MAX_PENDING_EVENTS);
+            overflowed = true;
+            queue.clear();
+            pendingCompletion = true;
+            if (!replaying) {
+                startDrain();
+            }
+        }
+
+        private void drain() {
+            while (true) {
+                SseEvent next;
+                boolean complete;
+                synchronized (this) {
+                    if (closed) {
+                        queue.clear();
+                        draining = false;
+                        return;
+                    }
+                    next = queue.pollFirst();
+                    complete = next == null && pendingCompletion;
+                    if (next == null && !complete) {
+                        draining = false;
+                        return;
+                    }
+                }
+                if (complete) {
+                    completeSubscription(this);
                     return;
                 }
-            }
-            if (completeAtHandoff) {
-                completeSubscription(this);
+                if (!writeLive(next)) {
+                    return;
+                }
             }
         }
 
         private boolean writeLive(SseEvent event) {
             try {
-                sendEvent(event);
+                writeFrame(emitter, eventFrame(event));
+                synchronized (this) {
+                    lastSentSeq = Math.max(lastSentSeq, event.seq());
+                }
                 return true;
             } catch (IOException | IllegalStateException failure) {
                 closed = true;
                 disconnected(this);
                 return false;
             }
-        }
-
-        private synchronized boolean markCompleted() {
-            boolean wasClosed = closed;
-            closed = true;
-            pending.clear();
-            return wasClosed;
         }
     }
 }

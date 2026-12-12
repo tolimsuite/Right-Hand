@@ -17,7 +17,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -72,7 +71,7 @@ class RedisSseEventStoreTest {
         assertEquals(event.taskId(), stored.taskId());
         assertEquals(event.type(), stored.type());
         assertEquals(event.at(), stored.at());
-        assertEquals("RUNNING", ((Map<?, ?>) stored.data()).get("status"));
+        assertEquals(TaskStatus.RUNNING, ((TaskStatusData) stored.data()).status());
 
         verify(zset).removeRange("right-hand:sse:events:" + taskId.value(), 0,
                 -(SseEventStore.RETAINED_EVENTS_PER_TASK + 1));
@@ -118,7 +117,22 @@ class RedisSseEventStoreTest {
 
         assertEquals(List.of(2L, 3L), replayed.stream().map(SseEvent::seq).toList());
         assertEquals(SseEventType.TASK_PROGRESS, replayed.get(0).type());
-        assertEquals(50.0, ((Map<?, ?>) replayed.get(0).data()).get("percent"));
+        assertEquals(50.0, ((TaskProgressData) replayed.get(0).data()).percent());
+    }
+
+    @Test
+    void afterRestoresTheTerminalStatusPayloadForReplay() {
+        Id taskId = Id.generate();
+        SseEvent terminal = new SseEvent(4, taskId, SseEventType.TASK_STATUS,
+                new TaskStatusData(taskId, TaskStatus.CANCELLED, AT), AT);
+        when(zset.rangeByScore("right-hand:sse:events:" + taskId.value(), 1.0, Double.POSITIVE_INFINITY))
+                .thenReturn(new LinkedHashSet<>(List.of(json.toJson(terminal))));
+
+        List<SseEvent> replayed = store.after(taskId, 0);
+
+        assertEquals(1, replayed.size());
+        TaskStatusData data = (TaskStatusData) replayed.get(0).data();
+        assertEquals(TaskStatus.CANCELLED, data.status());
     }
 
     @Test

@@ -20,8 +20,11 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import cn.tolim.righthand.sse.event.SseEvent;
 import cn.tolim.righthand.sse.event.SseEventType;
+import cn.tolim.righthand.sse.event.TaskDeltaData;
+import cn.tolim.righthand.sse.event.TaskErrorData;
 import cn.tolim.righthand.sse.event.TaskProgressData;
 import cn.tolim.righthand.sse.event.TaskResultData;
+import cn.tolim.righthand.sse.event.TaskSnapshotData;
 import cn.tolim.righthand.sse.event.TaskStatusData;
 
 class SseEventJsonTest {
@@ -60,16 +63,50 @@ class SseEventJsonTest {
         assertEquals(event.taskId(), read.taskId());
         assertEquals(event.type(), read.type());
         assertEquals(event.at(), read.at());
-        assertInstanceOf(Map.class, read.data());
-        assertEquals("working", ((Map<?, ?>) read.data()).get("message"));
+        assertEquals(event.data(), read.data());
+    }
+
+    @Test
+    void replayRestoresTheTypedPayloadOfEveryEventType() {
+        Id taskId = Id.generate();
+        List<SseEvent> events = List.of(
+                new SseEvent(1, taskId, SseEventType.TASK_SNAPSHOT,
+                        new TaskSnapshotData(taskId, TaskStatus.RUNNING, 20.0, AT), AT),
+                new SseEvent(2, taskId, SseEventType.TASK_STATUS,
+                        new TaskStatusData(taskId, TaskStatus.CANCELLED, AT), AT),
+                new SseEvent(3, taskId, SseEventType.TASK_PROGRESS,
+                        new TaskProgressData(taskId, 42.5, "working"), AT),
+                new SseEvent(4, taskId, SseEventType.TASK_DELTA,
+                        new TaskDeltaData(taskId, "plan", "drafting"), AT),
+                new SseEvent(5, taskId, SseEventType.TASK_RESULT,
+                        new TaskResultData(taskId, List.of(operation(taskId))), AT),
+                new SseEvent(6, taskId, SseEventType.TASK_ERROR,
+                        new TaskErrorData(taskId, "AGENT_FAILED", "model timeout"), AT));
+
+        for (SseEvent event : events) {
+            SseEvent read = json.fromJson(json.toJson(event));
+            assertEquals(event.type(), read.type(), event.type().code());
+            assertEquals(event.data().getClass(), read.data().getClass(), event.type().code());
+            assertEquals(event.data(), read.data(), event.type().code());
+        }
+    }
+
+    @Test
+    void replayKeepsATerminalStatusDetectable() {
+        Id taskId = Id.generate();
+        SseEvent event = new SseEvent(1, taskId, SseEventType.TASK_STATUS,
+                new TaskStatusData(taskId, TaskStatus.SUCCEEDED, AT), AT);
+
+        SseEvent read = json.fromJson(json.toJson(event));
+
+        TaskStatusData data = assertInstanceOf(TaskStatusData.class, read.data());
+        assertEquals(TaskStatus.SUCCEEDED, data.status());
     }
 
     @Test
     void serializesOperationsThroughTheirDomainAnnotations() throws Exception {
         Id taskId = Id.generate();
-        Operation operation = new Operation(Id.generate(), taskId, "canvas.add",
-                new OperationTarget(Id.generate(), null), Map.of("nodeId", "node-1"),
-                null, new MutationId("mutation-0001"), 3);
+        Operation operation = operation(taskId);
         SseEvent event = new SseEvent(1, taskId, SseEventType.TASK_RESULT,
                 new TaskResultData(taskId, List.of(operation)), AT);
 
@@ -87,5 +124,11 @@ class SseEventJsonTest {
     void rejectsMalformedJson() {
         assertEquals(CommunalErrorCode.INTERNAL_ERROR,
                 assertThrows(BizException.class, () -> json.fromJson("{")).errorCode());
+    }
+
+    private static Operation operation(Id taskId) {
+        return new Operation(Id.generate(), taskId, "canvas.add",
+                new OperationTarget(Id.generate(), null), Map.of("nodeId", "node-1"),
+                null, new MutationId("mutation-0001"), 3);
     }
 }

@@ -6,6 +6,7 @@ import cn.tolim.righthand.communal.validation.Validate;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import cn.tolim.righthand.sse.event.SseEvent;
 import cn.tolim.righthand.sse.event.SseEventType;
@@ -13,6 +14,9 @@ import cn.tolim.righthand.sse.event.TaskSnapshotData;
 import cn.tolim.righthand.sse.store.SseEventStore;
 
 public final class SseBroadcastService {
+
+    // Sequence assignment and fan-out must stay in the same order per task even when publishers race.
+    private static final Object[] TASK_LOCKS = taskLocks(64);
 
     private final SseEventStore store;
     private final SseEmitterRegistry registry;
@@ -23,9 +27,12 @@ public final class SseBroadcastService {
     }
 
     public SseEvent appendAndBroadcast(Id taskId, SseEventType type, Object data) {
-        SseEvent event = store.append(taskId, type, data);
-        registry.fanout(event);
-        return event;
+        Validate.notNull(taskId, "taskId");
+        synchronized (TASK_LOCKS[Math.floorMod(taskId.hashCode(), TASK_LOCKS.length)]) {
+            SseEvent event = store.append(taskId, type, data);
+            registry.fanout(event);
+            return event;
+        }
     }
 
     public List<SseEvent> replay(Id taskId, long lastEventId) {
@@ -57,10 +64,11 @@ public final class SseBroadcastService {
                 terminal = terminal || SseEmitterRegistry.isTerminal(event);
             }
         } catch (IOException disconnected) {
-            registry.unregister(taskId, emitter);
+            // A failed write leaves the async request open, so the subscription is closed instead of unregistered.
+            registry.completeSubscription(subscription);
             return;
         } catch (BizException failure) {
-            registry.unregister(taskId, emitter);
+            registry.unregister(emitter);
             throw failure;
         } finally {
             registry.finishReplay(subscription);
@@ -72,5 +80,11 @@ public final class SseBroadcastService {
 
     private static boolean isTerminalSnapshot(Object snapshot) {
         return snapshot instanceof TaskSnapshotData data && SseEmitterRegistry.isTerminal(data.status());
+    }
+
+    private static Object[] taskLocks(int count) {
+        Object[] locks = new Object[count];
+        Arrays.setAll(locks, ignored -> new Object());
+        return locks;
     }
 }

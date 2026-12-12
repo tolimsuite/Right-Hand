@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -33,13 +36,14 @@ import cn.tolim.righthand.sse.event.TaskProgressData;
 import cn.tolim.righthand.sse.event.TaskSnapshotData;
 import cn.tolim.righthand.sse.event.TaskStatusData;
 import cn.tolim.righthand.sse.store.InMemorySseEventStore;
+import cn.tolim.righthand.sse.store.SseEventStore;
 
 class SseEmitterRegistryTest {
 
     private static final Duration LONG_INTERVAL = Duration.ofHours(1);
 
     @Test
-    void fanoutWritesAReplayFrameOnlyToEmittersOfTheTask() throws IOException {
+    void fanoutWritesAReplayFrameOnlyToEmittersOfTheTask() throws Exception {
         InMemorySseEventStore store = new InMemorySseEventStore();
         SseEmitterRegistry registry = registry(LONG_INTERVAL);
         Id taskId = Id.generate();
@@ -53,6 +57,7 @@ class SseEmitterRegistryTest {
 
         registry.fanout(event);
 
+        assertTrue(emitter.awaitFrames(1, Duration.ofSeconds(2)));
         assertEquals(List.of("id: 1\nevent: task.progress\ndata: {\"taskId\":\"" + taskId.value()
                 + "\",\"percent\":40.0,\"message\":\"step\"}\n\n"), emitter.frames);
         assertTrue(other.frames.isEmpty());
@@ -73,7 +78,7 @@ class SseEmitterRegistryTest {
     }
 
     @Test
-    void terminalStatusCompletesTheTaskEmitters() throws InterruptedException {
+    void terminalStatusCompletesTheTaskEmitters() throws Exception {
         InMemorySseEventStore store = new InMemorySseEventStore();
         SseEmitterRegistry registry = registry(LONG_INTERVAL);
         Id taskId = Id.generate();
@@ -92,13 +97,31 @@ class SseEmitterRegistryTest {
     }
 
     @Test
+    void cancelledStatusIsTerminalAndCompletesTheTaskEmitters() throws Exception {
+        InMemorySseEventStore store = new InMemorySseEventStore();
+        SseEmitterRegistry registry = registry(LONG_INTERVAL);
+        Id taskId = Id.generate();
+        RecordingEmitter emitter = new RecordingEmitter();
+        registry.register(taskId, emitter);
+
+        registry.fanout(store.append(taskId, SseEventType.TASK_STATUS,
+                new TaskStatusData(taskId, TaskStatus.CANCELLED, Instant.parse("2026-12-11T00:00:00Z"))));
+
+        assertTrue(emitter.awaitCompleted(Duration.ofSeconds(2)));
+        registry.fanout(store.append(taskId, SseEventType.TASK_PROGRESS,
+                new TaskProgressData(taskId, 50, "too late")));
+        assertEquals(List.of("id: 1\nevent: task.status\ndata: {\"taskId\":\"" + taskId.value()
+                + "\",\"status\":\"CANCELLED\",\"at\":\"2026-12-11T00:00:00Z\"}\n\n"), emitter.frames);
+    }
+
+    @Test
     void unregisterStopsDelivery() throws IOException {
         InMemorySseEventStore store = new InMemorySseEventStore();
         SseEmitterRegistry registry = registry(LONG_INTERVAL);
         Id taskId = Id.generate();
         RecordingEmitter emitter = new RecordingEmitter();
         registry.register(taskId, emitter);
-        registry.unregister(taskId, emitter);
+        registry.unregister(emitter);
 
         registry.fanout(store.append(taskId, SseEventType.TASK_PROGRESS,
                 new TaskProgressData(taskId, 10, "step")));
@@ -119,7 +142,7 @@ class SseEmitterRegistryTest {
     }
 
     @Test
-    void heartbeatFramesDoNotConsumeTheEventSequence() throws InterruptedException {
+    void heartbeatFramesDoNotConsumeTheEventSequence() throws Exception {
         InMemorySseEventStore store = new InMemorySseEventStore();
         SseEmitterRegistry registry = registry(Duration.ofMillis(10));
         Id taskId = Id.generate();
@@ -130,6 +153,7 @@ class SseEmitterRegistryTest {
         registry.fanout(store.append(taskId, SseEventType.TASK_PROGRESS,
                 new TaskProgressData(taskId, 10, "step")));
 
+        assertTrue(emitter.awaitFrames(2, Duration.ofSeconds(2)), emitter.frames.toString());
         assertTrue(emitter.frames.contains(": heartbeat\n\n"), emitter.frames.toString());
         assertTrue(emitter.frames.contains("id: 1\nevent: task.progress\ndata: {\"taskId\":\"" + taskId.value()
                 + "\",\"percent\":10.0,\"message\":\"step\"}\n\n"), emitter.frames.toString());
@@ -137,7 +161,7 @@ class SseEmitterRegistryTest {
     }
 
     @Test
-    void fanoutDropsEventsAlreadySentToTheEmitter() throws IOException {
+    void fanoutDropsEventsAlreadySentToTheEmitter() throws Exception {
         InMemorySseEventStore store = new InMemorySseEventStore();
         SseEmitterRegistry registry = registry(LONG_INTERVAL);
         Id taskId = Id.generate();
@@ -149,11 +173,12 @@ class SseEmitterRegistryTest {
         registry.send(emitter, event);
         registry.fanout(event);
 
+        assertFalse(emitter.awaitFrames(2, Duration.ofMillis(300)));
         assertEquals(1, emitter.frames.size());
     }
 
     @Test
-    void replayingSubscriptionDeliversBufferedLiveEventsAfterTheHandoffExactlyOnce() throws IOException {
+    void replayingSubscriptionDeliversBufferedLiveEventsAfterTheHandoffExactlyOnce() throws Exception {
         InMemorySseEventStore store = new InMemorySseEventStore();
         SseEmitterRegistry registry = registry(LONG_INTERVAL);
         Id taskId = Id.generate();
@@ -169,10 +194,54 @@ class SseEmitterRegistryTest {
 
         registry.finishReplay(subscription);
 
+        assertTrue(emitter.awaitFrames(2, Duration.ofSeconds(2)));
         assertEquals(2, emitter.frames.size());
         assertTrue(emitter.frames.get(1).startsWith("id: 2\nevent: task.progress\ndata: "), emitter.frames.toString());
         registry.fanout(live);
+        assertFalse(emitter.awaitFrames(3, Duration.ofMillis(300)));
         assertEquals(2, emitter.frames.size());
+    }
+
+    @Test
+    void aStalledConsumerNeverBlocksFanoutAndIsDisconnectedAroundTheReplayWindow() throws Exception {
+        InMemorySseEventStore store = new InMemorySseEventStore();
+        SseEmitterRegistry registry = registry(LONG_INTERVAL);
+        Id taskId = Id.generate();
+        Id otherTaskId = Id.generate();
+        StallingEmitter stalled = new StallingEmitter();
+        RecordingEmitter other = new RecordingEmitter();
+        registry.register(taskId, stalled);
+        registry.register(otherTaskId, other);
+        registry.fanout(store.append(taskId, SseEventType.TASK_PROGRESS,
+                new TaskProgressData(taskId, 10, "prime")));
+        assertTrue(stalled.awaitFirstWrite(Duration.ofSeconds(2)));
+
+        // Another task keeps streaming while the stalled write is still blocked.
+        registry.fanout(store.append(otherTaskId, SseEventType.TASK_PROGRESS,
+                new TaskProgressData(otherTaskId, 10, "unaffected")));
+        assertTrue(other.awaitFrames(1, Duration.ofSeconds(2)));
+
+        int burst = SseEventStore.RETAINED_EVENTS_PER_TASK + 8;
+        ExecutorService publisher = Executors.newSingleThreadExecutor();
+        try {
+            Future<?> publishing = publisher.submit(() -> {
+                for (int index = 0; index < burst; index++) {
+                    registry.fanout(store.append(taskId, SseEventType.TASK_PROGRESS,
+                            new TaskProgressData(taskId, 10, "step")));
+                }
+            });
+
+            publishing.get(2, TimeUnit.SECONDS);
+        } finally {
+            publisher.shutdownNow();
+            stalled.release();
+        }
+
+        assertTrue(stalled.awaitCompleted(Duration.ofSeconds(2)));
+        int stalledFrames = stalled.frames.size();
+        registry.fanout(store.append(taskId, SseEventType.TASK_PROGRESS, new TaskProgressData(taskId, 10, "late")));
+        assertEquals(stalledFrames, stalled.frames.size());
+        assertEquals(1, stalledFrames);
     }
 
     @Test
@@ -184,7 +253,7 @@ class SseEmitterRegistryTest {
         Id taskId = Id.generate();
         RecordingEmitter emitter = new RecordingEmitter();
         registry.register(taskId, emitter);
-        registry.unregister(taskId, emitter);
+        registry.unregister(emitter);
 
         assertTrue(emitter.frames.isEmpty());
     }
@@ -195,7 +264,7 @@ class SseEmitterRegistryTest {
         Id taskId = Id.generate();
         RecordingEmitter emitter = new RecordingEmitter();
         registry.register(taskId, emitter);
-        registry.unregister(taskId, emitter);
+        registry.unregister(emitter);
 
         assertFalse(emitter.awaitHeartbeat(Duration.ofMillis(200)));
         assertTrue(emitter.frames.isEmpty());
@@ -238,22 +307,26 @@ class SseEmitterRegistryTest {
         return new ObjectMapper().registerModule(module);
     }
 
-    private static final class RecordingEmitter extends SseEmitter {
+    private static class RecordingEmitter extends SseEmitter {
 
-        private final List<String> frames = new CopyOnWriteArrayList<>();
-        private final CountDownLatch completed = new CountDownLatch(1);
+        protected final List<String> frames = new CopyOnWriteArrayList<>();
+        protected final CountDownLatch completed = new CountDownLatch(1);
+        private final Object monitor = new Object();
         private final List<Runnable> heartbeatListeners = new CopyOnWriteArrayList<>();
         private int heartbeats;
 
         @Override
-        public void send(Set<DataWithMediaType> items) {
-            for (DataWithMediaType item : items) {
-                String frame = String.valueOf(item.getData());
-                frames.add(frame);
-                if (SseEmitterRegistry.HEARTBEAT_FRAME.equals(frame)) {
-                    heartbeats++;
-                    heartbeatListeners.forEach(Runnable::run);
+        public void send(Set<DataWithMediaType> items) throws IOException {
+            synchronized (monitor) {
+                for (DataWithMediaType item : items) {
+                    String frame = String.valueOf(item.getData());
+                    frames.add(frame);
+                    if (SseEmitterRegistry.HEARTBEAT_FRAME.equals(frame)) {
+                        heartbeats++;
+                        heartbeatListeners.forEach(Runnable::run);
+                    }
                 }
+                monitor.notifyAll();
             }
         }
 
@@ -266,13 +339,55 @@ class SseEmitterRegistryTest {
             return completed.await(timeout.toMillis(), TimeUnit.MILLISECONDS);
         }
 
+        boolean awaitFrames(int count, Duration timeout) throws InterruptedException {
+            long deadline = System.nanoTime() + timeout.toNanos();
+            synchronized (monitor) {
+                while (frames.size() < count) {
+                    long remaining = deadline - System.nanoTime();
+                    if (remaining <= 0) {
+                        return false;
+                    }
+                    TimeUnit.NANOSECONDS.timedWait(monitor, remaining);
+                }
+                return true;
+            }
+        }
+
         boolean awaitHeartbeat(Duration timeout) throws InterruptedException {
             CountDownLatch heartbeat = new CountDownLatch(1);
             heartbeatListeners.add(heartbeat::countDown);
-            if (heartbeats > 0) {
-                return true;
+            synchronized (monitor) {
+                if (heartbeats > 0) {
+                    return true;
+                }
             }
             return heartbeat.await(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        }
+    }
+
+    private static final class StallingEmitter extends RecordingEmitter {
+
+        private final CountDownLatch firstWrite = new CountDownLatch(1);
+        private final CountDownLatch released = new CountDownLatch(1);
+
+        @Override
+        public void send(Set<DataWithMediaType> items) throws IOException {
+            try {
+                firstWrite.countDown();
+                released.await();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IOException(interrupted);
+            }
+            super.send(items);
+        }
+
+        boolean awaitFirstWrite(Duration timeout) throws InterruptedException {
+            return firstWrite.await(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        }
+
+        void release() {
+            released.countDown();
         }
     }
 }

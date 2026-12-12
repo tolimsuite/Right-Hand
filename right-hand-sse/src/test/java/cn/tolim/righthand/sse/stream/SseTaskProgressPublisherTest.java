@@ -108,6 +108,17 @@ class SseTaskProgressPublisherTest {
     }
 
     @Test
+    void deltaCarriesThePlanChannel() {
+        Id taskId = Id.generate();
+
+        publisher.delta(taskId, AgentDeltaChannel.PLAN, "planning");
+
+        TaskDeltaData data = (TaskDeltaData) onlyEvent(taskId).data();
+        assertEquals("plan", data.channel());
+        assertEquals("planning", data.delta());
+    }
+
+    @Test
     void resultAppendsAResultEventCarryingOperations() {
         Id taskId = Id.generate();
         List<Operation> operations = List.of(operation(taskId));
