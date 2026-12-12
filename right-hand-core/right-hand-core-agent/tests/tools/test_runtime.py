@@ -116,6 +116,40 @@ class RunToolAssemblyTest(unittest.TestCase):
             registry.names(), ("canvas_apply_ops_plan", "finish")
         )
 
+    def test_subagent_and_team_tools_stay_hidden_until_enabled(self):
+        registry = build_run_tools(Settings())
+
+        self.assertNotIn("run_subagent", registry.names())
+        self.assertNotIn("team_dispatch", registry.names())
+
+    def test_enabled_agent_tools_join_the_registry(self):
+        prompts: list[str] = []
+
+        def generate(prompt: str) -> str:
+            prompts.append(prompt)
+            return "child answer"
+
+        registry = build_run_tools(
+            Settings(subagent_enabled=True, team_dispatch_enabled=True), generate=generate
+        )
+
+        self.assertIn("run_subagent", registry.names())
+        self.assertIn("team_dispatch", registry.names())
+        self.assertEqual(
+            registry.get("run_subagent").handler({"prompt": "write a beat"}),
+            {"subagent": "child answer", "depth": 1},
+        )
+        self.assertIn("write a beat", prompts[0])
+
+    def test_agent_tools_ignore_the_mcp_allowlist(self):
+        registry = build_run_tools(
+            Settings(subagent_enabled=True, team_dispatch_enabled=True, tool_allowlist=""),
+            generate=lambda prompt: "child answer",
+        )
+
+        self.assertIn("run_subagent", registry.names())
+        self.assertIn("team_dispatch", registry.names())
+
     def test_memory_doc_tools_register_when_a_document_source_is_injected(self):
         registry = build_run_tools(Settings(), doc_tool=doc_tool)
 

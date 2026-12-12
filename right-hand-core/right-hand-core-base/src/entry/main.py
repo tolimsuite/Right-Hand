@@ -14,10 +14,28 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from automations.cron import CronExpression
+from automations.runner import AutomationRunner
+from automations.scheduler import AutomationScheduler
+from automations.store import Automation, AutomationStore
+from checkpoint.approvals import ToolApproval, ToolApprovalDecided, ToolApprovalNotFound, ToolApprovalStore
 from checkpoint.store import RunCheckpointStore
 from config.api import API_PREFIX
 from config.settings import Settings
-from contracts.agent_api import ErrorResponse, HealthResponse, RunRequest, RunResponse, TaskStatus
+from contracts.agent_api import (
+    AutomationCreateRequest,
+    AutomationListResponse,
+    AutomationRunResponse,
+    AutomationView,
+    ErrorResponse,
+    HealthResponse,
+    KernelChatRequest,
+    RunRequest,
+    RunResponse,
+    TaskStatus,
+    ToolApprovalStatus,
+    ToolApprovalView,
+)
 from entry.auth import install_internal_auth
 from entry.kernel_routes import create_kernel_router, memory_kernel_error_handler
 from entry.knowledge_routes import create_knowledge_router
@@ -33,7 +51,7 @@ from entry.run_execution import (
 )
 from entry.run_stream_routes import create_run_stream_router
 from entry.trace_context import install_trace_context
-from kernel.service import MemoryKernelError
+from kernel.service import MemoryKernelError, exchange
 from llm.chat import complete as complete_chat
 from mcp.manager import McpManager, load_configs
 from observability.logging import configure_logging
@@ -63,6 +81,10 @@ _mcp_manager = McpManager(load_configs())
 _sessions = SessionStore()
 _steering = SessionRunQueue()
 _checkpoints = RunCheckpointStore(_settings.checkpoint_dir)
+_tool_approvals = ToolApprovalStore(_settings.tool_approval_dir)
+_automation_store = AutomationStore()
+_automation_runner = AutomationRunner(_automation_store)
+_automation_router = APIRouter(prefix=API_PREFIX + "/automations", tags=["automations"])
 
 
 class _RunState:
@@ -111,7 +133,8 @@ def _run_tools() -> ToolRegistry:
 
 def _run_dependencies() -> RunDependencies:
     return RunDependencies(
-        tools=_run_tools, sessions=_sessions, steering=_steering, checkpoints=_checkpoints
+        tools=_run_tools, sessions=_sessions, steering=_steering, checkpoints=_checkpoints,
+        approvals=_tool_approvals,
     )
 
 
@@ -137,9 +160,23 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     if maintenance is not None:
         maintenance.start(_settings.memory_maintenance_tick_seconds)
     application.state.memory_maintenance = maintenance
+    scheduler = (
+        AutomationScheduler(
+            _automation_runner,
+            _run_automation_sync,
+            tick_seconds=_settings.automation_scheduler_tick_seconds,
+        )
+        if _settings.automation_scheduler_enabled
+        else None
+    )
+    if scheduler is not None:
+        scheduler.start()
+    application.state.automation_scheduler = scheduler
     try:
         yield
     finally:
+        if scheduler is not None:
+            scheduler.stop()
         if maintenance is not None:
             maintenance.stop()
         await _mcp_manager.close()
@@ -217,6 +254,170 @@ def cancel_run(task_id: uuid.UUID) -> Response:
 
 def _descriptor(skill: Skill) -> SkillDescriptor:
     return SkillDescriptor(name=skill.name, version=skill.version, description=skill.description)
+
+
+async def _run_automation(automation: Automation) -> None:
+    await exchange(
+        KernelChatRequest(
+            sessionId=f"automation:{automation.name}",
+            prompt=automation.prompt,
+        ),
+        _settings,
+        store=memory_store(),
+    )
+
+
+def _run_automation_sync(automation: Automation) -> None:
+    # The scheduler owns its worker thread, so asyncio.run has no serving loop to collide with.
+    asyncio.run(_run_automation(automation))
+
+
+@_automation_router.get("")
+def list_automations() -> AutomationListResponse:
+    return AutomationListResponse(
+        automations=[_automation_view(automation) for automation in _automation_store.list()]
+    )
+
+
+@_automation_router.post(
+    "",
+    status_code=201,
+    response_model=AutomationView,
+    responses={
+        400: {"model": ErrorResponse, "description": "invalid cron expression or automation definition"},
+        409: {"model": ErrorResponse, "description": "automation name already exists"},
+    },
+)
+def create_automation(body: AutomationCreateRequest, response: Response) -> AutomationView | JSONResponse:
+    try:
+        _automation_store.get(body.name)
+    except LookupError:
+        pass
+    else:
+        return JSONResponse(
+            status_code=409,
+            content={"code": "AUTOMATION_EXISTS", "message": "automation already exists"},
+        )
+    try:
+        automation = Automation(
+            name=body.name,
+            cron=CronExpression.parse(body.cron),
+            prompt=body.prompt,
+            enabled=body.enabled,
+        )
+    except ValueError as error:
+        return JSONResponse(
+            status_code=400, content={"code": "AUTOMATION_INVALID", "message": str(error)}
+        )
+    try:
+        _automation_store.add(automation)
+    except ValueError:
+        # A concurrent create won the name between the lookup and the insert.
+        return JSONResponse(
+            status_code=409,
+            content={"code": "AUTOMATION_EXISTS", "message": "automation already exists"},
+        )
+    response.headers["Location"] = f"{API_PREFIX}/automations/{automation.name}"
+    return _automation_view(automation)
+
+
+@_automation_router.delete(
+    "/{name}",
+    status_code=204,
+    responses={404: {"model": ErrorResponse, "description": "unknown automation name"}},
+)
+def delete_automation(name: str) -> Response:
+    try:
+        _automation_store.remove(name)
+    except LookupError:
+        return JSONResponse(
+            status_code=404,
+            content={"code": "AUTOMATION_NOT_FOUND", "message": "automation not found"},
+        )
+    return Response(status_code=204)
+
+
+@_automation_router.post(
+    "/{name}/run",
+    response_model=AutomationRunResponse,
+    responses={
+        404: {"model": ErrorResponse, "description": "unknown automation name"},
+        400: {"model": ErrorResponse, "description": "prompt rejected by the memory kernel gate"},
+        503: {"model": ErrorResponse, "description": "memory kernel unavailable"},
+    },
+)
+async def run_automation(name: str) -> AutomationRunResponse | JSONResponse:
+    try:
+        automation = _automation_store.get(name)
+    except LookupError:
+        return JSONResponse(
+            status_code=404,
+            content={"code": "AUTOMATION_NOT_FOUND", "message": "automation not found"},
+        )
+    await _run_automation(automation)
+    ran_at = _automation_runner.mark_run(name)
+    return AutomationRunResponse(name=name, ranAt=ran_at)
+
+
+@app.post(
+    API_PREFIX + "/runs/{task_id}/tool-approvals/{token}/approve",
+    responses={
+        200: {"model": ToolApprovalView, "description": "approval recorded"},
+        404: {"model": ErrorResponse, "description": "unknown task id or approval token"},
+        409: {"model": ErrorResponse, "description": "approval already rejected"},
+    },
+)
+def approve_tool_call(task_id: uuid.UUID, token: str) -> Response:
+    return _decide_tool_approval(task_id, token, approved=True)
+
+
+@app.post(
+    API_PREFIX + "/runs/{task_id}/tool-approvals/{token}/reject",
+    responses={
+        200: {"model": ToolApprovalView, "description": "rejection recorded"},
+        404: {"model": ErrorResponse, "description": "unknown task id or approval token"},
+        409: {"model": ErrorResponse, "description": "approval already approved"},
+    },
+)
+def reject_tool_call(task_id: uuid.UUID, token: str) -> Response:
+    return _decide_tool_approval(task_id, token, approved=False)
+
+
+def _decide_tool_approval(task_id: uuid.UUID, token: str, *, approved: bool) -> Response:
+    try:
+        approval = _tool_approvals.decide(str(task_id), token, approved=approved)
+    except ToolApprovalNotFound:
+        return JSONResponse(
+            status_code=404,
+            content={"code": "TOOL_APPROVAL_NOT_FOUND", "message": "tool approval not found"},
+        )
+    except ToolApprovalDecided:
+        return JSONResponse(
+            status_code=409,
+            content={"code": "TOOL_APPROVAL_DECIDED", "message": "tool approval already decided"},
+        )
+    return JSONResponse(status_code=200, content=_tool_approval_view(approval).model_dump(mode="json"))
+
+
+def _automation_view(automation: Automation) -> AutomationView:
+    return AutomationView(
+        name=automation.name,
+        cron=automation.cron.source,
+        prompt=automation.prompt,
+        enabled=automation.enabled,
+    )
+
+
+def _tool_approval_view(approval: ToolApproval) -> ToolApprovalView:
+    return ToolApprovalView(
+        taskId=uuid.UUID(approval.task_id),
+        token=approval.token,
+        tool=approval.tool,
+        argumentsDigest=approval.arguments_digest,
+        status=ToolApprovalStatus(approval.status.value),
+        createdAt=approval.created_at,
+        decidedAt=approval.decided_at,
+    )
 
 
 DataT = TypeVar("DataT")
@@ -630,6 +831,7 @@ def _persona_view(record: memory_persona.PersonaRecord) -> MemoryPersonaView:
 
 
 app.include_router(_memory_router)
+app.include_router(_automation_router)
 app.include_router(create_kernel_router(lambda: _settings, memory_store, memory_scope))
 app.include_router(create_knowledge_router(memory_scope, memory_store))
 app.include_router(create_mcp_router(

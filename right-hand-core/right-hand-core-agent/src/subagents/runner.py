@@ -10,7 +10,7 @@ from typing import Protocol
 MAX_SUBAGENT_DEPTH = 3
 
 
-class SubagentDepthExceeded(RuntimeError):
+class SubagentDepthExceeded(ValueError):
     pass
 
 

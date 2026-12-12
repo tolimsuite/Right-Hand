@@ -31,6 +31,11 @@ _SCHEMAS: dict[str, Any] = {
     "RunResponse": agent_api.RunResponse,
     "ErrorResponse": agent_api.ErrorResponse,
     "RunDeltaEvent": agent_api.RunDeltaEvent,
+    "ToolApprovalView": agent_api.ToolApprovalView,
+    "AutomationCreateRequest": agent_api.AutomationCreateRequest,
+    "AutomationView": agent_api.AutomationView,
+    "AutomationListResponse": agent_api.AutomationListResponse,
+    "AutomationRunResponse": agent_api.AutomationRunResponse,
     "KernelChatRequest": agent_api.KernelChatRequest,
     "KernelChatResponse": agent_api.KernelChatResponse,
     "KernelRecallRequest": agent_api.KernelRecallRequest,
@@ -114,8 +119,50 @@ class ContractConsistencyTest(unittest.TestCase):
         cls.document = yaml.safe_load(CONTRACT_PATH.read_text(encoding="utf-8"))
         cls.schemas = cls.document["components"]["schemas"]
 
-    def test_contract_is_version_1_7_0(self):
-        self.assertEqual(self.document["info"]["version"], "1.7.0")
+    def test_contract_is_version_1_8_0(self):
+        self.assertEqual(self.document["info"]["version"], "1.8.0")
+
+    def test_automation_and_tool_approval_operations_are_documented(self):
+        automations = self.document["paths"][API_PREFIX + "/automations"]
+        self.assertEqual(
+            automations["get"]["responses"]["200"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/AutomationListResponse",
+        )
+        create = automations["post"]["responses"]
+        self.assertEqual(
+            create["201"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/AutomationView",
+        )
+        self.assertIn("Location", create["201"]["headers"])
+        self.assertIn("409", create)
+
+        deleted = self.document["paths"][API_PREFIX + "/automations/{name}"]["delete"]["responses"]
+        self.assertIn("204", deleted)
+        self.assertIn("404", deleted)
+
+        run = self.document["paths"][API_PREFIX + "/automations/{name}/run"]["post"]["responses"]
+        self.assertEqual(
+            run["200"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/AutomationRunResponse",
+        )
+
+        for decision in ("approve", "reject"):
+            path = self.document["paths"][
+                API_PREFIX + "/runs/{taskId}/tool-approvals/{token}/" + decision
+            ]["post"]["responses"]
+            self.assertEqual(
+                path["200"]["content"]["application/json"]["schema"]["$ref"],
+                "#/components/schemas/ToolApprovalView",
+            )
+            self.assertIn("404", path)
+            self.assertIn("409", path)
+
+        run_description = self.document["paths"][API_PREFIX + "/runs"]["post"]["description"]
+        self.assertIn("AGENT_TOOL_APPROVAL_REQUIRED", run_description)
+        self.assertEqual(
+            set(self.schemas["ToolApprovalStatus"]["enum"]),
+            {status.value for status in agent_api.ToolApprovalStatus},
+        )
 
     def test_knowledge_rag_operations_are_documented(self):
         ingest = self.document["paths"][API_PREFIX + "/knowledge/ingest"]["post"]["responses"]

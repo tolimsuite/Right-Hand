@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
+from checkpoint.approvals import APPROVAL_REQUIRED_CODE, ToolApprovalRequired
 from checkpoint.store import RunCheckpointStore, checkpoint_of
 from config.settings import Settings
 from contracts.agent_api import RunRequest, TaskCheckpoint, TaskStatus
@@ -213,3 +214,46 @@ class CheckpointAndUsageTest(unittest.TestCase):
         self.assertEqual(len(usage_lines), 1)
         self.assertIn("promptTokens=12", usage_lines[0])
         self.assertIn("completionTokens=3", usage_lines[0])
+
+
+class ApprovalFailureTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self._temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temporary.cleanup)
+        self.store = RunCheckpointStore(Path(self._temporary.name))
+
+    def _blocked_run(self, request: RunRequest, state: FakeRunState):
+        seeded = self.store.save(self.store.start(str(request.taskId)))
+
+        async def blocked(request, settings, **kwargs):
+            kwargs["checkpoint_sink"](checkpoint_of(seeded))
+            raise ToolApprovalRequired(str(request.taskId), "approval-token-1", "probe")
+
+        with patch("entry.run_execution.run_task", AsyncMock(side_effect=blocked)):
+            with self.assertLogs("entry.run_execution", level="INFO") as logs:
+                response = asyncio.run(
+                    execute_run(
+                        request,
+                        run_settings(),
+                        state,
+                        exporter(),
+                        dependencies=RunDependencies(checkpoints=self.store),
+                    )
+                )
+        return response, seeded, logs
+
+    def test_approval_blocked_runs_report_the_contract_code_and_checkpoint(self):
+        response, seeded, logs = self._blocked_run(run_request(), FakeRunState())
+
+        self.assertEqual(response.status, TaskStatus.FAILED)
+        self.assertEqual(response.error.code, APPROVAL_REQUIRED_CODE)
+        self.assertIn("approval-token-1", response.error.message)
+        self.assertEqual(response.checkpoint.resumeToken, seeded.resume_token)
+        self.assertTrue(any("awaiting tool approval" in line for line in logs.output))
+
+    def test_approval_blocked_runs_leave_no_receipt_so_a_retry_can_resume(self):
+        state = FakeRunState()
+
+        self._blocked_run(run_request(), state)
+
+        self.assertIsNone(state.response)

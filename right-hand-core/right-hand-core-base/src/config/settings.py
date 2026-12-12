@@ -20,6 +20,14 @@ class Settings(BaseSettings):
     tool_allowlist: str = ""
     tool_timeout_seconds: float = Field(default=20.0, gt=0)
     tool_max_attempts: int = Field(default=2, ge=1, le=5)
+    tool_approval_required: str = ""
+    tool_approval_dir: str = "./data/tool-approvals"
+
+    subagent_enabled: bool = False
+    team_dispatch_enabled: bool = False
+
+    automation_scheduler_enabled: bool = True
+    automation_scheduler_tick_seconds: float = Field(default=30.0, gt=0)
 
     browser_cdp_url: str | None = None
     browser_timeout_seconds: float = 10.0

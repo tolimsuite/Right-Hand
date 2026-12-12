@@ -45,6 +45,12 @@ class AutomationStore:
     def list(self) -> tuple[Automation, ...]:
         return tuple(sorted(self._automations.values(), key=lambda automation: automation.name))
 
+    def remove(self, name: str) -> Automation:
+        try:
+            return self._automations.pop(name)
+        except KeyError as error:
+            raise LookupError(f"automation_not_found: {name}") from error
+
     def enable(self, name: str) -> Automation:
         return self._set_enabled(name, enabled=True)
 

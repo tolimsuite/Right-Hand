@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Protocol
 
 from pydantic import ValidationError
 
+from checkpoint.approvals import APPROVAL_REQUIRED_CODE, ToolApprovalRequired, ToolApprovalStore
 from config.settings import Settings
 from contracts.agent_api import ErrorResponse, RunRequest, RunResponse, TaskCheckpoint, TaskStatus
 from entry.trace_hooks import emit_run_trace
@@ -77,6 +78,7 @@ class RunDependencies:
     sessions: SessionStore | None = None
     steering: SessionRunQueue | None = None
     checkpoints: RunCheckpointStore | None = None
+    approvals: ToolApprovalStore | None = None
 
 
 async def execute_run(request: RunRequest, settings: Settings, state: RunState,
@@ -101,9 +103,12 @@ async def execute_run(request: RunRequest, settings: Settings, state: RunState,
                                     on_delta=on_delta, usage_sink=usage_sink, on_plan=plan_sink,
                                     tools=tools, sessions=resolved.sessions,
                                     steering=resolved.steering, checkpoints=resolved.checkpoints,
-                                    checkpoint_sink=checkpoint_sink)
+                                    checkpoint_sink=checkpoint_sink, approvals=resolved.approvals)
     except RunCancelled:
         response = _cancelled(request.taskId)
+    except ToolApprovalRequired as approval:
+        _logger.info("run awaiting tool approval taskId=%s tool=%s", request.taskId, approval.tool)
+        response = _failed(request, APPROVAL_REQUIRED_CODE, str(approval))
     except AgentRejected as rejected:
         _logger.info("run rejected taskId=%s code=%s", request.taskId, rejected.code)
         response = _failed(request, rejected.code, rejected.message)
@@ -125,11 +130,20 @@ async def execute_run(request: RunRequest, settings: Settings, state: RunState,
     with state.lock:
         if state.cancelled:
             response = _cancelled(request.taskId)
-        state.response = response
+        # An approval-blocked run holds no receipt: after the human decision the same task must run again.
+        state.response = None if _awaiting_approval(response) else response
     _log_usage(request, usage)
     emit_run_trace(exporter, settings, request.taskId, response.status.value,
                    usage["prompt"], usage["completion"], (perf_counter() - started) * 1000)
     return response
+
+
+def _awaiting_approval(response: RunResponse) -> bool:
+    return (
+        response.status == TaskStatus.FAILED
+        and response.error is not None
+        and response.error.code == APPROVAL_REQUIRED_CODE
+    )
 
 
 def _with_checkpoint(

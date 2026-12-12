@@ -63,6 +63,10 @@ class ToolRegistry:
         return self.get(call.name).handler(dict(call.args))
 
 
+def parse_name_prefixes(raw: str) -> tuple[str, ...]:
+    return tuple(part.strip() for part in raw.split(",") if part.strip())
+
+
 def as_openai_tools(tools: Iterable[Tool]) -> list[dict[str, Any]]:
     return [
         {

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any, NotRequired, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from checkpoint.approvals import ApprovalStatus, ToolApprovalRequired, ToolApprovalStore
 from checkpoint.store import RunCheckpointStore, RunProgress, RunProgressDraft, ToolStep
 from contracts.agent_api import Operation, RunRequest, TaskCheckpoint
 from kernel.service import consolidate as kernel_consolidate, recall_context, record_message
@@ -29,7 +30,8 @@ from moderation.gate import check_request
 from skills.loader import DEFAULT_SKILL_NAME, DEFAULT_SKILL_VERSION, Skill, load_skill
 from steering.apply import apply_steering
 from steering.queue import SteerNote
-from tools.registry import Tool, ToolRegistry, as_openai_tools
+from tools.approval import approval_gate, tool_approval_required
+from tools.registry import Tool, ToolRegistry, as_openai_tools, parse_name_prefixes
 from write.extraction import build_llm_extractor
 
 if TYPE_CHECKING:
@@ -64,6 +66,8 @@ class GraphState(TypedDict):
     tools: NotRequired[ToolRegistry | None]
     steer_notes: NotRequired[Sequence[SteerNote] | None]
     progress: NotRequired[RunProgressDraft | None]
+    approvals: NotRequired[ToolApprovalStore | None]
+    approval_prefixes: NotRequired[tuple[str, ...]]
     recalled: NotRequired[str]
     system_context: NotRequired[str]
     plan: NotRequired[str]
@@ -138,8 +142,12 @@ async def run_task(
     steering: SessionRunQueue | None = None,
     checkpoints: RunCheckpointStore | None = None,
     checkpoint_sink: Callable[[TaskCheckpoint], None] | None = None,
+    approvals: ToolApprovalStore | None = None,
 ) -> list[Operation]:
     session_id = str(request.taskId)
+    approval_prefixes = parse_name_prefixes(settings.tool_approval_required)
+    if approval_prefixes and approvals is None:
+        raise RuntimeError("tool_approval_store_required")
     progress = _progress_for(checkpoints, session_id, request)
     await check_request(request.prompt, settings)
     skill = _select_skill(request.options or {})
@@ -158,6 +166,8 @@ async def run_task(
         "plan_sink": on_plan,
         "tools": tools,
         "progress": progress,
+        "approvals": approvals,
+        "approval_prefixes": approval_prefixes,
     }
     if steering is not None:
         notes = steering.drain(session_id)
@@ -286,7 +296,28 @@ async def _invoke_tool(
     except (LookupError, ValueError) as error:
         # Rejections caused by model output are reported back so the next step can correct itself.
         return {"error": str(error)}, True
+    decision = await _approval_decision(state, tool, arguments)
+    if decision is ApprovalStatus.REJECTED:
+        return {"error": f"tool_approval_rejected: {tool.name}"}, True
     return await _invoke_with_policy(state, tool, arguments, settings)
+
+
+async def _approval_decision(
+    state: GraphState,
+    tool: Tool,
+    arguments: Mapping[str, Any],
+) -> ApprovalStatus | None:
+    prefixes = state.get("approval_prefixes") or ()
+    if not tool_approval_required(tool.name, prefixes):
+        return None
+    store = state.get("approvals")
+    if store is None:
+        raise RuntimeError("tool_approval_store_required")
+    try:
+        return approval_gate(store, state["task_id"], tool.name, arguments, prefixes)
+    except ToolApprovalRequired as error:
+        await _emit_plan(state, f"tool {tool.name} requires approval token={error.token}\n")
+        raise
 
 
 async def _invoke_with_policy(

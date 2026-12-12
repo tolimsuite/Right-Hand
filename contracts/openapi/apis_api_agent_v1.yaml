@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Right-Hand Agent API
-  version: 1.7.0
+  version: 1.8.0
   description: |
     本文件是 Java ↔ Python 的唯一契约事实源（HTTP/JSON，v1）。
     冻结三件事：
@@ -40,6 +40,17 @@ info:
       DELETE /apis/right-hand.tolim.cn/v1/knowledge/sources/{path}：删除页面、切片与出链，成功返回 204，不存在返回 404；
     - POST /apis/right-hand.tolim.cn/v1/knowledge/search 保留页级 BM25 的 hits，并新增 chunks：
       切片级混合检索（BM25 与向量以 RRF 融合），携带 chunkId 与 knowledge:// 引用供回答标注来源。
+    v1.8（增量、向后兼容）定时任务与工具人工确认：
+    - 新增 GET / POST /apis/right-hand.tolim.cn/v1/automations、DELETE /apis/right-hand.tolim.cn/v1/automations/{name}、
+      POST /apis/right-hand.tolim.cn/v1/automations/{name}/run：cron 自动化任务的查询、登记、删除与手动触发；
+      cron 为五段表达式，按分钟粒度评估；进程启动时轮询调度启用的任务；
+    - 工具人工确认（HITL）：RIGHT_HAND_TOOL_APPROVAL_REQUIRED 配置的工具名前缀命中时，该工具不执行，
+      run 以 AGENT_TOOL_APPROVAL_REQUIRED 失败并返回携带 resumeToken 的 checkpoint，等待提示经
+      SSE run.delta 的 plan 通道输出；新增
+      POST /apis/right-hand.tolim.cn/v1/runs/{taskId}/tool-approvals/{token}/approve 与
+      POST /apis/right-hand.tolim.cn/v1/runs/{taskId}/tool-approvals/{token}/reject；
+    - 批准后携带同一 checkpoint 重新提交 /apis/right-hand.tolim.cn/v1/runs 继续执行该工具；拒绝后该调用以
+      tool_approval_rejected 结果回灌模型并继续运行；等待中的 run 不缓存回执，重复提交会重新进入等待。
 
 servers:
   - url: http://localhost:8000
@@ -57,6 +68,10 @@ paths:
         命中已完成结果时返回原终态 RunResponse 且 replayed=true；
         仍在运行时返回 409。响应 status 只取终态（SUCCEEDED / FAILED / CANCELLED），
         中间态通过 SSE 推送给客户端。
+        工具人工确认：命中审批配置的工具调用不执行，run 以 FAILED 结束且
+        ErrorResponse.code 为 AGENT_TOOL_APPROVAL_REQUIRED，响应与请求同 token 的 checkpoint
+        供批准后续跑；该失败不缓存回执（重复提交会重新评估审批）。
+        拒绝后该工具调用以 tool_approval_rejected 结果回灌模型，run 继续。
       requestBody:
         required: true
         content:
@@ -157,6 +172,102 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: 运行已处于不可取消的终态
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/runs/{taskId}/tool-approvals/{token}/approve:
+    post:
+      operationId: approveToolCall
+      summary: 批准等待中的工具调用（幂等）
+      description: |
+        由操作员确认一个被审批策略拦截的工具调用。
+        语义：PENDING → APPROVED；重复批准返回 200（幂等）；已拒绝后再批准返回 409；
+        未知 taskId / token 返回 404。批准后携带同一 checkpoint 重新提交
+        /apis/right-hand.tolim.cn/v1/runs 继续执行该工具。
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: 审批结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolApprovalView'
+        '404':
+          description: 未知 taskId 或 token，ErrorResponse.code 为 TOOL_APPROVAL_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 审批已被拒绝，ErrorResponse.code 为 TOOL_APPROVAL_DECIDED
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/runs/{taskId}/tool-approvals/{token}/reject:
+    post:
+      operationId: rejectToolCall
+      summary: 拒绝等待中的工具调用（幂等）
+      description: |
+        由操作员拒绝一个被审批策略拦截的工具调用。
+        语义：PENDING → REJECTED；重复拒绝返回 200（幂等）；已批准后再拒绝返回 409；
+        未知 taskId / token 返回 404。拒绝后携带同一 checkpoint 重新提交
+        /apis/right-hand.tolim.cn/v1/runs 时该调用以 tool_approval_rejected 结果回灌模型并继续运行。
+      parameters:
+        - name: taskId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: 审批结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolApprovalView'
+        '404':
+          description: 未知 taskId 或 token，ErrorResponse.code 为 TOOL_APPROVAL_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 审批已被批准，ErrorResponse.code 为 TOOL_APPROVAL_DECIDED
           content:
             application/json:
               schema:
@@ -1051,6 +1162,143 @@ paths:
               schema:
                 $ref: '#/components/schemas/McpResponse'
 
+  /apis/right-hand.tolim.cn/v1/automations:
+    get:
+      operationId: listAutomations
+      summary: 列出定时任务
+      description: |
+        返回进程中登记的全部 cron 自动化任务，按名称排序；任务在进程重启后重新登记。
+      responses:
+        '200':
+          description: 任务列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationListResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    post:
+      operationId: createAutomation
+      summary: 登记定时任务
+      description: |
+        登记一个五段 cron 表达式驱动的自动化任务，调度器在进程内按分钟粒度触发。
+        名称重复返回 409（AUTOMATION_EXISTS）；cron 或定义不合法返回 400（AUTOMATION_INVALID）。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AutomationCreateRequest'
+      responses:
+        '201':
+          description: 已登记
+          headers:
+            Location:
+              description: 新任务的资源地址
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationView'
+        '400':
+          description: 定义或 cron 表达式不合法，ErrorResponse.code 为 AUTOMATION_INVALID
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 名称已存在，ErrorResponse.code 为 AUTOMATION_EXISTS
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/automations/{name}:
+    delete:
+      operationId: deleteAutomation
+      summary: 删除定时任务
+      description: 删除指定名称的任务；未知名称返回 404（AUTOMATION_NOT_FOUND）。
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '204':
+          description: 已删除
+        '404':
+          description: 未知任务名
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/automations/{name}/run:
+    post:
+      operationId: runAutomation
+      summary: 手动触发定时任务
+      description: |
+        立即执行指定任务的 prompt（与调度触发走同一内存内核路径：门禁 → 召回 → 生成 → 写入），
+        并记录本次运行时间以免同一分钟内重复调度。未知名称返回 404；
+        prompt 被门禁拒绝返回 400，内核不可用返回 503。
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 1
+      responses:
+        '200':
+          description: 已执行
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationRunResponse'
+        '400':
+          description: prompt 被内容门禁拒绝
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 未知任务名
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 内存内核不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
   /health:
     get:
       operationId: getHealth
@@ -1399,6 +1647,104 @@ components:
           type: string
           minLength: 1
           description: 本段增量文本
+
+    ToolApprovalStatus:
+      type: string
+      description: |
+        工具人工确认状态机：PENDING → APPROVED | REJECTED；
+        已决状态幂等返回，反向决定返回 409。
+      enum:
+        - PENDING
+        - APPROVED
+        - REJECTED
+
+    ToolApprovalView:
+      type: object
+      additionalProperties: false
+      required: [taskId, token, tool, argumentsDigest, status, createdAt]
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        token:
+          type: string
+          minLength: 1
+          description: 审批令牌，同时出现在 AGENT_TOOL_APPROVAL_REQUIRED 失败消息中
+        tool:
+          type: string
+          minLength: 1
+          description: 被拦截的工具名
+        argumentsDigest:
+          type: string
+          minLength: 1
+          description: 工具参数的规范化 JSON 的 sha256，用于识别同一调用
+        status:
+          $ref: '#/components/schemas/ToolApprovalStatus'
+        createdAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+          description: 决策时间；PENDING 时为空
+
+    AutomationCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [name, cron, prompt]
+      properties:
+        name:
+          type: string
+          pattern: '^[a-z][a-z0-9_.-]*$'
+          description: 任务名，全局唯一
+        cron:
+          type: string
+          minLength: 1
+          description: 五段 cron 表达式（分 时 日 月 周），按分钟粒度评估
+        prompt:
+          type: string
+          minLength: 1
+          description: 触发时执行的提示词
+        enabled:
+          type: boolean
+          default: true
+          description: 是否参与调度；手动触发不看该标记
+
+    AutomationView:
+      type: object
+      additionalProperties: false
+      required: [name, cron, prompt, enabled]
+      properties:
+        name:
+          type: string
+        cron:
+          type: string
+        prompt:
+          type: string
+        enabled:
+          type: boolean
+
+    AutomationListResponse:
+      type: object
+      additionalProperties: false
+      required: [automations]
+      properties:
+        automations:
+          type: array
+          items:
+            $ref: '#/components/schemas/AutomationView'
+
+    AutomationRunResponse:
+      type: object
+      additionalProperties: false
+      required: [name, ranAt]
+      properties:
+        name:
+          type: string
+        ranAt:
+          type: string
+          format: date-time
+          description: 本次（手动）运行时间，UTC
 
     SseEventType:
       type: string

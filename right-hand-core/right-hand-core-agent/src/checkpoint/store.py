@@ -58,7 +58,7 @@ class RunCheckpointStore:
         return progress
 
     def load(self, task_id: str) -> RunProgress | None:
-        key = _task_key(task_id)
+        key = task_key(task_id)
         path = self._directory / f"{key}.json"
         try:
             text = path.read_text("utf-8")
@@ -68,7 +68,7 @@ class RunCheckpointStore:
 
     def start(self, task_id: str) -> RunProgress:
         return RunProgress(
-            task_id=_task_key(task_id),
+            task_id=task_key(task_id),
             resume_token=uuid.uuid4().hex,
             updated_at=self._now(),
         )
@@ -149,7 +149,7 @@ def checkpoint_of(progress: RunProgress) -> TaskCheckpoint:
     )
 
 
-def _task_key(task_id: str) -> str:
+def task_key(task_id: str) -> str:
     try:
         return str(uuid.UUID(task_id))
     except (AttributeError, TypeError, ValueError) as error:

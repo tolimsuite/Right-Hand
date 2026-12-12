@@ -1,4 +1,4 @@
-"""与 contracts/openapi/apis_api_agent_v1.yaml v1.7.0 一一对应的 Pydantic 模型。"""
+"""与 contracts/openapi/apis_api_agent_v1.yaml v1.8.0 一一对应的 Pydantic 模型。"""
 
 import uuid
 from enum import StrEnum
@@ -94,6 +94,45 @@ class RunDeltaEvent(ContractModel):
     seq: int = Field(ge=1)
     channel: Literal["plan", "text"]
     delta: str = Field(min_length=1)
+
+
+class ToolApprovalStatus(StrEnum):
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+
+
+class ToolApprovalView(ContractModel):
+    taskId: uuid.UUID
+    token: str = Field(min_length=1)
+    tool: str = Field(min_length=1)
+    argumentsDigest: str = Field(min_length=1)
+    status: ToolApprovalStatus
+    createdAt: AwareDatetime
+    decidedAt: AwareDatetime | None = None
+
+
+class AutomationCreateRequest(ContractModel):
+    name: str = Field(pattern=r"^[a-z][a-z0-9_.-]*$")
+    cron: str = Field(min_length=1)
+    prompt: str = Field(min_length=1)
+    enabled: bool = True
+
+
+class AutomationView(ContractModel):
+    name: str
+    cron: str
+    prompt: str
+    enabled: bool
+
+
+class AutomationListResponse(ContractModel):
+    automations: list[AutomationView]
+
+
+class AutomationRunResponse(ContractModel):
+    name: str
+    ranAt: AwareDatetime
 
 
 class KernelChatRequest(ContractModel):
