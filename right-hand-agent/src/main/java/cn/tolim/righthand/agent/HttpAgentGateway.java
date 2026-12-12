@@ -1,10 +1,10 @@
 package cn.tolim.righthand.agent;
 
-import cn.tolim.righthand.agent.api.CheckpointArtifactDto;
-import cn.tolim.righthand.agent.api.RunDeltaEventDto;
-import cn.tolim.righthand.agent.api.RunRequestDto;
-import cn.tolim.righthand.agent.api.RunResponseDto;
-import cn.tolim.righthand.agent.api.TaskCheckpointDto;
+import cn.tolim.righthand.agent.dto.CheckpointArtifactDto;
+import cn.tolim.righthand.agent.dto.RunDeltaEventDto;
+import cn.tolim.righthand.agent.dto.RunRequestDto;
+import cn.tolim.righthand.agent.dto.RunResponseDto;
+import cn.tolim.righthand.agent.dto.TaskCheckpointDto;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
