@@ -1,4 +1,4 @@
-package cn.tolim.righthand.config;
+package cn.tolim.righthand.app.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;

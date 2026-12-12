@@ -1,4 +1,4 @@
-package cn.tolim.righthand.config;
+package cn.tolim.righthand.app.config;
 
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;

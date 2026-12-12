@@ -1,4 +1,4 @@
-package cn.tolim.righthand;
+package cn.tolim.righthand.app;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
