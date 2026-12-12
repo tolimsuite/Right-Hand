@@ -10,6 +10,7 @@ import cn.tolim.righthand.domain.audit.AuditRepository;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.billing.BillingLimit;
 import cn.tolim.righthand.domain.billing.BillingLimitRepository;
+import cn.tolim.righthand.domain.billing.BillingPeriod;
 import cn.tolim.righthand.domain.usage.UsageQuery;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -27,7 +28,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 // Ported from Toonflow (MIT), apps/server/src/utils/multiTenant/billing/index.ts
-public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery {
+public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery, BillingAdministration {
 
     static final String EVENT_RESERVED = "BILLING_RESERVED";
     static final String EVENT_SETTLED = "BILLING_SETTLED";
@@ -35,6 +36,8 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
     static final String EVENT_FORFEITED = "BILLING_FORFEITED";
     static final String EVENT_SETTLEMENT_HELD = "BILLING_SETTLEMENT_HELD";
     static final String EVENT_CREDITED = "BILLING_CREDITED";
+    static final String EVENT_LIMIT_UPDATED = "BILLING_LIMIT_UPDATED";
+    static final String SYSTEM_ACTOR = "system";
 
     private final JdbcClient jdbc;
     private final AuditRepository auditRepository;
@@ -110,7 +113,7 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
         if (hash != null) {
             details.put("requestHash", hash);
         }
-        audit(EVENT_RESERVED, taskId, details);
+        audit(EVENT_RESERVED, taskId, SYSTEM_ACTOR, details);
     }
 
     @Override
@@ -133,7 +136,7 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
         }
         if (actualCost == null) {
             // An unknown settlement amount keeps the reservation held, the same outcome as Toonflow's pendingReview charge.
-            audit(EVENT_SETTLEMENT_HELD, taskId, Map.of(
+            audit(EVENT_SETTLEMENT_HELD, taskId, SYSTEM_ACTOR, Map.of(
                     "walletId", walletId.value(),
                     "amountMinor", entry.amountMinor(),
                     "reason", "settlement_amount_unknown"));
@@ -154,12 +157,18 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
         details.put("requestedAmountMinor", requestedMinor);
         details.put("currency", actualCost.currency().getCurrencyCode());
         details.put("capped", requestedMinor > entry.amountMinor());
-        audit(EVENT_SETTLED, taskId, details);
+        audit(EVENT_SETTLED, taskId, SYSTEM_ACTOR, details);
     }
 
     @Override
     public void release(Id taskId) {
+        release(taskId, SYSTEM_ACTOR);
+    }
+
+    @Override
+    public void release(Id taskId, String actorId) {
         Validate.notNull(taskId, "taskId");
+        String actingPrincipal = Validate.notBlank(actorId, "actorId");
         LedgerEntry entry = requireLedgerEntry(taskId);
         // Repeat release is a no-op; a settled charge is no longer an open reservation.
         if (entry.state() == LedgerState.RELEASED) {
@@ -170,7 +179,7 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
         }
         markReleased(taskId, entry.ledgerId());
         creditWallet(entry.amountMinor());
-        audit(EVENT_RELEASED, taskId, Map.of(
+        audit(EVENT_RELEASED, taskId, actingPrincipal, Map.of(
                 "walletId", walletId.value(),
                 "amountMinor", entry.amountMinor(),
                 "state", LedgerState.RELEASED.name()));
@@ -188,7 +197,7 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
             throw new BizException(OpsErrorCode.RESERVATION_MISSING, taskId.value());
         }
         markSettled(taskId, entry.ledgerId(), entry.amountMinor());
-        audit(EVENT_FORFEITED, taskId, Map.of(
+        audit(EVENT_FORFEITED, taskId, SYSTEM_ACTOR, Map.of(
                 "walletId", walletId.value(),
                 "amountMinor", entry.amountMinor(),
                 "reason", "cancellation_forfeit"));
@@ -196,6 +205,31 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
 
     @Override
     public void credit(String reference, Money amount) {
+        credit(reference, amount, null, SYSTEM_ACTOR);
+    }
+
+    @Override
+    public void allocate(String reference, Money amount, String reason, String actorId) {
+        credit(reference, amount, Validate.notBlank(reason, "reason"), Validate.notBlank(actorId, "actorId"));
+    }
+
+    @Override
+    public List<BillingLimit> upsertLimit(BillingPeriod period, BigDecimal amount, String actorId) {
+        Validate.notNull(period, "period");
+        Validate.notNull(amount, "amount");
+        String actingPrincipal = Validate.notBlank(actorId, "actorId");
+        Instant now = clock.instant();
+        BillingLimit limit = new BillingLimit(Id.generate(), walletId, period, amount, now, now);
+        limitRepository.upsert(limit);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("walletId", walletId.value());
+        details.put("period", period.name());
+        details.put("amountMinor", limit.amountMinor());
+        audit(EVENT_LIMIT_UPDATED, null, actingPrincipal, details);
+        return limitRepository.findByWallet(walletId);
+    }
+
+    private void credit(String reference, Money amount, String reason, String actorId) {
         String creditReference = Validate.notBlank(reference, "reference");
         long amountMinor = toMinorUnits(amount);
         if (amountMinor == 0) {
@@ -219,7 +253,10 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
         payload.put("amountMinor", amountMinor);
         payload.put("currency", amount.currency().getCurrencyCode());
         payload.put("reference", creditReference);
-        auditRepository.append(new AuditEvent(Id.generate(), EVENT_CREDITED, null, Instant.now(), payload));
+        if (reason != null) {
+            payload.put("reason", reason);
+        }
+        auditRepository.append(new AuditEvent(Id.generate(), EVENT_CREDITED, actorId, Instant.now(), payload));
     }
 
     static long toMinorUnits(Money amount) {
@@ -320,10 +357,12 @@ public final class JdbcBillingService implements BillingGateway, TaskLedgerQuery
         }
     }
 
-    private void audit(String code, Id taskId, Map<String, Object> details) {
+    private void audit(String code, Id taskId, String actorId, Map<String, Object> details) {
         Map<String, Object> payload = new LinkedHashMap<>(details);
-        payload.put("taskId", taskId.value());
-        auditRepository.append(new AuditEvent(Id.generate(), code, null, Instant.now(), payload));
+        if (taskId != null) {
+            payload.put("taskId", taskId.value());
+        }
+        auditRepository.append(new AuditEvent(Id.generate(), code, actorId, Instant.now(), payload));
     }
 
     private void requireWithinLimits(long scheduledMinor) {

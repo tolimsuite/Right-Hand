@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -49,6 +50,20 @@ class BillingLimitsPostgresTest {
         jdbc = JdbcClient.create(new DriverManagerDataSource(
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword()));
         repository = new JdbcBillingLimitRepository(jdbc);
+    }
+
+    @Test
+    void migrationsSeedTheDefaultEnterpriseWallet() throws SQLException {
+        try (Connection connection = open();
+             PreparedStatement query = connection.prepareStatement(
+                     "select currency, balance_minor from wallets where wallet_id = ?")) {
+            query.setObject(1, UUID.fromString("00000000-0000-0000-0000-000000000001"));
+            try (ResultSet resultSet = query.executeQuery()) {
+                assertTrue(resultSet.next(), "default wallet must be seeded");
+                assertEquals("CNY", resultSet.getString("currency"));
+                assertEquals(0L, resultSet.getLong("balance_minor"));
+            }
+        }
     }
 
     @Test

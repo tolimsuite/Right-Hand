@@ -31,7 +31,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -88,7 +87,7 @@ class JdbcBillingServiceTest {
         verify(debit).update();
         AuditEvent event = singleEvent();
         assertEquals(JdbcBillingService.EVENT_RESERVED, event.code());
-        assertNull(event.actorId());
+        assertEquals(JdbcBillingService.SYSTEM_ACTOR, event.actorId());
         assertEquals(1234L, event.details().get("amountMinor"));
         assertEquals(taskId.value(), event.details().get("taskId"));
         assertEquals("hash-1", event.details().get("requestHash"));
@@ -508,6 +507,7 @@ class JdbcBillingServiceTest {
         verify(ledger).update();
         AuditEvent event = singleEvent();
         assertEquals(JdbcBillingService.EVENT_RELEASED, event.code());
+        assertEquals(JdbcBillingService.SYSTEM_ACTOR, event.actorId());
         assertEquals(500L, event.details().get("amountMinor"));
         assertEquals("RELEASED", event.details().get("state"));
     }
@@ -583,6 +583,7 @@ class JdbcBillingServiceTest {
         verify(ledger).update();
         AuditEvent event = singleEvent();
         assertEquals(JdbcBillingService.EVENT_FORFEITED, event.code());
+        assertEquals(JdbcBillingService.SYSTEM_ACTOR, event.actorId());
         assertEquals(500L, event.details().get("amountMinor"));
         assertEquals("cancellation_forfeit", event.details().get("reason"));
         assertEquals(taskId.value(), event.details().get("taskId"));
@@ -747,8 +748,98 @@ class JdbcBillingServiceTest {
         verify(insert).param("reference", "top-up-1");
         AuditEvent event = singleEvent();
         assertEquals(JdbcBillingService.EVENT_CREDITED, event.code());
+        assertEquals(JdbcBillingService.SYSTEM_ACTOR, event.actorId());
         assertEquals(2000L, event.details().get("amountMinor"));
         assertEquals("top-up-1", event.details().get("reference"));
+    }
+
+    @Test
+    void allocateRecordsTheAdministratorAndTheReason() {
+        JdbcClient.StatementSpec exists = statement();
+        JdbcClient.StatementSpec wallet = statement();
+        JdbcClient.StatementSpec topUp = statement();
+        JdbcClient.StatementSpec insert = statement();
+        stubStatements(exists, wallet, topUp, insert);
+        stubExists(exists, false);
+        stubCurrency(wallet, Optional.of("CNY"));
+        when(topUp.update()).thenReturn(1);
+        when(insert.update()).thenReturn(1);
+
+        service.allocate("alloc-1", Money.of("100.00", "CNY"), "Q4 enterprise quota", "admin-sub");
+
+        verify(insert).param("amountMinor", 10000L);
+        verify(insert).param("reference", "alloc-1");
+        AuditEvent event = singleEvent();
+        assertEquals(JdbcBillingService.EVENT_CREDITED, event.code());
+        assertEquals("admin-sub", event.actorId());
+        assertEquals(10000L, event.details().get("amountMinor"));
+        assertEquals("alloc-1", event.details().get("reference"));
+        assertEquals("Q4 enterprise quota", event.details().get("reason"));
+    }
+
+    @Test
+    void allocateRejectsABlankReasonWithoutTouchingTheWallet() {
+        BizException exception = assertThrows(BizException.class,
+                () -> service.allocate("alloc-1", Money.of("100.00", "CNY"), " ", "admin-sub"));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+        verify(jdbc, never()).sql(anyString());
+    }
+
+    @Test
+    void allocateRejectsABlankAdministratorWithoutTouchingTheWallet() {
+        BizException exception = assertThrows(BizException.class,
+                () -> service.allocate("alloc-1", Money.of("100.00", "CNY"), "Q4 enterprise quota", " "));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+        verify(jdbc, never()).sql(anyString());
+    }
+
+    @Test
+    void releaseWithAnAdministratorRecordsTheActor() {
+        Id ledgerId = Id.generate();
+        JdbcClient.StatementSpec reservation = statement();
+        JdbcClient.StatementSpec ledger = statement();
+        JdbcClient.StatementSpec refund = statement();
+        stubStatements(reservation, ledger, refund);
+        stubLedgerEntry(reservation, Optional.of(new LedgerEntry(ledgerId, 500L, LedgerState.RESERVED)));
+        when(ledger.update()).thenReturn(1);
+        when(refund.update()).thenReturn(1);
+
+        service.release(taskId, "admin-sub");
+
+        AuditEvent event = singleEvent();
+        assertEquals(JdbcBillingService.EVENT_RELEASED, event.code());
+        assertEquals("admin-sub", event.actorId());
+    }
+
+    @Test
+    void upsertLimitStoresTheLimitAndRecordsTheAdministrator() {
+        List<BillingLimit> stored = service.upsertLimit(BillingPeriod.MONTHLY, new BigDecimal("100.005"),
+                "admin-sub");
+
+        assertEquals(1, stored.size());
+        assertEquals(walletId, stored.get(0).walletId());
+        assertEquals(BillingPeriod.MONTHLY, stored.get(0).period());
+        assertEquals("100.01", stored.get(0).amount().toPlainString());
+        assertEquals(NOW, stored.get(0).updatedAt());
+        AuditEvent event = singleEvent();
+        assertEquals(JdbcBillingService.EVENT_LIMIT_UPDATED, event.code());
+        assertEquals("admin-sub", event.actorId());
+        assertEquals(walletId.value(), event.details().get("walletId"));
+        assertEquals("MONTHLY", event.details().get("period"));
+        assertEquals(10001L, event.details().get("amountMinor"));
+        assertFalse(event.details().containsKey("taskId"));
+    }
+
+    @Test
+    void upsertLimitRejectsABlankAdministrator() {
+        BizException exception = assertThrows(BizException.class,
+                () -> service.upsertLimit(BillingPeriod.DAILY, new BigDecimal("10.00"), " "));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+        assertEquals(List.of(), limits.limits);
+        assertEquals(List.of(), audit.events);
     }
 
     @Test
@@ -972,7 +1063,8 @@ class JdbcBillingServiceTest {
 
         @Override
         public void upsert(BillingLimit limit) {
-            throw new AssertionError("upsert must not be called");
+            limits.removeIf(existing -> existing.period() == limit.period());
+            limits.add(limit);
         }
     }
 
