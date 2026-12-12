@@ -1,4 +1,4 @@
-rootProject.name = 'right-hand'
+rootProject.name = 'Right-Hand'
 
 include 'right-hand-communal'
 include 'right-hand-domain'
