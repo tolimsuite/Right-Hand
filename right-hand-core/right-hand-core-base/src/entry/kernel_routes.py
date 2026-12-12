@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
@@ -25,6 +26,7 @@ from kernel.service import (
     recall,
     remember,
 )
+from retrieval.embedder import Embedder, build_embedder
 
 if TYPE_CHECKING:
     from write.persistence import MemoryStore
@@ -48,31 +50,40 @@ def create_kernel_router(
     router = APIRouter(prefix=ROUTER_PREFIX, tags=["kernel"])
 
     @router.post("/chat", response_model=KernelChatResponse)
-    async def kernel_chat(
+    def kernel_chat(
         request: KernelChatRequest,
         scope: RequestScope = Depends(scope_dependency),
     ) -> KernelChatResponse:
-        return await exchange(
-            request,
-            settings_provider(),
-            store=store_provider(),
-            team_id=scope.team_id,
-            agent_id=scope.agent_id,
-            user_id=scope.user_id,
+        settings = settings_provider()
+        # Worker-thread endpoints: the embedding gateway runs its own event loop via asyncio.run.
+        return asyncio.run(
+            exchange(
+                request,
+                settings,
+                store=store_provider(),
+                embedder=_configured_embedder(settings),
+                team_id=scope.team_id,
+                agent_id=scope.agent_id,
+                user_id=scope.user_id,
+            )
         )
 
     @router.post("/recall", response_model=KernelRecallResponse)
-    async def kernel_recall(
+    def kernel_recall(
         request: KernelRecallRequest,
         scope: RequestScope = Depends(scope_dependency),
     ) -> KernelRecallResponse:
-        return await recall(
-            request,
-            settings_provider(),
-            store=store_provider(),
-            team_id=scope.team_id,
-            agent_id=scope.agent_id,
-            user_id=scope.user_id,
+        settings = settings_provider()
+        return asyncio.run(
+            recall(
+                request,
+                settings,
+                store=store_provider(),
+                embedder=_configured_embedder(settings),
+                team_id=scope.team_id,
+                agent_id=scope.agent_id,
+                user_id=scope.user_id,
+            )
         )
 
     @router.post("/remember", status_code=204, response_class=Response)
@@ -90,6 +101,12 @@ def create_kernel_router(
         return Response(status_code=204)
 
     return router
+
+
+def _configured_embedder(settings: Settings) -> Embedder | None:
+    if settings.embedding_base_url is None or settings.embedding_api_key is None:
+        return None
+    return build_embedder(settings)
 
 
 def memory_kernel_error_handler(request: Request, error: MemoryKernelError) -> JSONResponse:

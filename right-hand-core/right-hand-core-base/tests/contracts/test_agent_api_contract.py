@@ -36,6 +36,9 @@ _SCHEMAS: dict[str, Any] = {
     "AutomationView": agent_api.AutomationView,
     "AutomationListResponse": agent_api.AutomationListResponse,
     "AutomationRunResponse": agent_api.AutomationRunResponse,
+    "SessionView": agent_api.SessionView,
+    "SteeringRequest": agent_api.SteeringRequest,
+    "SteeringNoteView": agent_api.SteeringNoteView,
     "KernelChatRequest": agent_api.KernelChatRequest,
     "KernelChatResponse": agent_api.KernelChatResponse,
     "KernelRecallRequest": agent_api.KernelRecallRequest,
@@ -119,8 +122,56 @@ class ContractConsistencyTest(unittest.TestCase):
         cls.document = yaml.safe_load(CONTRACT_PATH.read_text(encoding="utf-8"))
         cls.schemas = cls.document["components"]["schemas"]
 
-    def test_contract_is_version_1_8_0(self):
-        self.assertEqual(self.document["info"]["version"], "1.8.0")
+    def test_contract_is_version_1_9_0(self):
+        self.assertEqual(self.document["info"]["version"], "1.9.0")
+
+    def test_session_and_steering_operations_are_documented(self):
+        for action in ("enable", "disable"):
+            with self.subTest(action=action):
+                path = self.document["paths"][
+                    API_PREFIX + f"/sessions/{{sessionId}}/{action}"
+                ]["post"]["responses"]
+                self.assertEqual(
+                    path["200"]["content"]["application/json"]["schema"]["$ref"],
+                    "#/components/schemas/SessionView",
+                )
+                self.assertIn("404", path)
+
+        steering = self.document["paths"][API_PREFIX + "/sessions/{sessionId}/steering"]["post"]
+        self.assertEqual(
+            steering["requestBody"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/SteeringRequest",
+        )
+        self.assertEqual(
+            steering["responses"]["202"]["content"]["application/json"]["schema"]["$ref"],
+            "#/components/schemas/SteeringNoteView",
+        )
+
+    def test_recall_budget_parameters_are_documented(self):
+        parameters = {
+            parameter["name"]: parameter
+            for parameter in self.document["paths"][API_PREFIX + "/memory/recall"]["get"]["parameters"]
+            if "name" in parameter
+        }
+
+        self.assertEqual(parameters["budget"]["schema"]["default"], 3)
+        self.assertEqual(parameters["budget"]["schema"]["minimum"], 1)
+        self.assertEqual(parameters["charBudget"]["schema"]["default"], 0)
+
+    def test_error_examples_cover_the_tool_approval_and_automation_codes(self):
+        examples = set(self.schemas["ErrorResponse"]["properties"]["code"]["examples"])
+
+        self.assertTrue(
+            {
+                "AGENT_TOOL_APPROVAL_REQUIRED",
+                "TOOL_APPROVAL_NOT_FOUND",
+                "TOOL_APPROVAL_DECIDED",
+                "AUTOMATION_EXISTS",
+                "AUTOMATION_INVALID",
+                "AUTOMATION_NOT_FOUND",
+                "SESSION_NOT_FOUND",
+            }.issubset(examples)
+        )
 
     def test_automation_and_tool_approval_operations_are_documented(self):
         automations = self.document["paths"][API_PREFIX + "/automations"]

@@ -1,6 +1,7 @@
 package cn.tolim.righthand.sse.stream;
 
 import cn.tolim.righthand.communal.error.BizException;
+import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -20,10 +21,23 @@ public final class SseBroadcastService {
 
     private final SseEventStore store;
     private final SseEmitterRegistry registry;
+    private SseEventRelay relay;
 
     public SseBroadcastService(SseEventStore store, SseEmitterRegistry registry) {
+        this(store, registry, SseEventRelay.NONE);
+    }
+
+    public SseBroadcastService(SseEventStore store, SseEmitterRegistry registry, SseEventRelay relay) {
         this.store = Validate.notNull(store, "store");
         this.registry = Validate.notNull(registry, "registry");
+        this.relay = Validate.notNull(relay, "relay");
+    }
+
+    // The cross-instance relay is attached once at startup, after the Redis transport is built.
+    public void attachRelay(SseEventRelay next) {
+        Validate.notNull(next, "relay");
+        Validate.isTrue(relay == SseEventRelay.NONE, CommunalErrorCode.INVALID_ARGUMENT, "relay");
+        this.relay = next;
     }
 
     public SseEvent appendAndBroadcast(Id taskId, SseEventType type, Object data) {
@@ -31,6 +45,8 @@ public final class SseBroadcastService {
         synchronized (TASK_LOCKS[Math.floorMod(taskId.hashCode(), TASK_LOCKS.length)]) {
             SseEvent event = store.append(taskId, type, data);
             registry.fanout(event);
+            // Publishing under the task lock keeps every instance receiving events in sequence order.
+            relay.publish(event);
             return event;
         }
     }

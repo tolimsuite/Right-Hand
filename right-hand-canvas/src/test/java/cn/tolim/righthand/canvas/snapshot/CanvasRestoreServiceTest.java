@@ -63,7 +63,8 @@ class CanvasRestoreServiceTest {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
                 assertThrows(BizException.class, () -> service.history(canvasId, 0)).errorCode());
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
-                assertThrows(BizException.class, () -> service.history(canvasId, 101)).errorCode());
+                assertThrows(BizException.class,
+                        () -> service.history(canvasId, CanvasSnapshotRepository.HISTORY_LIMIT + 1)).errorCode());
     }
 
     @Test
@@ -83,6 +84,19 @@ class CanvasRestoreServiceTest {
         assertEquals(List.of(CanvasSnapshotRepository.HISTORY_LIMIT), snapshotRepository.pruned);
         assertEquals(5, canvasRepository.savedExpectedVersions.getFirst());
         assertEquals(restored, canvasRepository.canvas);
+    }
+
+    @Test
+    void restorePrunesToTheConfiguredHistoryLimit() {
+        CanvasRestoreService bounded =
+                new CanvasRestoreService(canvasRepository, snapshotRepository, documentRepository, 5);
+        canvasRepository.canvas = canvas(5, "current");
+        snapshotRepository.saved.add(new Snapshot(canvas(3, "historical"), CanvasDocument.empty(),
+                Instant.parse("2026-01-02T03:00:00Z")));
+
+        bounded.restore(canvasId, 3);
+
+        assertEquals(List.of(5), snapshotRepository.pruned);
     }
 
     @Test

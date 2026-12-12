@@ -118,6 +118,52 @@ class RecallTimeoutRouteTest(MemoryRouteTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertAlmostEqual(forwarded.call_args.kwargs["timeout_seconds"], 0.25)
 
+
+class RecallSearchBudgetRouteTest(MemoryRouteTestCase):
+    def test_recall_route_defaults_to_the_turn_search_budget(self):
+        self.store_atom()
+
+        with patch.object(entry_main, "search", wraps=entry_main.search) as forwarded:
+            response = self.client.get(f"{API_PREFIX}/memory/recall", params={"q": "gradient brushes"})
+
+        self.assertEqual(response.status_code, 200)
+        kwargs = forwarded.call_args.kwargs
+        self.assertEqual(kwargs["budget"].max_searches, entry_main.DEFAULT_MAX_SEARCHES)
+        self.assertIsNone(kwargs["char_budget"])
+
+    def test_recall_route_forwards_the_budget_and_char_budget(self):
+        self.store_atom()
+
+        with patch.object(entry_main, "search", wraps=entry_main.search) as forwarded:
+            response = self.client.get(
+                f"{API_PREFIX}/memory/recall",
+                params={"q": "gradient brushes", "budget": 2, "charBudget": 80},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        kwargs = forwarded.call_args.kwargs
+        self.assertEqual(kwargs["budget"].max_searches, 2)
+        self.assertEqual(kwargs["char_budget"], 80)
+
+    def test_an_exhausted_budget_stops_further_session_searches(self):
+        self.store_atom("s1")
+        self.store_atom("s2")
+
+        with_budget = self.client.get(
+            f"{API_PREFIX}/memory/recall", params={"q": "gradient brushes", "budget": 1}
+        )
+        without_limits = self.client.get(
+            f"{API_PREFIX}/memory/recall", params={"q": "gradient brushes", "budget": 2}
+        )
+
+        self.assertEqual(with_budget.status_code, 200)
+        self.assertEqual(
+            {hit["sessionId"] for hit in with_budget.json()["data"]["hits"]}, {"s1"}
+        )
+        self.assertEqual(
+            {hit["sessionId"] for hit in without_limits.json()["data"]["hits"]}, {"s1", "s2"}
+        )
+
     def test_recall_route_rejects_negative_timeouts(self):
         response = self.client.get(
             f"{API_PREFIX}/memory/recall",

@@ -13,6 +13,7 @@ import cn.tolim.righthand.canvas.lease.EditLeaseService;
 import cn.tolim.righthand.canvas.node.NodeMediaVersionService;
 import cn.tolim.righthand.canvas.operation.OperationApplicationService;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.approval.ApprovalRepository;
 import cn.tolim.righthand.domain.asset.AssetRepository;
 import cn.tolim.righthand.domain.asset.ObjectStorage;
@@ -46,7 +47,6 @@ import cn.tolim.righthand.ops.UsageService;
 import cn.tolim.righthand.plugin.image.ImageDerivativeService;
 import cn.tolim.righthand.plugin.profile.SubjectProfileService;
 import cn.tolim.righthand.plugin.profile.VoiceProfileService;
-import cn.tolim.righthand.plugin.video.FfmpegExecutable;
 import cn.tolim.righthand.plugin.video.FfmpegRunner;
 import cn.tolim.righthand.plugin.video.VideoCompositionService;
 import cn.tolim.righthand.sse.store.InMemorySseEventStore;
@@ -64,9 +64,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.web.client.RestClient;
 
+import java.net.http.HttpClient;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
@@ -146,15 +148,28 @@ public class ServiceConfiguration {
 
     @Bean
     public AgentGateway agentGateway(@Value("${right-hand.agent.base-url:http://localhost:8000}") String baseUrl,
-                                     @Value("${right-hand.internal.token:}") String internalToken) {
-        return new HttpAgentGateway(RestClient.builder().build(), baseUrl, internalToken);
+                                     @Value("${right-hand.internal.token:}") String internalToken,
+                                     @Value("${right-hand.agent.connect-timeout:5s}") Duration connectTimeout,
+                                     @Value("${right-hand.agent.read-timeout:120s}") Duration readTimeout) {
+        return new HttpAgentGateway(restClient(connectTimeout, readTimeout), baseUrl, internalToken);
     }
 
     @Bean
     public MemoryKernelGateway memoryKernelGateway(
             @Value("${right-hand.agent.base-url:http://localhost:8000}") String baseUrl,
-            @Value("${right-hand.internal.token:}") String internalToken) {
-        return new HttpMemoryKernelGateway(RestClient.builder().build(), baseUrl, internalToken);
+            @Value("${right-hand.internal.token:}") String internalToken,
+            @Value("${right-hand.agent.connect-timeout:5s}") Duration connectTimeout,
+            @Value("${right-hand.agent.read-timeout:120s}") Duration readTimeout) {
+        return new HttpMemoryKernelGateway(restClient(connectTimeout, readTimeout), baseUrl, internalToken);
+    }
+
+    static RestClient restClient(Duration connectTimeout, Duration readTimeout) {
+        Validate.notNull(connectTimeout, "connectTimeout");
+        Validate.notNull(readTimeout, "readTimeout");
+        HttpClient httpClient = HttpClient.newBuilder().connectTimeout(connectTimeout).build();
+        JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory(httpClient);
+        factory.setReadTimeout(readTimeout);
+        return RestClient.builder().requestFactory(factory).build();
     }
 
     @Bean
@@ -271,7 +286,7 @@ public class ServiceConfiguration {
             @Value("${right-hand.media.video-work-dir:${java.io.tmpdir}}") String videoWorkDir,
             @Value("${right-hand.media.video-max-input-bytes:268435456}") long maxInputBytes,
             @Value("${right-hand.media.video-max-output-bytes:268435456}") long maxOutputBytes) {
-        FfmpegRunner ffmpegRunner = new FfmpegRunner(FfmpegExecutable.resolve(ffmpegPath), videoTimeout);
+        FfmpegRunner ffmpegRunner = FfmpegRunner.deferred(ffmpegPath, videoTimeout);
         return new VideoCompositionService(assetRepository, objectStorage, Clock.systemUTC(), ffmpegRunner,
                 Path.of(videoWorkDir), maxInputBytes, maxOutputBytes);
     }

@@ -136,6 +136,50 @@ class SseBroadcastServiceTest {
     }
 
     @Test
+    void appendAndBroadcastPublishesTheEventToTheConfiguredRelay() throws Exception {
+        List<SseEvent> published = new CopyOnWriteArrayList<>();
+        SseBroadcastService relayed = new SseBroadcastService(store, registry, published::add);
+        Id taskId = Id.generate();
+        CapturingEmitter emitter = new CapturingEmitter();
+        registry.register(taskId, emitter);
+
+        SseEvent event = relayed.appendAndBroadcast(taskId, SseEventType.TASK_PROGRESS,
+                new TaskProgressData(taskId, 25, "step"));
+
+        assertEquals(List.of(event), published);
+        assertTrue(emitter.awaitFrames(1, Duration.ofSeconds(2)));
+    }
+
+    @Test
+    void attachingARelayAfterConstructionPublishesAndKeepsLocalFanout() throws Exception {
+        SseBroadcastService relayed = new SseBroadcastService(store, registry);
+        List<SseEvent> published = new CopyOnWriteArrayList<>();
+        relayed.attachRelay(published::add);
+        Id taskId = Id.generate();
+        CapturingEmitter emitter = new CapturingEmitter();
+        registry.register(taskId, emitter);
+
+        SseEvent event = relayed.appendAndBroadcast(taskId, SseEventType.TASK_PROGRESS,
+                new TaskProgressData(taskId, 25, "step"));
+
+        assertEquals(List.of(event), published);
+        assertTrue(emitter.awaitFrames(1, Duration.ofSeconds(2)));
+    }
+
+    @Test
+    void attachingASecondRelayIsRejected() {
+        SseBroadcastService relayed = new SseBroadcastService(store, registry);
+        relayed.attachRelay(event -> {
+        });
+
+        BizException exception = assertThrows(BizException.class, () -> relayed.attachRelay(event -> {
+        }));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+        assertEquals(List.of("relay"), exception.arguments());
+    }
+
+    @Test
     void streamStartsWithTheSnapshotThenReplaysStoredEvents() {
         Id taskId = Id.generate();
         appendProgress(taskId, 10);

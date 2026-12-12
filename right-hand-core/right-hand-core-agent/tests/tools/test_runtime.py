@@ -22,6 +22,15 @@ def doc_tool(session_id: str) -> MemoryDocumentStub:
     return MemoryDocumentStub()
 
 
+class ExtraToolsTest(unittest.TestCase):
+    def test_extra_tools_join_the_run_registry(self):
+        extra = Tool(name="memory_probe", description="Probe.", handler=lambda args: {"ok": True})
+
+        registry = build_run_tools(Settings(), extra_tools=(extra,))
+
+        self.assertEqual(registry.get("memory_probe").handler({}), {"ok": True})
+
+
 class ToolSchemaTest(unittest.TestCase):
     def test_tool_without_parameters_declares_an_empty_object_schema(self):
         tool = Tool(name="noop", description="Do nothing.", handler=lambda args: {})

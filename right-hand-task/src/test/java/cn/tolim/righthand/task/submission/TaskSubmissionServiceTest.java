@@ -12,12 +12,16 @@ import cn.tolim.righthand.domain.task.TaskQueue;
 import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.domain.task.TaskSearchCriteria;
 import cn.tolim.righthand.domain.task.TaskStatusSummary;
+import cn.tolim.righthand.task.worker.RecordingTransactionManager;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TaskSubmissionServiceTest {
 
@@ -38,7 +43,14 @@ class TaskSubmissionServiceTest {
 
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingTaskQueue queue = new RecordingTaskQueue();
-    private final TaskSubmissionService service = new TaskSubmissionService(repository, queue);
+    private final RecordingTransactionManager transactionManager = new RecordingTransactionManager();
+    private final TaskSubmissionService service = service();
+
+    private TaskSubmissionService service() {
+        TaskSubmissionService created = new TaskSubmissionService(repository, queue);
+        created.useTransactions(transactionManager);
+        return created;
+    }
 
     @Test
     void submitsAPendingTaskAndEnqueuesIt() {
@@ -59,6 +71,7 @@ class TaskSubmissionServiceTest {
         assertNotNull(task.createdAt());
         assertEquals(List.of(task), repository.all());
         assertEquals(List.of(task.taskId()), queue.enqueued);
+        assertEquals(1, transactionManager.committed());
     }
 
     @Test
@@ -72,7 +85,7 @@ class TaskSubmissionServiceTest {
 
     @Test
     void rejectsASubmissionWhenTheCanvasHasAnActiveTask() {
-        Task active = task(Id.of(CANVAS_A), TaskStatus.RUNNING);
+        Task active = task(Id.of(CANVAS_A), TaskStatus.RUNNING, "draw a different cat");
         repository.save(active);
 
         BizException exception = assertThrows(BizException.class,
@@ -82,6 +95,27 @@ class TaskSubmissionServiceTest {
         assertEquals(List.of(active.taskId().value()), exception.arguments());
         assertEquals(List.of(active), repository.all());
         assertEquals(List.of(), queue.enqueued);
+    }
+
+    @Test
+    void replaysAnIdenticalSubmissionInsteadOfCreatingASecondTask() {
+        Task first = service.submit(submission(CANVAS_A));
+
+        Task replayed = service.submit(submission(CANVAS_A));
+
+        assertEquals(first.taskId(), replayed.taskId());
+        assertEquals(TaskStatus.PENDING, replayed.status());
+        assertEquals(List.of(first), repository.all());
+        assertEquals(List.of(first.taskId()), queue.enqueued);
+        assertEquals(2, transactionManager.committed());
+    }
+
+    @Test
+    void recordsTheRequestHashOfEveryCreatedTask() {
+        Task task = service.submit(submission(CANVAS_A));
+
+        assertEquals(List.of(task.taskId()), repository.requestHashes.values().stream().toList());
+        assertTrue(repository.recordedHashes.stream().allMatch(hash -> hash.matches("[a-f0-9]{64}")));
     }
 
     @Test
@@ -109,6 +143,19 @@ class TaskSubmissionServiceTest {
         assertEquals(TaskSubmissionService.MAX_BATCH_SIZE, created.size());
         assertEquals(TaskSubmissionService.MAX_BATCH_SIZE, repository.all().size());
         assertEquals(created.stream().map(Task::taskId).toList(), queue.enqueued);
+    }
+
+    @Test
+    void replaysAnIdenticalSubmissionInsideABatchAndCreatesOnlyTheNewTasks() {
+        Task existing = service.submit(submission(CANVAS_A));
+
+        List<Task> created = service.submitBatch(List.of(submission(CANVAS_A), submission(CANVAS_B)));
+
+        assertEquals(List.of(existing.taskId(), created.get(1).taskId()),
+                created.stream().map(Task::taskId).toList());
+        assertEquals(2, repository.all().size());
+        assertEquals(List.of(existing.taskId(), created.get(1).taskId()), queue.enqueued);
+        assertEquals(List.of(List.of(Id.of(CANVAS_B))), repository.activeLookups());
     }
 
     @Test
@@ -145,7 +192,7 @@ class TaskSubmissionServiceTest {
 
     @Test
     void rejectsABatchWhenAnyCanvasHasAnActiveTaskWithoutCreatingTasks() {
-        Task active = task(Id.of(CANVAS_B), TaskStatus.RUNNING);
+        Task active = task(Id.of(CANVAS_B), TaskStatus.RUNNING, "draw something else");
         repository.save(active);
         List<TaskSubmission> submissions = List.of(submission(CANVAS_A), submission(CANVAS_B));
 
@@ -169,7 +216,20 @@ class TaskSubmissionServiceTest {
     }
 
     @Test
-    void cancelsTheTasksCreatedBeforeAnEnqueueFailure() {
+    void rollsBackTheWholeBatchWhenASaveFails() {
+        repository.failOnSave(2);
+        List<TaskSubmission> submissions = List.of(submission(CANVAS_A), submission(CANVAS_B), submission(CANVAS_C));
+
+        assertThrows(BizException.class, () -> service.submitBatch(submissions));
+
+        assertEquals(List.of(), repository.all());
+        assertEquals(List.of(), queue.enqueued);
+        assertEquals(1, transactionManager.rolledBack());
+        assertEquals(0, transactionManager.committed());
+    }
+
+    @Test
+    void cancelsOnlyTheTasksLeftUnqueuedAfterAnEnqueueFailure() {
         queue.failOnCall(2);
         List<TaskSubmission> submissions = List.of(submission(CANVAS_A), submission(CANVAS_B));
 
@@ -177,9 +237,10 @@ class TaskSubmissionServiceTest {
 
         List<Task> saved = repository.all();
         assertEquals(2, saved.size());
-        assertEquals(List.of(TaskStatus.CANCELLED, TaskStatus.CANCELLED),
+        assertEquals(List.of(TaskStatus.PENDING, TaskStatus.CANCELLED),
                 saved.stream().map(Task::status).toList());
         assertEquals(List.of(saved.get(0).taskId()), queue.enqueued);
+        assertEquals(1, transactionManager.committed());
     }
 
     @Test
@@ -190,19 +251,6 @@ class TaskSubmissionServiceTest {
 
         assertEquals(List.of(TaskStatus.CANCELLED), repository.all().stream().map(Task::status).toList());
         assertEquals(List.of(), queue.enqueued);
-    }
-
-    @Test
-    void cancelsTheTasksCreatedBeforeASaveFailure() {
-        repository.failOnSave(2);
-        List<TaskSubmission> submissions = List.of(submission(CANVAS_A), submission(CANVAS_B), submission(CANVAS_C));
-
-        assertThrows(BizException.class, () -> service.submitBatch(submissions));
-
-        List<Task> saved = repository.all();
-        assertEquals(1, saved.size());
-        assertEquals(TaskStatus.CANCELLED, saved.get(0).status());
-        assertEquals(List.of(saved.get(0).taskId()), queue.enqueued);
     }
 
     private static TaskSubmission submission(String canvasId) {
@@ -217,14 +265,16 @@ class TaskSubmissionServiceTest {
         return submissions;
     }
 
-    private static Task task(Id canvasId, TaskStatus status) {
-        return new Task(Id.generate(), canvasId, 1, "draw", "openai", "gpt-image-1", Map.of(), status, null, null,
+    private static Task task(Id canvasId, TaskStatus status, String prompt) {
+        return new Task(Id.generate(), canvasId, 1, prompt, "openai", "gpt-image-1", Map.of(), status, null, null,
                 1, Instant.parse("2026-12-11T00:00:00Z"));
     }
 
     private static final class InMemoryTaskRepository implements TaskRepository {
 
         private final Map<Id, Task> tasks = new LinkedHashMap<>();
+        private final Map<String, Id> requestHashes = new HashMap<>();
+        private final List<String> recordedHashes = new ArrayList<>();
         private final List<List<Id>> activeLookups = new ArrayList<>();
         private int saveFailureNumber = -1;
         private int saves;
@@ -265,6 +315,21 @@ class TaskSubmissionServiceTest {
                     .toList();
         }
 
+        @Override
+        public Optional<Task> findActiveByRequestHash(Id canvasId, String requestHash) {
+            Id taskId = requestHashes.get(canvasId.value() + "/" + requestHash);
+            return Optional.ofNullable(taskId)
+                    .map(tasks::get)
+                    .filter(task -> isActive(task.status()));
+        }
+
+        @Override
+        public void recordRequestHash(Id taskId, String requestHash) {
+            restoreOnRollback();
+            recordedHashes.add(requestHash);
+            requestHashes.put(tasks.get(taskId).canvasId().value() + "/" + requestHash, taskId);
+        }
+
         private static boolean isActive(TaskStatus status) {
             return status == TaskStatus.PENDING || status == TaskStatus.RUNNING
                     || status == TaskStatus.RETRYING;
@@ -286,7 +351,33 @@ class TaskSubmissionServiceTest {
             if (saves == saveFailureNumber) {
                 throw new BizException(CommunalErrorCode.SERVICE_UNAVAILABLE, task.taskId().value());
             }
+            restoreOnRollback();
             tasks.put(task.taskId(), task);
+        }
+
+        private void restoreOnRollback() {
+            if (!TransactionSynchronizationManager.isSynchronizationActive()
+                    || TransactionSynchronizationManager.hasResource(this)) {
+                return;
+            }
+            Map<Id, Task> tasksSnapshot = Map.copyOf(tasks);
+            Map<String, Id> hashesSnapshot = Map.copyOf(requestHashes);
+            List<String> recordedSnapshot = List.copyOf(recordedHashes);
+            TransactionSynchronizationManager.bindResource(this, Boolean.TRUE);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    TransactionSynchronizationManager.unbindResource(InMemoryTaskRepository.this);
+                    if (status == STATUS_ROLLED_BACK) {
+                        tasks.clear();
+                        tasks.putAll(tasksSnapshot);
+                        requestHashes.clear();
+                        requestHashes.putAll(hashesSnapshot);
+                        recordedHashes.clear();
+                        recordedHashes.addAll(recordedSnapshot);
+                    }
+                }
+            });
         }
     }
 

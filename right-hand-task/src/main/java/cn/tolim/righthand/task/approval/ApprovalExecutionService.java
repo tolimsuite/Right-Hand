@@ -11,6 +11,7 @@ import cn.tolim.righthand.domain.approval.ApprovalStatus;
 import cn.tolim.righthand.domain.approval.OperationApproval;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
+import cn.tolim.righthand.domain.canvas.SystemActor;
 import cn.tolim.righthand.domain.identity.PermissionCodes;
 import cn.tolim.righthand.domain.notification.NotificationDraft;
 import cn.tolim.righthand.domain.notification.NotificationPublisher;
@@ -20,6 +21,10 @@ import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.task.error.TaskErrorCode;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 public final class ApprovalExecutionService {
 
@@ -28,8 +33,6 @@ public final class ApprovalExecutionService {
     private static final String DEFAULT_CURRENCY = "CNY";
     private static final String REJECTED_CODE = "APPROVAL_REJECTED";
     private static final String REF_TASK = "task";
-    private static final TaskFailure APPLY_FAILED = new TaskFailure("APPROVAL_APPLY_FAILED",
-            "Approved operations could not be applied");
 
     private final TaskRepository taskRepository;
     private final ApprovalRepository approvalRepository;
@@ -37,6 +40,7 @@ public final class ApprovalExecutionService {
     private final BillingGateway billingGateway;
     private final TaskProgressPublisher progressPublisher;
     private final NotificationPublisher notificationPublisher;
+    private TransactionOperations transactions;
 
     public ApprovalExecutionService(TaskRepository taskRepository, ApprovalRepository approvalRepository,
                                     CanvasOperationApplier operationApplier, BillingGateway billingGateway,
@@ -57,38 +61,48 @@ public final class ApprovalExecutionService {
         this.notificationPublisher = Validate.notNull(notificationPublisher, "notificationPublisher");
     }
 
+    @Autowired
+    public void useTransactions(PlatformTransactionManager transactionManager) {
+        this.transactions = new TransactionTemplate(Validate.notNull(transactionManager, "transactionManager"));
+    }
+
     public OperationApproval approve(Id approvalId, String decidedBy) {
-        OperationApproval pending = requirePending(approvalId, decidedBy);
-        Task task = requireRunningTask(pending.taskId());
-        OperationApproval approval = claim(pending.approvalId(), ApprovalStatus.APPROVED, decidedBy);
-        task = requireRunningTask(approval.taskId());
-        try {
-            operationApplier.apply(approval.operations());
-        } catch (RuntimeException failure) {
-            // The decision is spent, so an unappliable batch must end the task instead of leaving it RUNNING.
-            failUnapplied(task);
-            throw failure;
-        }
-        taskRepository.save(task.withStatus(TaskStatus.SUCCEEDED));
-        billingGateway.settle(task.taskId(), estimateOf(task));
-        progressPublisher.result(task.taskId(), approval.operations());
-        progressPublisher.status(task.taskId(), TaskStatus.SUCCEEDED);
-        notifyDecision(approval, "approved", decidedBy);
+        // The decision claim, the canvas writes and the settlement commit together; a failure leaves the task running.
+        OperationApproval approval = transactions().execute(status -> {
+            OperationApproval pending = requirePending(approvalId, decidedBy);
+            Task task = requireRunningTask(pending.taskId());
+            OperationApproval claimed = claim(pending.approvalId(), ApprovalStatus.APPROVED, decidedBy);
+            task = requireRunningTask(claimed.taskId());
+            operationApplier.apply(claimed.operations(), SystemActor.TASK_WORKER);
+            if (!taskRepository.completeIfRunning(task.withStatus(TaskStatus.SUCCEEDED))) {
+                throw new BizException(TaskErrorCode.APPROVAL_CONFLICT, task.taskId().value());
+            }
+            billingGateway.settle(task.taskId(), estimateOf(task));
+            notifyDecision(claimed, "approved", decidedBy);
+            return claimed;
+        });
+        progressPublisher.result(approval.taskId(), approval.operations());
+        progressPublisher.status(approval.taskId(), TaskStatus.SUCCEEDED);
         return approval;
     }
 
     public OperationApproval reject(Id approvalId, String decidedBy) {
-        OperationApproval pending = requirePending(approvalId, decidedBy);
-        Task task = requireRunningTask(pending.taskId());
-        OperationApproval approval = claim(pending.approvalId(), ApprovalStatus.REJECTED, decidedBy);
-        task = requireRunningTask(approval.taskId());
         TaskFailure failure = new TaskFailure(REJECTED_CODE, "rejected by " + decidedBy);
-        taskRepository.save(task.fail(failure));
-        // The worker holds the reservation while the approval is pending; only the rejection gives it back.
-        billingGateway.release(task.taskId());
-        progressPublisher.error(task.taskId(), failure.code(), failure.message());
-        progressPublisher.status(task.taskId(), TaskStatus.FAILED);
-        notifyDecision(approval, "rejected", decidedBy);
+        OperationApproval approval = transactions().execute(status -> {
+            OperationApproval pending = requirePending(approvalId, decidedBy);
+            Task task = requireRunningTask(pending.taskId());
+            OperationApproval claimed = claim(pending.approvalId(), ApprovalStatus.REJECTED, decidedBy);
+            task = requireRunningTask(claimed.taskId());
+            if (!taskRepository.completeIfRunning(task.fail(failure))) {
+                throw new BizException(TaskErrorCode.APPROVAL_CONFLICT, task.taskId().value());
+            }
+            // The worker holds the reservation while the approval is pending; only the rejection gives it back.
+            billingGateway.release(task.taskId());
+            notifyDecision(claimed, "rejected", decidedBy);
+            return claimed;
+        });
+        progressPublisher.error(approval.taskId(), failure.code(), failure.message());
+        progressPublisher.status(approval.taskId(), TaskStatus.FAILED);
         return approval;
     }
 
@@ -125,18 +139,18 @@ public final class ApprovalExecutionService {
                 .orElseThrow(() -> new BizException(CommunalErrorCode.INTERNAL_ERROR, approvalId.value()));
     }
 
-    private void failUnapplied(Task task) {
-        taskRepository.save(task.fail(APPLY_FAILED));
-        billingGateway.release(task.taskId());
-        progressPublisher.error(task.taskId(), APPLY_FAILED.code(), APPLY_FAILED.message());
-        progressPublisher.status(task.taskId(), TaskStatus.FAILED);
-    }
-
     private void notifyDecision(OperationApproval approval, String outcome, String decidedBy) {
         notificationPublisher.notifyPermission(PermissionCodes.APPROVAL_ADMIN, new NotificationDraft(
                 NotificationType.APPROVAL_DECIDED, "Approval " + outcome,
                 "Task " + approval.taskId().value() + " approval was " + outcome + " by " + decidedBy,
                 REF_TASK, approval.taskId().value()));
+    }
+
+    private TransactionOperations transactions() {
+        if (transactions == null) {
+            throw new IllegalStateException("ApprovalExecutionService requires a PlatformTransactionManager");
+        }
+        return transactions;
     }
 
     private Task requireRunningTask(Id taskId) {

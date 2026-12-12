@@ -2190,6 +2190,82 @@
         }
       }
     },
+    "/apis/right-hand.tolim.cn/v1/approvals/tool-calls/{taskId}/{token}/reject" : {
+      "post" : {
+        "tags" : [
+          "tool-approval-controller"
+        ],
+        "operationId" : "reject_1",
+        "parameters" : [
+          {
+            "name" : "taskId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "token",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToolApprovalViewDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/approvals/tool-calls/{taskId}/{token}/approve" : {
+      "post" : {
+        "tags" : [
+          "tool-approval-controller"
+        ],
+        "operationId" : "approve_1",
+        "parameters" : [
+          {
+            "name" : "taskId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "token",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ToolApprovalViewDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/timeline/tracks/{trackId}" : {
       "get" : {
         "tags" : [
@@ -6558,6 +6634,32 @@
             "type" : "string"
           },
           "decidedBy" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ToolApprovalViewDto" : {
+        "type" : "object",
+        "properties" : {
+          "taskId" : {
+            "type" : "string"
+          },
+          "token" : {
+            "type" : "string"
+          },
+          "tool" : {
+            "type" : "string"
+          },
+          "argumentsDigest" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "decidedAt" : {
             "type" : "string"
           }
         }

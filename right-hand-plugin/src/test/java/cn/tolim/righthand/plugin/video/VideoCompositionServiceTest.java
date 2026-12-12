@@ -135,6 +135,54 @@ class VideoCompositionServiceTest {
     }
 
     @Test
+    void retriesWithReencodeWhenTheStreamCopyLeavesNoOutput() throws IOException {
+        Path stub = script("copy-silent.sh", """
+                #!/bin/sh
+                if [ -f marker ]; then
+                  printf 'ftyppayload' > output.mp4
+                  exit 0
+                fi
+                touch marker
+                exit 0
+                """);
+        List<List<String>> commands = new ArrayList<>();
+        MediaAsset first = stored("video/mp4", new byte[]{1, 2, 3});
+        MediaAsset second = stored("video/mp4", new byte[]{4, 5, 6});
+
+        MediaAsset composed = service(new FfmpegRunner(stub, Duration.ofSeconds(10), commands::add)).compose(
+                new VideoCompositionOperation.Concat(List.of(first.assetId(), second.assetId())));
+
+        assertEquals(2, commands.size());
+        assertTrue(commands.getFirst().contains("copy"), commands.getFirst().toString());
+        assertTrue(commands.getLast().contains("libx264"), commands.getLast().toString());
+        assertEquals("ftyppayload".length(), composed.sizeBytes());
+    }
+
+    @Test
+    void retriesWithReencodeWhenTheStreamCopyLeavesAnEmptyOutput() throws IOException {
+        Path stub = script("copy-empty.sh", """
+                #!/bin/sh
+                if [ -f marker ]; then
+                  printf 'ftyppayload' > output.mp4
+                  exit 0
+                fi
+                : > output.mp4
+                touch marker
+                exit 0
+                """);
+        List<List<String>> commands = new ArrayList<>();
+        MediaAsset first = stored("video/mp4", new byte[]{1, 2, 3});
+        MediaAsset second = stored("video/mp4", new byte[]{4, 5, 6});
+
+        MediaAsset composed = service(new FfmpegRunner(stub, Duration.ofSeconds(10), commands::add)).compose(
+                new VideoCompositionOperation.Concat(List.of(first.assetId(), second.assetId())));
+
+        assertEquals(2, commands.size());
+        assertTrue(commands.getLast().contains("libx264"), commands.getLast().toString());
+        assertEquals("ftyppayload".length(), composed.sizeBytes());
+    }
+
+    @Test
     void doesNotRetryWhenTheStreamCopyTimesOut() throws IOException {
         Path stub = script("copy-hangs.sh", """
                 #!/bin/sh

@@ -5,6 +5,7 @@ import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.money.Money;
 import cn.tolim.righthand.communal.pagination.PageRequest;
 import cn.tolim.righthand.communal.pagination.PageResponse;
+import cn.tolim.righthand.portal.testing.RecordingTransactionManager;
 import cn.tolim.righthand.domain.approval.ApprovalRepository;
 import cn.tolim.righthand.domain.approval.ApprovalSearchCriteria;
 import cn.tolim.righthand.domain.approval.ApprovalStatus;
@@ -55,6 +56,12 @@ class TaskControllerTest {
     private final TaskCancellationService cancellationService =
             new TaskCancellationService(repository, agent, billing, publisher, approvals);
     private final TaskSubmissionService submissionService = new TaskSubmissionService(repository, queue);
+    private final RecordingTransactionManager transactions = new RecordingTransactionManager();
+
+    {
+        cancellationService.useTransactions(transactions);
+        submissionService.useTransactions(transactions);
+    }
     private final MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new TaskController(repository, submissionService, cancellationService))
             .setControllerAdvice(new GlobalExceptionHandler())

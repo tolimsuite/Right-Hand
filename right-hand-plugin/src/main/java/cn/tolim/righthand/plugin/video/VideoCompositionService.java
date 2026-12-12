@@ -141,13 +141,20 @@ public final class VideoCompositionService {
     private Path concatWithStreamCopyFallback(Path workspace) {
         Path output = workspace.resolve(VideoCompositionCommands.OUTPUT_VIDEO_NAME);
         FfmpegRunner.Outcome copy = execute(VideoCompositionCommands.concatCopy(), workspace);
-        if (copy.exitCode() != 0) {
-            log.warn("video composition concat stream copy rejected operation=concat exitCode={}",
+        if (copy.exitCode() != 0 || !isUsableOutput(output)) {
+            log.warn("video composition concat stream copy produced no usable output operation=concat exitCode={}",
                     copy.exitCode());
             return run(VideoCompositionCommands.concat(), workspace, output);
         }
-        Validate.isTrue(Files.isRegularFile(output), PluginErrorCode.VIDEO_COMPOSITION_PROCESS_FAILED, "output");
         return output;
+    }
+
+    private static boolean isUsableOutput(Path output) {
+        try {
+            return Files.isRegularFile(output) && Files.size(output) > 0;
+        } catch (IOException unreadable) {
+            return false;
+        }
     }
 
     private Path run(List<String> arguments, Path workspace, Path output) {

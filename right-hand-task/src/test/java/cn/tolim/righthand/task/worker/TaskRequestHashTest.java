@@ -48,7 +48,26 @@ class TaskRequestHashTest {
         assertNotEquals(base, TaskRequestHash.of(task(TASK_ID, CANVAS_ID, "paint", options("a", "b"))));
         assertNotEquals(base, TaskRequestHash.of(task(TASK_ID, CANVAS_ID, "draw", options("a", "c"))));
         assertNotEquals(base, TaskRequestHash.of(task(TASK_ID, Id.generate(), "draw", options("a", "b"))));
-        assertNotEquals(base, TaskRequestHash.of(task(Id.generate(), CANVAS_ID, "draw", options("a", "b"))));
+        assertNotEquals(base, TaskRequestHash.of(new Task(TASK_ID, CANVAS_ID, 2, "draw", null, null,
+                options("a", "b"), TaskStatus.PENDING, null, null, 0, CREATED_AT)));
+    }
+
+    @Test
+    void ignoresTheTaskIdentitySoAnIdenticalRequestHashesEqually() {
+        String base = TaskRequestHash.of(task(TASK_ID, CANVAS_ID, "draw", options("a", "b")));
+
+        assertEquals(base, TaskRequestHash.of(task(Id.generate(), CANVAS_ID, "draw", options("a", "b"))));
+    }
+
+    @Test
+    void distinguishesTheRequestedProviderAndModel() {
+        String base = TaskRequestHash.of(new Task(TASK_ID, CANVAS_ID, 1, "draw", "openai", "gpt-image-1",
+                options("a", "b"), TaskStatus.PENDING, null, null, 0, CREATED_AT));
+
+        assertNotEquals(base, TaskRequestHash.of(new Task(TASK_ID, CANVAS_ID, 1, "draw", "other", "gpt-image-1",
+                options("a", "b"), TaskStatus.PENDING, null, null, 0, CREATED_AT)));
+        assertNotEquals(base, TaskRequestHash.of(new Task(TASK_ID, CANVAS_ID, 1, "draw", "openai", "other",
+                options("a", "b"), TaskStatus.PENDING, null, null, 0, CREATED_AT)));
     }
 
     @Test

@@ -35,11 +35,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import cn.tolim.righthand.task.error.TaskErrorCode;
+import cn.tolim.righthand.task.worker.RecordingTransactionManager;
 
 class TaskCancellationServiceTest {
 
@@ -53,8 +60,15 @@ class TaskCancellationServiceTest {
     private final RecordingBilling billing = new RecordingBilling();
     private final RecordingPublisher publisher = new RecordingPublisher();
     private final RecordingApprovalRepository approvals = new RecordingApprovalRepository();
-    private final TaskCancellationService service =
-            new TaskCancellationService(repository, agent, billing, publisher, approvals);
+    private final RecordingTransactionManager transactionManager = new RecordingTransactionManager();
+    private final TaskCancellationService service = service();
+
+    private TaskCancellationService service() {
+        TaskCancellationService created =
+                new TaskCancellationService(repository, agent, billing, publisher, approvals);
+        created.useTransactions(transactionManager);
+        return created;
+    }
 
     @Test
     void cancelsANonTerminalTaskAndReleasesItsReservation() {
@@ -156,6 +170,64 @@ class TaskCancellationServiceTest {
     }
 
     @Test
+    void doesNotOverwriteASucceededTaskWhenTheCompletionWinsTheRace() {
+        Id taskId = Id.generate();
+        repository.put(task(taskId, TaskStatus.RUNNING, 1));
+        repository.beforeCancelAttempt(() -> repository.put(task(taskId, TaskStatus.SUCCEEDED, 1)));
+
+        BizException exception = assertThrows(BizException.class, () -> service.cancel(taskId));
+
+        assertEquals(TaskErrorCode.CANCEL_CONFLICT, exception.errorCode());
+        assertEquals(TaskStatus.SUCCEEDED, repository.get(taskId).status());
+        assertEquals(List.of(), billing.released);
+        assertEquals(List.of(), publisher.statuses);
+        assertEquals(List.of(), approvals.closedTaskIds);
+        assertEquals(1, transactionManager.rolledBack());
+    }
+
+    @Test
+    void skipsTheReservationWhenTheLedgerIsAlreadySettled() {
+        Id taskId = Id.generate();
+        repository.put(task(taskId, TaskStatus.RUNNING, 1));
+        billing.releaseFailure = new BizException(new StubReservationMissingCode());
+
+        Task cancelled = service.cancel(taskId);
+
+        assertEquals(TaskStatus.CANCELLED, cancelled.status());
+        assertEquals(TaskStatus.CANCELLED, repository.get(taskId).status());
+        assertEquals(List.of(TaskStatus.CANCELLED), publisher.statuses);
+        assertEquals(List.of(taskId), approvals.closedTaskIds);
+        assertEquals(1, transactionManager.committed());
+    }
+
+    @Test
+    void concurrentCancellationsTransitionAndReleaseOnlyOnce() throws Exception {
+        Id taskId = Id.generate();
+        repository.put(task(taskId, TaskStatus.RUNNING, 1));
+        CyclicBarrier start = new CyclicBarrier(2);
+        List<Object> outcomes;
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Callable<Object> attempt = () -> {
+                start.await();
+                try {
+                    return service.cancel(taskId);
+                } catch (BizException exception) {
+                    return exception;
+                }
+            };
+            Future<Object> first = executor.submit(attempt);
+            Future<Object> second = executor.submit(attempt);
+            outcomes = List.of(first.get(), second.get());
+        }
+
+        assertEquals(2, outcomes.stream().filter(Task.class::isInstance).count());
+        outcomes.forEach(outcome -> assertEquals(TaskStatus.CANCELLED, ((Task) outcome).status()));
+        assertEquals(TaskStatus.CANCELLED, repository.get(taskId).status());
+        assertEquals(List.of(taskId), billing.released);
+        assertEquals(List.of(TaskStatus.CANCELLED), publisher.statuses);
+    }
+
+    @Test
     void rejectsANullTaskId() {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT,
                 assertThrows(BizException.class, () -> service.cancel(null)).errorCode());
@@ -227,12 +299,40 @@ class TaskCancellationServiceTest {
         }
     }
 
+    private record StubReservationMissingCode() implements ErrorCode {
+
+        @Override
+        public ErrorCodeDomain domain() {
+            return ErrorCodeDomain.OPS;
+        }
+
+        @Override
+        public int number() {
+            return 6002;
+        }
+
+        @Override
+        public String messageKey() {
+            return "ops.reservation_missing";
+        }
+
+        @Override
+        public HttpStatus httpStatus() {
+            return HttpStatus.CONFLICT;
+        }
+    }
+
     private static final class InMemoryTaskRepository implements TaskRepository {
 
-        private final Map<Id, Task> tasks = new HashMap<>();
+        private final Map<Id, Task> tasks = new ConcurrentHashMap<>();
+        private Runnable beforeCancelAttempt;
 
         void put(Task task) {
             tasks.put(task.taskId(), task);
+        }
+
+        void beforeCancelAttempt(Runnable action) {
+            beforeCancelAttempt = action;
         }
 
         Task get(Id taskId) {
@@ -263,6 +363,22 @@ class TaskCancellationServiceTest {
         public void save(Task task) {
             tasks.put(task.taskId(), task);
         }
+
+        @Override
+        public synchronized boolean cancelIfActive(Id taskId) {
+            Runnable hook = beforeCancelAttempt;
+            beforeCancelAttempt = null;
+            if (hook != null) {
+                hook.run();
+            }
+            Task current = tasks.get(taskId);
+            if (current == null || current.status() == TaskStatus.SUCCEEDED
+                    || current.status() == TaskStatus.FAILED || current.status() == TaskStatus.CANCELLED) {
+                return false;
+            }
+            tasks.put(taskId, current.withStatus(TaskStatus.CANCELLED));
+            return true;
+        }
     }
 
     private static final class RecordingAgentGateway implements AgentGateway {
@@ -288,6 +404,7 @@ class TaskCancellationServiceTest {
 
         private final List<Id> released = new ArrayList<>();
         private final List<Id> forfeited = new ArrayList<>();
+        private BizException releaseFailure;
 
         @Override
         public Money balance() {
@@ -306,6 +423,9 @@ class TaskCancellationServiceTest {
 
         @Override
         public void release(Id taskId) {
+            if (releaseFailure != null) {
+                throw releaseFailure;
+            }
             released.add(taskId);
         }
 

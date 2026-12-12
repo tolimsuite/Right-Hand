@@ -27,11 +27,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 public final class JdbcTaskRepository implements TaskRepository {
 
     private static final TypeReference<Map<String, Object>> OPTIONS_TYPE = new TypeReference<>() {
     };
+    private static final Pattern SHA_256_HEX = Pattern.compile("^[a-f0-9]{64}$");
 
     private final JdbcClient jdbc;
     private final ObjectMapper mapper;
@@ -149,6 +151,68 @@ public final class JdbcTaskRepository implements TaskRepository {
             bound = bound.param("modelId", criteria.modelId());
         }
         return bound;
+    }
+
+    @Override
+    public Optional<Task> findActiveByRequestHash(Id canvasId, String requestHash) {
+        Validate.notNull(canvasId, "canvasId");
+        Validate.matches(requestHash, "requestHash", SHA_256_HEX);
+        return jdbc.sql("""
+                        select task_id, canvas_id, canvas_version, prompt, provider_id, model_id, options, status,
+                               failure_code, failure_message, checkpoint, attempt_count, created_at
+                        from tasks
+                        where canvas_id = :canvasId and request_hash = :requestHash
+                          and status in ('PENDING', 'RUNNING', 'RETRYING')
+                        order by created_at
+                        limit 1
+                        """)
+                .param("canvasId", UUID.fromString(canvasId.value()))
+                .param("requestHash", requestHash)
+                .query((resultSet, rowNumber) -> mapTask(resultSet, mapper))
+                .optional();
+    }
+
+    @Override
+    public void recordRequestHash(Id taskId, String requestHash) {
+        Validate.notNull(taskId, "taskId");
+        Validate.matches(requestHash, "requestHash", SHA_256_HEX);
+        jdbc.sql("update tasks set request_hash = :requestHash, updated_at = now() where task_id = :taskId")
+                .param("requestHash", requestHash)
+                .param("taskId", UUID.fromString(taskId.value()))
+                .update();
+    }
+
+    @Override
+    public boolean cancelIfActive(Id taskId) {
+        Validate.notNull(taskId, "taskId");
+        // PENDING, RUNNING and RETRYING are the non-terminal states of the frozen task state machine.
+        int updated = jdbc.sql("""
+                        update tasks set status = 'CANCELLED', updated_at = now()
+                        where task_id = :taskId and status in ('PENDING', 'RUNNING', 'RETRYING')
+                        """)
+                .param("taskId", UUID.fromString(taskId.value()))
+                .update();
+        return updated > 0;
+    }
+
+    @Override
+    public boolean completeIfRunning(Task task) {
+        Validate.notNull(task, "task");
+        TaskFailure failure = task.failure();
+        int updated = jdbc.sql("""
+                        update tasks
+                        set status = :status, failure_code = :failureCode, failure_message = :failureMessage,
+                            checkpoint = cast(:checkpoint as jsonb), attempt_count = :attemptCount, updated_at = now()
+                        where task_id = :taskId and status = 'RUNNING'
+                        """)
+                .param("taskId", UUID.fromString(task.taskId().value()))
+                .param("status", task.status().code())
+                .param("failureCode", failure == null ? null : failure.code())
+                .param("failureMessage", failure == null ? null : failure.message())
+                .param("checkpoint", writeCheckpoint(task.checkpoint()))
+                .param("attemptCount", task.attemptCount())
+                .update();
+        return updated > 0;
     }
 
     @Override

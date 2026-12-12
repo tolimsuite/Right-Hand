@@ -30,7 +30,7 @@ import cn.tolim.righthand.sse.event.TaskResultData;
 import cn.tolim.righthand.sse.event.TaskSnapshotData;
 import cn.tolim.righthand.sse.event.TaskStatusData;
 
-final class SseEventJson {
+public final class SseEventJson {
 
     private static final Map<SseEventType, Class<?>> DATA_TYPES = Map.of(
             SseEventType.TASK_SNAPSHOT, TaskSnapshotData.class,
@@ -42,12 +42,12 @@ final class SseEventJson {
 
     private final ObjectMapper mapper;
 
-    SseEventJson(ObjectMapper mapper) {
+    public SseEventJson(ObjectMapper mapper) {
         this.mapper = Validate.notNull(mapper, "mapper").copy().registerModule(instantModule());
         this.mapper.registerModule(eventModule(this.mapper));
     }
 
-    String toJson(SseEvent event) {
+    public String toJson(SseEvent event) {
         try {
             return mapper.writeValueAsString(Validate.notNull(event, "event"));
         } catch (JsonProcessingException exception) {
@@ -55,7 +55,7 @@ final class SseEventJson {
         }
     }
 
-    SseEvent fromJson(String json) {
+    public SseEvent fromJson(String json) {
         try {
             return mapper.readValue(Validate.notBlank(json, "json"), SseEvent.class);
         } catch (JsonProcessingException exception) {

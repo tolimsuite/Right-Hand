@@ -6,7 +6,9 @@ import cn.tolim.righthand.communal.security.AesGcmCipher;
 import cn.tolim.righthand.domain.channel.ChannelConfiguration;
 import cn.tolim.righthand.domain.channel.ChannelConfigurationRepository;
 import cn.tolim.righthand.domain.channel.ChannelModelSettings;
+import cn.tolim.righthand.domain.channel.AsyncChannelGateway;
 import cn.tolim.righthand.plugin.channel.ChannelAdminService;
+import cn.tolim.righthand.request.channel.AsyncChannelGatewayHolder;
 import cn.tolim.righthand.request.channel.ChannelGatewayHolder;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +24,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -42,12 +45,14 @@ class ChannelsControllerTest {
     private final RecordingChannelSettingsRepository repository = new RecordingChannelSettingsRepository();
     private final ChannelGatewayHolder holder = new ChannelGatewayHolder(repository, ciphertext -> "key",
             Path.of("build", "test-channels"));
+    private final AsyncChannelGatewayHolder asyncHolder = new AsyncChannelGatewayHolder(repository,
+            ciphertext -> "key", Path.of("build", "test-channels"));
     private final InMemoryChannelConfigurationRepository configurations =
             new InMemoryChannelConfigurationRepository();
     private final AesGcmCipher cipher = new AesGcmCipher(KEY);
     private final ChannelAdminService adminService = new ChannelAdminService(configurations, cipher);
     private final MockMvc mockMvc = MockMvcBuilders
-            .standaloneSetup(new ChannelsController(holder, adminService))
+            .standaloneSetup(new ChannelsController(holder, asyncHolder, adminService))
             .setControllerAdvice(new GlobalExceptionHandler())
             .addFilters(new RequestContextFilter())
             .build();
@@ -87,6 +92,7 @@ class ChannelsControllerTest {
     void reloadClearsTheCachedAssemblyAndReadsTheSettingsAgain() throws Exception {
         repository.setSettings(List.of(settings("openai", "image-1", ChannelCapability.IMAGE)));
         holder.router();
+        AsyncChannelGateway asyncBefore = asyncHolder.gateway();
         repository.setSettings(List.of(settings("openai", "video-1", ChannelCapability.VIDEO)));
 
         mockMvc.perform(post(CHANNELS + "/reload"))
@@ -96,6 +102,7 @@ class ChannelsControllerTest {
         holder.capabilities().forEach((channel, capabilities) -> models.put(channel,
                 capabilities.stream().map(model -> model.modelId()).toList()));
         assertEquals(Map.of("openai", List.of("video-1")), models);
+        assertNotSame(asyncBefore, asyncHolder.gateway());
     }
 
     @Test
@@ -245,6 +252,12 @@ class ChannelsControllerTest {
         repository.setSettings(List.of(settings("local", "embed-1", ChannelCapability.EMBEDDING)));
 
         assertTrue(holder.capabilities().containsKey("local"), holder.capabilities().toString());
+        AsyncChannelGateway asyncBefore = asyncHolder.gateway();
+
+        mockMvc.perform(delete(CHANNELS + "/" + configurations.list().getFirst().channelId().value()))
+                .andExpect(status().isNoContent());
+
+        assertNotSame(asyncBefore, asyncHolder.gateway());
     }
 
     private ChannelConfiguration save(String name, boolean enabled, String modelId,

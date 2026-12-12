@@ -24,8 +24,15 @@ async def embed(texts: list[str], model: str, settings: Settings) -> list[list[f
             json=payload,
         )
         response.raise_for_status()
-        body = response.json()
+        body = _json_body(response)
     return _parse_embeddings(body, len(texts))
+
+
+def _json_body(response: httpx.Response) -> object:
+    try:
+        return response.json()
+    except ValueError as error:
+        raise RuntimeError("invalid_embedding_response") from error
 
 
 def _parse_embeddings(body: object, expected: int) -> list[list[float]]:

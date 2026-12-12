@@ -47,6 +47,17 @@ class EmbedderAdapterTest(unittest.TestCase):
 
         self.assertEqual(raised.exception.code, "20001")
 
+    def test_transport_failures_map_to_the_recall_error_code(self):
+        async def offline(texts, model, settings):
+            raise ConnectionError("connection refused")
+
+        embedder = build_embedder(StubSettings(), embed=offline)
+
+        with self.assertRaises(MemoryRecallError) as raised:
+            embedder(["gradient"])
+
+        self.assertEqual(raised.exception.code, "20001")
+
     def test_mismatched_vector_count_raises_the_recall_error_code(self):
         async def short(texts, model, settings):
             return [[1.0]]

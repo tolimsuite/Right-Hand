@@ -103,6 +103,37 @@ class CanvasSyncStatusServiceTest {
             leases.remove(key(canvasId, nodeId));
         }
 
+        @Override
+        public boolean tryGrant(LeaseRecord lease, Instant now) {
+            LeaseRecord current = leases.get(key(lease.canvasId(), lease.nodeId()));
+            if (current != null && current.activeAt(now) && !current.holder().equals(lease.holder())) {
+                return false;
+            }
+            leases.put(key(lease.canvasId(), lease.nodeId()), lease);
+            return true;
+        }
+
+        @Override
+        public boolean tryRenew(LeaseRecord lease, Instant now) {
+            LeaseRecord current = leases.get(key(lease.canvasId(), lease.nodeId()));
+            if (current == null || !current.activeAt(now) || !current.holder().equals(lease.holder())
+                    || !lease.token().equals(current.token())) {
+                return false;
+            }
+            leases.put(key(lease.canvasId(), lease.nodeId()), lease);
+            return true;
+        }
+
+        @Override
+        public boolean tryRelease(Id canvasId, Id nodeId, String holder, String token) {
+            LeaseRecord current = leases.get(key(canvasId, nodeId));
+            if (current == null || !current.holder().equals(holder) || !current.token().equals(token)) {
+                return false;
+            }
+            leases.remove(key(canvasId, nodeId));
+            return true;
+        }
+
         private static String key(Id canvasId, Id nodeId) {
             return canvasId.value() + "/" + nodeId.value();
         }

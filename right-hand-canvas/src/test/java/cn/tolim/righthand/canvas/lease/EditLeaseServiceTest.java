@@ -19,6 +19,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -203,6 +208,44 @@ class EditLeaseServiceTest {
     }
 
     @Test
+    void concurrentAcquiresGrantTheLeaseOnlyOnce() throws Exception {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
+        CyclicBarrier start = new CyclicBarrier(2);
+        List<Object> outcomes;
+        try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
+            Callable<Object> attempt = () -> {
+                start.await();
+                try {
+                    return service.acquire(canvasId, nodeId, Thread.currentThread().getName(), TTL);
+                } catch (BizException exception) {
+                    return exception;
+                }
+            };
+            Future<Object> first = executor.submit(attempt);
+            Future<Object> second = executor.submit(attempt);
+            outcomes = List.of(first.get(), second.get());
+        }
+
+        assertEquals(1, outcomes.stream().filter(EditLeaseService.LeaseGrant.class::isInstance).count());
+        BizException rejected = (BizException) outcomes.stream()
+                .filter(BizException.class::isInstance)
+                .findFirst()
+                .orElseThrow();
+        assertEquals(CanvasErrorCode.LEASE_HELD_BY_OTHER, rejected.errorCode());
+        assertEquals(1, leaseRepository.findByCanvas(canvasId).size());
+    }
+
+    @Test
+    void renewByAnotherHolderLeavesTheLeaseUntouched() {
+        canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
+        String token = grantedToken("session-a");
+
+        assertThrows(BizException.class, () -> service.renew(canvasId, nodeId, token, "session-b", TTL));
+
+        assertEquals("session-a", leaseRepository.find(canvasId, nodeId).orElseThrow().holder());
+    }
+
+    @Test
     void leasesAreScopedToTheirNode() {
         canvasRepository.store(new Canvas(canvasId, 0, List.of(), List.of()));
         grantedToken("session-a");
@@ -325,6 +368,37 @@ class EditLeaseServiceTest {
         @Override
         public void delete(Id canvasId, Id nodeId) {
             leases.remove(new LeaseKey(canvasId, nodeId));
+        }
+
+        @Override
+        public synchronized boolean tryGrant(LeaseRecord lease, Instant now) {
+            LeaseRecord current = leases.get(new LeaseKey(lease.canvasId(), lease.nodeId()));
+            if (current != null && current.activeAt(now) && !current.holder().equals(lease.holder())) {
+                return false;
+            }
+            leases.put(new LeaseKey(lease.canvasId(), lease.nodeId()), lease);
+            return true;
+        }
+
+        @Override
+        public synchronized boolean tryRenew(LeaseRecord lease, Instant now) {
+            LeaseRecord current = leases.get(new LeaseKey(lease.canvasId(), lease.nodeId()));
+            if (current == null || !current.activeAt(now) || !current.holder().equals(lease.holder())
+                    || !lease.token().equals(current.token())) {
+                return false;
+            }
+            leases.put(new LeaseKey(lease.canvasId(), lease.nodeId()), lease);
+            return true;
+        }
+
+        @Override
+        public synchronized boolean tryRelease(Id canvasId, Id nodeId, String holder, String token) {
+            LeaseRecord current = leases.get(new LeaseKey(canvasId, nodeId));
+            if (current == null || !current.holder().equals(holder) || !current.token().equals(token)) {
+                return false;
+            }
+            leases.remove(new LeaseKey(canvasId, nodeId));
+            return true;
         }
     }
 

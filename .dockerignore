@@ -9,3 +9,4 @@ node_modules
 data
 deploy/internal_token
 right-hand-core/Dockerfile
+deploy/secrets.env

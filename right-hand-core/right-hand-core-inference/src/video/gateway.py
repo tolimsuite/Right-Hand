@@ -36,7 +36,7 @@ async def submit_video(prompt: str, seconds: int, settings: Settings) -> str:
             json=payload,
         )
         response.raise_for_status()
-        body = response.json()
+        body = _json_body(response)
     task_id = _pointer(body, settings.video_task_id_ptr)
     if not isinstance(task_id, str) or not task_id:
         raise RuntimeError("video_task_missing_id")
@@ -69,7 +69,7 @@ async def poll_video(
                 headers={"Authorization": f"Bearer {api_key}"},
             )
             response.raise_for_status()
-            body = response.json()
+            body = _json_body(response)
             raw_status = _pointer(body, settings.video_status_ptr)
             status = raw_status.strip().lower() if isinstance(raw_status, str) else ""
             if status in success:
@@ -83,6 +83,13 @@ async def poll_video(
                 raise TimeoutError("video_task_timeout")
             if wait_seconds > 0:
                 await asyncio.sleep(wait_seconds)
+
+
+def _json_body(response: httpx.Response) -> object:
+    try:
+        return response.json()
+    except ValueError as error:
+        raise RuntimeError("invalid_video_response") from error
 
 
 def _require_configuration(settings: Settings) -> tuple[str, str]:

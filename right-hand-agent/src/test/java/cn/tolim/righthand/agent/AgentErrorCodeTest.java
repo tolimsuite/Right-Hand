@@ -39,6 +39,23 @@ class AgentErrorCodeTest {
         assertEquals(503, AgentErrorCode.AGENT_UNAVAILABLE.httpStatus().code());
         assertEquals(502, AgentErrorCode.REQUEST_FAILED.httpStatus().code());
         assertEquals(409, AgentErrorCode.CANCELLATION_REJECTED.httpStatus().code());
+        assertEquals(409, AgentErrorCode.AGENT_TOOL_APPROVAL_REQUIRED.httpStatus().code());
+        assertEquals(404, AgentErrorCode.TOOL_APPROVAL_NOT_FOUND.httpStatus().code());
+        assertEquals(409, AgentErrorCode.TOOL_APPROVAL_DECIDED.httpStatus().code());
+    }
+
+    @Test
+    void toolApprovalCodesResolveFromTheAgentBundle() {
+        assertEquals("AGENT_5005", AgentErrorCode.AGENT_TOOL_APPROVAL_REQUIRED.code());
+        assertEquals("AGENT_5006", AgentErrorCode.TOOL_APPROVAL_NOT_FOUND.code());
+        assertEquals("AGENT_5007", AgentErrorCode.TOOL_APPROVAL_DECIDED.code());
+        assertEquals("任务 11111111-1111-4111-8111-111111111111 需要人工批准工具调用后才能继续",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.SIMPLIFIED_CHINESE,
+                        AgentErrorCode.AGENT_TOOL_APPROVAL_REQUIRED, "11111111-1111-4111-8111-111111111111"));
+        assertEquals("Tool approval abc of task 11111111-1111-4111-8111-111111111111 was already decided",
+                ErrorMessageResolver.DEFAULT.resolve(Locale.ENGLISH,
+                        AgentErrorCode.TOOL_APPROVAL_DECIDED, "11111111-1111-4111-8111-111111111111", "abc"));
+        assertEquals("AGENT_TOOL_APPROVAL_REQUIRED", ToolApprovalCodes.APPROVAL_REQUIRED);
     }
 
     @Test

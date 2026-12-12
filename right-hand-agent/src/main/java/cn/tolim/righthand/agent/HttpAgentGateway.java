@@ -235,8 +235,6 @@ public final class HttpAgentGateway implements AgentGateway {
             return mapper.readValue(body, RunResponseDto.class);
         } catch (JsonProcessingException exception) {
             throw new BizException(AgentErrorCode.INVALID_RESPONSE, exception, "response");
-        } catch (BizException exception) {
-            throw new BizException(AgentErrorCode.INVALID_RESPONSE, exception, "response");
         }
     }
 

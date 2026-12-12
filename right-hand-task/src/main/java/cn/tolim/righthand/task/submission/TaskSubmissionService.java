@@ -8,11 +8,19 @@ import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskQueue;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import cn.tolim.righthand.task.worker.TaskRequestHash;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 public final class TaskSubmissionService {
@@ -21,45 +29,104 @@ public final class TaskSubmissionService {
 
     private final TaskRepository repository;
     private final TaskQueue queue;
+    private TransactionOperations transactions;
 
     public TaskSubmissionService(TaskRepository repository, TaskQueue queue) {
         this.repository = Validate.notNull(repository, "repository");
         this.queue = Validate.notNull(queue, "queue");
     }
 
+    @Autowired
+    public void useTransactions(PlatformTransactionManager transactionManager) {
+        this.transactions = new TransactionTemplate(Validate.notNull(transactionManager, "transactionManager"));
+    }
+
     public Task submit(TaskSubmission submission) {
-        requireNoActiveTask(submission.canvasId());
-        Task task = pendingTask(submission);
-        try {
-            repository.save(task);
-            queue.enqueue(task.taskId());
-        } catch (RuntimeException failure) {
-            // A saved task without a queue entry would block the canvas forever, so it is cancelled instead.
-            cancel(task, failure);
-            throw failure;
-        }
-        return task;
+        Validate.notNull(submission, "submission");
+        return transactions().execute(status -> {
+            PlannedTask planned = plan(submission);
+            if (!planned.created()) {
+                return planned.task();
+            }
+            requireNoActiveTask(planned.task().canvasId());
+            persist(planned);
+            enqueueAfterCommit(List.of(planned.task().taskId()));
+            return planned.task();
+        });
     }
 
     public List<Task> submitBatch(List<TaskSubmission> submissions) {
         Validate.notNull(submissions, "submissions");
         Validate.range(submissions.size(), "submissions", 1, MAX_BATCH_SIZE);
-        Set<Id> canvasIds = requireDistinctCanvases(submissions);
-        requireNoActiveTasks(canvasIds);
-        List<Task> created = new ArrayList<>(submissions.size());
-        try {
-            for (TaskSubmission submission : submissions) {
-                Task task = pendingTask(submission);
-                repository.save(task);
-                created.add(task);
-                queue.enqueue(task.taskId());
+        return transactions().execute(status -> {
+            requireDistinctCanvases(submissions);
+            List<PlannedTask> planned = submissions.stream().map(this::plan).toList();
+            requireNoActiveTasks(planned);
+            List<Id> created = new ArrayList<>();
+            for (PlannedTask entry : planned) {
+                if (!entry.created()) {
+                    continue;
+                }
+                persist(entry);
+                created.add(entry.task().taskId());
             }
-        } catch (RuntimeException failure) {
-            // A batch is all-or-nothing: the tasks it already created are cancelled before the failure escapes.
-            cancelAll(created, failure);
-            throw failure;
+            enqueueAfterCommit(created);
+            return planned.stream().map(PlannedTask::task).toList();
+        });
+    }
+
+    private PlannedTask plan(TaskSubmission submission) {
+        Task task = pendingTask(submission);
+        String requestHash = TaskRequestHash.of(task);
+        // A replayed submission returns the task its request already created instead of preempting billing again.
+        Optional<Task> existing = repository.findActiveByRequestHash(task.canvasId(), requestHash);
+        return existing.map(found -> new PlannedTask(found, requestHash, false))
+                .orElseGet(() -> new PlannedTask(task, requestHash, true));
+    }
+
+    private void persist(PlannedTask planned) {
+        repository.save(planned.task());
+        repository.recordRequestHash(planned.task().taskId(), planned.requestHash());
+    }
+
+    private void enqueueAfterCommit(List<Id> taskIds) {
+        if (taskIds.isEmpty()) {
+            return;
         }
-        return List.copyOf(created);
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            // No managed transaction to wait for (direct invocation), so enqueue inline.
+            enqueueAll(taskIds);
+            return;
+        }
+        // The queue must never see a task whose transaction rolls back, so every enqueue waits for the commit.
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                enqueueAll(taskIds);
+            }
+        });
+    }
+
+    private void enqueueAll(List<Id> taskIds) {
+        for (int index = 0; index < taskIds.size(); index++) {
+            try {
+                queue.enqueue(taskIds.get(index));
+            } catch (RuntimeException failure) {
+                cancelUnqueued(taskIds.subList(index, taskIds.size()), failure);
+                throw failure;
+            }
+        }
+    }
+
+    private void cancelUnqueued(List<Id> taskIds, RuntimeException cause) {
+        for (Id taskId : taskIds) {
+            try {
+                // A committed task without a queue entry would block its canvas forever.
+                repository.cancelIfActive(taskId);
+            } catch (RuntimeException compensation) {
+                cause.addSuppressed(compensation);
+            }
+        }
     }
 
     private static Task pendingTask(TaskSubmission submission) {
@@ -68,27 +135,20 @@ public final class TaskSubmissionService {
                 0, Instant.now());
     }
 
-    private void cancelAll(List<Task> created, RuntimeException cause) {
-        for (int index = created.size() - 1; index >= 0; index--) {
-            cancel(created.get(index), cause);
-        }
-    }
-
-    private void cancel(Task task, RuntimeException cause) {
-        try {
-            repository.save(task.withStatus(TaskStatus.CANCELLED));
-        } catch (RuntimeException compensation) {
-            // The original failure stays the reported outcome; the unsuccessful rollback is attached to it.
-            cause.addSuppressed(compensation);
-        }
-    }
-
     private void requireNoActiveTask(Id canvasId) {
         requireNoActive(repository.findActiveByCanvas(canvasId));
     }
 
-    private void requireNoActiveTasks(Set<Id> canvasIds) {
-        requireNoActive(repository.findActiveByCanvases(canvasIds));
+    private void requireNoActiveTasks(List<PlannedTask> planned) {
+        Set<Id> canvases = new LinkedHashSet<>();
+        for (PlannedTask entry : planned) {
+            if (entry.created()) {
+                canvases.add(entry.task().canvasId());
+            }
+        }
+        if (!canvases.isEmpty()) {
+            requireNoActive(repository.findActiveByCanvases(canvases));
+        }
     }
 
     private static void requireNoActive(List<Task> active) {
@@ -98,13 +158,22 @@ public final class TaskSubmissionService {
         }
     }
 
-    private static Set<Id> requireDistinctCanvases(List<TaskSubmission> submissions) {
+    private static void requireDistinctCanvases(List<TaskSubmission> submissions) {
         Set<Id> canvases = new LinkedHashSet<>();
         for (TaskSubmission submission : submissions) {
             if (!canvases.add(submission.canvasId())) {
                 throw new BizException(CommunalErrorCode.CONFLICT, submission.canvasId().value());
             }
         }
-        return canvases;
+    }
+
+    private TransactionOperations transactions() {
+        if (transactions == null) {
+            throw new IllegalStateException("TaskSubmissionService requires a PlatformTransactionManager");
+        }
+        return transactions;
+    }
+
+    private record PlannedTask(Task task, String requestHash, boolean created) {
     }
 }

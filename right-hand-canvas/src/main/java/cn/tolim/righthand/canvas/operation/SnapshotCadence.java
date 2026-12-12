@@ -11,7 +11,7 @@ import java.util.Optional;
 
 final class SnapshotCadence {
 
-    static final Duration DEFAULT_INTERVAL = Duration.ofMinutes(5);
+    static final Duration DEFAULT_INTERVAL = Duration.ofMinutes(1);
 
     private final Duration interval;
 

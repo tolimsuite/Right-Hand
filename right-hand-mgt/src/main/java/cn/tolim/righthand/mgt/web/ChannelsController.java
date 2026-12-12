@@ -15,6 +15,7 @@ import cn.tolim.righthand.request.dto.ChannelSaveRequest;
 import cn.tolim.righthand.request.dto.ChannelUpdateRequest;
 import cn.tolim.righthand.request.dto.ChannelView;
 import cn.tolim.righthand.request.dto.ChannelsView;
+import cn.tolim.righthand.request.channel.AsyncChannelGatewayHolder;
 import cn.tolim.righthand.request.channel.ChannelGatewayHolder;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -36,10 +37,14 @@ import cn.tolim.righthand.request.web.ApiRoutes;
 public class ChannelsController {
 
     private final ChannelGatewayHolder channelGatewayHolder;
+    private final AsyncChannelGatewayHolder asyncChannelGatewayHolder;
     private final ChannelAdminService channelAdminService;
 
-    public ChannelsController(ChannelGatewayHolder channelGatewayHolder, ChannelAdminService channelAdminService) {
+    public ChannelsController(ChannelGatewayHolder channelGatewayHolder,
+                              AsyncChannelGatewayHolder asyncChannelGatewayHolder,
+                              ChannelAdminService channelAdminService) {
         this.channelGatewayHolder = Validate.notNull(channelGatewayHolder, "channelGatewayHolder");
+        this.asyncChannelGatewayHolder = Validate.notNull(asyncChannelGatewayHolder, "asyncChannelGatewayHolder");
         this.channelAdminService = Validate.notNull(channelAdminService, "channelAdminService");
     }
 
@@ -50,7 +55,7 @@ public class ChannelsController {
 
     @PostMapping("/reload")
     public ChannelsView reload() {
-        channelGatewayHolder.refresh();
+        refreshGateways();
         return view(channelAdminService.list());
     }
 
@@ -68,7 +73,7 @@ public class ChannelsController {
     public ResponseEntity<ChannelDetailView> create(@Valid @RequestBody ChannelSaveRequest request) {
         ChannelConfiguration created = channelAdminService.create(new ChannelAdminService.ChannelDraft(
                 request.name(), Boolean.TRUE.equals(request.enabled()), drafts(request.models())));
-        channelGatewayHolder.refresh();
+        refreshGateways();
         return ResponseEntity.created(URI.create(ApiRoutes.CHANNELS + "/" + created.channelId().value()))
                 .body(detail(created));
     }
@@ -78,7 +83,7 @@ public class ChannelsController {
                                     @Valid @RequestBody ChannelUpdateRequest request) {
         ChannelConfiguration updated = channelAdminService.update(Id.of(channelId),
                 new ChannelAdminService.ChannelDraft(request.name(), true, drafts(request.models())));
-        channelGatewayHolder.refresh();
+        refreshGateways();
         return detail(updated);
     }
 
@@ -95,14 +100,19 @@ public class ChannelsController {
     @DeleteMapping("/{channelId}")
     public ResponseEntity<Void> delete(@PathVariable("channelId") String channelId) {
         channelAdminService.delete(Id.of(channelId));
-        channelGatewayHolder.refresh();
+        refreshGateways();
         return ResponseEntity.noContent().build();
     }
 
     private ChannelDetailView toggle(String channelId, boolean enabled) {
         ChannelConfiguration updated = channelAdminService.setEnabled(Id.of(channelId), enabled);
-        channelGatewayHolder.refresh();
+        refreshGateways();
         return detail(updated);
+    }
+
+    private void refreshGateways() {
+        channelGatewayHolder.refresh();
+        asyncChannelGatewayHolder.refresh();
     }
 
     private static List<ChannelAdminService.ModelDraft> drafts(List<ChannelModelRequest> models) {

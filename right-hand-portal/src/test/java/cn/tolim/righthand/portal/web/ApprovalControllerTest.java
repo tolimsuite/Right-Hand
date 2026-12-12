@@ -47,6 +47,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import cn.tolim.righthand.portal.testing.RecordingTransactionManager;
+
 class ApprovalControllerTest {
 
     private static final String HASH = "d".repeat(64);
@@ -61,6 +63,11 @@ class ApprovalControllerTest {
             Clock.fixed(CREATED_AT, ZoneOffset.UTC));
     private final ApprovalExecutionService executionService = new ApprovalExecutionService(tasks, approvals, applier,
             billing, publisher);
+    private final RecordingTransactionManager transactions = new RecordingTransactionManager();
+
+    {
+        executionService.useTransactions(transactions);
+    }
     private final MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new ApprovalController(approvals, approvalService, executionService))
             .setControllerAdvice(new GlobalExceptionHandler())

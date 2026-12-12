@@ -1,5 +1,6 @@
 package cn.tolim.righthand.domain.task;
 
+import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.pagination.PageRequest;
 import cn.tolim.righthand.communal.pagination.PageResponse;
@@ -21,9 +22,42 @@ public interface TaskRepository {
                 .toList();
     }
 
+    // Finds the non-terminal task created for the same request fingerprint, the replay fence of submissions.
+    default Optional<Task> findActiveByRequestHash(Id canvasId, String requestHash) {
+        return Optional.empty();
+    }
+
     PageResponse<Task> search(TaskSearchCriteria criteria, PageRequest page);
 
     TaskStatusSummary summarize(Id canvasId);
 
     void save(Task task);
+
+    // Persists the content fingerprint of a request; storage adapters index it for the replay lookup.
+    default void recordRequestHash(Id taskId, String requestHash) {
+    }
+
+    // Cancels the task only while it is still non-terminal; false when a terminal status already won.
+    default boolean cancelIfActive(Id taskId) {
+        Optional<Task> found = findById(taskId);
+        if (found.isEmpty() || isTerminal(found.get().status())) {
+            return false;
+        }
+        save(found.get().withStatus(TaskStatus.CANCELLED));
+        return true;
+    }
+
+    // Completes the task only while it is still RUNNING; false when a cancellation won the transition.
+    default boolean completeIfRunning(Task task) {
+        Optional<Task> found = findById(task.taskId());
+        if (found.isEmpty() || found.get().status() != TaskStatus.RUNNING) {
+            return false;
+        }
+        save(task);
+        return true;
+    }
+
+    private static boolean isTerminal(TaskStatus status) {
+        return status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED || status == TaskStatus.CANCELLED;
+    }
 }

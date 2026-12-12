@@ -65,6 +65,11 @@ class Settings(BaseSettings):
     memory_maintenance_tick_seconds: float = 60.0
 
     checkpoint_dir: str = "./data/checkpoints"
+    session_dir: str = "./data/sessions"
+    automation_dir: str = "./data/automations"
+    run_receipt_dir: str = "./data/run-receipts"
+    run_receipt_max_entries: int = Field(default=500, ge=1)
+    run_receipt_ttl_seconds: float = Field(default=86400.0, gt=0)
 
     langfuse_host: str | None = None
     langfuse_public_key: str | None = None

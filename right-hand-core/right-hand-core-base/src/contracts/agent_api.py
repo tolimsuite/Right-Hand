@@ -1,4 +1,4 @@
-"""与 contracts/openapi/apis_api_agent_v1.yaml v1.8.0 一一对应的 Pydantic 模型。"""
+"""与 contracts/openapi/apis_api_agent_v1.yaml v1.9.0 一一对应的 Pydantic 模型。"""
 
 import uuid
 from enum import StrEnum
@@ -133,6 +133,23 @@ class AutomationListResponse(ContractModel):
 class AutomationRunResponse(ContractModel):
     name: str
     ranAt: AwareDatetime
+
+
+class SessionView(ContractModel):
+    sessionId: str = Field(min_length=1)
+    title: str
+    enabled: bool
+    updatedAt: AwareDatetime
+
+
+class SteeringRequest(ContractModel):
+    text: str = Field(min_length=1)
+
+
+class SteeringNoteView(ContractModel):
+    sessionId: str = Field(min_length=1)
+    text: str = Field(min_length=1)
+    enqueuedAt: AwareDatetime
 
 
 class KernelChatRequest(ContractModel):

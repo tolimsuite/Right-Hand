@@ -9,7 +9,7 @@ import java.util.Optional;
 public interface CanvasSnapshotRepository {
 
     // Bounded history: save-time pruning keeps only the newest snapshots of a canvas.
-    int HISTORY_LIMIT = 20;
+    int HISTORY_LIMIT = 200;
 
     void save(Canvas canvas, CanvasDocument document, Instant takenAt);
 

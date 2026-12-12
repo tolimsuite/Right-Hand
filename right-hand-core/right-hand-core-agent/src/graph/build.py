@@ -17,6 +17,7 @@ from langgraph.graph.state import CompiledStateGraph
 
 from checkpoint.approvals import ApprovalStatus, ToolApprovalRequired, ToolApprovalStore
 from checkpoint.store import RunCheckpointStore, RunProgress, RunProgressDraft, ToolStep
+from context.offload import compact
 from contracts.agent_api import Operation, RunRequest, TaskCheckpoint
 from kernel.service import consolidate as kernel_consolidate, recall_context, record_message
 from llm.chat import (
@@ -27,12 +28,14 @@ from llm.chat import (
     stream_chat,
 )
 from moderation.gate import check_request
+from prompts.registry import select_prompt
 from skills.loader import DEFAULT_SKILL_NAME, DEFAULT_SKILL_VERSION, Skill, load_skill
 from steering.apply import apply_steering
 from steering.queue import SteerNote
 from tools.approval import approval_gate, tool_approval_required
 from tools.registry import Tool, ToolRegistry, as_openai_tools, parse_name_prefixes
 from write.extraction import build_llm_extractor
+from write.persistence import MemoryStore
 
 if TYPE_CHECKING:
     from config.settings import Settings
@@ -47,6 +50,16 @@ MAX_TOOL_STEPS = 6
 ELEMENT_WIDTH = 480.0
 ELEMENT_HEIGHT = 120.0
 ELEMENT_VERTICAL_GAP = 160.0
+PLANNER_PROMPT = "planner"
+GENERATION_PROMPT = "generator"
+GENERATION_PROMPT_VERSION = 1
+_PLANNER_INSTRUCTION = (
+    "Plan one to three storyboard beats that answer the request. "
+    "Keep each beat short enough to become one canvas text element."
+)
+_GENERATION_INSTRUCTION = (
+    "Write the final answer as one to three plain paragraphs, one paragraph per beat."
+)
 
 
 class RunCancelled(Exception): ...
@@ -64,6 +77,7 @@ class GraphState(TypedDict):
     delta_sink: NotRequired[Callable[[str], Awaitable[None]] | None]
     plan_sink: NotRequired[Callable[[str], Awaitable[None]] | None]
     tools: NotRequired[ToolRegistry | None]
+    memory: NotRequired[MemoryStore | None]
     steer_notes: NotRequired[Sequence[SteerNote] | None]
     progress: NotRequired[RunProgressDraft | None]
     approvals: NotRequired[ToolApprovalStore | None]
@@ -82,7 +96,7 @@ def _compiled_graph(settings: Settings) -> CompiledStateGraph:
     async def memory_search(state: GraphState) -> dict[str, str]:
         _raise_if_cancelled(state)
         session_id = state["task_id"]
-        recalled, stable = recall_context(session_id, state["prompt"])
+        recalled, stable = recall_context(session_id, state["prompt"], store=state.get("memory"))
         return {"recalled": recalled, "system_context": stable}
 
     async def plan(state: GraphState) -> dict[str, str]:
@@ -143,6 +157,7 @@ async def run_task(
     checkpoints: RunCheckpointStore | None = None,
     checkpoint_sink: Callable[[TaskCheckpoint], None] | None = None,
     approvals: ToolApprovalStore | None = None,
+    memory: MemoryStore | None = None,
 ) -> list[Operation]:
     session_id = str(request.taskId)
     approval_prefixes = parse_name_prefixes(settings.tool_approval_required)
@@ -165,6 +180,7 @@ async def run_task(
         "delta_sink": on_delta,
         "plan_sink": on_plan,
         "tools": tools,
+        "memory": memory,
         "progress": progress,
         "approvals": approvals,
         "approval_prefixes": approval_prefixes,
@@ -174,14 +190,14 @@ async def run_task(
         if notes:
             state["steer_notes"] = notes
             state.update(apply_steering(state))
-    _record_prompt(session_id, request.prompt)
+    _record_prompt(session_id, request.prompt, memory)
     if sessions is not None:
         sessions.append_message(session_id, "user", request.prompt)
     try:
         result = await _compiled_graph(settings).ainvoke(state)
     finally:
         _emit_checkpoint(progress, checkpoint_sink)
-    await asyncio.to_thread(_remember, session_id, result["text"], _configured_extractor(settings))
+    await asyncio.to_thread(_remember, session_id, result["text"], _configured_extractor(settings), memory)
     if sessions is not None:
         sessions.append_message(session_id, "assistant", result["text"])
     if usage_sink is not None:
@@ -520,10 +536,11 @@ def _assistant_message(completion: ChatCompletion) -> dict[str, Any]:
 
 
 def _tool_message(call: ModelToolCall, payload: Mapping[str, Any]) -> dict[str, Any]:
+    content = json.dumps(payload, ensure_ascii=False, default=str)
     return {
         "role": "tool",
         "tool_call_id": call.call_id,
-        "content": json.dumps(payload, ensure_ascii=False, default=str),
+        "content": compact(content).content,
     }
 
 
@@ -568,18 +585,23 @@ def _select_skill(options: dict[str, Any]) -> Skill:
 
 def _plan_prompt(state: GraphState) -> str:
     sections = _context_sections(state)
-    sections.append(
-        "Plan one to three storyboard beats that answer the request. "
-        "Keep each beat short enough to become one canvas text element."
-    )
+    sections.append(_instruction(PLANNER_PROMPT, _PLANNER_INSTRUCTION))
     return "\n\n".join(sections)
 
 
 def _generate_prompt(state: GraphState) -> str:
     sections = _context_sections(state)
     sections.append(f"# Plan\n{state['plan']}")
-    sections.append("Write the final answer as one to three plain paragraphs, one paragraph per beat.")
+    sections.append(_instruction(GENERATION_PROMPT, _GENERATION_INSTRUCTION))
     return "\n\n".join(sections)
+
+
+def _instruction(name: str, fallback: str) -> str:
+    try:
+        return select_prompt(name).body
+    except LookupError:
+        _logger.warning("prompt template missing name=%s using builtin", name)
+        return fallback
 
 
 def _context_sections(state: GraphState) -> list[str]:
@@ -633,18 +655,20 @@ def _paragraphs(text: str) -> list[str]:
     return [*paragraphs[: MAX_OPERATIONS - 1], "\n\n".join(paragraphs[MAX_OPERATIONS - 1 :])]
 
 
-def _record_prompt(session_id: str, text: str) -> None:
+def _record_prompt(session_id: str, text: str, store: MemoryStore | None) -> None:
     try:
-        record_message(session_id, text, role="user")
+        record_message(session_id, text, role="user", store=store)
     except Exception:
         # Memory is auxiliary: a failed write must not fail an otherwise valid run.
         _logger.warning("memory prompt write skipped sessionId=%s", session_id, exc_info=True)
 
 
-def _remember(session_id: str, text: str, extractor: AtomExtractor | None) -> None:
+def _remember(
+    session_id: str, text: str, extractor: AtomExtractor | None, store: MemoryStore | None
+) -> None:
     try:
-        record_message(session_id, text, role="assistant")
-        kernel_consolidate(session_id, extractor=extractor)
+        record_message(session_id, text, role="assistant", store=store)
+        kernel_consolidate(session_id, extractor=extractor, store=store)
     except Exception:
         # Memory is auxiliary: a failed write must not fail an otherwise valid run.
         _logger.warning("memory write skipped sessionId=%s", session_id, exc_info=True)

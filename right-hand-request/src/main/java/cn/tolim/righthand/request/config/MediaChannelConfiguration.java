@@ -1,6 +1,5 @@
 package cn.tolim.righthand.request.config;
 
-import cn.tolim.righthand.communal.dictionary.ChannelCapability;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.security.AesGcmCipher;
@@ -11,49 +10,48 @@ import cn.tolim.righthand.domain.channel.ChannelConfigurationRepository;
 import cn.tolim.righthand.domain.channel.ChannelInvocationRepository;
 import cn.tolim.righthand.domain.channel.ChannelRepository;
 import cn.tolim.righthand.domain.channel.ChannelSettingsRepository;
-import cn.tolim.righthand.domain.channel.ChannelModelSettings;
 import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.plugin.channel.ChannelAdminService;
-import cn.tolim.righthand.plugin.cuckoo4j.Cuckoo4jAssembly;
-import cn.tolim.righthand.plugin.cuckoo4j.MediaModelConfig;
 import cn.tolim.righthand.plugin.llm.SecretResolver;
+import cn.tolim.righthand.request.channel.AsyncChannelGatewayHolder;
+import cn.tolim.righthand.request.channel.HolderAsyncChannelGateway;
 import cn.tolim.righthand.task.media.MediaCancellingAgentGateway;
 import cn.tolim.righthand.task.media.ProviderPollingService;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.context.annotation.Primary;
 
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Base64;
-import java.util.List;
-import java.util.Map;
 
 @Configuration(proxyBeanMethods = false)
 public class MediaChannelConfiguration {
 
     @Bean
-    @Lazy
-    public AsyncChannelGateway mediaAsyncChannelGateway(
+    public AsyncChannelGatewayHolder asyncChannelGatewayHolder(
             ChannelSettingsRepository settingsRepository,
             SecretResolver secretResolver,
             @Value("${right-hand.channel.work-dir:./data/channels}") String workDirectory) {
-        return Cuckoo4jAssembly.asyncGateway(mediaConfigs(settingsRepository.findEnabledModels(), secretResolver),
-                Path.of(workDirectory));
+        return new AsyncChannelGatewayHolder(settingsRepository, secretResolver, Path.of(workDirectory));
+    }
+
+    @Bean
+    public AsyncChannelGateway mediaAsyncChannelGateway(AsyncChannelGatewayHolder asyncChannelGatewayHolder) {
+        return new HolderAsyncChannelGateway(asyncChannelGatewayHolder);
     }
 
     @Bean
     public ProviderPollingService providerPollingService(
             TaskRepository taskRepository,
             ChannelRepository channelRepository,
-            @Lazy AsyncChannelGateway mediaAsyncChannelGateway,
+            AsyncChannelGateway mediaAsyncChannelGateway,
             ChannelInvocationRepository channelInvocationRepository,
             AssetRepository assetRepository,
             BillingGateway billingGateway,
@@ -78,15 +76,6 @@ public class MediaChannelConfiguration {
     public ChannelAdminService channelAdminService(ChannelConfigurationRepository channelConfigurationRepository,
                                                    @Value("${right-hand.channel.secret-key:}") String secretKey) {
         return new ChannelAdminService(channelConfigurationRepository, cipher(secretKey));
-    }
-
-    private static List<MediaModelConfig> mediaConfigs(List<ChannelModelSettings> settings,
-                                                       SecretResolver secretResolver) {
-        return settings.stream()
-                .filter(setting -> setting.capability() != ChannelCapability.LLM)
-                .map(setting -> new MediaModelConfig(setting.channelName(), setting.modelId(), setting.capability(),
-                        setting.baseUrl(), secretResolver.resolve(setting.apiKeyCiphertext()), null, Map.of()))
-                .toList();
     }
 
     private static AesGcmCipher cipher(String secretKey) {

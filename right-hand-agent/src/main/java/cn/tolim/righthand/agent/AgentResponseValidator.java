@@ -34,7 +34,8 @@ public final class AgentResponseValidator {
 
     public AgentRunResult validate(RunRequestDto request, RunResponseDto response) {
         TaskStatus status = terminalStatus(response.status());
-        List<Operation> operations = operations(request.canvasId(), response.operations());
+        requireTaskId(request, response);
+        List<Operation> operations = operations(request.taskId(), request.canvasId(), response.operations());
         TaskCheckpoint checkpoint = checkpoint(response.checkpoint());
         if (status == TaskStatus.SUCCEEDED) {
             if (response.error() != null) {
@@ -45,7 +46,13 @@ public final class AgentResponseValidator {
         if (status == TaskStatus.CANCELLED) {
             return AgentRunResult.failed(CANCELLED, checkpoint);
         }
-        return AgentRunResult.failed(failure(response.error()), checkpoint);
+        return AgentRunResult.failed(failure(response.error(), checkpoint, request.taskId()), checkpoint);
+    }
+
+    private static void requireTaskId(RunRequestDto request, RunResponseDto response) {
+        if (!request.taskId().equals(response.taskId())) {
+            throw invalid("taskId");
+        }
     }
 
     private static TaskStatus terminalStatus(TaskStatus status) {
@@ -55,7 +62,7 @@ public final class AgentResponseValidator {
         throw invalid("status");
     }
 
-    private static List<Operation> operations(String canvasId, List<OperationDto> responseOperations) {
+    private static List<Operation> operations(String taskId, String canvasId, List<OperationDto> responseOperations) {
         if (responseOperations == null) {
             throw invalid("operations");
         }
@@ -63,6 +70,12 @@ public final class AgentResponseValidator {
         Set<String> operationIds = new HashSet<>();
         Set<String> idempotencyKeys = new HashSet<>();
         for (OperationDto dto : responseOperations) {
+            if (dto == null) {
+                throw invalid("operations");
+            }
+            if (!taskId.equals(dto.taskId())) {
+                throw invalid("operations.taskId");
+            }
             Operation operation = operation(dto);
             if (!operationIds.add(operation.operationId().value())) {
                 throw invalid("operations.operationId");
@@ -79,9 +92,6 @@ public final class AgentResponseValidator {
     }
 
     private static Operation operation(OperationDto dto) {
-        if (dto == null) {
-            throw invalid("operations");
-        }
         if (dto.target() == null) {
             throw invalid("operations.target");
         }
@@ -165,9 +175,14 @@ public final class AgentResponseValidator {
         }
     }
 
-    private static TaskFailure failure(ErrorDto error) {
+    private static TaskFailure failure(ErrorDto error, TaskCheckpoint checkpoint, String taskId) {
         if (error == null) {
             throw invalid("error");
+        }
+        if (ToolApprovalCodes.APPROVAL_REQUIRED.equals(error.code())
+                && (checkpoint == null || checkpoint.resumeToken() == null || checkpoint.resumeToken().isBlank())) {
+            // An approval-blocked run stays actionable only when the reply carries the checkpoint that resumes it.
+            throw new BizException(AgentErrorCode.AGENT_TOOL_APPROVAL_REQUIRED, taskId);
         }
         try {
             return new TaskFailure(error.code(), error.message());

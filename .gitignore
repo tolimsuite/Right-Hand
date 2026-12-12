@@ -46,3 +46,4 @@ __pycache__/
 right-hand-app/data/
 data/
 deploy/internal_token
+deploy/secrets.env

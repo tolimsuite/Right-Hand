@@ -17,6 +17,7 @@ import cn.tolim.righthand.domain.canvas.ApplyResult;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.Operation;
 import cn.tolim.righthand.domain.canvas.OperationTarget;
+import cn.tolim.righthand.domain.canvas.SystemActor;
 import cn.tolim.righthand.domain.identity.PermissionCodes;
 import cn.tolim.righthand.domain.notification.NotificationType;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
@@ -25,7 +26,10 @@ import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskRepository;
 import cn.tolim.righthand.domain.task.TaskSearchCriteria;
 import cn.tolim.righthand.domain.task.TaskStatusSummary;
+import cn.tolim.righthand.task.worker.RecordingTransactionManager;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -52,8 +56,15 @@ class ApprovalExecutionServiceTest {
     private final RecordingPublisher publisher = new RecordingPublisher();
     private final RecordingBilling billing = new RecordingBilling();
     private final RecordingNotificationPublisher notifications = new RecordingNotificationPublisher();
-    private final ApprovalExecutionService service = new ApprovalExecutionService(tasks, approvals, applier, billing,
-            publisher, notifications);
+    private final RecordingTransactionManager transactionManager = new RecordingTransactionManager();
+    private final ApprovalExecutionService service = service();
+
+    private ApprovalExecutionService service() {
+        ApprovalExecutionService created = new ApprovalExecutionService(tasks, approvals, applier, billing,
+                publisher, notifications);
+        created.useTransactions(transactionManager);
+        return created;
+    }
 
     @Test
     void approveAppliesOperationsSettlesAndPublishes() {
@@ -68,11 +79,14 @@ class ApprovalExecutionServiceTest {
         assertEquals(List.of(operation), decided.operations());
         assertEquals(TaskStatus.SUCCEEDED, tasks.get(task.taskId()).status());
         assertEquals(List.of(List.of(operation)), applier.batches);
+        assertEquals(List.of(SystemActor.TASK_WORKER), applier.actors);
         assertEquals(List.of(Money.of("0.25", "CNY")), billing.settled);
         assertEquals(List.of(), billing.released);
         assertEquals(List.of(List.of(operation)), publisher.results);
         assertEquals(List.of(TaskStatus.SUCCEEDED), publisher.statuses);
         assertEquals(List.of(), publisher.errors);
+        assertEquals(1, transactionManager.committed());
+        assertEquals(0, transactionManager.rolledBack());
     }
 
     @Test
@@ -193,7 +207,7 @@ class ApprovalExecutionServiceTest {
     }
 
     @Test
-    void failsTheTaskWhenTheApprovedOperationsCannotBeApplied() {
+    void rollsBackTheDecisionWhenTheApprovedOperationsCannotBeApplied() {
         Task task = tasks.runningTask(Map.of("estimatedCost", "0.25"));
         OperationApproval approval = approvals.pending(task.taskId(), List.of(operation()));
         BizException conflict = new BizException(CommunalErrorCode.CONFLICT, task.canvasId().value());
@@ -203,16 +217,15 @@ class ApprovalExecutionServiceTest {
                 () -> service.approve(approval.approvalId(), "reviewer-1"));
 
         assertEquals(conflict, thrown);
-        assertEquals(ApprovalStatus.APPROVED, approvals.get(approval.approvalId()).status());
-        Task failed = tasks.get(task.taskId());
-        assertEquals(TaskStatus.FAILED, failed.status());
-        assertEquals("APPROVAL_APPLY_FAILED", failed.failure().code());
-        assertEquals(List.of(task.taskId()), billing.released);
+        assertEquals(ApprovalStatus.PENDING, approvals.get(approval.approvalId()).status());
+        assertEquals(TaskStatus.RUNNING, tasks.get(task.taskId()).status());
+        assertEquals(List.of(), billing.released);
         assertEquals(List.of(), billing.settled);
-        assertEquals(List.of("APPROVAL_APPLY_FAILED:Approved operations could not be applied"),
-                publisher.errors);
-        assertEquals(List.of(TaskStatus.FAILED), publisher.statuses);
+        assertEquals(List.of(), publisher.errors);
+        assertEquals(List.of(), publisher.statuses);
         assertEquals(List.of(), publisher.results);
+        assertEquals(1, transactionManager.rolledBack());
+        assertEquals(0, transactionManager.committed());
     }
 
     @Test
@@ -226,6 +239,7 @@ class ApprovalExecutionServiceTest {
 
         assertEquals(TaskErrorCode.APPROVAL_CONFLICT, exception.errorCode());
         assertEquals(TaskStatus.CANCELLED, tasks.get(task.taskId()).status());
+        assertEquals(ApprovalStatus.PENDING, approvals.get(approval.approvalId()).status());
         assertEquals(List.of(), applier.batches);
         assertEquals(List.of(), billing.settled);
         assertEquals(List.of(), billing.released);
@@ -330,6 +344,11 @@ class ApprovalExecutionServiceTest {
 
         @Override
         public void save(Task task) {
+            Map<Id, Task> snapshot = Map.copyOf(store);
+            onRollback(this, () -> {
+                store.clear();
+                store.putAll(snapshot);
+            });
             store.put(task.taskId(), task);
         }
     }
@@ -395,6 +414,11 @@ class ApprovalExecutionServiceTest {
                 return false;
             }
             onDecide.run();
+            Map<Id, OperationApproval> snapshot = Map.copyOf(store);
+            onRollback(this, () -> {
+                store.clear();
+                store.putAll(snapshot);
+            });
             store.put(approvalId, new OperationApproval(current.approvalId(), current.taskId(),
                     current.operationsHash(), current.operations(), status, current.requestedAt(), Instant.now(),
                     decidedBy));
@@ -402,9 +426,27 @@ class ApprovalExecutionServiceTest {
         }
     }
 
+    private static void onRollback(Object owner, Runnable restore) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()
+                || TransactionSynchronizationManager.hasResource(owner)) {
+            return;
+        }
+        TransactionSynchronizationManager.bindResource(owner, Boolean.TRUE);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCompletion(int status) {
+                TransactionSynchronizationManager.unbindResource(owner);
+                if (status == STATUS_ROLLED_BACK) {
+                    restore.run();
+                }
+            }
+        });
+    }
+
     private static final class RecordingApplier implements CanvasOperationApplier {
 
         private final List<List<Operation>> batches = new ArrayList<>();
+        private final List<String> actors = new ArrayList<>();
         private RuntimeException failure;
 
         @Override
@@ -414,6 +456,12 @@ class ApprovalExecutionServiceTest {
                 throw failure;
             }
             return new ApplyResult(false, List.of());
+        }
+
+        @Override
+        public ApplyResult apply(List<Operation> operations, String editor) {
+            actors.add(editor);
+            return apply(operations);
         }
     }
 

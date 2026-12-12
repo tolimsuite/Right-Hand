@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class AgentResponseValidatorTest {
 
     private static final String TASK_ID = "11111111-1111-4111-8111-111111111111";
+    private static final String OTHER_TASK_ID = "77777777-7777-4777-8777-777777777777";
     private static final String CANVAS_ID = "22222222-2222-4222-8222-222222222222";
     private static final String OTHER_CANVAS_ID = "66666666-6666-4666-8666-666666666666";
     private static final String OPERATION_ID = "33333333-3333-4333-8333-333333333333";
@@ -70,6 +71,54 @@ class AgentResponseValidatorTest {
         assertEquals("file:///artifact.md", artifact.uri());
         assertEquals(SHA, artifact.sha256());
         assertEquals(12L, artifact.sizeBytes());
+    }
+
+    @Test
+    void rejectsAResponseForAnotherTask() {
+        RunResponseDto response = new RunResponseDto(OTHER_TASK_ID, TaskStatus.SUCCEEDED, List.of(),
+                null, false, null);
+
+        BizException exception = assertInvalid(() -> validator.validate(request(), response));
+
+        assertEquals(List.of("taskId"), exception.arguments());
+    }
+
+    @Test
+    void rejectsAnOperationOwnedByAnotherTask() {
+        OperationDto operation = new OperationDto(OPERATION_ID, OTHER_TASK_ID, "element.add",
+                new OperationTargetDto(CANVAS_ID, ELEMENT_ID), Map.of(), null, "task-1-op-1", 3L);
+
+        BizException exception = assertInvalid(() -> validator.validate(request(), succeeded(List.of(operation))));
+
+        assertEquals(List.of("operations.taskId"), exception.arguments());
+    }
+
+    @Test
+    void mapsAnApprovalBlockedFailureWithItsResumeCheckpoint() {
+        TaskCheckpointDto checkpoint = new TaskCheckpointDto(List.of(), List.of(), "resume-approval",
+                UPDATED_AT.toString());
+        RunResponseDto response = new RunResponseDto(TASK_ID, TaskStatus.FAILED, List.of(),
+                new ErrorDto(ToolApprovalCodes.APPROVAL_REQUIRED, "tool_approval_required: probe token-1", null),
+                false, checkpoint);
+
+        AgentRunResult result = validator.validate(request(), response);
+
+        assertFalse(result.succeeded());
+        assertEquals(new TaskFailure("AGENT_TOOL_APPROVAL_REQUIRED",
+                "tool_approval_required: probe token-1"), result.failure());
+        assertEquals("resume-approval", result.checkpoint().resumeToken());
+    }
+
+    @Test
+    void rejectsAnApprovalBlockedFailureWithoutAResumeCheckpoint() {
+        RunResponseDto response = new RunResponseDto(TASK_ID, TaskStatus.FAILED, List.of(),
+                new ErrorDto(ToolApprovalCodes.APPROVAL_REQUIRED, "tool_approval_required: probe token-1", null),
+                false, null);
+
+        BizException exception = assertThrows(BizException.class, () -> validator.validate(request(), response));
+
+        assertEquals(AgentErrorCode.AGENT_TOOL_APPROVAL_REQUIRED, exception.errorCode());
+        assertEquals(List.of(TASK_ID), exception.arguments());
     }
 
     @Test

@@ -14,6 +14,7 @@ import cn.tolim.righthand.domain.asset.MediaAsset;
 import cn.tolim.righthand.domain.billing.BillingGateway;
 import cn.tolim.righthand.domain.canvas.CanvasOperationApplier;
 import cn.tolim.righthand.domain.canvas.Operation;
+import cn.tolim.righthand.domain.canvas.SystemActor;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.AgentRunResult;
@@ -25,6 +26,10 @@ import cn.tolim.righthand.domain.task.TaskFailure;
 import cn.tolim.righthand.domain.task.TaskMessage;
 import cn.tolim.righthand.domain.task.TaskQueue;
 import cn.tolim.righthand.domain.task.TaskRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -38,6 +43,10 @@ public final class TaskWorker {
 
     private static final String REQUIRE_APPROVAL = "requireApproval";
     private static final String ARTIFACT_MEDIA_TYPE = "application/octet-stream";
+    private static final String AGENT_STARTED_STAGE = "stage=agent-started";
+    private static final String AGENT_COMPLETED_STAGE = "stage=agent-completed";
+    // Agent runs report no trustworthy completion ratio, so the stage message carries the progress.
+    private static final double STAGE_PERCENT = 0.0;
     private static final TaskFailure AGENT_FAILURE = new TaskFailure("AGENT_FAILED", "Agent run failed");
     private static final TaskFailure ATTEMPTS_EXHAUSTED = new TaskFailure("ATTEMPTS_EXHAUSTED",
             "Retry attempts exhausted");
@@ -54,6 +63,7 @@ public final class TaskWorker {
     private final BackoffPolicy backoffPolicy;
     private final DelayedTaskScheduler scheduler;
     private final int maxAttempts;
+    private TransactionOperations transactions;
 
     public TaskWorker(TaskQueue queue, TaskRepository repository, AgentGateway agentGateway,
                       CanvasOperationApplier operationApplier, TaskProgressPublisher progressPublisher,
@@ -72,6 +82,11 @@ public final class TaskWorker {
         this.backoffPolicy = Validate.notNull(backoffPolicy, "backoffPolicy");
         this.scheduler = Validate.notNull(scheduler, "scheduler");
         this.maxAttempts = Validate.range(maxAttempts, "maxAttempts", 1, Integer.MAX_VALUE);
+    }
+
+    @Autowired
+    public void useTransactions(PlatformTransactionManager transactionManager) {
+        this.transactions = new TransactionTemplate(Validate.notNull(transactionManager, "transactionManager"));
     }
 
     public Optional<TaskWorkerOutcome> runOnce() {
@@ -112,15 +127,19 @@ public final class TaskWorker {
             queue.acknowledge(message);
             return Optional.of(mediaOutcome);
         }
-        task = task.withAttempt().withStatus(TaskStatus.RUNNING);
+        // A redelivered RUNNING task resumes the attempt it lost; only a fresh delivery transitions the status.
+        task = task.status() == TaskStatus.RUNNING ? task.withAttempt() : task.withAttempt()
+                .withStatus(TaskStatus.RUNNING);
         repository.save(task);
         progressPublisher.status(task.taskId(), TaskStatus.RUNNING);
+        progressPublisher.progress(task.taskId(), STAGE_PERCENT, AGENT_STARTED_STAGE);
         AgentRunResult result = runAgent(task);
         if (isCancelled(task.taskId())) {
             // A cancellation that lands mid-run wins; the canceller already released the reservation and published.
             queue.acknowledge(message);
             return Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.CANCELLED, task.taskId(), null));
         }
+        progressPublisher.progress(task.taskId(), STAGE_PERCENT, AGENT_COMPLETED_STAGE);
         if (result.succeeded()) {
             if (requiresApproval(task)) {
                 return Optional.of(parkForApproval(task, result, message));
@@ -193,16 +212,35 @@ public final class TaskWorker {
     }
 
     private TaskWorkerOutcome succeed(Task task, AgentRunResult result, Money estimate, TaskMessage message) {
-        operationApplier.apply(result.operations());
         Task finished = task.withCheckpoint(result.checkpoint()).withStatus(TaskStatus.SUCCEEDED);
-        repository.save(finished);
-        registerArtifacts(finished, result.checkpoint());
-        // Settlement is idempotent per task, so a replayed success cannot charge twice.
-        billingGateway.settle(task.taskId(), estimate);
+        // Apply, the terminal transition and the settlement commit together; a redelivery then replays receipts.
+        boolean completed = transactions().execute(status -> {
+            operationApplier.apply(result.operations(), SystemActor.TASK_WORKER);
+            if (!repository.completeIfRunning(finished)) {
+                // A cancellation that landed after the run keeps the canvas untouched.
+                status.setRollbackOnly();
+                return false;
+            }
+            registerArtifacts(finished, result.checkpoint());
+            // Settlement is idempotent per task, so a replayed success cannot charge twice.
+            billingGateway.settle(task.taskId(), estimate);
+            return true;
+        });
+        if (!completed) {
+            queue.acknowledge(message);
+            return new TaskWorkerOutcome(TaskWorkerOutcome.State.CANCELLED, task.taskId(), null);
+        }
         progressPublisher.result(task.taskId(), result.operations());
         progressPublisher.status(task.taskId(), TaskStatus.SUCCEEDED);
         queue.acknowledge(message);
         return new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, task.taskId(), null);
+    }
+
+    private TransactionOperations transactions() {
+        if (transactions == null) {
+            throw new IllegalStateException("TaskWorker requires a PlatformTransactionManager");
+        }
+        return transactions;
     }
 
     private void registerArtifacts(Task task, TaskCheckpoint checkpoint) {

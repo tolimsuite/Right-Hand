@@ -116,4 +116,23 @@ class FfmpegRunnerTest {
 
         assertEquals(PluginErrorCode.VIDEO_COMPOSITION_EXECUTABLE_UNAVAILABLE, exception.errorCode());
     }
+
+    @Test
+    void resolvesADeferredExecutableOnTheFirstRun() {
+        FfmpegRunner runner = FfmpegRunner.deferred(SHELL.toString(), Duration.ofSeconds(10));
+
+        FfmpegRunner.Outcome outcome = runner.run(List.of("-c", "exit 0"), tempDir);
+
+        assertEquals(0, outcome.exitCode());
+    }
+
+    @Test
+    void reportsAMissingDeferredExecutableOnTheFirstRun() {
+        FfmpegRunner runner = FfmpegRunner.deferred(tempDir.resolve("missing-ffmpeg").toString(),
+                Duration.ofSeconds(1));
+
+        BizException exception = assertThrows(BizException.class, () -> runner.run(List.of(), tempDir));
+
+        assertEquals(PluginErrorCode.VIDEO_COMPOSITION_EXECUTABLE_UNAVAILABLE, exception.errorCode());
+    }
 }

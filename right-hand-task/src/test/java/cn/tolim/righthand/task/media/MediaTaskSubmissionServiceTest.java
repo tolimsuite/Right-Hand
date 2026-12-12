@@ -17,6 +17,7 @@ import cn.tolim.righthand.domain.task.TaskSearchCriteria;
 import cn.tolim.righthand.domain.task.TaskStatusSummary;
 import cn.tolim.righthand.task.error.TaskErrorCode;
 import cn.tolim.righthand.task.submission.TaskSubmissionService;
+import cn.tolim.righthand.task.worker.RecordingTransactionManager;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -37,8 +38,14 @@ class MediaTaskSubmissionServiceTest {
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingTaskQueue queue = new RecordingTaskQueue();
     private final InMemoryVoiceProfileRepository profiles = new InMemoryVoiceProfileRepository();
-    private final MediaTaskSubmissionService service =
-            new MediaTaskSubmissionService(new TaskSubmissionService(repository, queue), profiles);
+    private final RecordingTransactionManager transactionManager = new RecordingTransactionManager();
+    private final MediaTaskSubmissionService service = service();
+
+    private MediaTaskSubmissionService service() {
+        TaskSubmissionService submissions = new TaskSubmissionService(repository, queue);
+        submissions.useTransactions(transactionManager);
+        return new MediaTaskSubmissionService(submissions, profiles);
+    }
 
     @Test
     void storesTheRoutingKeysAndEnqueuesTheMediaTask() {

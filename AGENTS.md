@@ -31,7 +31,7 @@ Each module is registered in `settings.gradle` as a `java-library` subproject; o
 | `right-hand-plugin` | Channel host: cuckoo4j multimodal providers + LangChain4j LLM channels |
 | `right-hand-agent` | Agent gateway: forwards runs and memory-kernel phases to Python, validates returned operations |
 | `right-hand-sse` | SSE progress push |
-| `right-hand-ops` | Operations: audit and billing |
+| `right-hand-ops` | Operations: audit and billing (owns its JDBC repositories) |
 | `right-hand-request` | Shared transport types, filters, and module assembly; no business logic |
 | `right-hand-portal` | Bootable user-facing API service; owns the portal controllers (`cn.tolim.righthand.portal`) |
 | `right-hand-mgt` | Bootable management API service; owns the management controllers (`cn.tolim.righthand.mgt`) |
@@ -76,12 +76,19 @@ Frontend applications and realtime collaboration (WebSocket presence).
   with field whitelists; anonymous asset reads bound to a share token; comments, presence
   heartbeats, node media versions and templates; storyboards (scenes/shots), timeline
   (tracks/clips with overlap validation) and world scenes stored as validated scene JSON.
+  Multi-write operation batches commit atomically (canvas, document and receipt); leases acquire
+  via CAS, background writes carry an explicit system actor, and automatic snapshots run every
+  minute with 200 retained entries.
 - Tasks and progress: Redis Stream worker with retries, checkpoints, approvals and cancel/forfeit;
   approvals require `approval.admin`, take the decision actor from the session, expose a pending
   list and close pending approvals on cancel; batch submission (≤50) with all-or-nothing
   pre-validation; usage summaries and wallet limits (`QUOTA_EXCEEDED`); SSE snapshot/status/
   progress/result/error with sequence replay; token streaming (`task.delta`; both journals retain
-  512 events, transport coalesces at 64 chars).
+  512 events, transport coalesces at 64 chars). Submissions are idempotent per request hash
+  (V36 partial unique index) and enqueue after commit; settlement, operation application and
+  terminal transitions share one transaction; cancellation is a conditional transition that never
+  overwrites terminal states; agent runs emit coarse progress stages; SSE relays across instances
+  over Redis pub/sub (`RIGHT_HAND_SSE_BROADCAST_REDIS`).
 - Channels and media: lazily assembled DB channel settings (LangChain4j LLM, cuckoo4j media),
   AES-GCM channel secrets, channel administration (CRUD, model settings), protocol/plugin
   registries with sha256 and rollback, async provider polling with cancellation reconciliation;
@@ -91,7 +98,9 @@ Frontend applications and realtime collaboration (WebSocket presence).
   AUDIO/TTS via the OpenAI-compatible `/audio/speech` provider, channel health and usage
   aggregation from a per-invocation ledger (V34); voice profiles store a provider voice id
   (V35) that media submission resolves into the TTS `voice` option, while subject profiles
-  reference assets only.
+  reference assets only. ffmpeg resolves lazily and the runtime images ship it; channel gateway
+  holders rebuild on settings changes; scheduled maintenance reaps soft-deleted assets and
+  expired chunked uploads.
 - Agent and tools: LangGraph graph with a tool-calling loop (builtin, MCP and CDP browser tools,
   ≤6 steps, cancellation at LLM and tool boundaries), sessions/steering, subagents, teams + A2A,
   cron, skill/tool/prompt registries; MCP client with lifecycle-managed connections plus a
@@ -99,7 +108,10 @@ Frontend applications and realtime collaboration (WebSocket presence).
   an automation scheduler with `/automations` endpoints, tool allowlist, per-tool timeout and
   bounded retry, human-in-the-loop tool approvals (pending → approve/reject → checkpoint resume),
   file-backed checkpoint resume, plan-channel tool progress; moderation gate; optional Langfuse
-  export that never includes prompt text.
+  export that never includes prompt text. Java closes the tool-approval loop:
+  `AGENT_TOOL_APPROVAL_REQUIRED` maps to a resumable failure and
+  `/apis/right-hand.tolim.cn/v1/approvals/tool-calls/{taskId}/{token}/approve|reject`
+  (approval.admin) forwards the decision and resubmits the run with the checkpoint.
 - Memory and knowledge: SQLite WAL + JSONL shards, four-dimension isolation, document CAS, L0-L3
   memory with RRF recall and budgets; per-scope corpora caches refreshed by DB revision counters;
   Markdown/wikilink knowledge pages with BM25 search and a link graph; RAG ingestion with
@@ -113,26 +125,36 @@ Frontend applications and realtime collaboration (WebSocket presence).
   seeds): first login provisions a local user (bootstrap admins via
   `RIGHT_HAND_BOOTSTRAP_ADMIN_SUBJECTS`), mgt requires `mgt.access` plus domain permissions,
   disabling a user revokes sessions, anonymous share/asset reads are share-token bound, API errors
-  return 401/403 JSON, CSRF tokens are issued to SPAs, and sessions persist in Redis. Java→Python
-  calls carry `X-Right-Hand-Token`; Python rejects unauthenticated `/apis/**` calls when configured.
+  return 401/403 JSON, CSRF tokens are issued to SPAs, and sessions persist in Redis. A
+  fail-closed account-status filter checks disabled users on every request. Java→Python calls
+  carry `X-Right-Hand-Token`; Python rejects unauthenticated `/apis/**` calls when configured.
 - Memory kernel: `POST /apis/right-hand.tolim.cn/v1/kernel/chat` runs moderation → recall → generation → user/assistant
   L0 dual write; `POST /apis/right-hand.tolim.cn/v1/kernel/recall` and `/apis/right-hand.tolim.cn/v1/kernel/remember` are the recall and write-back
   phases for caller-hosted generation. `MemoryMaintenance` starts with the app
   (`RIGHT_HAND_MEMORY_MAINTENANCE_ENABLED`, 60s tick) and retries consolidation; `/apis/right-hand.tolim.cn/v1/runs`
   records the prompt before the graph and the assistant text after through the same kernel
   helpers; Java `MediaTaskService` calls recall before provider generation and remember after
-  success, failing the task into retry when either phase fails.
+  success, failing the task into retry when either phase fails. Runs read and write memory
+  through the configured store (process-local defaults remain only as a fallback), recall tools
+  (`memory_recall_search`, `memory_scene_search`, `memory_scene_read`) join the run registry,
+  `POST /apis/right-hand.tolim.cn/v1/sessions/{sessionId}/steering` feeds the run queue,
+  sessions, automations and run receipts persist across restarts, and maintenance sweeps every
+  stored scope.
 - Notifications: per-user inbox plus mgt broadcasts (V30), emitted on approval creation/decision
   and quota allocation.
 - Ops and storage: ledger-based billing with admin-allocated quotas (no self-service top-up;
   `billing.admin`), seeded enterprise wallet, audited actors, usage aggregation; Actuator health
   probes, token-protected Prometheus scraping, traceId propagation; Redis or in-memory rate
   limiting on write endpoints; V31 foreign keys; local or S3-compatible object storage;
-  Testcontainers for PostgreSQL and Redis; GitHub Actions CI plus Docker/Compose.
+  Testcontainers for PostgreSQL and Redis; GitHub Actions CI plus Docker/Compose, where CI builds
+  both images, smoke-tests `docker compose config`, rejects committed OpenAPI drift and runs every
+  python member suite (including inference) through uv.
 
 ## Contract (v1)
 
-- `contracts/openapi/apis_api_agent_v1.yaml` is the single source of truth. Frozen: the `Operation`
+- `contracts/openapi/apis_api_agent_v1.yaml` is the single source of truth for the Java↔Python
+  contract; the Java public surface is generated from springdoc fragments into
+  `api-docs/openapi/v3_0/apis_api_v1.json` and drift-checked in CI. Frozen: the `Operation`
   envelope, the `TaskStatus` state machine (terminal SUCCEEDED/FAILED/CANCELLED), SSE event names
   and payloads, and canonical lowercase UUID identifiers.
 - v1.1 adds preconditions, replayed receipts, SSE sequence replay and checkpoints; v1.2 adds
@@ -143,7 +165,8 @@ Frontend applications and realtime collaboration (WebSocket presence).
   full Python surface (skills, memory incl. citations, knowledge, MCP), adds `RUN_IN_PROGRESS`
   409 semantics and aligns preconditions (`fields` minItems 1); v1.7 documents knowledge RAG
   ingestion, sources and chunk-level hybrid search with citations; v1.8 adds subagent/team tools,
-  automation endpoints and tool-approval (HITL) endpoints.
+  automation endpoints and tool-approval (HITL) endpoints; v1.9 adds session steering and
+  enable/disable endpoints, recall budget parameters and the documented tool-approval error codes.
 - Operation batches apply atomically in array order; a version or type mismatch rejects the batch.
   A contract version bump is a contract change; never silently alter v1 schemas or paths.
 
@@ -161,6 +184,7 @@ Frontend applications and realtime collaboration (WebSocket presence).
   Per-member unittest suites are the pattern; report only checks that actually ran. Agent suite:
   `PYTHONPATH=right-hand-core/right-hand-core-base/src:right-hand-core/right-hand-core-agent/src:right-hand-core/right-hand-core-memory/src:right-hand-core/right-hand-core-inference/src python3 -m unittest discover -s right-hand-core/right-hand-core-agent -p "test_*.py"`.
   Base suite: same `PYTHONPATH`, `-s right-hand-core/right-hand-core-base`.
+  Inference suite: same `PYTHONPATH`, `-s right-hand-core/right-hand-core-inference`.
 - Report a task as done only when every applicable check passes; if one cannot run, say so.
 
 ## Rule Loading

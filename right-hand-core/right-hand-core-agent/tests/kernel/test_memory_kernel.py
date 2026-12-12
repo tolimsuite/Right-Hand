@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 from config.settings import Settings
+from context.assemble import assemble
 from contracts.agent_api import KernelChatRequest, KernelRecallRequest, KernelRememberRequest
 from kernel.service import (
     MemoryKernelRejected,
@@ -15,6 +16,7 @@ from kernel.service import (
     exchange,
     recall,
     remember,
+    stable_hook_cache,
 )
 from llm.chat import InferenceNotConfigured
 from moderation.gate import MODERATION_UNAVAILABLE_CODE, AgentRejected
@@ -166,3 +168,107 @@ class MemoryKernelConsolidationTest(unittest.TestCase):
         with patch("kernel.service.memory_consolidation.consolidate") as consolidation:
             consolidate("phase-4", extractor=extractor)
         self.assertIs(consolidation.call_args.kwargs["extractor"], extractor)
+
+
+class KernelEmbeddingRecallTest(unittest.TestCase):
+    def setUp(self):
+        self._temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temporary.cleanup)
+        self.store: MemoryStore = open_store(Path(self._temporary.name))
+        self.addCleanup(self.store.close)
+
+    def test_recall_uses_embedding_hybrid_search_when_an_embedder_is_configured(self):
+        self.store.append("embed-1", "striped animal crossing the field")
+        embedded: list[list[str]] = []
+
+        def embedder(texts: list[str]) -> list[list[float]]:
+            embedded.append(list(texts))
+            return [[1.0, 0.0] for _ in texts]
+
+        response = asyncio.run(
+            recall(
+                KernelRecallRequest(sessionId="embed-1", prompt="quantum"),
+                kernel_settings(),
+                store=self.store,
+                embedder=embedder,
+            )
+        )
+
+        self.assertEqual(len(embedded), 1)
+        self.assertEqual(embedded[0][0], "quantum")
+        self.assertIn("striped animal", response.recalled)
+        self.assertIn("# Recalled memory", response.prompt)
+
+    def test_recall_without_an_embedder_keeps_keyword_retrieval(self):
+        self.store.append("embed-2", "striped animal crossing the field")
+        response = asyncio.run(
+            recall(
+                KernelRecallRequest(sessionId="embed-2", prompt="quantum"),
+                kernel_settings(),
+                store=self.store,
+            )
+        )
+
+        self.assertEqual(response.recalled, "")
+
+    def test_exchange_forwards_the_embedder_into_recall(self):
+        self.store.append("embed-3", "striped animal crossing the field")
+        embedded: list[list[str]] = []
+
+        def embedder(texts: list[str]) -> list[list[float]]:
+            embedded.append(list(texts))
+            return [[1.0, 0.0] for _ in texts]
+
+        with patch("kernel.service.complete", AsyncMock(return_value=("Answer", 1, 1))) as complete:
+            asyncio.run(
+                exchange(
+                    KernelChatRequest(sessionId="embed-3", prompt="quantum"),
+                    kernel_settings(),
+                    store=self.store,
+                    embedder=embedder,
+                )
+            )
+
+        self.assertTrue(embedded)
+        self.assertIn("striped animal", complete.call_args.args[0])
+
+
+class KernelStableContextCacheTest(unittest.TestCase):
+    def setUp(self):
+        self._temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self._temporary.cleanup)
+        self.store: MemoryStore = open_store(Path(self._temporary.name))
+        self.addCleanup(self.store.close)
+
+    def test_the_stable_block_is_computed_once_per_recall_revision(self):
+        self.store.append("cached-1", "I prefer warm gradients")
+        with patch("kernel.service.assemble", wraps=assemble) as assembled:
+            asyncio.run(
+                recall(
+                    KernelRecallRequest(sessionId="cached-1", prompt="warm gradients"),
+                    kernel_settings(),
+                    store=self.store,
+                )
+            )
+            asyncio.run(
+                recall(
+                    KernelRecallRequest(sessionId="cached-1", prompt="warm gradients"),
+                    kernel_settings(),
+                    store=self.store,
+                )
+            )
+            self.assertEqual(assembled.call_count, 1)
+
+            self.store.append("cached-1", "I also prefer poster typography")
+            asyncio.run(
+                recall(
+                    KernelRecallRequest(sessionId="cached-1", prompt="poster typography"),
+                    kernel_settings(),
+                    store=self.store,
+                )
+            )
+
+        self.assertEqual(assembled.call_count, 2)
+
+    def test_the_hook_cache_is_shared_per_store(self):
+        self.assertIs(stable_hook_cache(self.store), stable_hook_cache(self.store))

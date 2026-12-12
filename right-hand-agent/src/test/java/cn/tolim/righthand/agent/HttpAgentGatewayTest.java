@@ -322,6 +322,52 @@ class HttpAgentGatewayTest {
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
     }
 
+    @Test
+    void returnsTheApprovalBlockedFailureWithItsResumeCheckpoint() {
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs"))
+                .andRespond(withSuccess("""
+                        {
+                          "taskId": "11111111-1111-4111-8111-111111111111",
+                          "status": "FAILED",
+                          "operations": [],
+                          "error": {"code": "AGENT_TOOL_APPROVAL_REQUIRED",
+                                    "message": "tool_approval_required: probe token-1"},
+                          "checkpoint": {
+                            "providerTaskIds": [],
+                            "artifacts": [],
+                            "resumeToken": "resume-approval",
+                            "updatedAt": "2026-12-11T00:00:00Z"
+                          }
+                        }
+                        """, MediaType.APPLICATION_JSON));
+
+        AgentRunResult result = gateway.run(task(), null);
+
+        assertFalse(result.succeeded());
+        assertEquals("AGENT_TOOL_APPROVAL_REQUIRED", result.failure().code());
+        assertEquals("tool_approval_required: probe token-1", result.failure().message());
+        assertEquals("resume-approval", result.checkpoint().resumeToken());
+        server.verify();
+    }
+
+    @Test
+    void streamsTheApprovalBlockedCompletionWithItsCheckpoint() {
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs/stream"))
+                .andRespond(withSuccess("""
+                        event: run.completed
+                        data: {"taskId":"%s","status":"FAILED","operations":[],"error":{"code":"AGENT_TOOL_APPROVAL_REQUIRED","message":"tool_approval_required: probe token-1"},"checkpoint":{"providerTaskIds":[],"artifacts":[],"resumeToken":"resume-approval","updatedAt":"2026-12-11T00:00:00Z"}}
+
+                        """.formatted(TASK_ID), MediaType.TEXT_EVENT_STREAM));
+
+        AgentRunResult result = gateway.runStreaming(task(), null, (channel, delta) -> {
+        });
+
+        assertFalse(result.succeeded());
+        assertEquals("AGENT_TOOL_APPROVAL_REQUIRED", result.failure().code());
+        assertEquals("resume-approval", result.checkpoint().resumeToken());
+        server.verify();
+    }
+
     private static Task task() {
         Map<String, Object> options = Map.of("model", "fast");
         return new Task(Id.of(TASK_ID), Id.of(CANVAS_ID), 7, "draw a chart", null, null, options,

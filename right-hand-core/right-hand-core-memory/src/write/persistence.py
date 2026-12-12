@@ -304,6 +304,19 @@ class MemoryStore:
     def sessions(self, *, team_id: str = SCOPE_DEFAULT, agent_id: str = SCOPE_DEFAULT, user_id: str = SCOPE_DEFAULT) -> tuple[str, ...]:
         return self._sessions("l0_entries", (team_id, agent_id, user_id))
 
+    def list_scopes(self) -> tuple[tuple[str, str, str], ...]:
+        rows = self._fetch(
+            "SELECT team_id, agent_id, user_id FROM ("
+            " SELECT team_id, agent_id, user_id FROM l0_entries"
+            " UNION SELECT team_id, agent_id, user_id FROM l1_atoms"
+            " UNION SELECT team_id, agent_id, user_id FROM scenes"
+            " UNION SELECT team_id, agent_id, user_id FROM personas"
+            " UNION SELECT team_id, agent_id, user_id FROM profiles"
+            ") ORDER BY team_id, agent_id, user_id",
+            (),
+        )
+        return tuple((str(row["team_id"]), str(row["agent_id"]), str(row["user_id"])) for row in rows)
+
     def drop_older_than(
         self,
         session_id: str,

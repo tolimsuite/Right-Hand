@@ -80,6 +80,7 @@ class TaskWorkerTest {
 
     private final RecordingQueue queue = new RecordingQueue();
     private final RecordingScheduler scheduler = new RecordingScheduler();
+    private final RecordingTransactionManager transactionManager = new RecordingTransactionManager();
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingApplier applier = new RecordingApplier();
     private final RecordingPublisher publisher = new RecordingPublisher();
@@ -166,6 +167,68 @@ class TaskWorkerTest {
         assertEquals(1, publisher.results.size());
         assertTrue(publisher.results.get(0).isEmpty());
         assertEquals(List.of(message), queue.acknowledged);
+    }
+
+    @Test
+    void publishesCoarseAgentStageProgress() {
+        Id taskId = Id.generate();
+        queue.deliver(new TaskMessage("receipt-stage", taskId));
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        TaskWorker worker = worker(agent((running, resume) ->
+                AgentRunResult.succeeded(List.of(), null, false)), 2);
+
+        worker.runOnce();
+
+        assertEquals(List.of("0.0:stage=agent-started", "0.0:stage=agent-completed"), publisher.progresses);
+    }
+
+    @Test
+    void replaysAnAlreadyAppliedBatchWhenTheMessageIsRedeliveredAfterACrash() {
+        Id taskId = Id.generate();
+        TaskMessage message = new TaskMessage("receipt-crash", taskId);
+        queue.deliver(message);
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        Operation operation = operation(taskId);
+        TaskWorker worker = worker(agent((running, resume) ->
+                AgentRunResult.succeeded(List.of(operation), checkpoint(), false)), 3);
+        // The completion write is where the process dies after the canvas batch and its receipts were applied.
+        repository.failNextSucceededSave();
+
+        assertThrows(BizException.class, worker::runOnce);
+        assertEquals(1, applier.batches.size());
+        assertEquals(List.of(), billing.settled);
+        assertEquals(TaskStatus.RUNNING, repository.get(taskId).status());
+        assertEquals(1, transactionManager.rolledBack());
+        assertEquals(List.of(), queue.acknowledged);
+
+        queue.deliver(message);
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.SUCCEEDED, taskId, null)), outcome);
+        assertEquals(List.of(false, true), applier.replayed);
+        assertEquals(List.of(Money.of("0.10", "CNY")), billing.settled);
+        assertEquals(TaskStatus.SUCCEEDED, repository.get(taskId).status());
+        assertEquals(List.of(message), queue.acknowledged);
+    }
+
+    @Test
+    void keepsTheCanvasUntouchedWhenACancellationWinsTheCompletionRace() {
+        Id taskId = Id.generate();
+        queue.deliver(new TaskMessage("receipt-race", taskId));
+        repository.put(task(taskId, TaskStatus.PENDING, null, 0, Map.of("estimatedCost", "0.10")));
+        TaskWorker worker = worker(agent((running, resume) ->
+                AgentRunResult.succeeded(List.of(operation(taskId)), null, false)), 2);
+        applier.duringApply = () -> repository.put(task(taskId, TaskStatus.CANCELLED, null, 1,
+                Map.of("estimatedCost", "0.10")));
+
+        Optional<TaskWorkerOutcome> outcome = worker.runOnce();
+
+        assertEquals(Optional.of(new TaskWorkerOutcome(TaskWorkerOutcome.State.CANCELLED, taskId, null)), outcome);
+        assertEquals(TaskStatus.CANCELLED, repository.get(taskId).status());
+        assertEquals(List.of(), billing.settled);
+        assertEquals(List.of(), publisher.results);
+        assertEquals(List.of(TaskStatus.RUNNING), publisher.statuses);
+        assertEquals(1, transactionManager.rolledBack());
     }
 
     @Test
@@ -685,8 +748,10 @@ class TaskWorkerTest {
     }
 
     private TaskWorker worker(AgentGateway agent, int maxAttempts) {
-        return new TaskWorker(queue, repository, agent, applier, publisher, billing, assets, approvals,
+        TaskWorker created = new TaskWorker(queue, repository, agent, applier, publisher, billing, assets, approvals,
                 mediaService(maxAttempts), FixedBackoff.of(Duration.ofSeconds(30)), scheduler, maxAttempts);
+        created.useTransactions(transactionManager);
+        return created;
     }
 
     private MediaTaskService mediaService(int maxAttempts) {
@@ -866,6 +931,7 @@ class TaskWorkerTest {
     private static final class InMemoryTaskRepository implements TaskRepository {
 
         private final Map<Id, Task> tasks = new HashMap<>();
+        private boolean failNextSucceededSave;
 
         void put(Task task) {
             tasks.put(task.taskId(), task);
@@ -873,6 +939,10 @@ class TaskWorkerTest {
 
         Task get(Id taskId) {
             return tasks.get(taskId);
+        }
+
+        void failNextSucceededSave() {
+            failNextSucceededSave = true;
         }
 
         @Override
@@ -903,6 +973,10 @@ class TaskWorkerTest {
 
         @Override
         public void save(Task task) {
+            if (failNextSucceededSave && task.status() == TaskStatus.SUCCEEDED) {
+                failNextSucceededSave = false;
+                throw new BizException(CommunalErrorCode.SERVICE_UNAVAILABLE, task.taskId().value());
+            }
             tasks.put(task.taskId(), task);
         }
 
@@ -914,11 +988,19 @@ class TaskWorkerTest {
     private static final class RecordingApplier implements CanvasOperationApplier {
 
         private final List<List<Operation>> batches = new ArrayList<>();
+        private final List<Boolean> replayed = new ArrayList<>();
+        private final Set<MutationId> applied = new java.util.HashSet<>();
+        private Runnable duringApply = () -> {
+        };
 
         @Override
         public ApplyResult apply(List<Operation> operations) {
+            duringApply.run();
             batches.add(operations);
-            return new ApplyResult(false, List.of());
+            boolean known = operations.stream().allMatch(operation -> applied.contains(operation.idempotencyKey()));
+            replayed.add(known);
+            operations.forEach(operation -> applied.add(operation.idempotencyKey()));
+            return new ApplyResult(known, List.of());
         }
     }
 

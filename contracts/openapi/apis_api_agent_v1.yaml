@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Right-Hand Agent API
-  version: 1.8.0
+  version: 1.9.0
   description: |
     本文件是 Java ↔ Python 的唯一契约事实源（HTTP/JSON，v1）。
     冻结三件事：
@@ -51,6 +51,17 @@ info:
       POST /apis/right-hand.tolim.cn/v1/runs/{taskId}/tool-approvals/{token}/reject；
     - 批准后携带同一 checkpoint 重新提交 /apis/right-hand.tolim.cn/v1/runs 继续执行该工具；拒绝后该调用以
       tool_approval_rejected 结果回灌模型并继续运行；等待中的 run 不缓存回执，重复提交会重新进入等待。
+    v1.9（增量、向后兼容）会话持久化、转向指令与检索预算：
+    - 新增 POST /apis/right-hand.tolim.cn/v1/sessions/{sessionId}/enable 与
+      POST /apis/right-hand.tolim.cn/v1/sessions/{sessionId}/disable：切换会话启用状态，
+      停用会话上的新运行在开始前以 CANCELLED 终止；会话状态持久化在数据目录，进程重启后保留；
+    - 新增 POST /apis/right-hand.tolim.cn/v1/sessions/{sessionId}/steering：向会话注入转向指令，
+      在该会话下一次运行的规划（plan）阶段前取出并追加到提示词；未知会话返回 404（SESSION_NOT_FOUND）；
+    - GET /apis/right-hand.tolim.cn/v1/memory/recall 增加可选 budget 与 charBudget 查询参数
+      （默认与 TurnSearchBudget 一致：budget=3、charBudget=0 表示不限），检索次数与返回文本量受限；
+    - run 回执、会话与自动化任务改为文件持久化：进程重启后回执可继续回放 / 取消，登记的任务继续调度；
+    - Python 侧路径参数统一为契约命名的 taskId / sessionId；
+    - ErrorResponse 示例补齐 v1.8 起实际使用的工具审批与自动化错误码。
 
 servers:
   - url: http://localhost:8000
@@ -72,6 +83,7 @@ paths:
         ErrorResponse.code 为 AGENT_TOOL_APPROVAL_REQUIRED，响应与请求同 token 的 checkpoint
         供批准后续跑；该失败不缓存回执（重复提交会重新评估审批）。
         拒绝后该工具调用以 tool_approval_rejected 结果回灌模型，run 继续。
+        完成的回执持久化在数据目录，进程重启后同一 taskId 仍可回放，且 /cancel 语义不变。
       requestBody:
         required: true
         content:
@@ -647,6 +659,25 @@ paths:
             maximum: 60000
             default: 0
           description: 检索超时（毫秒）；0 表示不限
+        - name: budget
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10
+            default: 3
+          description: |
+            本次请求允许的检索次数上限（默认与 TurnSearchBudget 一致）；
+            省略 session_id 时每个会话消耗一次，用尽后不再检索剩余会话。
+        - name: charBudget
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+          description: 命中文本的字符预算；0 表示不限制
         - $ref: '#/components/parameters/TeamIdHeader'
         - $ref: '#/components/parameters/AgentIdHeader'
         - $ref: '#/components/parameters/UserIdHeader'
@@ -1167,7 +1198,8 @@ paths:
       operationId: listAutomations
       summary: 列出定时任务
       description: |
-        返回进程中登记的全部 cron 自动化任务，按名称排序；任务在进程重启后重新登记。
+        返回登记的全部 cron 自动化任务，按名称排序；任务持久化在数据目录，
+        进程重启后重新加载并继续调度（最近运行时间不跨重启保留）。
       responses:
         '200':
           description: 任务列表
@@ -1288,6 +1320,106 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '503':
           description: 内存内核不可用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/sessions/{sessionId}/enable:
+    post:
+      operationId: enableSession
+      summary: 启用会话
+      description: |
+        清除会话的停用标记并返回会话状态。会话及停用标记持久化在数据目录，进程重启后保留。
+        未知会话返回 404（SESSION_NOT_FOUND）。
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: 会话已启用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionView'
+        '404':
+          description: 未知会话，ErrorResponse.code 为 SESSION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/sessions/{sessionId}/disable:
+    post:
+      operationId: disableSession
+      summary: 停用会话
+      description: |
+        设置会话的停用标记并返回会话状态；停用会话上的新运行在开始前以 CANCELLED 终止。
+        与 enable 相同，状态跨进程重启保留；未知会话返回 404（SESSION_NOT_FOUND）。
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: 会话已停用
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionView'
+        '404':
+          description: 未知会话，ErrorResponse.code 为 SESSION_NOT_FOUND
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/sessions/{sessionId}/steering:
+    post:
+      operationId: steerSession
+      summary: 向会话注入转向指令
+      description: |
+        把一条转向指令加入会话的 steering 队列并返回入队回执。该会话下一次运行在规划（plan）阶段前
+        取出队列中的全部指令并追加到提示词；运行开始后才提交的指令留给之后的运行。
+        未知会话返回 404（SESSION_NOT_FOUND）。
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SteeringRequest'
+      responses:
+        '202':
+          description: 指令已入队
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SteeringNoteView'
+        '400':
+          description: 请求不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 未知会话，ErrorResponse.code 为 SESSION_NOT_FOUND
           content:
             application/json:
               schema:
@@ -1540,6 +1672,13 @@ components:
             - RUN_IN_PROGRESS
             - TASK_IN_PROGRESS
             - AGENT_FAILED
+            - AGENT_TOOL_APPROVAL_REQUIRED
+            - TOOL_APPROVAL_NOT_FOUND
+            - TOOL_APPROVAL_DECIDED
+            - AUTOMATION_EXISTS
+            - AUTOMATION_INVALID
+            - AUTOMATION_NOT_FOUND
+            - SESSION_NOT_FOUND
         message:
           type: string
         traceId:
@@ -1745,6 +1884,50 @@ components:
           type: string
           format: date-time
           description: 本次（手动）运行时间，UTC
+
+    SessionView:
+      type: object
+      additionalProperties: false
+      required: [sessionId, title, enabled, updatedAt]
+      properties:
+        sessionId:
+          type: string
+          minLength: 1
+        title:
+          type: string
+        enabled:
+          type: boolean
+          description: false 表示会话已停用，新运行会在开始前取消
+        updatedAt:
+          type: string
+          format: date-time
+          description: 最近状态变更时间，UTC
+
+    SteeringRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          description: 转向指令文本；在该会话下一次运行的规划阶段前追加到提示词
+
+    SteeringNoteView:
+      type: object
+      additionalProperties: false
+      required: [sessionId, text, enqueuedAt]
+      properties:
+        sessionId:
+          type: string
+          minLength: 1
+        text:
+          type: string
+          minLength: 1
+        enqueuedAt:
+          type: string
+          format: date-time
+          description: 入队时间，UTC
 
     SseEventType:
       type: string

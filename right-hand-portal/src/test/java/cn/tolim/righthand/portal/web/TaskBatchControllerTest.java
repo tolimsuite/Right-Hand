@@ -3,6 +3,7 @@ package cn.tolim.righthand.portal.web;
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.domain.task.Task;
+import cn.tolim.righthand.portal.testing.RecordingTransactionManager;
 import cn.tolim.righthand.task.submission.TaskSubmissionService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,11 @@ class TaskBatchControllerTest {
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingTaskQueue queue = new RecordingTaskQueue();
     private final TaskSubmissionService submissionService = new TaskSubmissionService(repository, queue);
+    private final RecordingTransactionManager transactions = new RecordingTransactionManager();
+
+    {
+        submissionService.useTransactions(transactions);
+    }
     private final MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new TaskBatchController(submissionService))
             .setControllerAdvice(new GlobalExceptionHandler())

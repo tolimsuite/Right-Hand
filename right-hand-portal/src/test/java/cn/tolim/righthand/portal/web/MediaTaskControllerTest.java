@@ -28,6 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import cn.tolim.righthand.request.web.GlobalExceptionHandler;
 import cn.tolim.righthand.request.web.RequestContextFilter;
 
+import cn.tolim.righthand.portal.testing.RecordingTransactionManager;
+
 class MediaTaskControllerTest {
 
     private static final class EmptyVoiceProfiles implements VoiceProfileRepository {
@@ -62,9 +64,18 @@ class MediaTaskControllerTest {
 
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingTaskQueue queue = new RecordingTaskQueue();
+    private final RecordingTransactionManager transactions = new RecordingTransactionManager();
+    private final TaskSubmissionService submissionService = submissionService();
+
+    private TaskSubmissionService submissionService() {
+        TaskSubmissionService service = new TaskSubmissionService(repository, queue);
+        service.useTransactions(transactions);
+        return service;
+    }
+
     private final MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new MediaTaskController(
-                    new MediaTaskSubmissionService(new TaskSubmissionService(repository, queue), new EmptyVoiceProfiles())))
+                    new MediaTaskSubmissionService(submissionService, new EmptyVoiceProfiles())))
             .setControllerAdvice(new GlobalExceptionHandler())
             .addFilters(new RequestContextFilter())
             .build();

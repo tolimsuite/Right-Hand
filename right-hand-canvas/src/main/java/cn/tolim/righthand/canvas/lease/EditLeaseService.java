@@ -41,18 +41,20 @@ public final class EditLeaseService {
         String owner = holder(holder);
         Duration extension = ttl(ttl);
         Instant now = clock.instant();
-        Optional<LeaseRecord> current = leaseRepository.find(canvas, node);
-        if (current.isPresent() && current.get().activeAt(now)) {
-            LeaseRecord lease = current.get();
-            if (!lease.holder().equals(owner)) {
-                throw new BizException(CanvasErrorCode.LEASE_HELD_BY_OTHER, node.value(), lease.holder());
-            }
-            String token = lease.token() != null ? lease.token() : newToken();
-            Instant expiresAt = now.plus(extension);
-            leaseRepository.save(new LeaseRecord(canvas, node, owner, token, expiresAt));
-            return new LeaseGrant(node, token, expiresAt);
+        String token = leaseRepository.find(canvas, node)
+                .filter(lease -> lease.activeAt(now) && lease.holder().equals(owner))
+                .map(lease -> lease.token() != null ? lease.token() : newToken())
+                .orElseGet(EditLeaseService::newToken);
+        Instant expiresAt = now.plus(extension);
+        // The conditional write is the only decision point; the read above just keeps a holder's token stable.
+        if (!leaseRepository.tryGrant(new LeaseRecord(canvas, node, owner, token, expiresAt), now)) {
+            String currentHolder = leaseRepository.find(canvas, node)
+                    .filter(lease -> lease.activeAt(now))
+                    .map(LeaseRecord::holder)
+                    .orElse(owner);
+            throw new BizException(CanvasErrorCode.LEASE_HELD_BY_OTHER, node.value(), currentHolder);
         }
-        return grant(canvas, node, owner, extension, now);
+        return new LeaseGrant(node, token, expiresAt);
     }
 
     public LeaseGrant renew(Id canvasId, Id nodeId, String token, String holder, Duration ttl) {
@@ -67,7 +69,10 @@ public final class EditLeaseService {
         Validate.isTrue(lease.activeAt(now), CanvasErrorCode.LEASE_EXPIRED, node.value());
         requireHolder(lease, value, owner);
         Instant expiresAt = now.plus(extension);
-        leaseRepository.save(new LeaseRecord(canvas, node, owner, value, expiresAt));
+        if (!leaseRepository.tryRenew(new LeaseRecord(canvas, node, owner, value, expiresAt), now)) {
+            // The read above classified the failure; the conditional write lost to a concurrent change.
+            throw new BizException(CommunalErrorCode.CONFLICT, node.value());
+        }
         return new LeaseGrant(node, value, expiresAt);
     }
 
@@ -81,7 +86,9 @@ public final class EditLeaseService {
             return;
         }
         requireHolder(current.get(), value, owner);
-        leaseRepository.delete(canvas, node);
+        if (!leaseRepository.tryRelease(canvas, node, owner, value)) {
+            throw new BizException(CommunalErrorCode.CONFLICT, node.value());
+        }
     }
 
     public boolean isLeased(Id canvasId, Id nodeId) {
@@ -90,13 +97,6 @@ public final class EditLeaseService {
         return leaseRepository.find(canvas, node)
                 .filter(lease -> lease.activeAt(clock.instant()))
                 .isPresent();
-    }
-
-    private LeaseGrant grant(Id canvas, Id node, String owner, Duration extension, Instant now) {
-        String token = newToken();
-        Instant expiresAt = now.plus(extension);
-        leaseRepository.save(new LeaseRecord(canvas, node, owner, token, expiresAt));
-        return new LeaseGrant(node, token, expiresAt);
     }
 
     private Id requireCanvas(Id canvasId) {

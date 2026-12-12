@@ -46,8 +46,15 @@ async def generate_image(
             json=payload,
         )
         response.raise_for_status()
-        body = response.json()
+        body = _json_body(response)
     return _parse_images(body)
+
+
+def _json_body(response: httpx.Response) -> object:
+    try:
+        return response.json()
+    except ValueError as error:
+        raise RuntimeError("invalid_image_response") from error
 
 
 def _parse_images(body: object) -> list[GeneratedImage]:

@@ -13,8 +13,10 @@ import java.time.Clock;
 public class ProtocolConfiguration {
 
     @Bean
-    public ProtocolRegistry protocolRegistry() {
-        return new ProtocolRegistry();
+    public ProtocolRegistry protocolRegistry(PluginPackageStore packageStore) {
+        ProtocolRegistry registry = new ProtocolRegistry();
+        packageStore.list().forEach(registry::register);
+        return registry;
     }
 
     @Bean

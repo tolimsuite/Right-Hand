@@ -35,17 +35,24 @@ def build_run_tools(
     doc_tool: DocTool | None = None,
     mcp_manager: McpManager | None = None,
     generate: ChatGenerator | None = None,
+    extra_tools: Sequence[Tool] = (),
 ) -> ToolRegistry:
     registry = default_tools(doc_tool=doc_tool)
+    for tool in extra_tools:
+        registry.register(tool)
     allowlist = parse_tool_allowlist(settings.tool_allowlist)
     if mcp_manager is not None:
         mcp_manager.register_tools(registry, allow=lambda name: tool_allowed(name, allowlist))
     register_browser_tools(registry, settings, allow=lambda name: tool_allowed(name, allowlist))
     agent_generate = generate if generate is not None else _default_generate(settings)
+    # Subagents and team members share the run registry so their declared tools resolve at call time.
+    subagent_runner = InlineSubagentRunner(
+        agent_generate, tools=registry, allowlist=settings.tool_allowlist
+    )
     if settings.subagent_enabled:
-        registry.register(run_subagent_tool(InlineSubagentRunner(agent_generate)))
+        registry.register(run_subagent_tool(subagent_runner))
     if settings.team_dispatch_enabled:
-        registry.register(team_dispatch_tool(InlineSubagentRunner(agent_generate)))
+        registry.register(team_dispatch_tool(subagent_runner))
     return registry
 
 

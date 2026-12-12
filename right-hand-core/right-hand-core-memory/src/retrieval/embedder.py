@@ -42,7 +42,11 @@ def build_embedder(
             return []
         try:
             vectors = execute(embed(texts, embedding_model, settings))
-        except RuntimeError as error:
+        except MemoryRecallError:
+            raise
+        except Exception as error:
+            # HTTP client failures (httpx transport/status errors) are not RuntimeErrors; they must
+            # still surface as the recall error code instead of a generic 500.
             raise MemoryRecallError(f"embedding unavailable: {error}") from error
         if len(vectors) != len(texts):
             raise MemoryRecallError(f"embedding count mismatch: expected {len(texts)}, got {len(vectors)}")

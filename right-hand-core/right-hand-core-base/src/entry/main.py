@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from automations.cron import CronExpression
+from browser.tools import shutdown_browser_tools
 from automations.runner import AutomationRunner
 from automations.scheduler import AutomationScheduler
 from automations.store import Automation, AutomationStore
@@ -32,6 +33,9 @@ from contracts.agent_api import (
     KernelChatRequest,
     RunRequest,
     RunResponse,
+    SessionView,
+    SteeringNoteView,
+    SteeringRequest,
     TaskStatus,
     ToolApprovalStatus,
     ToolApprovalView,
@@ -40,6 +44,7 @@ from entry.auth import install_internal_auth
 from entry.kernel_routes import create_kernel_router, memory_kernel_error_handler
 from entry.knowledge_routes import create_knowledge_router
 from entry.mcp_routes import create_mcp_router
+from entry.memory_tools import memory_recall_tools
 from entry.platform_tools import PlatformHttpClientHolder
 from entry.run_execution import (
     RunAdmission,
@@ -49,19 +54,23 @@ from entry.run_execution import (
     release_run,
     replayed_response,
 )
+from entry.run_receipts import RunReceiptStore
 from entry.run_stream_routes import create_run_stream_router
+from entry.scoped_memory_maintenance import ScopedMemoryMaintenance
 from entry.trace_context import install_trace_context
 from kernel.service import MemoryKernelError, exchange
 from llm.chat import complete as complete_chat
 from mcp.manager import McpManager, load_configs
 from observability.logging import configure_logging
 from observability.tracing import TraceExporter
+from retrieval.budget import DEFAULT_MAX_SEARCHES, TurnSearchBudget
 from retrieval.embedder import Embedder, MemoryRecallError, build_embedder
 from retrieval.hybrid import RecallStrategy, SearchHit, search
 from retrieval.joint import RecallCitation, recall_with_knowledge
 from retrieval.metrics import RecallMetrics
-from sessions.store import SessionStore
-from skills.loader import Skill, list_skills
+from sessions.store import AgentSession, SessionStore
+from skills.loader import Skill
+from skills.store import SkillStore
 from steering.queue import SessionRunQueue
 from tools.registry import ToolRegistry
 from tools.runtime import build_run_tools
@@ -72,38 +81,94 @@ from write import scenes as memory_scenes
 from write.extraction import AtomExtractor, build_llm_extractor
 from write.memory_doc import merge_save, read as read_memory_doc
 from write.persistence import MemoryStore, StoreConflictError, open_store
-from write.scheduler import MemoryMaintenance
 
 configure_logging()
 _settings = Settings()
 _trace_exporter = TraceExporter.from_settings(_settings)
 _mcp_manager = McpManager(load_configs())
-_sessions = SessionStore()
+_sessions = SessionStore(_settings.session_dir)
 _steering = SessionRunQueue()
 _checkpoints = RunCheckpointStore(_settings.checkpoint_dir)
 _tool_approvals = ToolApprovalStore(_settings.tool_approval_dir)
-_automation_store = AutomationStore()
+_automation_store = AutomationStore(_settings.automation_dir)
 _automation_runner = AutomationRunner(_automation_store)
 _automation_router = APIRouter(prefix=API_PREFIX + "/automations", tags=["automations"])
+_skill_store = SkillStore()
 
 
 class _RunState:
     def __init__(self) -> None:
         self.cancelled = False
         self.running = False
-        self.response: RunResponse | None = None
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
+        self._response: RunResponse | None = None
+
+    @property
+    def response(self) -> RunResponse | None:
+        with self.lock:
+            return self._response
+
+    @response.setter
+    def response(self, response: RunResponse | None) -> None:
+        with self.lock:
+            self._response = response
+        if response is not None:
+            _receipt_store().record(response)
 
     def is_cancelled(self) -> bool:
         with self.lock:
             return self.cancelled
 
+    def hydrate(self, response: RunResponse) -> None:
+        with self.lock:
+            self._response = response
+
 
 _runs: dict[str, _RunState] = {}
+_run_receipts: RunReceiptStore | None = None
+
+
+def _receipt_store() -> RunReceiptStore:
+    global _run_receipts
+    if _run_receipts is None:
+        _run_receipts = RunReceiptStore(
+            _settings.run_receipt_dir,
+            max_entries=_settings.run_receipt_max_entries,
+            ttl_seconds=_settings.run_receipt_ttl_seconds,
+        )
+    return _run_receipts
+
+
+def _known_run_state(task_id: uuid.UUID) -> _RunState | None:
+    state = _runs.get(str(task_id))
+    if state is not None:
+        return state
+    receipt = _receipt_store().get(str(task_id))
+    if receipt is None:
+        return None
+    state = _RunState()
+    state.hydrate(receipt)
+    _runs[str(task_id)] = state
+    return state
 
 
 def _run_state(task_id: uuid.UUID) -> _RunState:
-    return _runs.setdefault(str(task_id), _RunState())
+    state = _known_run_state(task_id)
+    if state is not None:
+        return state
+    _prune_run_states()
+    state = _RunState()
+    _runs[str(task_id)] = state
+    return state
+
+
+def _prune_run_states() -> None:
+    limit = _settings.run_receipt_max_entries
+    while len(_runs) >= limit:
+        completed = next((key for key, state in _runs.items() if state.response is not None), None)
+        if completed is None:
+            return
+        del _runs[completed]
 
 
 def _run_in_progress() -> JSONResponse:
@@ -128,13 +193,18 @@ class _SessionMemoryDocument:
 
 
 def _run_tools() -> ToolRegistry:
-    return build_run_tools(_settings, doc_tool=_SessionMemoryDocument, mcp_manager=_mcp_manager)
+    return build_run_tools(
+        _settings,
+        doc_tool=_SessionMemoryDocument,
+        mcp_manager=_mcp_manager,
+        extra_tools=memory_recall_tools(store=memory_store()),
+    )
 
 
 def _run_dependencies() -> RunDependencies:
     return RunDependencies(
         tools=_run_tools, sessions=_sessions, steering=_steering, checkpoints=_checkpoints,
-        approvals=_tool_approvals,
+        approvals=_tool_approvals, memory=memory_store(),
     )
 
 
@@ -152,8 +222,9 @@ class SkillsResponse(BaseModel):
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     application.state.platform_http = PlatformHttpClientHolder(_settings.request_timeout_seconds)
     await _mcp_manager.start()
+    _receipt_store().prune()
     maintenance = (
-        MemoryMaintenance(store=memory_store(), extractor=_configured_extractor())
+        ScopedMemoryMaintenance(store=memory_store(), extractor=_configured_extractor())
         if _settings.memory_maintenance_enabled
         else None
     )
@@ -180,6 +251,7 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         if maintenance is not None:
             maintenance.stop()
         await _mcp_manager.close()
+        shutdown_browser_tools()
         await application.state.platform_http.aclose()
 
 
@@ -207,7 +279,61 @@ def health() -> HealthResponse:
 
 @app.get(API_PREFIX + "/skills")
 def list_skill_versions() -> SkillsResponse:
-    return SkillsResponse(skills=[_descriptor(skill) for skill in list_skills()])
+    return SkillsResponse(skills=[_descriptor(skill) for skill in _skill_store.list()])
+
+
+@app.post(
+    API_PREFIX + "/sessions/{sessionId}/enable",
+    response_model=SessionView,
+    responses={404: {"model": ErrorResponse, "description": "unknown session id"}},
+)
+def enable_session(sessionId: str) -> SessionView | JSONResponse:
+    try:
+        session = _sessions.enable(sessionId)
+    except LookupError:
+        return _session_not_found()
+    return _session_view(session)
+
+
+@app.post(
+    API_PREFIX + "/sessions/{sessionId}/disable",
+    response_model=SessionView,
+    responses={404: {"model": ErrorResponse, "description": "unknown session id"}},
+)
+def disable_session(sessionId: str) -> SessionView | JSONResponse:
+    try:
+        session = _sessions.disable(sessionId)
+    except LookupError:
+        return _session_not_found()
+    return _session_view(session)
+
+
+@app.post(
+    API_PREFIX + "/sessions/{sessionId}/steering",
+    status_code=202,
+    response_model=SteeringNoteView,
+    responses={404: {"model": ErrorResponse, "description": "unknown session id"}},
+)
+def enqueue_steering(sessionId: str, body: SteeringRequest) -> SteeringNoteView | JSONResponse:
+    try:
+        _sessions.get(sessionId)
+    except LookupError:
+        return _session_not_found()
+    note = _steering.enqueue(sessionId, body.text)
+    return SteeringNoteView(sessionId=sessionId, text=note.text, enqueuedAt=note.at)
+
+
+def _session_not_found() -> JSONResponse:
+    return JSONResponse(status_code=404, content={"code": "SESSION_NOT_FOUND", "message": "session not found"})
+
+
+def _session_view(session: AgentSession) -> SessionView:
+    return SessionView(
+        sessionId=session.id,
+        title=session.title,
+        enabled=not _sessions.is_stopped(session.id),
+        updatedAt=session.updated_at,
+    )
 
 
 @app.post(
@@ -229,15 +355,15 @@ async def create_run(request: RunRequest) -> RunResponse:
 
 
 @app.post(
-    API_PREFIX + "/runs/{task_id}/cancel",
+    API_PREFIX + "/runs/{taskId}/cancel",
     status_code=204,
     responses={
         404: {"model": ErrorResponse, "description": "unknown task id"},
         409: {"model": ErrorResponse, "description": "run already finished"},
     },
 )
-def cancel_run(task_id: uuid.UUID) -> Response:
-    state = _runs.get(str(task_id))
+def cancel_run(taskId: uuid.UUID) -> Response:
+    state = _known_run_state(taskId)
     if state is None:
         return JSONResponse(status_code=404, content={"code": "AGENT_RUN_NOT_FOUND", "message": "run not found"})
     with state.lock:
@@ -360,32 +486,32 @@ async def run_automation(name: str) -> AutomationRunResponse | JSONResponse:
 
 
 @app.post(
-    API_PREFIX + "/runs/{task_id}/tool-approvals/{token}/approve",
+    API_PREFIX + "/runs/{taskId}/tool-approvals/{token}/approve",
     responses={
         200: {"model": ToolApprovalView, "description": "approval recorded"},
         404: {"model": ErrorResponse, "description": "unknown task id or approval token"},
         409: {"model": ErrorResponse, "description": "approval already rejected"},
     },
 )
-def approve_tool_call(task_id: uuid.UUID, token: str) -> Response:
-    return _decide_tool_approval(task_id, token, approved=True)
+def approve_tool_call(taskId: uuid.UUID, token: str) -> Response:
+    return _decide_tool_approval(taskId, token, approved=True)
 
 
 @app.post(
-    API_PREFIX + "/runs/{task_id}/tool-approvals/{token}/reject",
+    API_PREFIX + "/runs/{taskId}/tool-approvals/{token}/reject",
     responses={
         200: {"model": ToolApprovalView, "description": "rejection recorded"},
         404: {"model": ErrorResponse, "description": "unknown task id or approval token"},
         409: {"model": ErrorResponse, "description": "approval already approved"},
     },
 )
-def reject_tool_call(task_id: uuid.UUID, token: str) -> Response:
-    return _decide_tool_approval(task_id, token, approved=False)
+def reject_tool_call(taskId: uuid.UUID, token: str) -> Response:
+    return _decide_tool_approval(taskId, token, approved=False)
 
 
-def _decide_tool_approval(task_id: uuid.UUID, token: str, *, approved: bool) -> Response:
+def _decide_tool_approval(taskId: uuid.UUID, token: str, *, approved: bool) -> Response:
     try:
-        approval = _tool_approvals.decide(str(task_id), token, approved=approved)
+        approval = _tool_approvals.decide(str(taskId), token, approved=approved)
     except ToolApprovalNotFound:
         return JSONResponse(
             status_code=404,
@@ -563,51 +689,51 @@ def memory_store() -> MemoryStore:
     return _memory_store
 
 
-@_memory_router.get("/sessions/{session_id}/atoms")
+@_memory_router.get("/sessions/{sessionId}/atoms")
 def list_session_atoms(
-    session_id: str,
+    sessionId: str,
     scope: MemoryScope = Depends(memory_scope),
 ) -> MemoryEnvelope[MemoryAtomsData]:
-    records = memory_atoms.listed(session_id, store=memory_store(), **_scope_kwargs(scope))
+    records = memory_atoms.listed(sessionId, store=memory_store(), **_scope_kwargs(scope))
     return MemoryEnvelope(data=MemoryAtomsData(atoms=[_atom_view(atom) for atom in records]))
 
 
-@_memory_router.get("/sessions/{session_id}/scenes")
+@_memory_router.get("/sessions/{sessionId}/scenes")
 def list_session_scenes(
-    session_id: str,
+    sessionId: str,
     scope: MemoryScope = Depends(memory_scope),
 ) -> MemoryEnvelope[MemoryScenesData]:
-    records = memory_scenes.scenes(session_id, store=memory_store(), **_scope_kwargs(scope))
+    records = memory_scenes.scenes(sessionId, store=memory_store(), **_scope_kwargs(scope))
     return MemoryEnvelope(data=MemoryScenesData(scenes=[_scene_view(record) for record in records]))
 
 
-@_memory_router.get("/sessions/{session_id}/persona")
+@_memory_router.get("/sessions/{sessionId}/persona")
 def get_session_persona(
-    session_id: str,
+    sessionId: str,
     scope: MemoryScope = Depends(memory_scope),
 ) -> MemoryEnvelope[MemoryPersonaData]:
-    record = memory_persona.persona(session_id, store=memory_store(), **_scope_kwargs(scope))
+    record = memory_persona.persona(sessionId, store=memory_store(), **_scope_kwargs(scope))
     return MemoryEnvelope(data=MemoryPersonaData(persona=None if record is None else _persona_view(record)))
 
 
-@_memory_router.get("/sessions/{session_id}/doc")
+@_memory_router.get("/sessions/{sessionId}/doc")
 def get_session_doc(
-    session_id: str,
+    sessionId: str,
     scope: MemoryScope = Depends(memory_scope),
 ) -> MemoryEnvelope[MemoryDocData]:
-    content, revision = read_memory_doc(session_id, store=memory_store(), **_scope_kwargs(scope))
+    content, revision = read_memory_doc(sessionId, store=memory_store(), **_scope_kwargs(scope))
     return MemoryEnvelope(data=MemoryDocData(content=content, revision=revision))
 
 
-@_memory_router.put("/sessions/{session_id}/doc", response_model=None)
+@_memory_router.put("/sessions/{sessionId}/doc", response_model=None)
 def put_session_doc(
-    session_id: str,
+    sessionId: str,
     body: MemoryDocWrite,
     scope: MemoryScope = Depends(memory_scope),
 ) -> MemoryEnvelope[MemoryDocData] | JSONResponse:
     try:
         revision = merge_save(
-            session_id,
+            sessionId,
             body.content,
             body.expectedRevision,
             store=memory_store(),
@@ -618,14 +744,14 @@ def put_session_doc(
     return MemoryEnvelope(data=MemoryDocData(content=body.content, revision=revision))
 
 
-@_memory_router.delete("/sessions/{session_id}")
+@_memory_router.delete("/sessions/{sessionId}")
 def purge_session(
-    session_id: str,
+    sessionId: str,
     keepAssets: bool = Query(default=False),
     scope: MemoryScope = Depends(memory_scope),
 ) -> MemoryEnvelope[MemoryPurgeData]:
     report = memory_store().purge_session(
-        session_id,
+        sessionId,
         keep_assets=keepAssets,
         **_scope_kwargs(scope),
     )
@@ -648,6 +774,8 @@ def recall(
     session_id: str | None = Query(default=None),
     strategy: Literal["hybrid", "bm25", "vector"] = Query(default="hybrid"),
     timeoutMs: int = Query(default=0, ge=0, le=60000),
+    budget: int = Query(default=DEFAULT_MAX_SEARCHES, ge=1, le=10),
+    charBudget: int = Query(default=0, ge=0),
     scope: MemoryScope = Depends(memory_scope),
 ) -> MemoryEnvelope[MemoryRecallData] | JSONResponse:
     store = memory_store()
@@ -655,6 +783,7 @@ def recall(
     started = perf_counter()
     embedder = _configured_embedder()
     timeout_seconds = None if timeoutMs == 0 else timeoutMs / 1000.0
+    search_budget = TurnSearchBudget(budget)
     hits: list[tuple[str, SearchHit]] = []
     try:
         for target in _recall_sessions(store, scope, session_id):
@@ -665,6 +794,8 @@ def recall(
                 strategy=RecallStrategy(strategy),
                 embedder=embedder,
                 timeout_seconds=timeout_seconds,
+                char_budget=None if charBudget == 0 else charBudget,
+                budget=search_budget,
                 store=store,
                 **scope_values,
             ):

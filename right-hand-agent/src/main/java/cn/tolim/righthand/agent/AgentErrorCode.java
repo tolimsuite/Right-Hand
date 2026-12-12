@@ -10,7 +10,10 @@ public enum AgentErrorCode implements ErrorCode {
     RUN_IN_PROGRESS(5001, HttpStatus.CONFLICT, "agent.run_in_progress", false),
     AGENT_UNAVAILABLE(5002, HttpStatus.SERVICE_UNAVAILABLE, "agent.unavailable", false),
     REQUEST_FAILED(5003, HttpStatus.BAD_GATEWAY, "agent.request_failed", false),
-    CANCELLATION_REJECTED(5004, HttpStatus.CONFLICT, "agent.cancellation_rejected", false);
+    CANCELLATION_REJECTED(5004, HttpStatus.CONFLICT, "agent.cancellation_rejected", false),
+    AGENT_TOOL_APPROVAL_REQUIRED(5005, HttpStatus.CONFLICT, "agent.tool_approval_required", false),
+    TOOL_APPROVAL_NOT_FOUND(5006, HttpStatus.NOT_FOUND, "agent.tool_approval_not_found", false),
+    TOOL_APPROVAL_DECIDED(5007, HttpStatus.CONFLICT, "agent.tool_approval_decided", false);
 
     private final int number;
     private final HttpStatus httpStatus;

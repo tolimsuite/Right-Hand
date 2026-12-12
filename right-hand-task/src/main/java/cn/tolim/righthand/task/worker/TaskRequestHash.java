@@ -2,6 +2,7 @@ package cn.tolim.righthand.task.worker;
 
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.error.CommunalErrorCode;
+import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
 import cn.tolim.righthand.domain.task.Task;
 
@@ -15,17 +16,27 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-final class TaskRequestHash {
+public final class TaskRequestHash {
 
     private static final char FIELD_SEPARATOR = '|';
 
     private TaskRequestHash() {
     }
 
-    static String of(Task task) {
-        Validate.notNull(task, "task");
-        String canonical = task.taskId().value() + FIELD_SEPARATOR + task.canvasId().value() + FIELD_SEPARATOR
-                + task.prompt() + FIELD_SEPARATOR + canonicalValue(task.options());
+    public static String of(Task task) {
+        return of(task.canvasId(), task.canvasVersion(), task.prompt(), task.providerId(), task.modelId(),
+                task.options());
+    }
+
+    public static String of(Id canvasId, long canvasVersion, String prompt, String providerId, String modelId,
+                            Map<String, Object> options) {
+        Validate.notNull(canvasId, "canvasId");
+        Validate.range(canvasVersion, "canvasVersion", 0, Long.MAX_VALUE);
+        Validate.notBlank(prompt, "prompt");
+        // The task identity is deliberately absent: an identical request must hash equally across submissions.
+        String canonical = canvasId.value() + FIELD_SEPARATOR + canvasVersion + FIELD_SEPARATOR + prompt
+                + FIELD_SEPARATOR + (providerId == null ? "" : providerId) + FIELD_SEPARATOR
+                + (modelId == null ? "" : modelId) + FIELD_SEPARATOR + canonicalValue(options);
         return sha256(canonical);
     }
 

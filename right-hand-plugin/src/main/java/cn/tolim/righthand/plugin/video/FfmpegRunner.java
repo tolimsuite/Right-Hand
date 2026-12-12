@@ -20,6 +20,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public final class FfmpegRunner {
 
@@ -27,9 +28,10 @@ public final class FfmpegRunner {
     private static final int RETAINED_DIAGNOSTIC_BYTES = 4096;
     private static final Logger log = LoggerFactory.getLogger(FfmpegRunner.class);
 
-    private final Path executable;
+    private final Supplier<Path> executableSource;
     private final Duration timeout;
     private final Consumer<List<String>> commandObserver;
+    private volatile Path executable;
 
     public FfmpegRunner(Path executable, Duration timeout) {
         this(executable, timeout, command -> {
@@ -37,14 +39,26 @@ public final class FfmpegRunner {
     }
 
     public FfmpegRunner(Path executable, Duration timeout, Consumer<List<String>> commandObserver) {
-        this.executable = Validate.notNull(executable, "executable").toAbsolutePath().normalize();
-        Validate.isTrue(Files.isRegularFile(this.executable) && Files.isExecutable(this.executable),
-                PluginErrorCode.VIDEO_COMPOSITION_EXECUTABLE_UNAVAILABLE, this.executable);
-        Validate.notNull(timeout, "timeout");
-        Validate.isTrue(!timeout.isZero() && !timeout.isNegative(), CommunalErrorCode.INVALID_ARGUMENT,
-                "videoTimeout");
-        this.timeout = timeout;
+        Path required = Validate.notNull(executable, "executable").toAbsolutePath().normalize();
+        Validate.isTrue(Files.isRegularFile(required) && Files.isExecutable(required),
+                PluginErrorCode.VIDEO_COMPOSITION_EXECUTABLE_UNAVAILABLE, required);
+        this.executableSource = () -> required;
+        this.executable = required;
+        this.timeout = requireTimeout(timeout);
         this.commandObserver = Validate.notNull(commandObserver, "commandObserver");
+    }
+
+    private FfmpegRunner(Supplier<Path> executableSource, Duration timeout,
+                         Consumer<List<String>> commandObserver) {
+        this.executableSource = Validate.notNull(executableSource, "executableSource");
+        this.timeout = requireTimeout(timeout);
+        this.commandObserver = Validate.notNull(commandObserver, "commandObserver");
+    }
+
+    public static FfmpegRunner deferred(String configuredPath, Duration timeout) {
+        Validate.notBlank(configuredPath, "ffmpegPath");
+        return new FfmpegRunner(() -> FfmpegExecutable.resolve(configuredPath), timeout, command -> {
+        });
     }
 
     public Duration timeout() {
@@ -54,8 +68,9 @@ public final class FfmpegRunner {
     public Outcome run(List<String> arguments, Path workingDirectory) {
         Validate.notNull(arguments, "arguments");
         Validate.notNull(workingDirectory, "workingDirectory");
+        Path resolved = resolvedExecutable();
         List<String> command = new ArrayList<>(arguments.size() + 1);
-        command.add(executable.toString());
+        command.add(resolved.toString());
         command.addAll(arguments);
         commandObserver.accept(List.copyOf(command));
         Process process;
@@ -64,7 +79,7 @@ public final class FfmpegRunner {
                     .directory(workingDirectory.toFile())
                     .start();
         } catch (IOException exception) {
-            throw new BizException(PluginErrorCode.VIDEO_COMPOSITION_EXECUTABLE_UNAVAILABLE, exception, executable);
+            throw new BizException(PluginErrorCode.VIDEO_COMPOSITION_EXECUTABLE_UNAVAILABLE, exception, resolved);
         }
         consume(process.getInputStream());
         FutureTask<String> stderr = consume(process.getErrorStream());
@@ -93,6 +108,22 @@ public final class FfmpegRunner {
             process.destroyForcibly();
             throw new BizException(CommunalErrorCode.INTERNAL_ERROR, exception);
         }
+    }
+
+    private Path resolvedExecutable() {
+        Path current = executable;
+        if (current == null) {
+            current = executableSource.get();
+            executable = current;
+        }
+        return current;
+    }
+
+    private static Duration requireTimeout(Duration timeout) {
+        Validate.notNull(timeout, "timeout");
+        Validate.isTrue(!timeout.isZero() && !timeout.isNegative(), CommunalErrorCode.INVALID_ARGUMENT,
+                "videoTimeout");
+        return timeout;
     }
 
     private static FutureTask<String> consume(InputStream stream) {

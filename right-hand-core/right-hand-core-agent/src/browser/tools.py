@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import asyncio
+import atexit
+import logging
 import threading
 from collections.abc import Awaitable, Callable, Mapping
 from typing import TYPE_CHECKING, Any
@@ -13,6 +15,8 @@ from .session import BrowserSession, Connector
 
 if TYPE_CHECKING:
     from config.settings import Settings
+
+_logger = logging.getLogger(__name__)
 
 BROWSER_TOOL_NAMES = (
     "browser_click",
@@ -25,14 +29,61 @@ BROWSER_TOOL_NAMES = (
 Action = Callable[[BrowserSession], Awaitable[dict[str, Any]]]
 
 _LOOP_THREAD_NAME = "browser-cdp"
+_SHUTDOWN_TIMEOUT_SECONDS = 5.0
 
 
-# One event loop per registered tool set keeps the CDP socket alive between sequential calls.
+class _BrowserLoop:
+    """One process-wide event loop thread keeps loop-bound CDP sockets reusable across runs."""
+
+    __slots__ = ("_guard", "_loop", "_thread")
+
+    def __init__(self) -> None:
+        self._guard = threading.Lock()
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._thread: threading.Thread | None = None
+
+    def run(self, action: Action, session: BrowserSession) -> dict[str, Any]:
+        return asyncio.run_coroutine_threadsafe(action(session), self._ensure()).result()
+
+    def close(self) -> None:
+        with self._guard:
+            loop, thread = self._loop, self._thread
+            self._loop, self._thread = None, None
+        if loop is None:
+            return
+        loop.call_soon_threadsafe(loop.stop)
+        if thread is not None:
+            thread.join(timeout=_SHUTDOWN_TIMEOUT_SECONDS)
+            if thread.is_alive():
+                _logger.warning("browser loop thread did not stop within %ss", _SHUTDOWN_TIMEOUT_SECONDS)
+                return
+        loop.close()
+
+    def _ensure(self) -> asyncio.AbstractEventLoop:
+        with self._guard:
+            if self._loop is None or self._loop.is_closed():
+                loop = asyncio.new_event_loop()
+                thread = threading.Thread(
+                    target=loop.run_forever, name=_LOOP_THREAD_NAME, daemon=True
+                )
+                thread.start()
+                self._loop, self._thread = loop, thread
+            return self._loop
+
+
+_BROWSER_LOOP = _BrowserLoop()
+atexit.register(_BROWSER_LOOP.close)
+
+
+def shutdown_browser_tools() -> None:
+    _BROWSER_LOOP.close()
+
+
+# The tool set serialises its own session; the shared loop lets every run reuse one thread.
 class _BrowserToolset:
     def __init__(self, session: BrowserSession) -> None:
         self._session = session
         self._guard = threading.Lock()
-        self._loop: asyncio.AbstractEventLoop | None = None
 
     def call(self, action: Action) -> dict[str, Any]:
         try:
@@ -43,16 +94,7 @@ class _BrowserToolset:
             raise RuntimeError("browser tool must be called outside an event loop")
         # Handlers are synchronous and may run on different threads; serialise one action per tool set.
         with self._guard:
-            loop = self._ensure_loop()
-            return asyncio.run_coroutine_threadsafe(action(self._session), loop).result()
-
-    def _ensure_loop(self) -> asyncio.AbstractEventLoop:
-        if self._loop is None:
-            self._loop = asyncio.new_event_loop()
-            threading.Thread(
-                target=self._loop.run_forever, name=_LOOP_THREAD_NAME, daemon=True
-            ).start()
-        return self._loop
+            return _BROWSER_LOOP.run(action, self._session)
 
 
 def browser_tools(settings: Settings, *, connect: Connector | None = None) -> list[Tool]:

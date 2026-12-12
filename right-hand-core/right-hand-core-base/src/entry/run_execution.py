@@ -17,15 +17,22 @@ from checkpoint.approvals import APPROVAL_REQUIRED_CODE, ToolApprovalRequired, T
 from config.settings import Settings
 from contracts.agent_api import ErrorResponse, RunRequest, RunResponse, TaskCheckpoint, TaskStatus
 from entry.trace_hooks import emit_run_trace
-from graph.build import RunCancelled, run_task
+from graph.build import (
+    GENERATION_PROMPT,
+    GENERATION_PROMPT_VERSION,
+    RunCancelled,
+    run_task,
+)
 from moderation.gate import AgentRejected
 from observability.tracing import TraceExporter
+from write.generation_log import append as append_generation, log_path
 
 if TYPE_CHECKING:
     from checkpoint.store import RunCheckpointStore
     from sessions.store import SessionStore
     from steering.queue import SessionRunQueue
     from tools.registry import ToolRegistry
+    from write.persistence import MemoryStore
 
 _logger = logging.getLogger(__name__)
 
@@ -79,6 +86,7 @@ class RunDependencies:
     steering: SessionRunQueue | None = None
     checkpoints: RunCheckpointStore | None = None
     approvals: ToolApprovalStore | None = None
+    memory: MemoryStore | None = None
 
 
 async def execute_run(request: RunRequest, settings: Settings, state: RunState,
@@ -103,7 +111,8 @@ async def execute_run(request: RunRequest, settings: Settings, state: RunState,
                                     on_delta=on_delta, usage_sink=usage_sink, on_plan=plan_sink,
                                     tools=tools, sessions=resolved.sessions,
                                     steering=resolved.steering, checkpoints=resolved.checkpoints,
-                                    checkpoint_sink=checkpoint_sink, approvals=resolved.approvals)
+                                    checkpoint_sink=checkpoint_sink, approvals=resolved.approvals,
+                                    memory=resolved.memory)
     except RunCancelled:
         response = _cancelled(request.taskId)
     except ToolApprovalRequired as approval:
@@ -126,6 +135,7 @@ async def execute_run(request: RunRequest, settings: Settings, state: RunState,
             operations=operations,
             checkpoint=request.checkpoint,
         )
+        _record_generation(settings, request, usage, (perf_counter() - started) * 1000.0)
     response = _with_checkpoint(response, request, resumable)
     with state.lock:
         if state.cancelled:
@@ -164,6 +174,26 @@ def _log_usage(request: RunRequest, usage: Mapping[str, int]) -> None:
         usage["prompt"],
         usage["completion"],
     )
+
+
+def _record_generation(
+    settings: Settings, request: RunRequest, usage: Mapping[str, int], latency_ms: float
+) -> None:
+    # The audit row stays metadata only: prompt text never reaches the generation log.
+    entry = {
+        "session_id": str(request.taskId),
+        "prompt_name": GENERATION_PROMPT,
+        "prompt_version": GENERATION_PROMPT_VERSION,
+        "model": settings.inference_model,
+        "status": TaskStatus.SUCCEEDED.value,
+        "prompt_tokens": usage["prompt"],
+        "completion_tokens": usage["completion"],
+        "latency_ms": round(latency_ms, 3),
+    }
+    try:
+        append_generation(log_path(settings.memory_dir), entry)
+    except OSError:
+        _logger.warning("generation log write skipped taskId=%s", request.taskId, exc_info=True)
 
 
 def _failed(request: RunRequest, code: str, message: str) -> RunResponse:

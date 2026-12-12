@@ -287,6 +287,22 @@ class IsolationTest(StoreTestCase):
         self.assertEqual(raised.exception.table, "l0_entries")
 
 
+class ScopeListingTest(StoreTestCase):
+    def test_list_scopes_returns_every_scope_holding_data(self):
+        store = self.open()
+        store.append("s1", "team a note", at=STAMP, team_id="alpha")
+        store.put(atom("a-1", "s1"), team_id="beta", agent_id="writer")
+        store.replace_scenes("s1", [scene()], now=STAMP, user_id="u-1")
+
+        self.assertEqual(
+            store.list_scopes(),
+            (("*", "*", "u-1"), ("alpha", "*", "*"), ("beta", "writer", "*")),
+        )
+
+    def test_list_scopes_is_empty_for_a_fresh_store(self):
+        self.assertEqual(self.open().list_scopes(), ())
+
+
 class PurgeTest(StoreTestCase):
     def test_purge_removes_rows_and_shards(self):
         store = self.open()
