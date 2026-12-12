@@ -43,7 +43,7 @@ public class VoiceProfileController {
     @PostMapping
     public ResponseEntity<VoiceProfileView> create(@Valid @RequestBody VoiceProfileCreateRequest request) {
         VoiceProfile profile = voiceProfileService.create(request.name(), request.provider(), request.model(),
-                optionalId(request.sampleAssetId()),
+                request.voiceId(), optionalId(request.sampleAssetId()),
                 request.status() == null ? null : VoiceProfileStatus.fromWire(request.status()));
         URI location = URI.create(ApiRoutes.VOICE_PROFILES + "/" + profile.voiceProfileId().value());
         return ResponseEntity.created(location).body(VoiceProfileView.of(profile));

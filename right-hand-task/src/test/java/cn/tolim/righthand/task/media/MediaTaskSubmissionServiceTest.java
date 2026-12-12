@@ -6,6 +6,9 @@ import cn.tolim.righthand.communal.error.CommunalErrorCode;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.pagination.PageRequest;
 import cn.tolim.righthand.communal.pagination.PageResponse;
+import cn.tolim.righthand.domain.media.VoiceProfile;
+import cn.tolim.righthand.domain.media.VoiceProfileRepository;
+import cn.tolim.righthand.domain.media.VoiceProfileStatus;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.domain.task.TaskMessage;
 import cn.tolim.righthand.domain.task.TaskQueue;
@@ -33,8 +36,9 @@ class MediaTaskSubmissionServiceTest {
 
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingTaskQueue queue = new RecordingTaskQueue();
+    private final InMemoryVoiceProfileRepository profiles = new InMemoryVoiceProfileRepository();
     private final MediaTaskSubmissionService service =
-            new MediaTaskSubmissionService(new TaskSubmissionService(repository, queue));
+            new MediaTaskSubmissionService(new TaskSubmissionService(repository, queue), profiles);
 
     @Test
     void storesTheRoutingKeysAndEnqueuesTheMediaTask() {
@@ -141,6 +145,108 @@ class MediaTaskSubmissionServiceTest {
 
         assertEquals(CommunalErrorCode.CONFLICT, exception.errorCode());
         assertEquals(List.of(), queue.enqueued());
+    }
+
+    @Test
+    void resolvesTheVoiceProfileVoiceIdIntoTheTask() {
+        VoiceProfile profile = profiles.store(new VoiceProfile(Id.generate(), "Narrator", "openai", "tts-1",
+                "alloy", null, VoiceProfileStatus.READY, Instant.now()));
+
+        Task task = service.submit(new MediaTaskSubmission(CANVAS_ID, "audio", "read this aloud", "tts-1",
+                Map.of("estimatedCost", "0.30", "voiceProfileId", profile.voiceProfileId().value()), false));
+
+        assertEquals("alloy", task.options().get("voice"));
+        assertEquals(profile.voiceProfileId().value(), task.options().get("voiceProfileId"));
+    }
+
+    @Test
+    void prefersAnExplicitVoiceOverTheProfile() {
+        VoiceProfile profile = profiles.store(new VoiceProfile(Id.generate(), "Narrator", "openai", "tts-1",
+                "alloy", null, VoiceProfileStatus.READY, Instant.now()));
+
+        Task task = service.submit(new MediaTaskSubmission(CANVAS_ID, "audio", "read this aloud", "tts-1",
+                Map.of("estimatedCost", "0.30", "voice", "nova",
+                        "voiceProfileId", profile.voiceProfileId().value()), false));
+
+        assertEquals("nova", task.options().get("voice"));
+    }
+
+    @Test
+    void rejectsAVoiceProfileWithoutAProviderVoiceId() {
+        VoiceProfile profile = profiles.store(new VoiceProfile(Id.generate(), "Narrator", "openai", "tts-1",
+                null, null, VoiceProfileStatus.READY, Instant.now()));
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service.submit(new MediaTaskSubmission(CANVAS_ID, "audio", "read this aloud", "tts-1",
+                        Map.of("estimatedCost", "0.30", "voiceProfileId", profile.voiceProfileId().value()), false)));
+
+        assertEquals(TaskErrorCode.VOICE_PROFILE_UNRESOLVED, exception.errorCode());
+        assertEquals(List.of(), queue.enqueued());
+    }
+
+    @Test
+    void rejectsADisabledVoiceProfile() {
+        VoiceProfile profile = profiles.store(new VoiceProfile(Id.generate(), "Narrator", "openai", "tts-1",
+                "alloy", null, VoiceProfileStatus.DISABLED, Instant.now()));
+
+        BizException exception = assertThrows(BizException.class,
+                () -> service.submit(new MediaTaskSubmission(CANVAS_ID, "audio", "read this aloud", "tts-1",
+                        Map.of("estimatedCost", "0.30", "voiceProfileId", profile.voiceProfileId().value()), false)));
+
+        assertEquals(TaskErrorCode.VOICE_PROFILE_UNAVAILABLE, exception.errorCode());
+    }
+
+    @Test
+    void rejectsAMissingVoiceProfile() {
+        BizException exception = assertThrows(BizException.class,
+                () -> service.submit(new MediaTaskSubmission(CANVAS_ID, "audio", "read this aloud", "tts-1",
+                        Map.of("estimatedCost", "0.30", "voiceProfileId", Id.generate().value()), false)));
+
+        assertEquals(TaskErrorCode.VOICE_PROFILE_UNAVAILABLE, exception.errorCode());
+    }
+
+    @Test
+    void rejectsVoiceProfilesForNonAudioCapabilities() {
+        BizException exception = assertThrows(BizException.class,
+                () -> service.submit(new MediaTaskSubmission(CANVAS_ID, "image", "a red fox", null,
+                        Map.of("estimatedCost", "0.30", "voiceProfileId", Id.generate().value()), false)));
+
+        assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
+    }
+
+    private static final class InMemoryVoiceProfileRepository implements VoiceProfileRepository {
+
+        private final Map<Id, VoiceProfile> profiles = new LinkedHashMap<>();
+
+        VoiceProfile store(VoiceProfile profile) {
+            profiles.put(profile.voiceProfileId(), profile);
+            return profile;
+        }
+
+        @Override
+        public void save(VoiceProfile profile) {
+            profiles.put(profile.voiceProfileId(), profile);
+        }
+
+        @Override
+        public Optional<VoiceProfile> findById(Id voiceProfileId) {
+            return Optional.ofNullable(profiles.get(voiceProfileId));
+        }
+
+        @Override
+        public List<VoiceProfile> findAll(int limit, int offset) {
+            throw new UnsupportedOperationException("findAll is not used by submission");
+        }
+
+        @Override
+        public long count() {
+            return profiles.size();
+        }
+
+        @Override
+        public boolean delete(Id voiceProfileId) {
+            return profiles.remove(voiceProfileId) != null;
+        }
     }
 
     private static final class InMemoryTaskRepository implements TaskRepository {

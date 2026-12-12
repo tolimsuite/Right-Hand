@@ -39,7 +39,7 @@ class VoiceProfileServiceTest {
 
     @Test
     void createDefaultsToReadyWithoutASampleAsset() {
-        VoiceProfile profile = service.create("Narrator", "openai", "tts-1", null, null);
+        VoiceProfile profile = service.create("Narrator", "openai", "tts-1", null, null, null);
 
         assertEquals("Narrator", profile.name());
         assertEquals("openai", profile.provider());
@@ -54,7 +54,7 @@ class VoiceProfileServiceTest {
     void createStoresAKnownSampleAssetAndExplicitStatus() {
         Id sampleAssetId = storeAsset();
 
-        VoiceProfile profile = service.create("Narrator", "openai", "tts-1", sampleAssetId,
+        VoiceProfile profile = service.create("Narrator", "openai", "tts-1", null, sampleAssetId,
                 VoiceProfileStatus.PENDING);
 
         assertEquals(sampleAssetId, profile.sampleAssetId());
@@ -64,7 +64,7 @@ class VoiceProfileServiceTest {
     @Test
     void createRejectsAnUnknownSampleAsset() {
         BizException exception = assertThrows(BizException.class,
-                () -> service.create("Narrator", "openai", "tts-1", Id.generate(), null));
+                () -> service.create("Narrator", "openai", "tts-1", null, Id.generate(), null));
 
         assertEquals(CommunalErrorCode.NOT_FOUND, exception.errorCode());
         assertEquals(0, profiles.count());
@@ -73,16 +73,16 @@ class VoiceProfileServiceTest {
     @Test
     void createRejectsInvalidMetadata() {
         BizException exception = assertThrows(BizException.class,
-                () -> service.create(" ", "openai", "tts-1", null, null));
+                () -> service.create(" ", "openai", "tts-1", null, null, null));
 
         assertEquals(CommunalErrorCode.INVALID_ARGUMENT, exception.errorCode());
     }
 
     @Test
     void listReturnsTheRequestedPageWithMetadata() {
-        service.create("First", "openai", "tts-1", null, null);
-        service.create("Second", "openai", "tts-1", null, null);
-        service.create("Third", "openai", "tts-1", null, null);
+        service.create("First", "openai", "tts-1", null, null, null);
+        service.create("Second", "openai", "tts-1", null, null, null);
+        service.create("Third", "openai", "tts-1", null, null, null);
 
         PageResponse<VoiceProfile> firstPage = service.list(PageRequest.of(0, 2));
         PageResponse<VoiceProfile> secondPage = service.list(PageRequest.of(1, 2));
@@ -97,7 +97,7 @@ class VoiceProfileServiceTest {
 
     @Test
     void findReturnsTheStoredProfile() {
-        VoiceProfile profile = service.create("Narrator", "openai", "tts-1", null, null);
+        VoiceProfile profile = service.create("Narrator", "openai", "tts-1", null, null, null);
 
         assertEquals(profile, service.find(profile.voiceProfileId()));
     }
@@ -111,7 +111,7 @@ class VoiceProfileServiceTest {
 
     @Test
     void deleteRemovesTheProfile() {
-        VoiceProfile profile = service.create("Narrator", "openai", "tts-1", null, null);
+        VoiceProfile profile = service.create("Narrator", "openai", "tts-1", null, null, null);
 
         service.delete(profile.voiceProfileId());
 

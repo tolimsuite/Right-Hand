@@ -14,7 +14,9 @@ public enum TaskErrorCode implements ErrorCode {
     APPROVAL_CONFLICT(3005, HttpStatus.CONFLICT, "task.approval_conflict", false),
     MODEL_ADMISSION_REJECTED(3006, HttpStatus.TOO_MANY_REQUESTS, "task.model_admission_rejected", false),
     MEDIA_MODEL_UNAVAILABLE(3007, HttpStatus.SERVICE_UNAVAILABLE, "task.media_model_unavailable", false),
-    CHANNEL_NOT_FOUND(3008, HttpStatus.NOT_FOUND, "task.channel_not_found", false);
+    CHANNEL_NOT_FOUND(3008, HttpStatus.NOT_FOUND, "task.channel_not_found", false),
+    VOICE_PROFILE_UNAVAILABLE(3009, HttpStatus.UNPROCESSABLE_ENTITY, "task.voice_profile_unavailable", false),
+    VOICE_PROFILE_UNRESOLVED(3010, HttpStatus.UNPROCESSABLE_ENTITY, "task.voice_profile_unresolved", false);
 
     private final int number;
     private final HttpStatus httpStatus;

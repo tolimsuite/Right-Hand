@@ -26,12 +26,12 @@ public final class VoiceProfileService {
         this.clock = Validate.notNull(clock, "clock");
     }
 
-    public VoiceProfile create(String name, String provider, String model, Id sampleAssetId,
+    public VoiceProfile create(String name, String provider, String model, String voiceId, Id sampleAssetId,
                                VoiceProfileStatus status) {
         if (sampleAssetId != null) {
             requireAsset(sampleAssetId);
         }
-        VoiceProfile profile = new VoiceProfile(Id.generate(), name, provider, model, sampleAssetId,
+        VoiceProfile profile = new VoiceProfile(Id.generate(), name, provider, model, voiceId, sampleAssetId,
                 status == null ? VoiceProfileStatus.READY : status, clock.instant());
         voiceProfileRepository.save(profile);
         return profile;

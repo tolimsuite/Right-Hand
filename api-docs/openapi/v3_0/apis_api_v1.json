@@ -5043,6 +5043,11 @@
             "maxLength" : 120,
             "minLength" : 0
           },
+          "voiceId" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          },
           "sampleAssetId" : {
             "type" : "string"
           },
@@ -5069,6 +5074,9 @@
             "type" : "string"
           },
           "model" : {
+            "type" : "string"
+          },
+          "voiceId" : {
             "type" : "string"
           },
           "sampleAssetId" : {

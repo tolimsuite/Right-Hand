@@ -18,7 +18,7 @@ import java.util.UUID;
 public final class JdbcVoiceProfileRepository implements VoiceProfileRepository {
 
     private static final String COLUMNS =
-            "voice_profile_id, name, provider, model, sample_asset_id, status, created_at";
+            "voice_profile_id, name, provider, model, voice_id, sample_asset_id, status, created_at";
 
     private final JdbcClient jdbc;
 
@@ -31,14 +31,16 @@ public final class JdbcVoiceProfileRepository implements VoiceProfileRepository 
         Validate.notNull(profile, "profile");
         Id sampleAssetId = profile.sampleAssetId();
         jdbc.sql("""
-                        insert into voice_profiles (voice_profile_id, name, provider, model, sample_asset_id,
-                                                   status, created_at)
-                        values (:voiceProfileId, :name, :provider, :model, :sampleAssetId, :status, :createdAt)
+                        insert into voice_profiles (voice_profile_id, name, provider, model, voice_id,
+                                                   sample_asset_id, status, created_at)
+                        values (:voiceProfileId, :name, :provider, :model, :voiceId, :sampleAssetId,
+                                :status, :createdAt)
                         """)
                 .param("voiceProfileId", UUID.fromString(profile.voiceProfileId().value()))
                 .param("name", profile.name())
                 .param("provider", profile.provider())
                 .param("model", profile.model())
+                .param("voiceId", profile.voiceId())
                 .param("sampleAssetId", sampleAssetId == null ? null : UUID.fromString(sampleAssetId.value()))
                 .param("status", profile.status().wireValue())
                 .param("createdAt", profile.createdAt().atOffset(ZoneOffset.UTC))
@@ -85,6 +87,7 @@ public final class JdbcVoiceProfileRepository implements VoiceProfileRepository 
                 resultSet.getString("name"),
                 resultSet.getString("provider"),
                 resultSet.getString("model"),
+                resultSet.getString("voice_id"),
                 idOrNull(resultSet.getString("sample_asset_id")),
                 VoiceProfileStatus.fromWire(resultSet.getString("status")),
                 resultSet.getObject("created_at", OffsetDateTime.class).toInstant());

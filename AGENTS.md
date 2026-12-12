@@ -89,7 +89,9 @@ Frontend applications and realtime collaboration (WebSocket presence).
   optional SRT subtitle burn-in (cues validated against ASS injection), validated media task
   submission (canvas conflict, estimate, async only for video), full channel listing in mgt,
   AUDIO/TTS via the OpenAI-compatible `/audio/speech` provider, channel health and usage
-  aggregation from a per-invocation ledger (V34); voice/subject profiles reference assets only.
+  aggregation from a per-invocation ledger (V34); voice profiles store a provider voice id
+  (V35) that media submission resolves into the TTS `voice` option, while subject profiles
+  reference assets only.
 - Agent and tools: LangGraph graph with a tool-calling loop (builtin, MCP and CDP browser tools,
   ≤6 steps, cancellation at LLM and tool boundaries), sessions/steering, subagents, teams + A2A,
   cron, skill/tool/prompt registries; MCP client with lifecycle-managed connections plus a

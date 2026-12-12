@@ -2,6 +2,8 @@ package cn.tolim.righthand.portal.web;
 
 import cn.tolim.righthand.communal.dictionary.TaskStatus;
 import cn.tolim.righthand.communal.id.Id;
+import cn.tolim.righthand.domain.media.VoiceProfile;
+import cn.tolim.righthand.domain.media.VoiceProfileRepository;
 import cn.tolim.righthand.domain.task.Task;
 import cn.tolim.righthand.task.media.MediaTaskSubmissionService;
 import cn.tolim.righthand.task.submission.TaskSubmissionService;
@@ -12,6 +14,7 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -27,13 +30,41 @@ import cn.tolim.righthand.request.web.RequestContextFilter;
 
 class MediaTaskControllerTest {
 
+    private static final class EmptyVoiceProfiles implements VoiceProfileRepository {
+
+        @Override
+        public void save(VoiceProfile profile) {
+        }
+
+        @Override
+        public Optional<VoiceProfile> findById(Id voiceProfileId) {
+            return Optional.empty();
+        }
+
+        @Override
+        public List<VoiceProfile> findAll(int limit, int offset) {
+            return List.of();
+        }
+
+        @Override
+        public long count() {
+            return 0;
+        }
+
+        @Override
+        public boolean delete(Id voiceProfileId) {
+            return false;
+        }
+    }
+
+
     private static final String CANVAS_ID = "11111111-1111-1111-1111-111111111111";
 
     private final InMemoryTaskRepository repository = new InMemoryTaskRepository();
     private final RecordingTaskQueue queue = new RecordingTaskQueue();
     private final MockMvc mockMvc = MockMvcBuilders
             .standaloneSetup(new MediaTaskController(
-                    new MediaTaskSubmissionService(new TaskSubmissionService(repository, queue))))
+                    new MediaTaskSubmissionService(new TaskSubmissionService(repository, queue), new EmptyVoiceProfiles())))
             .setControllerAdvice(new GlobalExceptionHandler())
             .addFilters(new RequestContextFilter())
             .build();

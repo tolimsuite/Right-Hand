@@ -10,6 +10,7 @@ import cn.tolim.righthand.domain.channel.ChannelGateway;
 import cn.tolim.righthand.domain.channel.ChannelInvocationRepository;
 import cn.tolim.righthand.domain.channel.ChannelRepository;
 import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
+import cn.tolim.righthand.domain.media.VoiceProfileRepository;
 import cn.tolim.righthand.domain.sse.TaskProgressPublisher;
 import cn.tolim.righthand.domain.task.AgentGateway;
 import cn.tolim.righthand.domain.task.DelayedTaskScheduler;
@@ -64,8 +65,9 @@ public class WorkerConfiguration {
     }
 
     @Bean
-    public MediaTaskSubmissionService mediaTaskSubmissionService(TaskSubmissionService taskSubmissionService) {
-        return new MediaTaskSubmissionService(taskSubmissionService);
+    public MediaTaskSubmissionService mediaTaskSubmissionService(TaskSubmissionService taskSubmissionService,
+                                                                 VoiceProfileRepository voiceProfileRepository) {
+        return new MediaTaskSubmissionService(taskSubmissionService, voiceProfileRepository);
     }
 
     @Bean

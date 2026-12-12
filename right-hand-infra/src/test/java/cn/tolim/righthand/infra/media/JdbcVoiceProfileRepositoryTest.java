@@ -61,6 +61,7 @@ class JdbcVoiceProfileRepositoryTest {
         verify(spec).param("name", "Narrator");
         verify(spec).param("provider", "openai");
         verify(spec).param("model", "tts-1");
+        verify(spec).param("voiceId", "alloy");
         verify(spec).param("sampleAssetId", UUID.fromString(profile.sampleAssetId().value()));
         verify(spec).param("status", "READY");
         verify(spec).param("createdAt", CREATED_AT.atOffset(ZoneOffset.UTC));
@@ -144,6 +145,7 @@ class JdbcVoiceProfileRepositoryTest {
         when(resultSet.getString("name")).thenReturn("Narrator");
         when(resultSet.getString("provider")).thenReturn("openai");
         when(resultSet.getString("model")).thenReturn("tts-1");
+        when(resultSet.getString("voice_id")).thenReturn("alloy");
         when(resultSet.getString("sample_asset_id")).thenReturn(sampleAssetId.value());
         when(resultSet.getString("status")).thenReturn("DISABLED");
         when(resultSet.getObject("created_at", OffsetDateTime.class))
@@ -155,6 +157,7 @@ class JdbcVoiceProfileRepositoryTest {
         assertEquals("Narrator", profile.name());
         assertEquals("openai", profile.provider());
         assertEquals("tts-1", profile.model());
+        assertEquals("alloy", profile.voiceId());
         assertEquals(sampleAssetId, profile.sampleAssetId());
         assertEquals(VoiceProfileStatus.DISABLED, profile.status());
         assertEquals(CREATED_AT, profile.createdAt());
@@ -177,7 +180,7 @@ class JdbcVoiceProfileRepositoryTest {
     }
 
     private static VoiceProfile profile(Id voiceProfileId, Id sampleAssetId) {
-        return new VoiceProfile(voiceProfileId, "Narrator", "openai", "tts-1", sampleAssetId,
+        return new VoiceProfile(voiceProfileId, "Narrator", "openai", "tts-1", "alloy", sampleAssetId,
                 VoiceProfileStatus.READY, CREATED_AT);
     }
 }
