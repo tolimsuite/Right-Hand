@@ -8,6 +8,7 @@ import cn.tolim.righthand.agent.dto.TaskCheckpointDto;
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.id.Id;
 import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.communal.web.ApiPaths;
 import cn.tolim.righthand.domain.task.AgentDeltaChannel;
 import cn.tolim.righthand.domain.task.AgentDeltaListener;
 import cn.tolim.righthand.domain.task.AgentGateway;
@@ -32,7 +33,7 @@ import java.util.List;
 
 public final class HttpAgentGateway implements AgentGateway {
 
-    private static final String RUNS_PATH = "/v1/runs";
+    private static final String RUNS_PATH = ApiPaths.PREFIX + "/runs";
     private static final String STREAM_SUFFIX = "/stream";
     private static final String CANCEL_PATH = "/cancel";
     private static final String NO_RESPONSE = "no response";

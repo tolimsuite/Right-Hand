@@ -55,7 +55,7 @@ class TaskEventControllerTest {
         store.append(task.taskId(), SseEventType.TASK_PROGRESS, new TaskProgressData(task.taskId(), 10, "first"));
         store.append(task.taskId(), SseEventType.TASK_PROGRESS, new TaskProgressData(task.taskId(), 20, "second"));
 
-        MvcResult result = mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value()))
+        MvcResult result = mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/events", task.taskId().value()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted())
@@ -75,7 +75,7 @@ class TaskEventControllerTest {
         repository.save(task);
         appendTwoProgressEvents(task.taskId());
 
-        MvcResult result = mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value())
+        MvcResult result = mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/events", task.taskId().value())
                         .header("Last-Event-ID", "1"))
                 .andExpect(status().isOk())
                 .andExpect(request().asyncStarted())
@@ -92,7 +92,7 @@ class TaskEventControllerTest {
         repository.save(task);
         appendTwoProgressEvents(task.taskId());
 
-        MvcResult result = mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value())
+        MvcResult result = mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/events", task.taskId().value())
                         .param("after", "1"))
                 .andExpect(status().isOk())
                 .andExpect(request().asyncStarted())
@@ -108,7 +108,7 @@ class TaskEventControllerTest {
         Task task = task(TaskStatus.RUNNING);
         repository.save(task);
 
-        mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/events", task.taskId().value())
                         .header("Last-Event-ID", "not-a-number"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
@@ -116,7 +116,7 @@ class TaskEventControllerTest {
 
     @Test
     void streamOfAnUnknownTaskReturns404() throws Exception {
-        mockMvc.perform(get("/v1/tasks/{taskId}/events", Id.generate().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/events", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
@@ -128,7 +128,7 @@ class TaskEventControllerTest {
         appendProgressEvents(task.taskId(), EVENTS_BEYOND_THE_REPLAY_WINDOW);
         long earliestSeq = store.earliestSeq(task.taskId());
 
-        mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/events", task.taskId().value())
                         .param("after", String.valueOf(earliestSeq - 2)))
                 .andExpect(status().isGone())
                 .andExpect(jsonPath("$.code").value("SSE_CURSOR_GONE"))
@@ -143,7 +143,7 @@ class TaskEventControllerTest {
         appendProgressEvents(task.taskId(), EVENTS_BEYOND_THE_REPLAY_WINDOW);
         long earliestSeq = store.earliestSeq(task.taskId());
 
-        MvcResult result = mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value())
+        MvcResult result = mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/events", task.taskId().value())
                         .header("Last-Event-ID", String.valueOf(earliestSeq - 1)))
                 .andExpect(status().isOk())
                 .andExpect(request().asyncStarted())
@@ -161,7 +161,7 @@ class TaskEventControllerTest {
         appendProgressEvents(task.taskId(), EVENTS_BEYOND_THE_REPLAY_WINDOW);
         long earliestSeq = store.earliestSeq(task.taskId());
 
-        MvcResult result = mockMvc.perform(get("/v1/tasks/{taskId}/events", task.taskId().value()))
+        MvcResult result = mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/events", task.taskId().value()))
                 .andExpect(status().isOk())
                 .andExpect(request().asyncStarted())
                 .andReturn();

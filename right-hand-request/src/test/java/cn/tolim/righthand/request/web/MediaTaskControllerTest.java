@@ -33,14 +33,14 @@ class MediaTaskControllerTest {
 
     @Test
     void createStoresAQueuedMediaTaskAndAcceptsIt() throws Exception {
-        mockMvc.perform(post("/v1/media/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","capability":"image","prompt":"a red fox",
                                  "modelId":"flux-1","options":{"estimatedCost":{"minor":120,"currency":"USD"}}}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isAccepted())
-                .andExpect(header().string("Location", matchesPattern("/v1/media/tasks/[0-9a-f-]{36}")))
+                .andExpect(header().string("Location", matchesPattern("/apis/right-hand.tolim.cn/v1/media/tasks/[0-9a-f-]{36}")))
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.taskId").value(matchesPattern("[0-9a-f-]{36}")));
 
@@ -61,7 +61,7 @@ class MediaTaskControllerTest {
 
     @Test
     void createKeepsTheRoutingKeysAuthoritativeOverCallerOptions() throws Exception {
-        mockMvc.perform(post("/v1/media/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","capability":"video","prompt":"a wave",
@@ -77,7 +77,7 @@ class MediaTaskControllerTest {
 
     @Test
     void createAcceptsEmbeddingTasksWithoutAModel() throws Exception {
-        mockMvc.perform(post("/v1/media/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","capability":"embedding","prompt":"a paragraph"}
@@ -92,7 +92,7 @@ class MediaTaskControllerTest {
 
     @Test
     void createRejectsTheLlmCapability() throws Exception {
-        mockMvc.perform(post("/v1/media/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","capability":"llm","prompt":"a chat"}
@@ -106,7 +106,7 @@ class MediaTaskControllerTest {
 
     @Test
     void createRejectsAnUnknownCapability() throws Exception {
-        mockMvc.perform(post("/v1/media/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","capability":"audio","prompt":"a tone"}
@@ -119,7 +119,7 @@ class MediaTaskControllerTest {
 
     @Test
     void createRejectsABlankPrompt() throws Exception {
-        mockMvc.perform(post("/v1/media/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/media/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","capability":"image","prompt":"  "}

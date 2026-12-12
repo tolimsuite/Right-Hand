@@ -57,7 +57,7 @@ class ApprovalControllerTest {
     void createStoresAPendingApprovalAndReturns201() throws Exception {
         Id taskId = Id.generate();
 
-        mockMvc.perform(post("/v1/approvals")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/approvals")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"taskId":"%s","operationsHash":"%s"}
@@ -79,7 +79,7 @@ class ApprovalControllerTest {
 
     @Test
     void createRejectsAMalformedOperationsHash() throws Exception {
-        mockMvc.perform(post("/v1/approvals")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/approvals")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"taskId":"%s","operationsHash":"short"}
@@ -92,7 +92,7 @@ class ApprovalControllerTest {
 
     @Test
     void createRejectsANonUuidTaskId() throws Exception {
-        mockMvc.perform(post("/v1/approvals")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/approvals")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"taskId":"not-a-uuid","operationsHash":"%s"}
@@ -107,7 +107,7 @@ class ApprovalControllerTest {
     void findReturnsTheStoredApproval() throws Exception {
         OperationApproval approval = approvals.pending(Id.generate());
 
-        mockMvc.perform(get("/v1/approvals/{approvalId}", approval.approvalId().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/approvals/{approvalId}", approval.approvalId().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.approvalId").value(approval.approvalId().value()))
                 .andExpect(jsonPath("$.status").value("PENDING"));
@@ -115,7 +115,7 @@ class ApprovalControllerTest {
 
     @Test
     void findReturns404ForAnUnknownApproval() throws Exception {
-        mockMvc.perform(get("/v1/approvals/{approvalId}", Id.generate().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/approvals/{approvalId}", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
@@ -125,7 +125,7 @@ class ApprovalControllerTest {
         Task task = runningTask();
         OperationApproval approval = approvals.pending(task.taskId());
 
-        mockMvc.perform(post("/v1/approvals/{approvalId}/approve", approval.approvalId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/approvals/{approvalId}/approve", approval.approvalId().value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"decidedBy":"reviewer-1"}
@@ -138,7 +138,7 @@ class ApprovalControllerTest {
         assertEquals(TaskStatus.SUCCEEDED, tasks.findById(task.taskId()).orElseThrow().status());
         assertEquals(List.of(Money.of("0.20", "CNY")), billing.settled);
 
-        mockMvc.perform(post("/v1/approvals/{approvalId}/approve", approval.approvalId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/approvals/{approvalId}/approve", approval.approvalId().value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"decidedBy":"reviewer-2"}
@@ -155,7 +155,7 @@ class ApprovalControllerTest {
         Task task = runningTask();
         OperationApproval approval = approvals.pending(task.taskId());
 
-        mockMvc.perform(post("/v1/approvals/{approvalId}/reject", approval.approvalId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/approvals/{approvalId}/reject", approval.approvalId().value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"decidedBy":"reviewer-1"}
@@ -175,7 +175,7 @@ class ApprovalControllerTest {
     void decisionRequiresADecider() throws Exception {
         OperationApproval approval = approvals.pending(Id.generate());
 
-        mockMvc.perform(post("/v1/approvals/{approvalId}/approve", approval.approvalId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/approvals/{approvalId}/approve", approval.approvalId().value())
                         .contentType(APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -186,7 +186,7 @@ class ApprovalControllerTest {
 
     @Test
     void decideOfAnUnknownApprovalReturns404() throws Exception {
-        mockMvc.perform(post("/v1/approvals/{approvalId}/approve", Id.generate().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/approvals/{approvalId}/approve", Id.generate().value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"decidedBy":"reviewer-1"}

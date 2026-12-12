@@ -43,11 +43,11 @@ class TaskBatchControllerTest {
 
     @Test
     void createBatchReturnsCreatedWithLocationCountAndPerTaskViews() throws Exception {
-        MvcResult result = mockMvc.perform(post("/v1/tasks/batch")
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks/batch")
                         .contentType(APPLICATION_JSON)
                         .content(batchBody(CANVAS_A, CANVAS_B)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/v1/tasks"))
+                .andExpect(header().string("Location", "/apis/right-hand.tolim.cn/v1/tasks"))
                 .andExpect(jsonPath("$.count").value(2))
                 .andExpect(jsonPath("$.tasks", hasSize(2)))
                 .andExpect(jsonPath("$.tasks[0].taskId").value(matchesPattern(UUID_PATTERN)))
@@ -68,7 +68,7 @@ class TaskBatchControllerTest {
     void createBatchAcceptsTheMaximumBatchSize() throws Exception {
         List<String> canvases = canvasIds(TaskSubmissionService.MAX_BATCH_SIZE);
 
-        mockMvc.perform(post("/v1/tasks/batch")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks/batch")
                         .contentType(APPLICATION_JSON)
                         .content(batchBody(canvases.toArray(String[]::new))))
                 .andExpect(status().isCreated())
@@ -119,7 +119,7 @@ class TaskBatchControllerTest {
                 null, null, 1, Instant.parse("2026-12-11T00:00:00Z"));
         repository.save(active);
 
-        mockMvc.perform(post("/v1/tasks/batch")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks/batch")
                         .contentType(APPLICATION_JSON)
                         .content(batchBody(CANVAS_A, CANVAS_B)))
                 .andExpect(status().isConflict())
@@ -132,7 +132,7 @@ class TaskBatchControllerTest {
 
     @Test
     void createBatchRejectsDuplicateCanvases() throws Exception {
-        mockMvc.perform(post("/v1/tasks/batch")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks/batch")
                         .contentType(APPLICATION_JSON)
                         .content(batchBody(CANVAS_A, CANVAS_B, CANVAS_A)))
                 .andExpect(status().isConflict())
@@ -144,7 +144,7 @@ class TaskBatchControllerTest {
     }
 
     private void assertRejectedWithoutCreatingTasks(String body, int expectedStatus) throws Exception {
-        mockMvc.perform(post("/v1/tasks/batch")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks/batch")
                         .contentType(APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().is(expectedStatus))

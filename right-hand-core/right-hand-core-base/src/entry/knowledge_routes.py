@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field, StringConstraints
 
+from config.api import API_PREFIX
 from knowledge import service
 from knowledge.errors import KnowledgeError, KnowledgePageNotFoundError, KnowledgePathError
 from knowledge.pages import KnowledgePage
@@ -20,7 +21,7 @@ from write.persistence import MemoryStore
 
 _logger = logging.getLogger(__name__)
 
-ROUTER_PREFIX = "/v1/knowledge"
+ROUTER_PREFIX = API_PREFIX + "/knowledge"
 _PageTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 
 

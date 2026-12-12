@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
+from config.api import API_PREFIX
 from config.settings import Settings
 from contracts.agent_api import RunDeltaEvent, RunRequest, RunResponse
 from entry.run_execution import RunState, RunStateProvider, execute_run
@@ -43,7 +44,7 @@ def create_run_stream_router(settings: Settings, state_provider: RunStateProvide
                              exporter: TraceExporter) -> APIRouter:
     router = APIRouter(tags=["runs"])
 
-    @router.post("/v1/runs/stream")
+    @router.post(API_PREFIX + "/runs/stream")
     async def stream_run(request: RunRequest) -> StreamingResponse:
         state = state_provider(request.taskId)
         with state.lock:

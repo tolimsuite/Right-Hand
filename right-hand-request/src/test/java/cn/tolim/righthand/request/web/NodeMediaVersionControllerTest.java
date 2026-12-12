@@ -153,7 +153,7 @@ class NodeMediaVersionControllerTest {
     }
 
     private static String mediaPath() {
-        return "/v1/canvases/" + CANVAS_ID.value() + "/nodes/" + NODE_ID.value() + "/media-versions";
+        return "/apis/right-hand.tolim.cn/v1/canvases/" + CANVAS_ID.value() + "/nodes/" + NODE_ID.value() + "/media-versions";
     }
 
     private static final class Canvases implements CanvasRepository {

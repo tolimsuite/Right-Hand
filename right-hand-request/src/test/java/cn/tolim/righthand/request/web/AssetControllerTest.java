@@ -58,7 +58,7 @@ class AssetControllerTest {
                 2048L, 640, 480, 1500L, SHA256, CREATED_AT);
         assets.save(asset);
 
-        mockMvc.perform(get("/v1/assets/tasks/{taskId}", taskId.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/tasks/{taskId}", taskId.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assets.length()").value(1))
                 .andExpect(jsonPath("$.assets[0].assetId").value(asset.assetId().value()))
@@ -81,7 +81,7 @@ class AssetControllerTest {
         assets.save(new MediaAsset(Id.generate(), null, Id.generate(), "memory://assets/b.png", "image/png",
                 10L, null, null, null, null, CREATED_AT));
 
-        mockMvc.perform(get("/v1/assets/canvases/{canvasId}", canvasId.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/canvases/{canvasId}", canvasId.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assets.length()").value(1))
                 .andExpect(jsonPath("$.assets[0].assetId").value(asset.assetId().value()))
@@ -92,7 +92,7 @@ class AssetControllerTest {
 
     @Test
     void canvasAssetsReturnAnEmptyListWithoutAssets() throws Exception {
-        mockMvc.perform(get("/v1/assets/canvases/{canvasId}", Id.generate().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/canvases/{canvasId}", Id.generate().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.assets.length()").value(0));
     }
@@ -101,7 +101,7 @@ class AssetControllerTest {
     void contentStreamsTheStoredBytesWithTheStoredMediaType() throws Exception {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
-        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(header().string(HttpHeaders.ACCEPT_RANGES, "bytes"))
@@ -112,7 +112,7 @@ class AssetControllerTest {
     void contentReturnsTheRequestedByteRange() throws Exception {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
-        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
                         .header(HttpHeaders.RANGE, "bytes=1-2"))
                 .andExpect(status().isPartialContent())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
@@ -125,13 +125,13 @@ class AssetControllerTest {
     void contentSupportsSuffixAndOpenEndedRanges() throws Exception {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
-        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
                         .header(HttpHeaders.RANGE, "bytes=-2"))
                 .andExpect(status().isPartialContent())
                 .andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 2-3/4"))
                 .andExpect(content().bytes("23".getBytes(StandardCharsets.UTF_8)));
 
-        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
                         .header(HttpHeaders.RANGE, "bytes=2-"))
                 .andExpect(status().isPartialContent())
                 .andExpect(header().string(HttpHeaders.CONTENT_RANGE, "bytes 2-3/4"))
@@ -142,7 +142,7 @@ class AssetControllerTest {
     void contentRejectsARangeOutsideTheStoredContent() throws Exception {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
-        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
                         .header(HttpHeaders.RANGE, "bytes=10-20"))
                 .andExpect(status().isRequestedRangeNotSatisfiable())
                 .andExpect(jsonPath("$.code").value("RANGE_NOT_SATISFIABLE"));
@@ -152,13 +152,13 @@ class AssetControllerTest {
     void contentRejectsAMalformedOrMultiPartRange() throws Exception {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
-        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
                         .header(HttpHeaders.RANGE, "bytes=abc"))
                 .andExpect(status().isRequestedRangeNotSatisfiable());
-        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
                         .header(HttpHeaders.RANGE, "bytes=0-1,3-4"))
                 .andExpect(status().isRequestedRangeNotSatisfiable());
-        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value())
                         .header(HttpHeaders.RANGE, "items=0-1"))
                 .andExpect(status().isRequestedRangeNotSatisfiable());
     }
@@ -167,7 +167,7 @@ class AssetControllerTest {
     void headReportsTheStoredLengthWithoutABody() throws Exception {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
-        mockMvc.perform(head("/v1/assets/{assetId}/content", asset.assetId().value()))
+        mockMvc.perform(head("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andExpect(header().string(HttpHeaders.CONTENT_LENGTH, "4"))
@@ -177,7 +177,7 @@ class AssetControllerTest {
 
     @Test
     void headOfAnUnknownAssetReturns404() throws Exception {
-        mockMvc.perform(head("/v1/assets/{assetId}/content", Id.generate().value()))
+        mockMvc.perform(head("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", Id.generate().value()))
                 .andExpect(status().isNotFound());
     }
 
@@ -185,7 +185,7 @@ class AssetControllerTest {
     void deleteSoftDeletesTheAssetAndReturnsNoContent() throws Exception {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
-        mockMvc.perform(delete("/v1/assets/{assetId}", asset.assetId().value()))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/assets/{assetId}", asset.assetId().value()))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
@@ -195,7 +195,7 @@ class AssetControllerTest {
 
     @Test
     void deleteRejectsAnInvalidAssetId() throws Exception {
-        mockMvc.perform(delete("/v1/assets/{assetId}", "not-an-id"))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/assets/{assetId}", "not-an-id"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
@@ -205,7 +205,7 @@ class AssetControllerTest {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
         storage.presignedUrl = "https://canvas-assets.example/a.png?sig=abc";
 
-        mockMvc.perform(post("/v1/assets/{assetId}/presign", asset.assetId().value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/presign", asset.assetId().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.url").value("https://canvas-assets.example/a.png?sig=abc"));
 
@@ -217,7 +217,7 @@ class AssetControllerTest {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
         storage.presignedUrl = "https://canvas-assets.example/a.png?sig=abc";
 
-        mockMvc.perform(post("/v1/assets/{assetId}/presign", asset.assetId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/presign", asset.assetId().value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"ttlSeconds\":60}"))
                 .andExpect(status().isOk());
@@ -229,7 +229,7 @@ class AssetControllerTest {
     void presignRejectsAnOutOfRangeTtl() throws Exception {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
-        mockMvc.perform(post("/v1/assets/{assetId}/presign", asset.assetId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/presign", asset.assetId().value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"ttlSeconds\":0}"))
                 .andExpect(status().isBadRequest())
@@ -240,21 +240,21 @@ class AssetControllerTest {
     void presignOfAnAdapterWithoutSignedUrlsReturnsServiceUnavailable() throws Exception {
         MediaAsset asset = storedAsset("memory://assets/a.png", CONTENT);
 
-        mockMvc.perform(post("/v1/assets/{assetId}/presign", asset.assetId().value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/presign", asset.assetId().value()))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1012"));
     }
 
     @Test
     void presignOfAnUnknownAssetReturns404() throws Exception {
-        mockMvc.perform(post("/v1/assets/{assetId}/presign", Id.generate().value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/presign", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
 
     @Test
     void contentOfAnUnknownAssetReturns404() throws Exception {
-        mockMvc.perform(get("/v1/assets/{assetId}/content", Id.generate().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
@@ -265,14 +265,14 @@ class AssetControllerTest {
                 4L, null, null, null, null, CREATED_AT);
         assets.save(asset);
 
-        mockMvc.perform(get("/v1/assets/{assetId}/content", asset.assetId().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", asset.assetId().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
 
     @Test
     void contentRejectsAnInvalidAssetId() throws Exception {
-        mockMvc.perform(get("/v1/assets/{assetId}/content", "not-an-id"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/assets/{assetId}/content", "not-an-id"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }

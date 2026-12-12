@@ -1,4 +1,4 @@
-"""与 contracts/openapi/agent-api.yaml v1.4.0 一一对应的 Pydantic 模型。"""
+"""与 contracts/openapi/apis_api_agent_v1.yaml v1.5.0 一一对应的 Pydantic 模型。"""
 
 import uuid
 from enum import StrEnum

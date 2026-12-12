@@ -9,15 +9,16 @@ from typing import Any
 
 import httpx
 
+from config.api import API_PREFIX
 from config.settings import Settings
 from entry.mcp_tools import RequestScope
 from mcp.server import ServerTool, ToolExecutionError
 
 MAX_RESPONSE_BYTES = 256 * 1024
 UNSCOPED = "*"
-CANVAS_PATH = "/v1/canvases/{canvasId}"
-TASK_PATH = "/v1/tasks/{taskId}"
-CANVAS_SYNC_STATUS_PATH = "/v1/canvases/{canvasId}/sync-status"
+CANVAS_PATH = API_PREFIX + "/canvases/{canvasId}"
+TASK_PATH = API_PREFIX + "/tasks/{taskId}"
+CANVAS_SYNC_STATUS_PATH = API_PREFIX + "/canvases/{canvasId}/sync-status"
 _SCOPE_HEADERS = (
     ("X-Team-Id", "team_id"),
     ("X-Agent-Id", "agent_id"),

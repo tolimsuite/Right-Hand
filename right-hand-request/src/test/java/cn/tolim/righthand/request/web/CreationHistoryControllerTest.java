@@ -52,7 +52,7 @@ class CreationHistoryControllerTest {
         tasks.add(task);
         assets.add(asset);
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.entries.length()").value(2))
                 .andExpect(jsonPath("$.entries[0].type").value("asset"))
@@ -74,7 +74,7 @@ class CreationHistoryControllerTest {
                     Instant.parse("2026-12-11T10:00:00Z").plusSeconds(index)));
         }
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value())
                         .param("limit", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.entries.length()").value(2))
@@ -85,22 +85,22 @@ class CreationHistoryControllerTest {
 
     @Test
     void creationHistoryReturnsAnEmptyTimelineWithoutEntries() throws Exception {
-        mockMvc.perform(get("/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.entries.length()").value(0));
     }
 
     @Test
     void creationHistoryRejectsAnUnparseableOrOutOfRangeLimit() throws Exception {
-        mockMvc.perform(get("/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value())
                         .param("limit", "many"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
-        mockMvc.perform(get("/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value())
                         .param("limit", "0"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
-        mockMvc.perform(get("/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/creation-history", CANVAS_ID.value())
                         .param("limit", "101"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
@@ -108,7 +108,7 @@ class CreationHistoryControllerTest {
 
     @Test
     void creationHistoryRejectsAnInvalidCanvasId() throws Exception {
-        mockMvc.perform(get("/v1/canvases/{canvasId}/creation-history", "not-an-id"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/creation-history", "not-an-id"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }

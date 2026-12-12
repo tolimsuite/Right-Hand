@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SubjectProfileControllerTest {
 
     private static final Instant NOW = Instant.parse("2026-12-11T00:00:00Z");
-    private static final Pattern LOCATION_PATTERN = Pattern.compile("^/v1/subjects/([0-9a-f-]{36})$");
+    private static final Pattern LOCATION_PATTERN = Pattern.compile("^/apis/right-hand.tolim.cn/v1/subjects/([0-9a-f-]{36})$");
 
     private final SubjectProfileRepository subjects = mock(SubjectProfileRepository.class);
     private final AssetRepository assets = mock(AssetRepository.class);
@@ -52,7 +52,7 @@ class SubjectProfileControllerTest {
         Id first = givenAsset();
         Id second = givenAsset();
 
-        MvcResult result = mockMvc.perform(post("/v1/subjects")
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/subjects")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"name":"Hero","description":"A recurring hero","assetIds":["%s","%s"]}
@@ -69,13 +69,13 @@ class SubjectProfileControllerTest {
         String body = result.getResponse().getContentAsString();
         String location = result.getResponse().getHeader(HttpHeaders.LOCATION);
         assertTrue(LOCATION_PATTERN.matcher(location).matches());
-        assertEquals("/v1/subjects/" + JsonPath.read(body, "$.subjectProfileId"), location);
+        assertEquals("/apis/right-hand.tolim.cn/v1/subjects/" + JsonPath.read(body, "$.subjectProfileId"), location);
         verify(subjects).save(any(SubjectProfile.class));
     }
 
     @Test
     void createAcceptsNoReferences() throws Exception {
-        mockMvc.perform(post("/v1/subjects")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/subjects")
                         .contentType(APPLICATION_JSON)
                         .content("{\"name\":\"Hero\"}"))
                 .andExpect(status().isCreated())
@@ -87,7 +87,7 @@ class SubjectProfileControllerTest {
     void createRejectsAnUnknownReferenceAsset() throws Exception {
         when(assets.findById(any(Id.class))).thenReturn(Optional.empty());
 
-        mockMvc.perform(post("/v1/subjects")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/subjects")
                         .contentType(APPLICATION_JSON)
                         .content("{\"name\":\"Hero\",\"assetIds\":[\"%s\"]}".formatted(Id.generate().value())))
                 .andExpect(status().isNotFound())
@@ -98,7 +98,7 @@ class SubjectProfileControllerTest {
     void createRejectsDuplicateReferences() throws Exception {
         Id assetId = givenAsset();
 
-        mockMvc.perform(post("/v1/subjects")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/subjects")
                         .contentType(APPLICATION_JSON)
                         .content("{\"name\":\"Hero\",\"assetIds\":[\"%s\",\"%s\"]}"
                                 .formatted(assetId.value(), assetId.value())))
@@ -108,7 +108,7 @@ class SubjectProfileControllerTest {
 
     @Test
     void createRejectsAMissingName() throws Exception {
-        mockMvc.perform(post("/v1/subjects")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/subjects")
                         .contentType(APPLICATION_JSON)
                         .content("{\"description\":\"A recurring hero\"}"))
                 .andExpect(status().isBadRequest())
@@ -117,7 +117,7 @@ class SubjectProfileControllerTest {
 
     @Test
     void createRejectsAnOverlongDescription() throws Exception {
-        mockMvc.perform(post("/v1/subjects")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/subjects")
                         .contentType(APPLICATION_JSON)
                         .content("{\"name\":\"Hero\",\"description\":\"%s\"}".formatted("d".repeat(2001))))
                 .andExpect(status().isBadRequest())
@@ -131,7 +131,7 @@ class SubjectProfileControllerTest {
         when(subjects.findAll(3, 0)).thenReturn(List.of(first, second));
         when(subjects.count()).thenReturn(2L);
 
-        mockMvc.perform(get("/v1/subjects").param("size", "3"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/subjects").param("size", "3"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[1].name").value("Second"))
@@ -146,7 +146,7 @@ class SubjectProfileControllerTest {
         SubjectProfile profile = profile("Hero");
         when(subjects.findById(profile.subjectProfileId())).thenReturn(Optional.of(profile));
 
-        mockMvc.perform(get("/v1/subjects/{subjectProfileId}", profile.subjectProfileId().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/subjects/{subjectProfileId}", profile.subjectProfileId().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.subjectProfileId").value(profile.subjectProfileId().value()))
                 .andExpect(jsonPath("$.name").value("Hero"));
@@ -156,7 +156,7 @@ class SubjectProfileControllerTest {
     void findRejectsAnUnknownProfile() throws Exception {
         when(subjects.findById(any(Id.class))).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/v1/subjects/{subjectProfileId}", Id.generate().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/subjects/{subjectProfileId}", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
@@ -166,7 +166,7 @@ class SubjectProfileControllerTest {
         Id subjectProfileId = Id.generate();
         when(subjects.delete(subjectProfileId)).thenReturn(true);
 
-        mockMvc.perform(delete("/v1/subjects/{subjectProfileId}", subjectProfileId.value()))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/subjects/{subjectProfileId}", subjectProfileId.value()))
                 .andExpect(status().isNoContent());
     }
 
@@ -174,7 +174,7 @@ class SubjectProfileControllerTest {
     void deleteRejectsAnUnknownProfile() throws Exception {
         when(subjects.delete(any(Id.class))).thenReturn(false);
 
-        mockMvc.perform(delete("/v1/subjects/{subjectProfileId}", Id.generate().value()))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/subjects/{subjectProfileId}", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }

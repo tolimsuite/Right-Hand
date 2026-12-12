@@ -36,7 +36,7 @@ class TaskListControllerTest {
         repository.save(middle);
         repository.save(newest);
 
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("size", "2"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID).param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(3))
                 .andExpect(jsonPath("$.page").value(0))
@@ -53,7 +53,7 @@ class TaskListControllerTest {
         Task task = task(TaskStatus.PENDING, "2026-12-11T00:00:00Z");
         repository.save(task);
 
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(20))
@@ -69,12 +69,12 @@ class TaskListControllerTest {
         repository.save(running);
         repository.save(failed);
 
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("status", "RUNNING"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID).param("status", "RUNNING"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.items[0].taskId").value(running.taskId().value()));
 
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("status", "RUNNING,FAILED"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID).param("status", "RUNNING,FAILED"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(2))
                 .andExpect(jsonPath("$.hasNext").value(false))
@@ -90,17 +90,17 @@ class TaskListControllerTest {
         repository.save(openai);
         repository.save(stability);
 
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("providerId", "openai"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID).param("providerId", "openai"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.items[0].taskId").value(openai.taskId().value()));
 
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("modelId", "sdxl"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID).param("modelId", "sdxl"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.items[0].taskId").value(stability.taskId().value()));
 
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("providerId", "openai")
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID).param("providerId", "openai")
                         .param("modelId", "sdxl").param("status", "SUCCEEDED"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0))
@@ -109,7 +109,7 @@ class TaskListControllerTest {
 
     @Test
     void rejectsABlankProviderFilter() throws Exception {
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("providerId", " "))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID).param("providerId", " "))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
@@ -120,7 +120,7 @@ class TaskListControllerTest {
         repository.save(new Task(Id.generate(), Id.of(OTHER_CANVAS_ID), 2, "draw", "openai", "gpt-image-1",
                 Map.of(), TaskStatus.RUNNING, null, null, 1, Instant.parse("2026-12-11T01:00:00Z")));
 
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.items[0].canvasId").value(CANVAS_ID));
@@ -128,7 +128,7 @@ class TaskListControllerTest {
 
     @Test
     void returnsAnEmptyPageForAnIdleCanvas() throws Exception {
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(0))
                 .andExpect(jsonPath("$.total").value(0))
@@ -137,42 +137,42 @@ class TaskListControllerTest {
 
     @Test
     void rejectsAMissingCanvasId() throws Exception {
-        mockMvc.perform(get("/v1/tasks"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
     @Test
     void rejectsANonUuidCanvasId() throws Exception {
-        mockMvc.perform(get("/v1/tasks").param("canvasId", "not-a-uuid"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", "not-a-uuid"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
     @Test
     void rejectsAnUnknownStatus() throws Exception {
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("status", "PAUSED"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID).param("status", "PAUSED"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1002"));
     }
 
     @Test
     void rejectsANonNumericPage() throws Exception {
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("page", "first"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID).param("page", "first"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
     @Test
     void rejectsANegativePage() throws Exception {
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("page", "-1"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID).param("page", "-1"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
     @Test
     void rejectsAnOversizedPageSize() throws Exception {
-        mockMvc.perform(get("/v1/tasks").param("canvasId", CANVAS_ID).param("size", "201"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks").param("canvasId", CANVAS_ID).param("size", "201"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }

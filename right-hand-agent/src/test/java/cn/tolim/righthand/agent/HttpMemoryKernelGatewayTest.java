@@ -34,7 +34,7 @@ class HttpMemoryKernelGatewayTest {
 
     @Test
     void postsRecallAndReturnsTheAssembledPrompt() {
-        server.expect(requestTo(BASE_URL + "/v1/kernel/recall"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/kernel/recall"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().json("""
@@ -57,7 +57,7 @@ class HttpMemoryKernelGatewayTest {
 
     @Test
     void postsRememberAndAcceptsNoContent() {
-        server.expect(requestTo(BASE_URL + "/v1/kernel/remember"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/kernel/remember"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().json("""
                         {
@@ -75,7 +75,7 @@ class HttpMemoryKernelGatewayTest {
 
     @Test
     void rejectsAnUnexpectedStatus() {
-        server.expect(requestTo(BASE_URL + "/v1/kernel/recall"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/kernel/recall"))
                 .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
 
         BizException exception = assertThrows(BizException.class,
@@ -87,7 +87,7 @@ class HttpMemoryKernelGatewayTest {
 
     @Test
     void rejectsAResponseWithoutAPrompt() {
-        server.expect(requestTo(BASE_URL + "/v1/kernel/recall"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/kernel/recall"))
                 .andRespond(withSuccess("""
                         {"sessionId": "s1", "recalled": "", "persistent": ""}
                         """, MediaType.APPLICATION_JSON));
@@ -103,7 +103,7 @@ class HttpMemoryKernelGatewayTest {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer trailingSlashServer = MockRestServiceServer.bindTo(builder).build();
         HttpMemoryKernelGateway trailingSlashGateway = new HttpMemoryKernelGateway(builder.build(), BASE_URL + "/");
-        trailingSlashServer.expect(requestTo(BASE_URL + "/v1/kernel/recall"))
+        trailingSlashServer.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/kernel/recall"))
                 .andRespond(withSuccess("""
                         {"sessionId": "s1", "recalled": "", "persistent": "", "prompt": "p"}
                         """, MediaType.APPLICATION_JSON));

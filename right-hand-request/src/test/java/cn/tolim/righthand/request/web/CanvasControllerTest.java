@@ -45,7 +45,7 @@ class CanvasControllerTest {
         fixture.store(canvas());
         fixture.store(CANVAS_ID, new CanvasDocument("Board", Map.of("x", 10, "y", 20, "zoom", 2)));
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}", CANVAS_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(header().exists("ETag"))
                 .andExpect(jsonPath("$.canvasId").value(CANVAS_ID.value()))
@@ -72,7 +72,7 @@ class CanvasControllerTest {
     void findFallsBackToTheDefaultDocument() throws Exception {
         fixture.store(canvas());
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}", CANVAS_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").doesNotExist())
                 .andExpect(jsonPath("$.viewport.zoom").value(1));
@@ -81,10 +81,10 @@ class CanvasControllerTest {
     @Test
     void findReturnsNotModifiedWhenTheEtagMatches() throws Exception {
         fixture.store(canvas());
-        String etag = mockMvc.perform(get("/v1/canvases/{canvasId}", CANVAS_ID.value()))
+        String etag = mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}", CANVAS_ID.value()))
                 .andReturn().getResponse().getHeader("ETag");
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}", CANVAS_ID.value()).header("If-None-Match", etag))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}", CANVAS_ID.value()).header("If-None-Match", etag))
                 .andExpect(status().isNotModified())
                 .andExpect(header().string("ETag", etag));
     }
@@ -93,7 +93,7 @@ class CanvasControllerTest {
     void findReturnsTheBodyWhenTheEtagDiffers() throws Exception {
         fixture.store(canvas());
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}", CANVAS_ID.value())
                         .header("If-None-Match", "\"deadbeef\""))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canvasId").value(CANVAS_ID.value()));
@@ -101,14 +101,14 @@ class CanvasControllerTest {
 
     @Test
     void findUnknownCanvasReturns404() throws Exception {
-        mockMvc.perform(get("/v1/canvases/{canvasId}", Id.generate().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CANVAS_2004"));
     }
 
     @Test
     void createStoresAnEmptyCanvasVersionZero() throws Exception {
-        mockMvc.perform(post("/v1/canvases")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases")
                         .contentType(APPLICATION_JSON)
                         .content("{\"title\":\"Board\"}"))
                 .andExpect(status().isCreated())
@@ -123,7 +123,7 @@ class CanvasControllerTest {
 
     @Test
     void createAcceptsAnEmptyBody() throws Exception {
-        mockMvc.perform(post("/v1/canvases"))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.title").doesNotExist())
                 .andExpect(jsonPath("$.version").value(0));
@@ -134,7 +134,7 @@ class CanvasControllerTest {
         fixture.store(canvas());
         fixture.store(CANVAS_ID, new CanvasDocument("Board", CanvasDocument.empty().viewport()));
 
-        mockMvc.perform(get("/v1/canvases").param("page", "0").param("size", "10"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases").param("page", "0").param("size", "10"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].canvasId").value(CANVAS_ID.value()))
                 .andExpect(jsonPath("$.items[0].title").value("Board"))
@@ -147,7 +147,7 @@ class CanvasControllerTest {
 
     @Test
     void listRejectsANonNumericSize() throws Exception {
-        mockMvc.perform(get("/v1/canvases").param("size", "many"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases").param("size", "many"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
@@ -156,7 +156,7 @@ class CanvasControllerTest {
     void deleteReturnsNoContentAndRemovesTheCanvas() throws Exception {
         fixture.store(canvas());
 
-        mockMvc.perform(delete("/v1/canvases/{canvasId}", CANVAS_ID.value()))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}", CANVAS_ID.value()))
                 .andExpect(status().isNoContent());
 
         assertTrue(fixture.findById(CANVAS_ID).isEmpty());
@@ -164,13 +164,13 @@ class CanvasControllerTest {
 
     @Test
     void deleteIsIdempotentForUnknownCanvases() throws Exception {
-        mockMvc.perform(delete("/v1/canvases/{canvasId}", Id.generate().value()))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}", Id.generate().value()))
                 .andExpect(status().isNoContent());
     }
 
     @Test
     void applyOperationsMapsTheBatchToDomainOperations() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 [{
@@ -210,7 +210,7 @@ class CanvasControllerTest {
     void applyOperationsReturnsReplayedReceiptsWithOk() throws Exception {
         fixture.replay();
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 [{
@@ -230,7 +230,7 @@ class CanvasControllerTest {
 
     @Test
     void applyOperationsWithoutPreconditionsMapsNone() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 [{
@@ -251,7 +251,7 @@ class CanvasControllerTest {
 
     @Test
     void applyOperationsRejectsANullBody() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("null"))
                 .andExpect(status().isBadRequest())
@@ -262,7 +262,7 @@ class CanvasControllerTest {
 
     @Test
     void applyOperationsRejectsATargetOfAnotherCanvas() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 [{
@@ -283,7 +283,7 @@ class CanvasControllerTest {
 
     @Test
     void applyOperationsRejectsAMissingTarget() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 [{
@@ -303,7 +303,7 @@ class CanvasControllerTest {
 
     @Test
     void applyOperationsRejectsAnUnknownOperationType() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 [{

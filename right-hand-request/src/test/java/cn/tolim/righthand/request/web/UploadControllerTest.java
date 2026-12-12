@@ -71,7 +71,7 @@ class UploadControllerTest {
         putChunk(uploadId, 0, "abcd").andExpect(status().isNoContent());
         putChunk(uploadId, 2, "ab").andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/v1/uploads/{uploadId}", uploadId))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/uploads/{uploadId}", uploadId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.uploadId").value(uploadId))
                 .andExpect(jsonPath("$.mediaType").value("image/png"))
@@ -80,9 +80,9 @@ class UploadControllerTest {
                 .andExpect(jsonPath("$.receivedChunks").value(3))
                 .andExpect(jsonPath("$.requiredChunks").value(3));
 
-        MvcResult completed = mockMvc.perform(post("/v1/uploads/{uploadId}/complete", uploadId))
+        MvcResult completed = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/uploads/{uploadId}/complete", uploadId))
                 .andExpect(status().isCreated())
-                .andExpect(header().string(HttpHeaders.LOCATION, startsWith("/v1/assets/")))
+                .andExpect(header().string(HttpHeaders.LOCATION, startsWith("/apis/right-hand.tolim.cn/v1/assets/")))
                 .andExpect(jsonPath("$.mediaType").value("image/png"))
                 .andExpect(jsonPath("$.sizeBytes").value(10))
                 .andExpect(jsonPath("$.sha256").isNotEmpty())
@@ -92,32 +92,32 @@ class UploadControllerTest {
         String assetId = JsonPath.read(completed.getResponse().getContentAsString(), "$.assetId");
         MediaAsset asset = assets.findById(Id.of(assetId)).orElseThrow();
         assertEquals("abcdefghab", new String(storage.contents.get(asset.uri()), StandardCharsets.UTF_8));
-        mockMvc.perform(get("/v1/uploads/{uploadId}", uploadId))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/uploads/{uploadId}", uploadId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CanvasErrorCode.UPLOAD_SESSION_NOT_FOUND.code()));
     }
 
     @Test
     void initReturns201WithTheSessionAndItsChunkLimit() throws Exception {
-        mockMvc.perform(post("/v1/uploads")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/uploads")
                         .contentType(APPLICATION_JSON)
                         .content("{\"mediaType\":\"video/mp4\",\"totalSize\":16}"))
                 .andExpect(status().isCreated())
-                .andExpect(header().string(HttpHeaders.LOCATION, startsWith("/v1/uploads/")))
+                .andExpect(header().string(HttpHeaders.LOCATION, startsWith("/apis/right-hand.tolim.cn/v1/uploads/")))
                 .andExpect(jsonPath("$.uploadId").isNotEmpty())
                 .andExpect(jsonPath("$.chunkSizeLimit").value(4));
     }
 
     @Test
     void initRejectsAMissingMediaType() throws Exception {
-        mockMvc.perform(post("/v1/uploads").contentType(APPLICATION_JSON).content("{\"totalSize\":10}"))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/uploads").contentType(APPLICATION_JSON).content("{\"totalSize\":10}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ARGUMENT.code()));
     }
 
     @Test
     void initRejectsATotalSizeBeyondTheConfiguredMaximum() throws Exception {
-        mockMvc.perform(post("/v1/uploads")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/uploads")
                         .contentType(APPLICATION_JSON)
                         .content("{\"mediaType\":\"image/png\",\"totalSize\":17}"))
                 .andExpect(status().isPayloadTooLarge())
@@ -137,7 +137,7 @@ class UploadControllerTest {
     void putChunkRejectsAMalformedIndex() throws Exception {
         String uploadId = initUpload("{\"mediaType\":\"image/png\",\"totalSize\":10}");
 
-        mockMvc.perform(put("/v1/uploads/{uploadId}/chunks/{index}", uploadId, "abc")
+        mockMvc.perform(put("/apis/right-hand.tolim.cn/v1/uploads/{uploadId}/chunks/{index}", uploadId, "abc")
                         .contentType(MediaType.APPLICATION_OCTET_STREAM)
                         .content("abcd"))
                 .andExpect(status().isBadRequest())
@@ -156,7 +156,7 @@ class UploadControllerTest {
         String uploadId = initUpload("{\"mediaType\":\"image/png\",\"totalSize\":10}");
         putChunk(uploadId, 0, "abcd").andExpect(status().isNoContent());
 
-        mockMvc.perform(post("/v1/uploads/{uploadId}/complete", uploadId))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/uploads/{uploadId}/complete", uploadId))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CanvasErrorCode.UPLOAD_CHUNK_INVALID.code()));
     }
@@ -165,16 +165,16 @@ class UploadControllerTest {
     void cancelReturns204AndRemovesTheSession() throws Exception {
         String uploadId = initUpload("{\"mediaType\":\"image/png\",\"totalSize\":4}");
 
-        mockMvc.perform(delete("/v1/uploads/{uploadId}", uploadId))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/uploads/{uploadId}", uploadId))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(delete("/v1/uploads/{uploadId}", uploadId))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/uploads/{uploadId}", uploadId))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CanvasErrorCode.UPLOAD_SESSION_NOT_FOUND.code()));
     }
 
     private String initUpload(String body) throws Exception {
-        MvcResult result = mockMvc.perform(post("/v1/uploads").contentType(APPLICATION_JSON).content(body))
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/uploads").contentType(APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andReturn();
         return JsonPath.read(result.getResponse().getContentAsString(), "$.uploadId");
@@ -182,7 +182,7 @@ class UploadControllerTest {
 
     private org.springframework.test.web.servlet.ResultActions putChunk(String uploadId, int index, String content)
             throws Exception {
-        return mockMvc.perform(put("/v1/uploads/{uploadId}/chunks/{index}", uploadId, index)
+        return mockMvc.perform(put("/apis/right-hand.tolim.cn/v1/uploads/{uploadId}/chunks/{index}", uploadId, index)
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .content(content));
     }

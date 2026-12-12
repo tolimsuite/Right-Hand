@@ -52,7 +52,7 @@ class CanvasPresenceControllerTest {
     void heartbeatReturns200WithTheEchoedParticipant() throws Exception {
         canvases.store(CANVAS_ID);
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"participantId":"alice","displayName":"Alice","cursor":{"x":12.5,"y":-3.0},
@@ -73,7 +73,7 @@ class CanvasPresenceControllerTest {
     void heartbeatWithoutACursorOrSelectionLeavesThemEmpty() throws Exception {
         canvases.store(CANVAS_ID);
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"participantId\":\"bob\"}"))
                 .andExpect(status().isOk())
@@ -86,24 +86,24 @@ class CanvasPresenceControllerTest {
     void heartbeatRejectsMalformedPayloads() throws Exception {
         canvases.store(CANVAS_ID);
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"participantId\":\" \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ARGUMENT.code()));
-        mockMvc.perform(post("/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"participantId\":\"alice\",\"cursor\":{\"x\":1.0}}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ARGUMENT.code()));
-        mockMvc.perform(post("/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"participantId":"alice","selectedNodeIds":[%s]}
                                 """.formatted(String.join(",", Collections.nCopies(33, "\"" + NODE_ID + "\"")))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ARGUMENT.code()));
-        mockMvc.perform(post("/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"participantId\":\"alice\",\"selectedNodeIds\":[\"not-a-uuid\"]}"))
                 .andExpect(status().isBadRequest())
@@ -112,7 +112,7 @@ class CanvasPresenceControllerTest {
 
     @Test
     void heartbeatRejectsAnUnknownCanvas() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/presence", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"participantId\":\"alice\"}"))
                 .andExpect(status().isNotFound())
@@ -127,7 +127,7 @@ class CanvasPresenceControllerTest {
         presenceService.heartbeat(CANVAS_ID, new CanvasParticipantUpdate(
                 "alice", "Alice", null, List.of()));
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}/presence", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/presence", CANVAS_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.participants.length()").value(2))
                 .andExpect(jsonPath("$.participants[0].participantId").value("alice"))
@@ -144,7 +144,7 @@ class CanvasPresenceControllerTest {
                 "bob", "Bob", null, List.of()));
         clock.advance(Duration.ofSeconds(1));
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}/presence", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/presence", CANVAS_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.participants.length()").value(1))
                 .andExpect(jsonPath("$.participants[0].participantId").value("bob"));
@@ -152,7 +152,7 @@ class CanvasPresenceControllerTest {
 
     @Test
     void listRejectsAnUnknownCanvas() throws Exception {
-        mockMvc.perform(get("/v1/canvases/{canvasId}/presence", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/presence", CANVAS_ID.value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CanvasErrorCode.CANVAS_NOT_FOUND.code()));
     }

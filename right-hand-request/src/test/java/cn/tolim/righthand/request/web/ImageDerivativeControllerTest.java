@@ -42,7 +42,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ImageDerivativeControllerTest {
 
     private static final Instant NOW = Instant.parse("2026-12-11T00:00:00Z");
-    private static final Pattern LOCATION_PATTERN = Pattern.compile("^/v1/assets/([0-9a-f-]{36})/content$");
+    private static final Pattern LOCATION_PATTERN = Pattern.compile("^/apis/right-hand.tolim.cn/v1/assets/([0-9a-f-]{36})/content$");
 
     static {
         System.setProperty("java.awt.headless", "true");
@@ -62,7 +62,7 @@ class ImageDerivativeControllerTest {
     void deriveReturns201WithTheDerivedMetadataAndItsContentLocation() throws Exception {
         MediaAsset source = storedImage("image/png", png(4, 4));
 
-        MvcResult result = mockMvc.perform(post("/v1/assets/{assetId}/image-derivatives", source.assetId().value())
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/image-derivatives", source.assetId().value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operations":[
@@ -92,7 +92,7 @@ class ImageDerivativeControllerTest {
     void deriveReencodesToJpegOnRequest() throws Exception {
         MediaAsset source = storedImage("image/png", png(2, 2));
 
-        mockMvc.perform(post("/v1/assets/{assetId}/image-derivatives", source.assetId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/image-derivatives", source.assetId().value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"operations\":[{\"type\":\"format\",\"format\":\"jpeg\"}]}"))
                 .andExpect(status().isCreated())
@@ -104,7 +104,7 @@ class ImageDerivativeControllerTest {
     void deriveRejectsAnUnknownSourceAsset() throws Exception {
         when(assets.findById(any(Id.class))).thenReturn(Optional.empty());
 
-        mockMvc.perform(post("/v1/assets/{assetId}/image-derivatives", Id.generate().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/image-derivatives", Id.generate().value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"operations\":[{\"type\":\"rotate\",\"degrees\":90}]}"))
                 .andExpect(status().isNotFound())
@@ -115,7 +115,7 @@ class ImageDerivativeControllerTest {
     void deriveRejectsANonImageSource() throws Exception {
         MediaAsset source = storedImage("video/mp4", png(2, 2));
 
-        mockMvc.perform(post("/v1/assets/{assetId}/image-derivatives", source.assetId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/image-derivatives", source.assetId().value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"operations\":[{\"type\":\"rotate\",\"degrees\":90}]}"))
                 .andExpect(status().isUnprocessableEntity())
@@ -126,7 +126,7 @@ class ImageDerivativeControllerTest {
     void deriveRejectsACropOutsideTheSource() throws Exception {
         MediaAsset source = storedImage("image/png", png(2, 2));
 
-        mockMvc.perform(post("/v1/assets/{assetId}/image-derivatives", source.assetId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/image-derivatives", source.assetId().value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"operations\":[{\"type\":\"crop\",\"x\":1,\"y\":1,\"width\":2,\"height\":2}]}"))
                 .andExpect(status().isUnprocessableEntity())
@@ -137,7 +137,7 @@ class ImageDerivativeControllerTest {
     void deriveRejectsAnOpacityOutsideTheUnitInterval() throws Exception {
         MediaAsset source = storedImage("image/png", png(2, 2));
 
-        mockMvc.perform(post("/v1/assets/{assetId}/image-derivatives", source.assetId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/image-derivatives", source.assetId().value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operations":[{"type":"watermark","text":"AIGC","position":"center",
@@ -151,7 +151,7 @@ class ImageDerivativeControllerTest {
     void deriveRejectsAnEmptyOperationList() throws Exception {
         MediaAsset source = storedImage("image/png", png(2, 2));
 
-        mockMvc.perform(post("/v1/assets/{assetId}/image-derivatives", source.assetId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/image-derivatives", source.assetId().value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"operations\":[]}"))
                 .andExpect(status().isBadRequest())
@@ -162,7 +162,7 @@ class ImageDerivativeControllerTest {
     void deriveRejectsAnUnknownOperationType() throws Exception {
         MediaAsset source = storedImage("image/png", png(2, 2));
 
-        mockMvc.perform(post("/v1/assets/{assetId}/image-derivatives", source.assetId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/image-derivatives", source.assetId().value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"operations\":[{\"type\":\"blur\",\"radius\":2}]}"))
                 .andExpect(status().isBadRequest())
@@ -173,7 +173,7 @@ class ImageDerivativeControllerTest {
     void deriveRejectsANonQuarterTurnRotation() throws Exception {
         MediaAsset source = storedImage("image/png", png(2, 2));
 
-        mockMvc.perform(post("/v1/assets/{assetId}/image-derivatives", source.assetId().value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/image-derivatives", source.assetId().value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"operations\":[{\"type\":\"rotate\",\"degrees\":45}]}"))
                 .andExpect(status().isBadRequest())
@@ -182,7 +182,7 @@ class ImageDerivativeControllerTest {
 
     @Test
     void deriveRejectsAnInvalidAssetId() throws Exception {
-        mockMvc.perform(post("/v1/assets/{assetId}/image-derivatives", "not-an-id")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/{assetId}/image-derivatives", "not-an-id")
                         .contentType(APPLICATION_JSON)
                         .content("{\"operations\":[{\"type\":\"rotate\",\"degrees\":90}]}"))
                 .andExpect(status().isBadRequest())

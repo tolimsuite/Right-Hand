@@ -9,6 +9,7 @@ from collections.abc import Callable
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
+from config.api import API_PREFIX
 from config.settings import Settings
 from entry.mcp_tools import RequestScope, build_tools
 from entry.platform_tools import PlatformHttpClientHolder, build_platform_tools
@@ -18,7 +19,7 @@ from write.persistence import MemoryStore
 
 _logger = logging.getLogger(__name__)
 
-ROUTER_PREFIX = "/v1"
+ROUTER_PREFIX = API_PREFIX
 PROTOCOL_HEADER = "MCP-Protocol-Version"
 
 

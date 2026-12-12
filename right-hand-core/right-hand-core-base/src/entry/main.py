@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, FastAPI, Query, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from config.api import API_PREFIX
 from config.settings import Settings
 from contracts.agent_api import ErrorResponse, HealthResponse, RunRequest, RunResponse, TaskStatus
 from entry.kernel_routes import create_kernel_router, memory_kernel_error_handler
@@ -91,12 +92,12 @@ def health() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
-@app.get("/v1/skills")
+@app.get(API_PREFIX + "/skills")
 def list_skill_versions() -> SkillsResponse:
     return SkillsResponse(skills=[_descriptor(skill) for skill in list_skills()])
 
 
-@app.post("/v1/runs")
+@app.post(API_PREFIX + "/runs")
 async def create_run(request: RunRequest) -> RunResponse:
     state = _run_state(request.taskId)
     with state.lock:
@@ -106,7 +107,7 @@ async def create_run(request: RunRequest) -> RunResponse:
 
 
 @app.post(
-    "/v1/runs/{task_id}/cancel",
+    API_PREFIX + "/runs/{task_id}/cancel",
     status_code=204,
     responses={
         404: {"model": ErrorResponse, "description": "unknown task id"},
@@ -248,7 +249,7 @@ def memory_scope(
 
 _memory_store: MemoryStore | None = None
 _recall_metrics = RecallMetrics()
-_memory_router = APIRouter(prefix="/v1/memory", tags=["memory"])
+_memory_router = APIRouter(prefix=API_PREFIX + "/memory", tags=["memory"])
 
 
 def memory_store() -> MemoryStore:

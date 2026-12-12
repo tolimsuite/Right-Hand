@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class VoiceProfileControllerTest {
 
     private static final Instant NOW = Instant.parse("2026-12-11T00:00:00Z");
-    private static final Pattern LOCATION_PATTERN = Pattern.compile("^/v1/voice-profiles/([0-9a-f-]{36})$");
+    private static final Pattern LOCATION_PATTERN = Pattern.compile("^/apis/right-hand.tolim.cn/v1/voice-profiles/([0-9a-f-]{36})$");
 
     private final VoiceProfileRepository voiceProfiles = mock(VoiceProfileRepository.class);
     private final AssetRepository assets = mock(AssetRepository.class);
@@ -50,7 +50,7 @@ class VoiceProfileControllerTest {
 
     @Test
     void createReturns201WithLocationAndReadyByDefault() throws Exception {
-        MvcResult result = mockMvc.perform(post("/v1/voice-profiles")
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/voice-profiles")
                         .contentType(APPLICATION_JSON)
                         .content("{\"name\":\"Narrator\",\"provider\":\"openai\",\"model\":\"tts-1\"}"))
                 .andExpect(status().isCreated())
@@ -65,7 +65,7 @@ class VoiceProfileControllerTest {
         String body = result.getResponse().getContentAsString();
         String location = result.getResponse().getHeader(HttpHeaders.LOCATION);
         assertTrue(LOCATION_PATTERN.matcher(location).matches());
-        assertEquals("/v1/voice-profiles/" + JsonPath.read(body, "$.voiceProfileId"), location);
+        assertEquals("/apis/right-hand.tolim.cn/v1/voice-profiles/" + JsonPath.read(body, "$.voiceProfileId"), location);
         verify(voiceProfiles).save(any(VoiceProfile.class));
     }
 
@@ -74,7 +74,7 @@ class VoiceProfileControllerTest {
         MediaAsset sample = sampleAsset();
         when(assets.findById(sample.assetId())).thenReturn(Optional.of(sample));
 
-        mockMvc.perform(post("/v1/voice-profiles")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/voice-profiles")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"name":"Narrator","provider":"openai","model":"tts-1",
@@ -89,7 +89,7 @@ class VoiceProfileControllerTest {
     void createRejectsAnUnknownSampleAsset() throws Exception {
         when(assets.findById(any(Id.class))).thenReturn(Optional.empty());
 
-        mockMvc.perform(post("/v1/voice-profiles")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/voice-profiles")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"name":"Narrator","provider":"openai","model":"tts-1",
@@ -101,7 +101,7 @@ class VoiceProfileControllerTest {
 
     @Test
     void createRejectsAMissingName() throws Exception {
-        mockMvc.perform(post("/v1/voice-profiles")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/voice-profiles")
                         .contentType(APPLICATION_JSON)
                         .content("{\"provider\":\"openai\",\"model\":\"tts-1\"}"))
                 .andExpect(status().isBadRequest())
@@ -110,7 +110,7 @@ class VoiceProfileControllerTest {
 
     @Test
     void createRejectsAnUnknownStatus() throws Exception {
-        mockMvc.perform(post("/v1/voice-profiles")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/voice-profiles")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"name":"Narrator","provider":"openai","model":"tts-1","status":"ready"}
@@ -126,7 +126,7 @@ class VoiceProfileControllerTest {
         when(voiceProfiles.findAll(2, 2)).thenReturn(List.of(first, second));
         when(voiceProfiles.count()).thenReturn(5L);
 
-        mockMvc.perform(get("/v1/voice-profiles").param("page", "1").param("size", "2"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/voice-profiles").param("page", "1").param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].name").value("First"))
@@ -140,7 +140,7 @@ class VoiceProfileControllerTest {
 
     @Test
     void listRejectsANonNumericPage() throws Exception {
-        mockMvc.perform(get("/v1/voice-profiles").param("page", "first"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/voice-profiles").param("page", "first"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
@@ -150,7 +150,7 @@ class VoiceProfileControllerTest {
         VoiceProfile profile = profile("Narrator");
         when(voiceProfiles.findById(profile.voiceProfileId())).thenReturn(Optional.of(profile));
 
-        mockMvc.perform(get("/v1/voice-profiles/{voiceProfileId}", profile.voiceProfileId().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/voice-profiles/{voiceProfileId}", profile.voiceProfileId().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.voiceProfileId").value(profile.voiceProfileId().value()))
                 .andExpect(jsonPath("$.name").value("Narrator"))
@@ -161,14 +161,14 @@ class VoiceProfileControllerTest {
     void findRejectsAnUnknownProfile() throws Exception {
         when(voiceProfiles.findById(any(Id.class))).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/v1/voice-profiles/{voiceProfileId}", Id.generate().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/voice-profiles/{voiceProfileId}", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
 
     @Test
     void findRejectsAMalformedId() throws Exception {
-        mockMvc.perform(get("/v1/voice-profiles/{voiceProfileId}", "not-an-id"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/voice-profiles/{voiceProfileId}", "not-an-id"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
@@ -178,7 +178,7 @@ class VoiceProfileControllerTest {
         Id voiceProfileId = Id.generate();
         when(voiceProfiles.delete(voiceProfileId)).thenReturn(true);
 
-        mockMvc.perform(delete("/v1/voice-profiles/{voiceProfileId}", voiceProfileId.value()))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/voice-profiles/{voiceProfileId}", voiceProfileId.value()))
                 .andExpect(status().isNoContent());
     }
 
@@ -186,7 +186,7 @@ class VoiceProfileControllerTest {
     void deleteRejectsAnUnknownProfile() throws Exception {
         when(voiceProfiles.delete(any(Id.class))).thenReturn(false);
 
-        mockMvc.perform(delete("/v1/voice-profiles/{voiceProfileId}", Id.generate().value()))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/voice-profiles/{voiceProfileId}", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }

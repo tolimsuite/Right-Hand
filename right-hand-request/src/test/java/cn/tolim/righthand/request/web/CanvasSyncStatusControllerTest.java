@@ -43,7 +43,7 @@ class CanvasSyncStatusControllerTest {
         tasks.save(task(TaskStatus.RUNNING));
         tasks.save(task(TaskStatus.SUCCEEDED));
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}/sync-status", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/sync-status", CANVAS_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.leases.length()").value(2))
                 .andExpect(jsonPath("$.leases[0].nodeId").value(FIRST_NODE_ID.value()))
@@ -55,7 +55,7 @@ class CanvasSyncStatusControllerTest {
 
     @Test
     void statusIsEmptyForAnIdleCanvas() throws Exception {
-        mockMvc.perform(get("/v1/canvases/{canvasId}/sync-status", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/sync-status", CANVAS_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.leases.length()").value(0))
                 .andExpect(jsonPath("$.activeTasks").value(0));
@@ -63,7 +63,7 @@ class CanvasSyncStatusControllerTest {
 
     @Test
     void statusRejectsAnUnparseableCanvasId() throws Exception {
-        mockMvc.perform(get("/v1/canvases/{canvasId}/sync-status", "not-a-uuid"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/sync-status", "not-a-uuid"))
                 .andExpect(status().isBadRequest());
     }
 

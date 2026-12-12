@@ -26,7 +26,7 @@ class GlobalExceptionHandlerTest {
     void mapsBizExceptionToItsHttpStatusAndEnvelope() {
         ResponseEntity<ApiResponse<Void>> response = handler.handleBizException(
                 new BizException(CommunalErrorCode.NOT_FOUND, "abc"),
-                new MockHttpServletRequest("GET", "/v1/tasks/abc"), Locale.ENGLISH);
+                new MockHttpServletRequest("GET", "/apis/right-hand.tolim.cn/v1/tasks/abc"), Locale.ENGLISH);
 
         assertEquals(404, response.getStatusCode().value());
         assertNotNull(response.getBody());
@@ -41,7 +41,7 @@ class GlobalExceptionHandlerTest {
         try {
             ResponseEntity<ApiResponse<Void>> response = handler.handleBizException(
                     new BizException(CommunalErrorCode.INVALID_ARGUMENT, "canvasId"),
-                    new MockHttpServletRequest("POST", "/v1/tasks"), Locale.ENGLISH);
+                    new MockHttpServletRequest("POST", "/apis/right-hand.tolim.cn/v1/tasks"), Locale.ENGLISH);
 
             assertEquals("trace-123", response.getBody().traceId());
         } finally {
@@ -53,7 +53,7 @@ class GlobalExceptionHandlerTest {
     void mapsUnreadableRequestsToInvalidArgument() {
         ResponseEntity<ApiResponse<Void>> response = handler.handleInvalidRequest(
                 new HttpMessageNotReadableException("bad body", new MockHttpInputMessage(new byte[0])),
-                new MockHttpServletRequest("POST", "/v1/tasks"), Locale.ENGLISH);
+                new MockHttpServletRequest("POST", "/apis/right-hand.tolim.cn/v1/tasks"), Locale.ENGLISH);
 
         assertEquals(400, response.getStatusCode().value());
         assertEquals("COMMUNAL_1000", response.getBody().code());
@@ -63,7 +63,7 @@ class GlobalExceptionHandlerTest {
     void mapsRangeNotSatisfiableToItsOwnEnvelope() {
         ResponseEntity<ApiResponse<Void>> response = handler.handleRangeNotSatisfiable(
                 new RangeNotSatisfiableException(),
-                new MockHttpServletRequest("GET", "/v1/assets/abc/content"));
+                new MockHttpServletRequest("GET", "/apis/right-hand.tolim.cn/v1/assets/abc/content"));
 
         assertEquals(416, response.getStatusCode().value());
         assertNotNull(response.getBody());
@@ -76,7 +76,7 @@ class GlobalExceptionHandlerTest {
     void mapsUnexpectedExceptionsToAFixedServerError() {
         ResponseEntity<ApiResponse<Void>> response = handler.handleUnexpectedException(
                 new IllegalStateException("SQL select * from tasks at cn.tolim.Secret"),
-                new MockHttpServletRequest("GET", "/v1/tasks"));
+                new MockHttpServletRequest("GET", "/apis/right-hand.tolim.cn/v1/tasks"));
 
         assertEquals(500, response.getStatusCode().value());
         assertEquals("COMMUNAL_1011", response.getBody().code());

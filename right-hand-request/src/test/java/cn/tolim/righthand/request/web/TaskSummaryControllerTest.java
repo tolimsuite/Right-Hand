@@ -37,7 +37,7 @@ class TaskSummaryControllerTest {
         repository.save(task(CANVAS_ID, TaskStatus.CANCELLED));
         repository.save(task(OTHER_CANVAS_ID, TaskStatus.RUNNING));
 
-        mockMvc.perform(get("/v1/tasks/summary").param("canvasId", CANVAS_ID))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/summary").param("canvasId", CANVAS_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pending").value(1))
                 .andExpect(jsonPath("$.running").value(1))
@@ -53,7 +53,7 @@ class TaskSummaryControllerTest {
         repository.save(task(CANVAS_ID, TaskStatus.SUCCEEDED));
         repository.save(task(OTHER_CANVAS_ID, TaskStatus.FAILED));
 
-        mockMvc.perform(get("/v1/tasks/summary"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/summary"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.succeeded").value(1))
                 .andExpect(jsonPath("$.failed").value(1))
@@ -62,7 +62,7 @@ class TaskSummaryControllerTest {
 
     @Test
     void returnsZerosForAnIdleCanvas() throws Exception {
-        mockMvc.perform(get("/v1/tasks/summary").param("canvasId", CANVAS_ID))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/summary").param("canvasId", CANVAS_ID))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(0))
                 .andExpect(jsonPath("$.pending").value(0));
@@ -70,7 +70,7 @@ class TaskSummaryControllerTest {
 
     @Test
     void rejectsANonUuidCanvasId() throws Exception {
-        mockMvc.perform(get("/v1/tasks/summary").param("canvasId", "not-a-uuid"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/summary").param("canvasId", "not-a-uuid"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }

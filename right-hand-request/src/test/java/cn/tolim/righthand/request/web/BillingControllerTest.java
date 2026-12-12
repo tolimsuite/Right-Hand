@@ -55,7 +55,7 @@ class BillingControllerTest {
     void balanceReturnsTheWalletAmountAndCurrency() throws Exception {
         billing.balance = Money.of("12.34", "USD");
 
-        mockMvc.perform(get("/v1/billing/balance"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/billing/balance"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.amount").value("12.34"))
                 .andExpect(jsonPath("$.currency").value("USD"));
@@ -65,7 +65,7 @@ class BillingControllerTest {
     void balanceOfAnUnknownWalletReturns404() throws Exception {
         billing.balanceFailure = new BizException(OpsErrorCode.WALLET_NOT_FOUND, "wallet-1");
 
-        mockMvc.perform(get("/v1/billing/balance"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/billing/balance"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("OPS_6000"));
     }
@@ -74,7 +74,7 @@ class BillingControllerTest {
     void creditReturnsTheUpdatedBalanceAndForwardsTheReference() throws Exception {
         billing.balance = Money.of("30.00", "CNY");
 
-        mockMvc.perform(post("/v1/billing/credit")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/credit")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"amount":"20.00","currency":"CNY","reference":"top-up-1"}
@@ -89,7 +89,7 @@ class BillingControllerTest {
 
     @Test
     void creditRejectsAMalformedAmount() throws Exception {
-        mockMvc.perform(post("/v1/billing/credit")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/credit")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"amount":"-20","currency":"CNY","reference":"top-up-1"}
@@ -102,7 +102,7 @@ class BillingControllerTest {
 
     @Test
     void creditRejectsAMissingReference() throws Exception {
-        mockMvc.perform(post("/v1/billing/credit")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/credit")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"amount":"20.00","currency":"CNY"}
@@ -117,7 +117,7 @@ class BillingControllerTest {
     void creditRejectsACurrencyMismatch() throws Exception {
         billing.creditFailure = new BizException(OpsErrorCode.INVALID_AMOUNT, "CNY");
 
-        mockMvc.perform(post("/v1/billing/credit")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/credit")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"amount":"20.00","currency":"CNY","reference":"top-up-1"}
@@ -132,7 +132,7 @@ class BillingControllerTest {
         Id ledgerId = Id.generate();
         ledgerQuery.ledger = Optional.of(new TaskLedger(taskId, ledgerId, 500L, "CNY", LedgerState.RESERVED));
 
-        mockMvc.perform(get("/v1/billing/tasks/{taskId}", taskId.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/billing/tasks/{taskId}", taskId.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.taskId").value(taskId.value()))
                 .andExpect(jsonPath("$.ledgerId").value(ledgerId.value()))
@@ -143,21 +143,21 @@ class BillingControllerTest {
 
     @Test
     void ledgerOfAnUnknownTaskReturns404() throws Exception {
-        mockMvc.perform(get("/v1/billing/tasks/{taskId}", Id.generate().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/billing/tasks/{taskId}", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"));
     }
 
     @Test
     void ledgerRejectsANonUuidTaskId() throws Exception {
-        mockMvc.perform(get("/v1/billing/tasks/{taskId}", "not-a-uuid"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/billing/tasks/{taskId}", "not-a-uuid"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
     @Test
     void quoteNormalizesTheEstimateToScaleTwoAndTheCanonicalCurrency() throws Exception {
-        mockMvc.perform(post("/v1/billing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"estimatedCost":"12.345","currency":"cny"}
@@ -169,7 +169,7 @@ class BillingControllerTest {
 
     @Test
     void quoteRejectsANegativeEstimate() throws Exception {
-        mockMvc.perform(post("/v1/billing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"estimatedCost":"-0.01","currency":"CNY"}
@@ -180,7 +180,7 @@ class BillingControllerTest {
 
     @Test
     void quoteRejectsAMalformedAmount() throws Exception {
-        mockMvc.perform(post("/v1/billing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"estimatedCost":"ten dollars","currency":"CNY"}
@@ -191,7 +191,7 @@ class BillingControllerTest {
 
     @Test
     void quoteRejectsAnUnknownCurrency() throws Exception {
-        mockMvc.perform(post("/v1/billing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"estimatedCost":"1.00","currency":"not-a-currency"}
@@ -202,7 +202,7 @@ class BillingControllerTest {
 
     @Test
     void quoteRejectsAMissingEstimate() throws Exception {
-        mockMvc.perform(post("/v1/billing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"currency":"CNY"}
@@ -213,7 +213,7 @@ class BillingControllerTest {
 
     @Test
     void pricingQuoteReturnsTheImageTierPrice() throws Exception {
-        mockMvc.perform(post("/v1/billing/pricing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/pricing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"capability":"image","resolutionTier":"2K","count":3}
@@ -225,7 +225,7 @@ class BillingControllerTest {
 
     @Test
     void pricingQuoteDefaultsToASingleImage() throws Exception {
-        mockMvc.perform(post("/v1/billing/pricing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/pricing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"capability":"image"}
@@ -236,7 +236,7 @@ class BillingControllerTest {
 
     @Test
     void pricingQuoteReturnsTheVideoModePrice() throws Exception {
-        mockMvc.perform(post("/v1/billing/pricing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/pricing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"capability":"video","videoMode":"pro","seconds":4}
@@ -248,7 +248,7 @@ class BillingControllerTest {
 
     @Test
     void pricingQuoteReturnsTheLlmTokenPrice() throws Exception {
-        mockMvc.perform(post("/v1/billing/pricing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/pricing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"capability":"llm","inputTokens":1000,"outputTokens":1000}
@@ -259,7 +259,7 @@ class BillingControllerTest {
 
     @Test
     void pricingQuoteRejectsANegativeCount() throws Exception {
-        mockMvc.perform(post("/v1/billing/pricing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/pricing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"capability":"image","count":-1}
@@ -270,7 +270,7 @@ class BillingControllerTest {
 
     @Test
     void pricingQuoteRejectsAMissingCapability() throws Exception {
-        mockMvc.perform(post("/v1/billing/pricing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/pricing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"resolutionTier":"2K"}
@@ -281,7 +281,7 @@ class BillingControllerTest {
 
     @Test
     void pricingQuoteRejectsAnUnknownCapability() throws Exception {
-        mockMvc.perform(post("/v1/billing/pricing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/pricing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"capability":"audio"}
@@ -292,7 +292,7 @@ class BillingControllerTest {
 
     @Test
     void pricingQuoteFallsBackToTheUntieredVideoRule() throws Exception {
-        mockMvc.perform(post("/v1/billing/pricing/quote")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/pricing/quote")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"capability":"video","videoMode":"cinematic","seconds":2}
@@ -305,7 +305,7 @@ class BillingControllerTest {
     void releaseReturns200AndReleasesTheReservationOnce() throws Exception {
         Id taskId = Id.generate();
 
-        mockMvc.perform(post("/v1/billing/tasks/{taskId}/release", taskId.value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/tasks/{taskId}/release", taskId.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("OK"));
 
@@ -316,14 +316,14 @@ class BillingControllerTest {
     void releaseOfASettledReservationReturns409() throws Exception {
         billing.releaseFailure = new BizException(OpsErrorCode.RESERVATION_MISSING, "task-1");
 
-        mockMvc.perform(post("/v1/billing/tasks/{taskId}/release", Id.generate().value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/tasks/{taskId}/release", Id.generate().value()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("OPS_6002"));
     }
 
     @Test
     void releaseRejectsANonUuidTaskId() throws Exception {
-        mockMvc.perform(post("/v1/billing/tasks/{taskId}/release", "not-a-uuid"))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/billing/tasks/{taskId}/release", "not-a-uuid"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
 

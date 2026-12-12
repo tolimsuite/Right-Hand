@@ -53,14 +53,14 @@ class TaskControllerTest {
 
     @Test
     void createStoresAndEnqueuesAPendingTask() throws Exception {
-        MvcResult result = mockMvc.perform(post("/v1/tasks")
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","prompt":"draw a cat","canvasVersion":3,
                                  "providerId":"openai","modelId":"gpt-image-1","options":{"model":"gpt"}}
                                 """.formatted(CANVAS_ID)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", matchesPattern("/v1/tasks/[0-9a-f-]{36}")))
+                .andExpect(header().string("Location", matchesPattern("/apis/right-hand.tolim.cn/v1/tasks/[0-9a-f-]{36}")))
                 .andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.taskId").value(matchesPattern("[0-9a-f-]{36}")))
                 .andReturn();
@@ -81,7 +81,7 @@ class TaskControllerTest {
 
     @Test
     void createWithoutOptionsStoresAnEmptyMapAndAbsentProviderAndModel() throws Exception {
-        mockMvc.perform(post("/v1/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","prompt":"draw","canvasVersion":0}
@@ -99,7 +99,7 @@ class TaskControllerTest {
         Task active = task(TaskStatus.RUNNING, null);
         repository.save(active);
 
-        mockMvc.perform(post("/v1/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","prompt":"draw again","canvasVersion":3}
@@ -116,7 +116,7 @@ class TaskControllerTest {
     void createSucceedsOnceThePreviousTaskIsTerminal() throws Exception {
         repository.save(task(TaskStatus.SUCCEEDED, null));
 
-        mockMvc.perform(post("/v1/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","prompt":"draw again","canvasVersion":4}
@@ -129,7 +129,7 @@ class TaskControllerTest {
 
     @Test
     void createRejectsAMissingPrompt() throws Exception {
-        mockMvc.perform(post("/v1/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","canvasVersion":1}
@@ -141,7 +141,7 @@ class TaskControllerTest {
 
     @Test
     void createRejectsAMissingCanvasVersion() throws Exception {
-        mockMvc.perform(post("/v1/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","prompt":"draw"}
@@ -152,7 +152,7 @@ class TaskControllerTest {
 
     @Test
     void createRejectsABlankProviderId() throws Exception {
-        mockMvc.perform(post("/v1/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"%s","prompt":"draw","canvasVersion":1,"providerId":" "}
@@ -163,7 +163,7 @@ class TaskControllerTest {
 
     @Test
     void createRejectsMalformedJson() throws Exception {
-        mockMvc.perform(post("/v1/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("not-json"))
                 .andExpect(status().isBadRequest())
@@ -172,7 +172,7 @@ class TaskControllerTest {
 
     @Test
     void createRejectsANonUuidCanvasId() throws Exception {
-        mockMvc.perform(post("/v1/tasks")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"canvasId":"not-a-uuid","prompt":"draw","canvasVersion":1}
@@ -186,7 +186,7 @@ class TaskControllerTest {
         Task task = task(TaskStatus.RUNNING, null);
         repository.save(task);
 
-        mockMvc.perform(get("/v1/tasks/{taskId}", task.taskId().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}", task.taskId().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.taskId").value(task.taskId().value()))
                 .andExpect(jsonPath("$.canvasId").value(CANVAS_ID))
@@ -203,7 +203,7 @@ class TaskControllerTest {
         Task task = task(TaskStatus.FAILED, new TaskFailure("AGENT_FAILED", "Agent run failed"));
         repository.save(task);
 
-        mockMvc.perform(get("/v1/tasks/{taskId}", task.taskId().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}", task.taskId().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("FAILED"))
                 .andExpect(jsonPath("$.failureCode").value("AGENT_FAILED"))
@@ -212,7 +212,7 @@ class TaskControllerTest {
 
     @Test
     void findUnknownTaskReturns404() throws Exception {
-        mockMvc.perform(get("/v1/tasks/{taskId}", Id.generate().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1008"))
                 .andExpect(jsonPath("$.traceId").isNotEmpty())
@@ -221,7 +221,7 @@ class TaskControllerTest {
 
     @Test
     void findInvalidTaskIdReturns400() throws Exception {
-        mockMvc.perform(get("/v1/tasks/{taskId}", "not-a-uuid"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/tasks/{taskId}", "not-a-uuid"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
@@ -231,7 +231,7 @@ class TaskControllerTest {
         Task task = task(TaskStatus.RUNNING, null);
         repository.save(task);
 
-        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", task.taskId().value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/cancel", task.taskId().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.taskId").value(task.taskId().value()))
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
@@ -248,7 +248,7 @@ class TaskControllerTest {
         Task task = task(TaskStatus.RUNNING, null);
         repository.save(task);
 
-        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", task.taskId().value()).param("forfeit", "true"))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/cancel", task.taskId().value()).param("forfeit", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
 
@@ -262,7 +262,7 @@ class TaskControllerTest {
         Task cancelled = task(TaskStatus.CANCELLED, null);
         repository.save(cancelled);
 
-        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", cancelled.taskId().value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/cancel", cancelled.taskId().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CANCELLED"));
 
@@ -276,7 +276,7 @@ class TaskControllerTest {
         Task succeeded = task(TaskStatus.SUCCEEDED, null);
         repository.save(succeeded);
 
-        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", succeeded.taskId().value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/cancel", succeeded.taskId().value()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("TASK_3004"));
 
@@ -287,7 +287,7 @@ class TaskControllerTest {
 
     @Test
     void cancelUnknownTaskReturns404() throws Exception {
-        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", Id.generate().value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/cancel", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("TASK_3000"))
                 .andExpect(jsonPath("$.traceId").isNotEmpty());
@@ -295,7 +295,7 @@ class TaskControllerTest {
 
     @Test
     void cancelRejectsANonUuidTaskId() throws Exception {
-        mockMvc.perform(post("/v1/tasks/{taskId}/cancel", "not-a-uuid"))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/tasks/{taskId}/cancel", "not-a-uuid"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
 

@@ -43,7 +43,7 @@ class BillingLimitControllerTest {
         repository.seed(BillingPeriod.DAILY, "10.00");
         repository.seed(BillingPeriod.MONTHLY, "200.00");
 
-        mockMvc.perform(get("/v1/billing/limits"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/billing/limits"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.limits.length()").value(2))
                 .andExpect(jsonPath("$.limits[0].period").value("DAILY"))
@@ -54,14 +54,14 @@ class BillingLimitControllerTest {
 
     @Test
     void listsAnEmptyLimitsViewWhenNothingIsConfigured() throws Exception {
-        mockMvc.perform(get("/v1/billing/limits"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/billing/limits"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.limits.length()").value(0));
     }
 
     @Test
     void upsertsTheLimitOfTheGivenPeriodAndReturnsTheStoredLimits() throws Exception {
-        mockMvc.perform(put("/v1/billing/limits")
+        mockMvc.perform(put("/apis/right-hand.tolim.cn/v1/billing/limits")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"period":"MONTHLY","amount":"100.5"}
@@ -80,7 +80,7 @@ class BillingLimitControllerTest {
     void upsertReplacesTheAmountOfAnExistingPeriod() throws Exception {
         repository.seed(BillingPeriod.DAILY, "10.00");
 
-        mockMvc.perform(put("/v1/billing/limits")
+        mockMvc.perform(put("/apis/right-hand.tolim.cn/v1/billing/limits")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"period":"DAILY","amount":"25.00"}
@@ -92,7 +92,7 @@ class BillingLimitControllerTest {
 
     @Test
     void rejectsAMalformedAmount() throws Exception {
-        mockMvc.perform(put("/v1/billing/limits")
+        mockMvc.perform(put("/apis/right-hand.tolim.cn/v1/billing/limits")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"period":"DAILY","amount":"ten"}
@@ -105,7 +105,7 @@ class BillingLimitControllerTest {
 
     @Test
     void rejectsANonPositiveAmount() throws Exception {
-        mockMvc.perform(put("/v1/billing/limits")
+        mockMvc.perform(put("/apis/right-hand.tolim.cn/v1/billing/limits")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"period":"DAILY","amount":"-1"}
@@ -113,7 +113,7 @@ class BillingLimitControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
 
-        mockMvc.perform(put("/v1/billing/limits")
+        mockMvc.perform(put("/apis/right-hand.tolim.cn/v1/billing/limits")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"period":"DAILY","amount":"0"}
@@ -126,7 +126,7 @@ class BillingLimitControllerTest {
 
     @Test
     void rejectsAnUnknownPeriod() throws Exception {
-        mockMvc.perform(put("/v1/billing/limits")
+        mockMvc.perform(put("/apis/right-hand.tolim.cn/v1/billing/limits")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"period":"YEARLY","amount":"10.00"}
@@ -137,7 +137,7 @@ class BillingLimitControllerTest {
 
     @Test
     void rejectsAMissingPeriod() throws Exception {
-        mockMvc.perform(put("/v1/billing/limits")
+        mockMvc.perform(put("/apis/right-hand.tolim.cn/v1/billing/limits")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"amount":"10.00"}

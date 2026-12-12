@@ -54,7 +54,7 @@ class ProtocolControllerTest {
 
     @Test
     void listReturnsAnEmptyRegistryBeforeAnythingIsInstalled() throws Exception {
-        mockMvc.perform(get("/v1/protocols"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/protocols"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.protocols").isEmpty());
     }
@@ -64,7 +64,7 @@ class ProtocolControllerTest {
         install("1.0.0", SOURCE);
         install("2.0.0", OTHER_SOURCE);
 
-        mockMvc.perform(get("/v1/protocols"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/protocols"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.protocols[0].name").value("canvas-bridge"))
                 .andExpect(jsonPath("$.protocols[0].version").value("2.0.0"))
@@ -78,7 +78,7 @@ class ProtocolControllerTest {
         install("1.0.0", SOURCE);
         install("2.0.0", OTHER_SOURCE);
 
-        mockMvc.perform(post("/v1/protocols/canvas-bridge/enable")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/protocols/canvas-bridge/enable")
                         .contentType(APPLICATION_JSON)
                         .content("{\"version\":\"1.0.0\"}"))
                 .andExpect(status().isOk())
@@ -88,7 +88,7 @@ class ProtocolControllerTest {
 
         assertTrue(store.find("canvas-bridge", "1.0.0").enabled());
         assertFalse(store.find("canvas-bridge", "2.0.0").enabled());
-        mockMvc.perform(get("/v1/protocols"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/protocols"))
                 .andExpect(jsonPath("$.protocols[0].version").value("2.0.0"))
                 .andExpect(jsonPath("$.protocols[0].enabled").value(false))
                 .andExpect(jsonPath("$.protocols[1].version").value("1.0.0"))
@@ -99,7 +99,7 @@ class ProtocolControllerTest {
     void enableRejectsAnUnknownVersion() throws Exception {
         install("1.0.0", SOURCE);
 
-        mockMvc.perform(post("/v1/protocols/canvas-bridge/enable")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/protocols/canvas-bridge/enable")
                         .contentType(APPLICATION_JSON)
                         .content("{\"version\":\"9.9.9\"}"))
                 .andExpect(status().isNotFound())
@@ -110,7 +110,7 @@ class ProtocolControllerTest {
     void enableRejectsAMissingVersion() throws Exception {
         install("1.0.0", SOURCE);
 
-        mockMvc.perform(post("/v1/protocols/canvas-bridge/enable")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/protocols/canvas-bridge/enable")
                         .contentType(APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest())
@@ -121,18 +121,18 @@ class ProtocolControllerTest {
     void rollbackRestoresThePreviouslyEnabledVersion() throws Exception {
         install("1.0.0", SOURCE);
         install("2.0.0", OTHER_SOURCE);
-        mockMvc.perform(post("/v1/protocols/canvas-bridge/enable")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/protocols/canvas-bridge/enable")
                         .contentType(APPLICATION_JSON)
                         .content("{\"version\":\"1.0.0\"}"))
                 .andExpect(status().isOk());
         clock.advance(Duration.ofSeconds(1));
-        mockMvc.perform(post("/v1/protocols/canvas-bridge/enable")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/protocols/canvas-bridge/enable")
                         .contentType(APPLICATION_JSON)
                         .content("{\"version\":\"2.0.0\"}"))
                 .andExpect(status().isOk());
         clock.advance(Duration.ofSeconds(1));
 
-        mockMvc.perform(post("/v1/protocols/canvas-bridge/rollback"))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/protocols/canvas-bridge/rollback"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value("1.0.0"))
                 .andExpect(jsonPath("$.enabled").value(true));
@@ -145,14 +145,14 @@ class ProtocolControllerTest {
     void rollbackRejectsAProtocolWithoutAnEnabledHistory() throws Exception {
         install("1.0.0", SOURCE);
 
-        mockMvc.perform(post("/v1/protocols/canvas-bridge/rollback"))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/protocols/canvas-bridge/rollback"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("PLUGIN_4014"));
     }
 
     @Test
     void rollbackRejectsAnUnknownProtocol() throws Exception {
-        mockMvc.perform(post("/v1/protocols/unknown/rollback"))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/protocols/unknown/rollback"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("PLUGIN_4011"));
     }

@@ -38,7 +38,7 @@ class CanvasPreflightControllerTest {
     void reportsOkForAValidBatch() throws Exception {
         fixture.canvas = canvas(7);
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content(batch(operation("element.move", "{\"x\":50,\"y\":60}"))))
                 .andExpect(status().isOk())
@@ -55,7 +55,7 @@ class CanvasPreflightControllerTest {
     void reportsVersionConflict() throws Exception {
         fixture.canvas = canvas(8);
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content(batch(operation("element.move", "{\"x\":50,\"y\":60}"))))
                 .andExpect(status().isOk())
@@ -68,7 +68,7 @@ class CanvasPreflightControllerTest {
     void reportsPreconditionConflict() throws Exception {
         fixture.canvas = canvas(7);
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content(batch(operation("element.update",
                                 "{\"patch\":{\"width\":300},\"before\":{\"width\":999}}"))))
@@ -81,7 +81,7 @@ class CanvasPreflightControllerTest {
     void reportsUnknownOperationType() throws Exception {
         fixture.canvas = canvas(7);
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content(batch(operation("layer.add", "{}"))))
                 .andExpect(status().isOk())
@@ -93,7 +93,7 @@ class CanvasPreflightControllerTest {
     void reportsAMixedBatchPerOperation() throws Exception {
         fixture.canvas = canvas(7);
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content(batch(
                                 operation("element.move", "{\"x\":50,\"y\":60}"),
@@ -110,7 +110,7 @@ class CanvasPreflightControllerTest {
 
     @Test
     void rejectsAnUnknownOperationTypeOutsideTheTypePattern() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content(batch(operation("unknown", "{}"))))
                 .andExpect(status().isBadRequest())
@@ -119,7 +119,7 @@ class CanvasPreflightControllerTest {
 
     @Test
     void rejectsATargetOfAnotherCanvas() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 [{
@@ -138,7 +138,7 @@ class CanvasPreflightControllerTest {
 
     @Test
     void rejectsANullBody() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("null"))
                 .andExpect(status().isBadRequest())
@@ -147,7 +147,7 @@ class CanvasPreflightControllerTest {
 
     @Test
     void rejectsAnUnknownCanvas() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/operations/preflight", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content(batch(operation("element.move", "{\"x\":1,\"y\":2}"))))
                 .andExpect(status().isNotFound())

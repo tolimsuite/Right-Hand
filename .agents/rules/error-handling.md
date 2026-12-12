@@ -27,7 +27,7 @@ application services, and infrastructure adapters in both stacks.
 
 ## Error Body
 
-- The error envelope is frozen by `contracts/openapi/agent-api.yaml`: `code`, `message`, and an
+- The error envelope is frozen by `contracts/openapi/apis_api_agent_v1.yaml`: `code`, `message`, and an
   optional `traceId`. Do not define a second error shape. RFC 9457 Problem Details is not
   adopted.
 - Return a `message` only for client errors, and only text written for the caller. Never return

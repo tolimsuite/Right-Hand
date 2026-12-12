@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Protocol
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 
+from config.api import API_PREFIX
 from config.settings import Settings
 from contracts.agent_api import (
     KernelChatRequest,
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
 
 _logger = logging.getLogger(__name__)
 
-ROUTER_PREFIX = "/v1/kernel"
+ROUTER_PREFIX = API_PREFIX + "/kernel"
 
 
 class RequestScope(Protocol):

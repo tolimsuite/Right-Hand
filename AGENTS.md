@@ -34,13 +34,17 @@ Each module is registered in `settings.gradle` as a `java-library` subproject; o
 | `right-hand-ops` | Operations: audit and billing |
 | `right-hand-request` | Controllers and module assembly; no business logic |
 | `right-hand-app` | The only bootable Spring Boot module (`cn.tolim.righthand.app`) |
+| `api-docs` | OpenAPI document generation and validation; no business code |
 
 Dependency direction: `app` → `request` + `infra`; `request` → the six core modules; core modules
 → `domain` + `communal`; `infra` → `domain` + `communal`. `domain` and `communal` must not depend
 on a framework. `plugin` owns `cn.tolim:cuckoo4j-*` 0.1.x and translates between domain channel
-types and cuckoo4j contracts; no other module depends on it. Module sources live under
+types and cuckoo4j contracts; no other module depends on it. `api-docs` is a documentation-only
+module with no project dependencies. Module sources live under
 `cn.tolim.righthand.<module>`; the boot entry is `cn.tolim.righthand.app.RightHandApplication`
-with `scanBasePackages = "cn.tolim.righthand"`.
+with `scanBasePackages = "cn.tolim.righthand"`. All business API routes start with
+`/apis/right-hand.tolim.cn/v1`, derived from `cn.tolim.righthand.communal.web.ApiPaths.PREFIX` on
+the Java side and `config.api.API_PREFIX` on the Python side.
 
 ## Python Workspace
 
@@ -76,16 +80,16 @@ Frontend applications and realtime collaboration (WebSocket presence).
   polling; ImageIO derivatives and watermark; FFmpeg CONCAT/TRIM/FRAME with a stream-copy fast
   path; voice/subject profiles reference assets only.
 - Agent and tools: LangGraph graph, sessions/branching, steering, subagents, teams + A2A, cron,
-  skill/tool/prompt registries; MCP client plus a read-only `/v1/mcp` server (knowledge/memory/
+  skill/tool/prompt registries; MCP client plus a read-only `/apis/right-hand.tolim.cn/v1/mcp` server (knowledge/memory/
   skills, optional canvas/task reads); moderation gate; optional CDP browser tools; optional
   Langfuse export that never includes prompt text.
 - Memory and knowledge: SQLite WAL + JSONL shards, four-dimension isolation, document CAS, L0-L3
   memory with RRF recall and budgets; per-scope corpora caches refreshed by DB revision counters;
   Markdown/wikilink knowledge pages with BM25 search and a link graph.
-- Memory kernel: `POST /v1/kernel/chat` runs moderation → recall → generation → user/assistant
-  L0 dual write; `POST /v1/kernel/recall` and `/v1/kernel/remember` are the recall and write-back
+- Memory kernel: `POST /apis/right-hand.tolim.cn/v1/kernel/chat` runs moderation → recall → generation → user/assistant
+  L0 dual write; `POST /apis/right-hand.tolim.cn/v1/kernel/recall` and `/apis/right-hand.tolim.cn/v1/kernel/remember` are the recall and write-back
   phases for caller-hosted generation. `MemoryMaintenance` starts with the app
-  (`RIGHT_HAND_MEMORY_MAINTENANCE_ENABLED`, 60s tick) and retries consolidation; `/v1/runs`
+  (`RIGHT_HAND_MEMORY_MAINTENANCE_ENABLED`, 60s tick) and retries consolidation; `/apis/right-hand.tolim.cn/v1/runs`
   records the prompt before the graph and the assistant text after through the same kernel
   helpers; Java `MediaTaskService` calls recall before provider generation and remember after
   success, failing the task into retry when either phase fails.
@@ -94,14 +98,14 @@ Frontend applications and realtime collaboration (WebSocket presence).
 
 ## Contract (v1)
 
-- `contracts/openapi/agent-api.yaml` is the single source of truth. Frozen: the `Operation`
+- `contracts/openapi/apis_api_agent_v1.yaml` is the single source of truth. Frozen: the `Operation`
   envelope, the `TaskStatus` state machine (terminal SUCCEEDED/FAILED/CANCELLED), SSE event names
   and payloads, and canonical lowercase UUID identifiers.
 - v1.1 adds preconditions, replayed receipts, SSE sequence replay and checkpoints; v1.2 adds
-  idempotent cancel; v1.3 adds `POST /v1/runs/stream` (`run.delta` → `run.completed`) and the
-  client-side `task.delta` event; v1.4 adds `POST /v1/kernel/chat` (memory-first generation with
-  user/assistant dual write and scope headers) plus `/v1/kernel/recall` and `/v1/kernel/remember`
-  for caller-hosted generation.
+  idempotent cancel; v1.3 adds `POST /apis/right-hand.tolim.cn/v1/runs/stream` (`run.delta` →
+  `run.completed`) and the client-side `task.delta` event; v1.4 adds the memory-kernel faces
+  (`/kernel/chat`, `/kernel/recall`, `/kernel/remember`); v1.5 migrates every business path to
+  the `/apis/right-hand.tolim.cn/v1` prefix (breaking; `/health` stays outside).
 - Operation batches apply atomically in array order; a version or type mismatch rejects the batch.
   A contract version bump is a contract change; never silently alter v1 schemas or paths.
 
@@ -109,7 +113,11 @@ Frontend applications and realtime collaboration (WebSocket presence).
 
 - Java: `./gradlew build`. Module dependency direction is enforced by `verifyModuleDependencies`;
   `communal` and `domain` enforce JaCoCo gates (90% / 95%).
-- Contract: `npx --yes @redocly/cli lint contracts/openapi/agent-api.yaml`.
+- API docs: `./gradlew :api-docs:generateOpenApiDocs` regenerates the committed
+  `api-docs/openapi/v3_0/apis_api_v1.json` from the springdoc fragment;
+  `validateOpenApiDocs` runs with `check` and `assemble` and fails when a path leaves the
+  `/apis/right-hand.tolim.cn/v1` prefix.
+- Contract: `npx --yes @redocly/cli lint contracts/openapi/apis_api_agent_v1.yaml`.
 - Python: `PYTHONPATH=right-hand-core/right-hand-core-memory/src python3 -m unittest discover -s right-hand-core/right-hand-core-memory -p "test_*.py"`.
   Per-member unittest suites are the pattern; report only checks that actually ran. Agent suite:
   `PYTHONPATH=right-hand-core/right-hand-core-base/src:right-hand-core/right-hand-core-agent/src:right-hand-core/right-hand-core-memory/src:right-hand-core/right-hand-core-inference/src python3 -m unittest discover -s right-hand-core/right-hand-core-agent -p "test_*.py"`.

@@ -94,11 +94,11 @@ class CanvasImportControllerTest {
 
     @Test
     void importRoundTripsTheExportArchiveIntoANewCanvas() throws Exception {
-        MvcResult result = mockMvc.perform(post("/v1/canvases/import")
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/import")
                         .contentType(ZIP)
                         .content(exportService.export(CANVAS_ID)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string(HttpHeaders.LOCATION, startsWith("/v1/canvases/")))
+                .andExpect(header().string(HttpHeaders.LOCATION, startsWith("/apis/right-hand.tolim.cn/v1/canvases/")))
                 .andExpect(jsonPath("$.title").value("Board"))
                 .andExpect(jsonPath("$.version").value(0))
                 .andExpect(jsonPath("$.viewport.zoom").value(2))
@@ -112,7 +112,7 @@ class CanvasImportControllerTest {
 
         String importedCanvasId = JsonPath.read(result.getResponse().getContentAsString(), "$.canvasId");
         assertNotEquals(CANVAS_ID.value(), importedCanvasId);
-        assertEquals("/v1/canvases/" + importedCanvasId, result.getResponse().getHeader(HttpHeaders.LOCATION));
+        assertEquals("/apis/right-hand.tolim.cn/v1/canvases/" + importedCanvasId, result.getResponse().getHeader(HttpHeaders.LOCATION));
 
         Canvas imported = canvases.findById(Id.of(importedCanvasId)).orElseThrow();
         assertEquals(0, imported.version());
@@ -132,7 +132,7 @@ class CanvasImportControllerTest {
         assertEquals(reimported.uri(), imported.nodes().getFirst().data().get("content"));
         assertEquals("png-bytes", new String(storage.contents.get(reimported.uri()), StandardCharsets.UTF_8));
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}", importedCanvasId))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}", importedCanvasId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canvasId").value(importedCanvasId))
                 .andExpect(jsonPath("$.title").value("Board"))
@@ -146,7 +146,7 @@ class CanvasImportControllerTest {
         canvases.store(new Canvas(customCanvasId, 1,
                 List.of(new CanvasNode(SOURCE_NODE_ID, "plugin_custom", 1, 2, 30, 40, Map.of())), List.of()));
 
-        mockMvc.perform(post("/v1/canvases/import")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/import")
                         .contentType(ZIP)
                         .content(exportService.export(customCanvasId)))
                 .andExpect(status().isCreated())
@@ -155,7 +155,7 @@ class CanvasImportControllerTest {
 
     @Test
     void importRejectsABodyThatIsNotAZipArchive() throws Exception {
-        mockMvc.perform(post("/v1/canvases/import")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/import")
                         .contentType(ZIP)
                         .content("plain text".getBytes(StandardCharsets.UTF_8)))
                 .andExpect(status().isBadRequest())
@@ -167,7 +167,7 @@ class CanvasImportControllerTest {
         Map<String, byte[]> entries = unzip(exportService.export(CANVAS_ID));
         entries.put("notes.txt", "unexpected".getBytes(StandardCharsets.UTF_8));
 
-        mockMvc.perform(post("/v1/canvases/import")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/import")
                         .contentType(ZIP)
                         .content(zip(entries)))
                 .andExpect(status().isBadRequest())
@@ -180,7 +180,7 @@ class CanvasImportControllerTest {
         Map<String, byte[]> entries = unzip(exportService.export(CANVAS_ID));
         entries.put("assets/../../escape.png", PNG_BYTES);
 
-        mockMvc.perform(post("/v1/canvases/import")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/import")
                         .contentType(ZIP)
                         .content(zip(entries)))
                 .andExpect(status().isBadRequest())

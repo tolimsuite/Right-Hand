@@ -2,6 +2,7 @@ package cn.tolim.righthand.agent;
 
 import cn.tolim.righthand.communal.error.BizException;
 import cn.tolim.righthand.communal.validation.Validate;
+import cn.tolim.righthand.communal.web.ApiPaths;
 import cn.tolim.righthand.domain.memory.MemoryKernelGateway;
 import cn.tolim.righthand.agent.dto.KernelRecallRequestDto;
 import cn.tolim.righthand.agent.dto.KernelRecallResponseDto;
@@ -18,8 +19,8 @@ import java.nio.charset.StandardCharsets;
 
 public final class HttpMemoryKernelGateway implements MemoryKernelGateway {
 
-    private static final String RECALL_PATH = "/v1/kernel/recall";
-    private static final String REMEMBER_PATH = "/v1/kernel/remember";
+    private static final String RECALL_PATH = ApiPaths.PREFIX + "/kernel/recall";
+    private static final String REMEMBER_PATH = ApiPaths.PREFIX + "/kernel/remember";
     private static final String NO_RESPONSE = "no response";
 
     private final RestClient restClient;

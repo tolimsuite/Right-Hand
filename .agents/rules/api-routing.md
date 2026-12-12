@@ -4,10 +4,11 @@ These rules apply to every HTTP endpoint and generated URL in both stacks.
 
 ## Prefix and Versioning
 
-- Business API routes start with the versioned prefix `/v1`. The Python agent API already uses it
-  (`/v1/runs`); apply the same prefix when the Java public API is defined.
-- The version has a single source of truth: the committed contract document, plus one shared
-  constant per stack. Do not hardcode the full prefix in handlers or generated URLs.
+- Business API routes start with the versioned prefix `/apis/right-hand.tolim.cn/v1` in both
+  stacks. Java derives it from `cn.tolim.righthand.communal.web.ApiPaths.PREFIX`, Python from
+  `config.api.API_PREFIX`, and the committed contract mirrors the same paths.
+- The prefix has a single source of truth per stack: one shared constant referenced by handlers,
+  configuration, and generated URLs. Do not hardcode the full prefix in handlers.
 - Do not expose an unprefixed alias for a business route.
 - A version bump is a contract change: do not silently change paths under an existing version.
 

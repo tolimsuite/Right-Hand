@@ -68,7 +68,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void postsTheRunRequestAndParsesTheSuccessfulResponse() {
-        server.expect(requestTo(BASE_URL + "/v1/runs"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(content().json("""
@@ -116,7 +116,7 @@ class HttpAgentGatewayTest {
     void sendsTheResumeCheckpointWithCanonicalIdentifiers() {
         TaskCheckpoint resumeFrom = new TaskCheckpoint(List.of("provider-1"),
                 List.of(new CheckpointArtifact("file:///artifact.md", SHA, null)), "resume-1", NOW);
-        server.expect(requestTo(BASE_URL + "/v1/runs"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs"))
                 .andExpect(content().json("""
                         {
                           "taskId": "11111111-1111-4111-8111-111111111111",
@@ -142,7 +142,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void mapsConflictToRunInProgress() {
-        server.expect(requestTo(BASE_URL + "/v1/runs"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs"))
                 .andRespond(withStatus(HttpStatus.CONFLICT));
 
         BizException exception = assertThrows(BizException.class, () -> gateway.run(task(), null));
@@ -155,7 +155,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void mapsUnhandledStatusToRequestFailed() {
-        server.expect(requestTo(BASE_URL + "/v1/runs"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs"))
                 .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
 
         BizException exception = assertThrows(BizException.class, () -> gateway.run(task(), null));
@@ -182,7 +182,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void rejectsMalformedSuccessBody() {
-        server.expect(requestTo(BASE_URL + "/v1/runs"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs"))
                 .andRespond(withSuccess("not-json", MediaType.APPLICATION_JSON));
 
         BizException exception = assertThrows(BizException.class, () -> gateway.run(task(), null));
@@ -197,7 +197,7 @@ class HttpAgentGatewayTest {
         RestClient.Builder builder = RestClient.builder();
         MockRestServiceServer trailingSlashServer = MockRestServiceServer.bindTo(builder).build();
         HttpAgentGateway trailingSlashGateway = new HttpAgentGateway(builder.build(), BASE_URL + "/");
-        trailingSlashServer.expect(requestTo(BASE_URL + "/v1/runs"))
+        trailingSlashServer.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs"))
                 .andRespond(withSuccess(succeededResponse(), MediaType.APPLICATION_JSON));
 
         AgentRunResult result = trailingSlashGateway.run(task(), null);
@@ -217,7 +217,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void postsTheCancelRequestAndTreatsNoContentAsSuccess() {
-        server.expect(requestTo(BASE_URL + "/v1/runs/" + TASK_ID + "/cancel"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs/" + TASK_ID + "/cancel"))
                 .andExpect(method(HttpMethod.POST))
                 .andRespond(withStatus(HttpStatus.NO_CONTENT));
 
@@ -228,7 +228,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void treatsAnUnknownRunAsAlreadyCancelled() {
-        server.expect(requestTo(BASE_URL + "/v1/runs/" + TASK_ID + "/cancel"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs/" + TASK_ID + "/cancel"))
                 .andRespond(withStatus(HttpStatus.NOT_FOUND));
 
         gateway.cancel(Id.of(TASK_ID));
@@ -238,7 +238,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void mapsCancelConflictToCancellationRejected() {
-        server.expect(requestTo(BASE_URL + "/v1/runs/" + TASK_ID + "/cancel"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs/" + TASK_ID + "/cancel"))
                 .andRespond(withStatus(HttpStatus.CONFLICT));
 
         BizException exception = assertThrows(BizException.class, () -> gateway.cancel(Id.of(TASK_ID)));
@@ -251,7 +251,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void mapsUnhandledCancelStatusToRequestFailed() {
-        server.expect(requestTo(BASE_URL + "/v1/runs/" + TASK_ID + "/cancel"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs/" + TASK_ID + "/cancel"))
                 .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
 
         BizException exception = assertThrows(BizException.class, () -> gateway.cancel(Id.of(TASK_ID)));
@@ -291,7 +291,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void streamsDeltasAndReturnsTheCompletedResponse() {
-        server.expect(requestTo(BASE_URL + "/v1/runs/stream"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs/stream"))
                 .andExpect(method(HttpMethod.POST))
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andRespond(withSuccess("""
@@ -317,7 +317,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void rejectsOutOfOrderStreamDeltas() {
-        server.expect(requestTo(BASE_URL + "/v1/runs/stream"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs/stream"))
                 .andRespond(withSuccess("""
                         event: run.delta
                         data: {"taskId":"%s","seq":2,"channel":"text","delta":"hello"}
@@ -336,7 +336,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void rejectsAStreamWithoutCompletion() {
-        server.expect(requestTo(BASE_URL + "/v1/runs/stream"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs/stream"))
                 .andRespond(withSuccess("""
                         event: run.delta
                         data: {"taskId":"%s","seq":1,"channel":"text","delta":"hello"}
@@ -353,7 +353,7 @@ class HttpAgentGatewayTest {
 
     @Test
     void mapsStreamingConflictToRunInProgress() {
-        server.expect(requestTo(BASE_URL + "/v1/runs/stream"))
+        server.expect(requestTo(BASE_URL + "/apis/right-hand.tolim.cn/v1/runs/stream"))
                 .andRespond(withStatus(HttpStatus.CONFLICT));
 
         BizException exception = assertThrows(BizException.class,
@@ -367,7 +367,7 @@ class HttpAgentGatewayTest {
     void deliversDeltasBeforeTheStreamCompletes() throws Exception {
         CountDownLatch firstDeltaSeen = new CountDownLatch(1);
         HttpServer streamingServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        streamingServer.createContext("/v1/runs/stream", exchange -> {
+        streamingServer.createContext("/apis/right-hand.tolim.cn/v1/runs/stream", exchange -> {
             exchange.getResponseHeaders().add("Content-Type", MediaType.TEXT_EVENT_STREAM_VALUE);
             exchange.sendResponseHeaders(200, 0);
             try (OutputStream body = exchange.getResponseBody()) {

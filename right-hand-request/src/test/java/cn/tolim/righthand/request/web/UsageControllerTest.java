@@ -37,7 +37,7 @@ class UsageControllerTest {
     void summaryReturnsTheTotalsOfTheDefaultWindow() throws Exception {
         usageQuery.summary = new UsageSummary(9, 4, 1, 1, 1, 3, 500L, 300L, 100L);
 
-        mockMvc.perform(get("/v1/usage/summary"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/usage/summary"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tasks").value(9))
                 .andExpect(jsonPath("$.succeeded").value(4))
@@ -55,7 +55,7 @@ class UsageControllerTest {
 
     @Test
     void summaryAcceptsRfc3339InstantsWithOffsets() throws Exception {
-        mockMvc.perform(get("/v1/usage/summary")
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/usage/summary")
                         .param("from", "2026-12-01T00:00:00Z")
                         .param("to", "2026-12-10T08:00:00+08:00"))
                 .andExpect(status().isOk());
@@ -66,18 +66,18 @@ class UsageControllerTest {
 
     @Test
     void summaryRejectsAMalformedInstant() throws Exception {
-        mockMvc.perform(get("/v1/usage/summary").param("from", "yesterday"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/usage/summary").param("from", "yesterday"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
 
-        mockMvc.perform(get("/v1/usage/summary").param("to", "2026-12-11"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/usage/summary").param("to", "2026-12-11"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
     @Test
     void summaryRejectsABackwardsRange() throws Exception {
-        mockMvc.perform(get("/v1/usage/summary")
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/usage/summary")
                         .param("from", "2026-12-11T00:00:00Z")
                         .param("to", "2026-12-10T00:00:00Z"))
                 .andExpect(status().isBadRequest())
@@ -86,7 +86,7 @@ class UsageControllerTest {
 
     @Test
     void summaryRejectsARangeLongerThanThreeHundredSixtySixDays() throws Exception {
-        mockMvc.perform(get("/v1/usage/summary")
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/usage/summary")
                         .param("from", "2025-01-01T00:00:00Z")
                         .param("to", "2026-12-11T00:00:00Z"))
                 .andExpect(status().isBadRequest())
@@ -97,7 +97,7 @@ class UsageControllerTest {
     void dailyReturnsDenseUtcBucketsInOrder() throws Exception {
         usageQuery.daily = List.of(new DailyTaskCount(LocalDate.parse("2026-12-12"), 3, 2, 1, 0, 0, 1));
 
-        mockMvc.perform(get("/v1/usage/tasks/daily")
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/usage/tasks/daily")
                         .param("from", "2026-12-11T00:00:00Z")
                         .param("to", "2026-12-14T00:00:00Z"))
                 .andExpect(status().isOk())
@@ -114,7 +114,7 @@ class UsageControllerTest {
 
     @Test
     void dailyDefaultsToTheLastThirtyDays() throws Exception {
-        mockMvc.perform(get("/v1/usage/tasks/daily"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/usage/tasks/daily"))
                 .andExpect(status().isOk());
 
         assertEquals(Instant.parse("2026-11-11T12:00:00Z"), usageQuery.dailyFrom);
@@ -123,7 +123,7 @@ class UsageControllerTest {
 
     @Test
     void dailyRejectsAMalformedInstant() throws Exception {
-        mockMvc.perform(get("/v1/usage/tasks/daily").param("from", "not-a-time"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/usage/tasks/daily").param("from", "not-a-time"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }

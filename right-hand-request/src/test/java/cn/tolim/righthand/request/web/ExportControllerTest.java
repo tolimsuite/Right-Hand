@@ -65,7 +65,7 @@ class ExportControllerTest {
         assets.save(asset);
         storage.contents.put("memory://assets/a.png", PNG_BYTES);
 
-        byte[] archive = mockMvc.perform(get("/v1/canvases/{canvasId}/export", CANVAS_ID.value()))
+        byte[] archive = mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/export", CANVAS_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/zip"))
                 .andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION,
@@ -81,7 +81,7 @@ class ExportControllerTest {
 
     @Test
     void exportReturns404ForAMissingCanvas() throws Exception {
-        mockMvc.perform(get("/v1/canvases/{canvasId}/export", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/export", CANVAS_ID.value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.NOT_FOUND.code()));
     }

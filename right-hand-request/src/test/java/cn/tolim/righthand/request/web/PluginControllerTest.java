@@ -52,21 +52,21 @@ class PluginControllerTest {
 
     @Test
     void installStoresThePackageAndReturnsTheCreatedResource() throws Exception {
-        mockMvc.perform(post("/v1/plugins")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/plugins")
                         .contentType(APPLICATION_JSON)
                         .content(installBody("canvas-bridge", "1.0.0", SOURCE)))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", "/v1/plugins/canvas-bridge/1.0.0"))
+                .andExpect(header().string("Location", "/apis/right-hand.tolim.cn/v1/plugins/canvas-bridge/1.0.0"))
                 .andExpect(jsonPath("$.name").value("canvas-bridge"))
                 .andExpect(jsonPath("$.version").value("1.0.0"))
                 .andExpect(jsonPath("$.sha256").value(sha256(SOURCE)))
                 .andExpect(jsonPath("$.enabled").value(false));
 
         assertFalse(store.find("canvas-bridge", "1.0.0").enabled());
-        mockMvc.perform(get("/v1/plugins/canvas-bridge/1.0.0"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/plugins/canvas-bridge/1.0.0"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.sha256").value(sha256(SOURCE)));
-        mockMvc.perform(get("/v1/plugins"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/plugins"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].name").value("canvas-bridge"))
                 .andExpect(jsonPath("$.total").value(1))
@@ -75,7 +75,7 @@ class PluginControllerTest {
 
     @Test
     void installRegistersTheManifestAsAnInactiveProtocol() throws Exception {
-        mockMvc.perform(post("/v1/plugins")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/plugins")
                         .contentType(APPLICATION_JSON)
                         .content(installBody("canvas-bridge", "1.0.0", SOURCE)))
                 .andExpect(status().isCreated());
@@ -86,7 +86,7 @@ class PluginControllerTest {
 
     @Test
     void installRejectsAChecksumMismatch() throws Exception {
-        mockMvc.perform(post("/v1/plugins")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/plugins")
                         .contentType(APPLICATION_JSON)
                         .content("{\"name\":\"canvas-bridge\",\"version\":\"1.0.0\",\"sha256\":\""
                                 + sha256(OTHER_SOURCE) + "\",\"sourceBase64\":\""
@@ -97,7 +97,7 @@ class PluginControllerTest {
 
     @Test
     void installRejectsAnInvalidBase64Payload() throws Exception {
-        mockMvc.perform(post("/v1/plugins")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/plugins")
                         .contentType(APPLICATION_JSON)
                         .content("{\"name\":\"canvas-bridge\",\"version\":\"1.0.0\",\"sha256\":\""
                                 + sha256(SOURCE) + "\",\"sourceBase64\":\"not base64!\"}"))
@@ -107,7 +107,7 @@ class PluginControllerTest {
 
     @Test
     void installRejectsAMissingName() throws Exception {
-        mockMvc.perform(post("/v1/plugins")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/plugins")
                         .contentType(APPLICATION_JSON)
                         .content("{\"version\":\"1.0.0\",\"sha256\":\"" + sha256(SOURCE)
                                 + "\",\"sourceBase64\":\"\"}"))
@@ -121,7 +121,7 @@ class PluginControllerTest {
         install("1.1.0", OTHER_SOURCE);
         install("2.0.0", "protocol source v3".getBytes(StandardCharsets.UTF_8));
 
-        mockMvc.perform(get("/v1/plugins"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/plugins"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items[0].version").value("2.0.0"))
                 .andExpect(jsonPath("$.items[1].version").value("1.1.0"))
@@ -135,14 +135,14 @@ class PluginControllerTest {
         install("1.1.0", OTHER_SOURCE);
         install("2.0.0", "protocol source v3".getBytes(StandardCharsets.UTF_8));
 
-        mockMvc.perform(get("/v1/plugins").param("page", "0").param("size", "2"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/plugins").param("page", "0").param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].version").value("2.0.0"))
                 .andExpect(jsonPath("$.page").value(0))
                 .andExpect(jsonPath("$.size").value(2))
                 .andExpect(jsonPath("$.hasNext").value(true));
-        mockMvc.perform(get("/v1/plugins").param("page", "1").param("size", "2"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/plugins").param("page", "1").param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.items.length()").value(1))
                 .andExpect(jsonPath("$.items[0].version").value("1.0.0"))
@@ -151,14 +151,14 @@ class PluginControllerTest {
 
     @Test
     void listRejectsANonNumericPage() throws Exception {
-        mockMvc.perform(get("/v1/plugins").param("page", "first"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/plugins").param("page", "first"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
     @Test
     void findRejectsAnUnknownPackage() throws Exception {
-        mockMvc.perform(get("/v1/plugins/canvas-bridge/9.9.9"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/plugins/canvas-bridge/9.9.9"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("PLUGIN_4011"));
     }

@@ -86,15 +86,15 @@ class RateLimitFilterTest {
     }
 
     private static MockHttpServletRequest taskCreation() {
-        return request("POST", "/v1/tasks");
+        return request("POST", "/apis/right-hand.tolim.cn/v1/tasks");
     }
 
     private static MockHttpServletRequest canvasCreation() {
-        return request("POST", "/v1/canvases");
+        return request("POST", "/apis/right-hand.tolim.cn/v1/canvases");
     }
 
     private static MockHttpServletRequest readTasks() {
-        return request("GET", "/v1/tasks");
+        return request("GET", "/apis/right-hand.tolim.cn/v1/tasks");
     }
 
     private static MockHttpServletRequest request(String method, String path) {

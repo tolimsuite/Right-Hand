@@ -19,7 +19,7 @@ class CanvasNodeTypeControllerTest {
 
     @Test
     void listReturnsTheWholeBuiltinCatalog() throws Exception {
-        mockMvc.perform(get("/v1/canvas-node-types"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvas-node-types"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nodeTypes.length()").value(13))
                 .andExpect(jsonPath("$.nodeTypes[0].name").value("text"))
@@ -28,7 +28,7 @@ class CanvasNodeTypeControllerTest {
 
     @Test
     void listDescribesEachNodeTypeForTheClient() throws Exception {
-        mockMvc.perform(get("/v1/canvas-node-types"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvas-node-types"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nodeTypes[1].name").value("image"))
                 .andExpect(jsonPath("$.nodeTypes[1].label").value("Image"))

@@ -57,7 +57,7 @@ class CanvasCommentControllerTest {
     void createReturns201WithTheStoredCommentAndItsLocation() throws Exception {
         canvases.store(CANVAS_ID);
 
-        MvcResult result = mockMvc.perform(post("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"nodeId":"%s","authorId":"author","body":"hello"}
@@ -73,7 +73,7 @@ class CanvasCommentControllerTest {
                 .andReturn();
 
         String commentId = JsonPath.read(result.getResponse().getContentAsString(), "$.commentId");
-        assertEquals("/v1/canvases/" + CANVAS_ID.value() + "/comments/" + commentId,
+        assertEquals("/apis/right-hand.tolim.cn/v1/canvases/" + CANVAS_ID.value() + "/comments/" + commentId,
                 result.getResponse().getHeader("Location"));
     }
 
@@ -82,7 +82,7 @@ class CanvasCommentControllerTest {
         canvases.store(CANVAS_ID);
         CanvasComment root = commentService.create(CANVAS_ID, NODE_ID, "author", "hello");
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"parentId":"%s","authorId":"reviewer","body":"agreed"}
@@ -98,12 +98,12 @@ class CanvasCommentControllerTest {
     void createRejectsABlankAuthorOrBody() throws Exception {
         canvases.store(CANVAS_ID);
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"authorId\":\" \",\"body\":\"hello\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ARGUMENT.code()));
-        mockMvc.perform(post("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"authorId\":\"author\",\"body\":\"\"}"))
                 .andExpect(status().isBadRequest())
@@ -114,7 +114,7 @@ class CanvasCommentControllerTest {
     void createRejectsAnOverlongBody() throws Exception {
         canvases.store(CANVAS_ID);
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"authorId":"author","body":"%s"}
@@ -125,21 +125,21 @@ class CanvasCommentControllerTest {
 
     @Test
     void createRejectsUnknownCanvasesParentsAndIdentifiers() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"authorId\":\"author\",\"body\":\"hello\"}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CanvasErrorCode.CANVAS_NOT_FOUND.code()));
 
         canvases.store(CANVAS_ID);
-        mockMvc.perform(post("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"parentId":"%s","authorId":"author","body":"hello"}
                                 """.formatted(Id.generate().value())))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.NOT_FOUND.code()));
-        mockMvc.perform(post("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"nodeId\":\"not-a-uuid\",\"authorId\":\"author\",\"body\":\"hello\"}"))
                 .andExpect(status().isBadRequest())
@@ -155,7 +155,7 @@ class CanvasCommentControllerTest {
         clock.advance(Duration.ofSeconds(1));
         commentService.create(CANVAS_ID, NODE_ID, "author", "third");
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .param("page", "0").param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(3))
@@ -164,14 +164,14 @@ class CanvasCommentControllerTest {
                 .andExpect(jsonPath("$.hasNext").value(true))
                 .andExpect(jsonPath("$.items.length()").value(2))
                 .andExpect(jsonPath("$.items[0].body").value("third"));
-        mockMvc.perform(get("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .param("nodeId", NODE_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(2))
                 .andExpect(jsonPath("$.items[0].nodeId").value(NODE_ID.value()));
 
         commentService.resolve(CANVAS_ID, second.commentId());
-        mockMvc.perform(get("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .param("status", "resolved"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(1))
@@ -182,14 +182,14 @@ class CanvasCommentControllerTest {
     void listRejectsAnUnknownStatusOrAnUnparsablePage() throws Exception {
         canvases.store(CANVAS_ID);
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value())
                         .param("status", "archived"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ENUM_CODE.code()));
-        mockMvc.perform(get("/v1/canvases/{canvasId}/comments", CANVAS_ID.value()).param("page", "first"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value()).param("page", "first"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ARGUMENT.code()));
-        mockMvc.perform(get("/v1/canvases/{canvasId}/comments", CANVAS_ID.value()).param("size", "201"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments", CANVAS_ID.value()).param("size", "201"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ARGUMENT.code()));
     }
@@ -199,12 +199,12 @@ class CanvasCommentControllerTest {
         canvases.store(CANVAS_ID);
         CanvasComment comment = commentService.create(CANVAS_ID, null, "author", "hello");
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/comments/{commentId}/resolve", CANVAS_ID.value(),
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments/{commentId}/resolve", CANVAS_ID.value(),
                         comment.commentId().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("resolved"))
                 .andExpect(jsonPath("$.updatedAt").value(NOW.toString()));
-        mockMvc.perform(post("/v1/canvases/{canvasId}/comments/{commentId}/resolve", CANVAS_ID.value(),
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments/{commentId}/resolve", CANVAS_ID.value(),
                         comment.commentId().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("resolved"));
@@ -214,11 +214,11 @@ class CanvasCommentControllerTest {
     void resolveAndDeleteReturn404ForUnknownComments() throws Exception {
         canvases.store(CANVAS_ID);
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/comments/{commentId}/resolve", CANVAS_ID.value(),
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments/{commentId}/resolve", CANVAS_ID.value(),
                         Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.NOT_FOUND.code()));
-        mockMvc.perform(delete("/v1/canvases/{canvasId}/comments/{commentId}", CANVAS_ID.value(),
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments/{commentId}", CANVAS_ID.value(),
                         Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.NOT_FOUND.code()));
@@ -229,7 +229,7 @@ class CanvasCommentControllerTest {
         canvases.store(CANVAS_ID);
         CanvasComment comment = commentService.create(CANVAS_ID, null, "author", "hello");
 
-        mockMvc.perform(delete("/v1/canvases/{canvasId}/comments/{commentId}", CANVAS_ID.value(),
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/comments/{commentId}", CANVAS_ID.value(),
                         comment.commentId().value()))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));

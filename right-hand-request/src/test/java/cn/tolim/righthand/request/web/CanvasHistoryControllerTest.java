@@ -44,7 +44,7 @@ class CanvasHistoryControllerTest {
         fixture.snapshots.add(new Snapshot(canvas(4, "four"), Instant.parse("2026-01-02T03:00:00Z")));
         fixture.snapshots.add(new Snapshot(canvas(2, "two"), Instant.parse("2026-01-02T02:00:00Z")));
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}/history", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history", CANVAS_ID.value())
                         .param("limit", "20"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canvasId").value(CANVAS_ID.value()))
@@ -61,7 +61,7 @@ class CanvasHistoryControllerTest {
     void historyDefaultsTheLimit() throws Exception {
         fixture.canvas = canvas(5, "current");
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}/history", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history", CANVAS_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.snapshots.length()").value(0));
 
@@ -70,14 +70,14 @@ class CanvasHistoryControllerTest {
 
     @Test
     void historyRejectsAnUnknownCanvas() throws Exception {
-        mockMvc.perform(get("/v1/canvases/{canvasId}/history", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history", CANVAS_ID.value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CANVAS_2004"));
     }
 
     @Test
     void historyRejectsAnUnparseableLimit() throws Exception {
-        mockMvc.perform(get("/v1/canvases/{canvasId}/history", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history", CANVAS_ID.value())
                         .param("limit", "many"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
@@ -87,7 +87,7 @@ class CanvasHistoryControllerTest {
     void historyRejectsAnOutOfRangeLimit() throws Exception {
         fixture.canvas = canvas(5, "current");
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}/history", CANVAS_ID.value())
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history", CANVAS_ID.value())
                         .param("limit", "0"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
@@ -98,7 +98,7 @@ class CanvasHistoryControllerTest {
         fixture.canvas = canvas(5, "current");
         fixture.snapshots.add(new Snapshot(canvas(3, "historical"), Instant.parse("2026-01-02T03:00:00Z")));
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 3)
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 3)
                         .contentType(APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canvasId").value(CANVAS_ID.value()))
@@ -113,7 +113,7 @@ class CanvasHistoryControllerTest {
     void restoreRejectsAnUnknownSnapshotVersion() throws Exception {
         fixture.canvas = canvas(5, "current");
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 2)
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 2)
                         .contentType(APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CANVAS_2005"));
@@ -123,7 +123,7 @@ class CanvasHistoryControllerTest {
 
     @Test
     void restoreRejectsAnUnknownCanvas() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 2)
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), 2)
                         .contentType(APPLICATION_JSON))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("CANVAS_2004"));
@@ -131,7 +131,7 @@ class CanvasHistoryControllerTest {
 
     @Test
     void restoreRejectsAnUnparseableVersion() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), "latest")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/history/{version}/restore", CANVAS_ID.value(), "latest")
                         .contentType(APPLICATION_JSON))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));

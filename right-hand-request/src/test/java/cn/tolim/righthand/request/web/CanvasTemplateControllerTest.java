@@ -65,7 +65,7 @@ class CanvasTemplateControllerTest {
     void createReturns201WithTheSnapshotSummaryAndItsLocation() throws Exception {
         seedSourceCanvas();
 
-        MvcResult result = mockMvc.perform(post("/v1/canvas-templates")
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvas-templates")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"sourceCanvasId":"%s","name":"Starter","description":"A start","category":"flow"}
@@ -81,7 +81,7 @@ class CanvasTemplateControllerTest {
                 .andReturn();
 
         String templateId = JsonPath.read(result.getResponse().getContentAsString(), "$.templateId");
-        assertEquals("/v1/canvas-templates/" + templateId, result.getResponse().getHeader("Location"));
+        assertEquals("/apis/right-hand.tolim.cn/v1/canvas-templates/" + templateId, result.getResponse().getHeader("Location"));
         assertEquals(Id.of(templateId), templates.stored.get(0).snapshot().id());
         assertEquals(0, templates.stored.get(0).snapshot().version());
     }
@@ -90,7 +90,7 @@ class CanvasTemplateControllerTest {
     void createFallsBackToAnEmptyDocumentWhenTheSourceHasNone() throws Exception {
         canvases.store(new Canvas(SOURCE_CANVAS_ID, 0, List.of(), List.of()));
 
-        mockMvc.perform(post("/v1/canvas-templates")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvas-templates")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"sourceCanvasId":"%s","name":"Blank"}
@@ -102,7 +102,7 @@ class CanvasTemplateControllerTest {
 
     @Test
     void createRejectsUnknownCanvasesAndMalformedNames() throws Exception {
-        mockMvc.perform(post("/v1/canvas-templates")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvas-templates")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"sourceCanvasId":"%s","name":"Starter"}
@@ -111,19 +111,19 @@ class CanvasTemplateControllerTest {
                 .andExpect(jsonPath("$.code").value(CanvasErrorCode.CANVAS_NOT_FOUND.code()));
 
         seedSourceCanvas();
-        mockMvc.perform(post("/v1/canvas-templates")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvas-templates")
                         .contentType(APPLICATION_JSON)
                         .content("{\"sourceCanvasId\":\"" + SOURCE_CANVAS_ID.value() + "\",\"name\":\"\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ARGUMENT.code()));
-        mockMvc.perform(post("/v1/canvas-templates")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvas-templates")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"sourceCanvasId":"%s","name":"%s"}
                                 """.formatted(SOURCE_CANVAS_ID.value(), "n".repeat(121))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ARGUMENT.code()));
-        mockMvc.perform(post("/v1/canvas-templates")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvas-templates")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"sourceCanvasId":"%s","name":"Starter","description":"%s"}
@@ -141,7 +141,7 @@ class CanvasTemplateControllerTest {
         clock.advance(Duration.ofSeconds(1));
         templateService.create(SOURCE_CANVAS_ID, "Third", null, null);
 
-        mockMvc.perform(get("/v1/canvas-templates").param("page", "0").param("size", "2"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvas-templates").param("page", "0").param("size", "2"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(3))
                 .andExpect(jsonPath("$.page").value(0))
@@ -154,7 +154,7 @@ class CanvasTemplateControllerTest {
 
     @Test
     void listRejectsAnUnparsablePage() throws Exception {
-        mockMvc.perform(get("/v1/canvas-templates").param("page", "-1"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvas-templates").param("page", "-1"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.INVALID_ARGUMENT.code()));
     }
@@ -164,11 +164,11 @@ class CanvasTemplateControllerTest {
         seedSourceCanvas();
         CanvasTemplate template = templateService.create(SOURCE_CANVAS_ID, "Starter", null, null);
 
-        mockMvc.perform(get("/v1/canvas-templates/{templateId}", template.templateId().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvas-templates/{templateId}", template.templateId().value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.templateId").value(template.templateId().value()))
                 .andExpect(jsonPath("$.name").value("Starter"));
-        mockMvc.perform(get("/v1/canvas-templates/{templateId}", Id.generate().value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvas-templates/{templateId}", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.NOT_FOUND.code()));
     }
@@ -178,12 +178,12 @@ class CanvasTemplateControllerTest {
         seedSourceCanvas();
         CanvasTemplate template = templateService.create(SOURCE_CANVAS_ID, "Starter", null, null);
 
-        mockMvc.perform(delete("/v1/canvas-templates/{templateId}", template.templateId().value()))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/canvas-templates/{templateId}", template.templateId().value()))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
 
         assertFalse(templates.findById(template.templateId()).isPresent());
-        mockMvc.perform(delete("/v1/canvas-templates/{templateId}", template.templateId().value()))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/canvas-templates/{templateId}", template.templateId().value()))
                 .andExpect(status().isNoContent());
     }
 
@@ -192,7 +192,7 @@ class CanvasTemplateControllerTest {
         seedSourceCanvas();
         CanvasTemplate template = templateService.create(SOURCE_CANVAS_ID, "Starter", null, null);
 
-        MvcResult result = mockMvc.perform(post("/v1/canvas-templates/{templateId}/instantiate",
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvas-templates/{templateId}/instantiate",
                         template.templateId().value()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.version").value(0))
@@ -204,7 +204,7 @@ class CanvasTemplateControllerTest {
 
         String body = result.getResponse().getContentAsString();
         String canvasId = JsonPath.read(body, "$.canvasId");
-        assertEquals("/v1/canvases/" + canvasId, result.getResponse().getHeader("Location"));
+        assertEquals("/apis/right-hand.tolim.cn/v1/canvases/" + canvasId, result.getResponse().getHeader("Location"));
         String firstNode = JsonPath.read(body, "$.nodes[0].id");
         String secondNode = JsonPath.read(body, "$.nodes[1].id");
         assertNotEquals(FIRST_NODE_ID.value(), firstNode);
@@ -216,7 +216,7 @@ class CanvasTemplateControllerTest {
 
     @Test
     void instantiateRejectsUnknownTemplates() throws Exception {
-        mockMvc.perform(post("/v1/canvas-templates/{templateId}/instantiate", Id.generate().value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvas-templates/{templateId}/instantiate", Id.generate().value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.NOT_FOUND.code()));
     }

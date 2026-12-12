@@ -49,7 +49,7 @@ class VideoCompositionControllerTest {
         MediaAsset composed = composed("video/mp4", null, null);
         when(service.compose(any())).thenReturn(composed);
 
-        MvcResult result = mockMvc.perform(post("/v1/assets/video-compositions")
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"concat","assetIds":["%s","%s"]}
@@ -63,7 +63,7 @@ class VideoCompositionControllerTest {
                 .andExpect(jsonPath("$.createdAt").value(NOW.toString()))
                 .andReturn();
 
-        assertEquals("/v1/assets/" + composed.assetId().value() + "/content",
+        assertEquals("/apis/right-hand.tolim.cn/v1/assets/" + composed.assetId().value() + "/content",
                 result.getResponse().getHeader(HttpHeaders.LOCATION));
         VideoCompositionOperation.Concat concat = assertInstanceOf(VideoCompositionOperation.Concat.class,
                 capturedOperation());
@@ -76,7 +76,7 @@ class VideoCompositionControllerTest {
         MediaAsset composed = composed("video/mp4", null, null);
         when(service.compose(any())).thenReturn(composed);
 
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"trim","assetIds":["%s"],"startSeconds":0.25,"endSeconds":1.75}
@@ -95,7 +95,7 @@ class VideoCompositionControllerTest {
         MediaAsset frame = composed("image/png", 64, 64);
         when(service.compose(any())).thenReturn(frame);
 
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"frame","assetIds":["%s"],"frameAtSeconds":0.5}
@@ -112,7 +112,7 @@ class VideoCompositionControllerTest {
 
     @Test
     void rejectsAnUnknownOperation() throws Exception {
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"overlay","assetIds":["%s"]}
@@ -123,7 +123,7 @@ class VideoCompositionControllerTest {
 
     @Test
     void rejectsAMissingOperation() throws Exception {
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"assetIds":["%s"]}
@@ -134,7 +134,7 @@ class VideoCompositionControllerTest {
 
     @Test
     void rejectsAnEmptyAssetList() throws Exception {
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"concat","assetIds":[]}
@@ -145,7 +145,7 @@ class VideoCompositionControllerTest {
 
     @Test
     void rejectsMoreAssetIdsThanTheConcatLimit() throws Exception {
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"concat","assetIds":["%s","%s","%s","%s","%s","%s","%s","%s",
@@ -160,7 +160,7 @@ class VideoCompositionControllerTest {
 
     @Test
     void rejectsTrimWithoutAnEnd() throws Exception {
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"trim","assetIds":["%s"],"startSeconds":0.5}
@@ -171,7 +171,7 @@ class VideoCompositionControllerTest {
 
     @Test
     void rejectsATrimWindowThatDoesNotAdvance() throws Exception {
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"trim","assetIds":["%s"],"startSeconds":1.0,"endSeconds":1.0}
@@ -182,7 +182,7 @@ class VideoCompositionControllerTest {
 
     @Test
     void rejectsATrimWithMoreThanOneInput() throws Exception {
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"trim","assetIds":["%s","%s"],"startSeconds":0.0,"endSeconds":1.0}
@@ -193,7 +193,7 @@ class VideoCompositionControllerTest {
 
     @Test
     void rejectsANegativeTimestamp() throws Exception {
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"frame","assetIds":["%s"],"frameAtSeconds":-0.5}
@@ -204,7 +204,7 @@ class VideoCompositionControllerTest {
 
     @Test
     void rejectsAnAssetIdThatIsNotAUuid() throws Exception {
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"frame","assetIds":["not-an-id"],"frameAtSeconds":0.0}
@@ -218,7 +218,7 @@ class VideoCompositionControllerTest {
         when(service.compose(any())).thenThrow(new BizException(CommunalErrorCode.NOT_FOUND,
                 FIRST_ASSET.value()));
 
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"frame","assetIds":["%s"],"frameAtSeconds":0.0}
@@ -232,7 +232,7 @@ class VideoCompositionControllerTest {
         when(service.compose(any())).thenThrow(new BizException(
                 PluginErrorCode.VIDEO_COMPOSITION_MEDIA_UNSUPPORTED, "audio/mpeg"));
 
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"frame","assetIds":["%s"],"frameAtSeconds":0.0}
@@ -246,7 +246,7 @@ class VideoCompositionControllerTest {
         when(service.compose(any())).thenThrow(new BizException(
                 PluginErrorCode.VIDEO_COMPOSITION_PROCESS_FAILED, "exit:1"));
 
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"frame","assetIds":["%s"],"frameAtSeconds":0.0}
@@ -260,7 +260,7 @@ class VideoCompositionControllerTest {
         when(service.compose(any())).thenThrow(new BizException(
                 PluginErrorCode.VIDEO_COMPOSITION_EXECUTABLE_UNAVAILABLE, "ffmpeg"));
 
-        mockMvc.perform(post("/v1/assets/video-compositions")
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/assets/video-compositions")
                         .contentType(APPLICATION_JSON)
                         .content("""
                                 {"operation":"frame","assetIds":["%s"],"frameAtSeconds":0.0}

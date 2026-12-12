@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Right-Hand Agent API
-  version: 1.4.0
+  version: 1.5.0
   description: |
     本文件是 Java ↔ Python 的唯一契约事实源（HTTP/JSON，v1）。
     冻结三件事：
@@ -17,14 +17,17 @@ info:
     - TaskCheckpoint：失败可续跑，RunRequest 与 RunResponse 双向携带。
     v1.2（增量、向后兼容）补充：
     - TaskStatus 增加 CANCELLED：非终态均可取消，SUCCEEDED / FAILED / CANCELLED 为终态且不可再迁移；
-    - 新增 POST /v1/runs/{taskId}/cancel：幂等取消，终态（非 CANCELLED）返回 409，未知 taskId 返回 404。
+    - 新增 POST /apis/right-hand.tolim.cn/v1/runs/{taskId}/cancel：幂等取消，终态（非 CANCELLED）返回 409，未知 taskId 返回 404。
     v1.3（增量、向后兼容）补充：
-    - 新增 POST /v1/runs/stream：text/event-stream 流式运行，事件为 run.delta（token 增量）与 run.completed（终态 RunResponse）；
+    - 新增 POST /apis/right-hand.tolim.cn/v1/runs/stream：text/event-stream 流式运行，事件为 run.delta（token 增量）与 run.completed（终态 RunResponse）；
     - SSE 事件类型增加 task.delta：Java 将 Python 的 token 增量转发给客户端，载荷为 SseTaskDeltaData。
     v1.4（增量、向后兼容）补充：
-    - 新增 POST /v1/kernel/chat：记忆内核的对话 / 生成入口，固定顺序为内容门禁 → 记忆召回 → 模型生成 → user / assistant 双写入库；
-    - 新增 POST /v1/kernel/recall 与 POST /v1/kernel/remember：调用方自托管生成（Java 媒体任务 / 模型通道）的召回与写回阶段；
+    - 新增 POST /apis/right-hand.tolim.cn/v1/kernel/chat：记忆内核的对话 / 生成入口，固定顺序为内容门禁 → 记忆召回 → 模型生成 → user / assistant 双写入库；
+    - 新增 POST /apis/right-hand.tolim.cn/v1/kernel/recall 与 POST /apis/right-hand.tolim.cn/v1/kernel/remember：调用方自托管生成（Java 媒体任务 / 模型通道）的召回与写回阶段；
     - 记忆作用域经 X-Team-Id / X-Agent-Id / X-User-Id 请求头传递，缺省为 *。
+    v1.5（路径迁移、破坏性）补充：
+    - 所有业务路径统一到 /apis/right-hand.tolim.cn/v1，Java 公共 API 与 Python Agent API 使用同一前缀；
+    - 探活 /health、指标与 API 文档端点保留在前缀之外；本次迁移不保留旧路径别名。
 
 servers:
   - url: http://localhost:8000
@@ -33,7 +36,7 @@ servers:
 security: []
 
 paths:
-  /v1/runs:
+  /apis/right-hand.tolim.cn/v1/runs:
     post:
       operationId: createRun
       summary: 提交 Agent 运行并同步返回终态
@@ -74,15 +77,15 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /v1/runs/stream:
+  /apis/right-hand.tolim.cn/v1/runs/stream:
     post:
       operationId: streamRun
       summary: 提交 Agent 运行并以 SSE 流式返回增量与终态
       description: |
-        由 Java agent 网关调用。请求体与 /v1/runs 相同，响应为 text/event-stream。
+        由 Java agent 网关调用。请求体与 /apis/right-hand.tolim.cn/v1/runs 相同，响应为 text/event-stream。
         事件序列：零到多个 run.delta（data 为 RunDeltaEvent），随后恰好一个
         run.completed（data 为终态 RunResponse）。命中已完成结果时只发送
-        run.completed 且 replayed=true。取消语义与 /v1/runs 一致：被取消的运行
+        run.completed 且 replayed=true。取消语义与 /apis/right-hand.tolim.cn/v1/runs 一致：被取消的运行
         以 CANCELLED 终态完成。仍在运行时返回 409。
       requestBody:
         required: true
@@ -116,7 +119,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /v1/runs/{taskId}/cancel:
+  /apis/right-hand.tolim.cn/v1/runs/{taskId}/cancel:
     post:
       operationId: cancelRun
       summary: 取消运行（幂等）
@@ -153,7 +156,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /v1/kernel/chat:
+  /apis/right-hand.tolim.cn/v1/kernel/chat:
     post:
       operationId: chatMemoryKernel
       summary: 记忆内核的对话 / 生成入口
@@ -197,7 +200,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /v1/kernel/recall:
+  /apis/right-hand.tolim.cn/v1/kernel/recall:
     post:
       operationId: recallMemoryKernel
       summary: 调用方自托管生成的召回阶段
@@ -237,7 +240,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
-  /v1/kernel/remember:
+  /apis/right-hand.tolim.cn/v1/kernel/remember:
     post:
       operationId: rememberMemoryKernel
       summary: 调用方自托管生成的写回阶段

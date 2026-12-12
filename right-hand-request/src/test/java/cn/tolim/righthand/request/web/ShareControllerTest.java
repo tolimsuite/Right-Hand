@@ -64,7 +64,7 @@ class ShareControllerTest {
     void createReturns201WithTheShareAndItsLocation() throws Exception {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
 
-        MvcResult result = mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
+        MvcResult result = mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"expiresInSeconds\":3600}"))
                 .andExpect(status().isCreated())
@@ -79,14 +79,14 @@ class ShareControllerTest {
                 .andReturn();
 
         String shareId = JsonPath.read(result.getResponse().getContentAsString(), "$.shareId");
-        assertEquals("/v1/shares/" + shareId, result.getResponse().getHeader(HttpHeaders.LOCATION));
+        assertEquals("/apis/right-hand.tolim.cn/v1/shares/" + shareId, result.getResponse().getHeader(HttpHeaders.LOCATION));
     }
 
     @Test
     void createStoresTheRequestedFieldWhitelist() throws Exception {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"fields\":[\"nodes\",\"title\"]}"))
                 .andExpect(status().isCreated())
@@ -99,7 +99,7 @@ class ShareControllerTest {
     void createRejectsAFieldOutsideTheWhitelist() throws Exception {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"fields\":[\"title\",\"annotations\"]}"))
                 .andExpect(status().isBadRequest())
@@ -110,7 +110,7 @@ class ShareControllerTest {
     void createRejectsAnEmptyFieldList() throws Exception {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"fields\":[]}"))
                 .andExpect(status().isBadRequest())
@@ -121,7 +121,7 @@ class ShareControllerTest {
     void createWithoutABodyIssuesAPermanentShare() throws Exception {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares", CANVAS_ID.value()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.expiresAt").doesNotExist());
     }
@@ -130,7 +130,7 @@ class ShareControllerTest {
     void createRejectsAnExpiryBeyondThirtyDays() throws Exception {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
 
-        mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares", CANVAS_ID.value())
                         .contentType(APPLICATION_JSON)
                         .content("{\"expiresInSeconds\":" + (Duration.ofDays(30).toSeconds() + 1) + "}"))
                 .andExpect(status().isBadRequest())
@@ -139,7 +139,7 @@ class ShareControllerTest {
 
     @Test
     void createReturns404ForAMissingCanvas() throws Exception {
-        mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value()))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares", CANVAS_ID.value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.NOT_FOUND.code()));
     }
@@ -147,10 +147,10 @@ class ShareControllerTest {
     @Test
     void listReturnsTheSharesOfTheCanvas() throws Exception {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
-        mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value())).andExpect(status().isCreated());
-        mockMvc.perform(post("/v1/canvases/{canvasId}/shares", CANVAS_ID.value())).andExpect(status().isCreated());
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares", CANVAS_ID.value())).andExpect(status().isCreated());
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares", CANVAS_ID.value())).andExpect(status().isCreated());
 
-        mockMvc.perform(get("/v1/canvases/{canvasId}/shares", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares", CANVAS_ID.value()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.shares.length()").value(2))
                 .andExpect(jsonPath("$.shares[0].token").isNotEmpty());
@@ -158,7 +158,7 @@ class ShareControllerTest {
 
     @Test
     void listReturns404ForAMissingCanvas() throws Exception {
-        mockMvc.perform(get("/v1/canvases/{canvasId}/shares", CANVAS_ID.value()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/canvases/{canvasId}/shares", CANVAS_ID.value()))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.NOT_FOUND.code()));
     }
@@ -168,10 +168,10 @@ class ShareControllerTest {
         canvases.store(new Canvas(CANVAS_ID, 0, List.of(), List.of()));
         CanvasShare share = shareService.create(CANVAS_ID, null, CanvasShareField.all());
 
-        mockMvc.perform(delete("/v1/shares/{shareId}", share.shareId().value()))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/shares/{shareId}", share.shareId().value()))
                 .andExpect(status().isNoContent())
                 .andExpect(content().string(""));
-        mockMvc.perform(delete("/v1/shares/{shareId}", share.shareId().value()))
+        mockMvc.perform(delete("/apis/right-hand.tolim.cn/v1/shares/{shareId}", share.shareId().value()))
                 .andExpect(status().isNoContent());
         assertTrue(shares.findByToken(share.token()).isEmpty());
     }
@@ -183,7 +183,7 @@ class ShareControllerTest {
         canvases.store(CANVAS_ID, new CanvasDocument("Board", Map.of("x", 1, "y", 2, "zoom", 3)));
         CanvasShare share = shareService.create(CANVAS_ID, null, CanvasShareField.all());
 
-        mockMvc.perform(get("/v1/shares/{token}", share.token()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/shares/{token}", share.token()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canvasId").value(CANVAS_ID.value()))
                 .andExpect(jsonPath("$.title").value("Board"))
@@ -201,7 +201,7 @@ class ShareControllerTest {
         canvases.store(CANVAS_ID, new CanvasDocument("Board", Map.of("x", 1, "y", 2, "zoom", 3)));
         CanvasShare share = shareService.create(CANVAS_ID, null, Set.of(CanvasShareField.NODES));
 
-        mockMvc.perform(get("/v1/shares/{token}", share.token()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/shares/{token}", share.token()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.canvasId").value(CANVAS_ID.value()))
                 .andExpect(jsonPath("$.version").value(5))
@@ -220,7 +220,7 @@ class ShareControllerTest {
         CanvasShare share = shareService.create(CANVAS_ID, null,
                 Set.of(CanvasShareField.TITLE, CanvasShareField.VIEWPORT));
 
-        mockMvc.perform(get("/v1/shares/{token}", share.token()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/shares/{token}", share.token()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.title").value("Board"))
                 .andExpect(jsonPath("$.viewport.zoom").value(3))
@@ -234,14 +234,14 @@ class ShareControllerTest {
         CanvasShare share = shareService.create(CANVAS_ID, 60L, CanvasShareField.all());
         clock.advance(Duration.ofSeconds(60));
 
-        mockMvc.perform(get("/v1/shares/{token}", share.token()))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/shares/{token}", share.token()))
                 .andExpect(status().isGone())
                 .andExpect(jsonPath("$.code").value(CanvasErrorCode.SHARE_EXPIRED.code()));
     }
 
     @Test
     void resolveReturns404ForAnUnknownToken() throws Exception {
-        mockMvc.perform(get("/v1/shares/{token}", "a".repeat(43)))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/shares/{token}", "a".repeat(43)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value(CommunalErrorCode.NOT_FOUND.code()));
     }

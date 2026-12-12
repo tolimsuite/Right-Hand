@@ -26,7 +26,7 @@ class RequestContextFilterTest {
 
     @Test
     void usesTheRequestIdHeaderAsTraceId() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/tasks");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/apis/right-hand.tolim.cn/v1/tasks");
         request.addHeader(RequestContextFilter.REQUEST_ID_HEADER, "trace-123");
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicReference<RequestContext> seen = new AtomicReference<>();
@@ -43,7 +43,7 @@ class RequestContextFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicReference<RequestContext> seen = new AtomicReference<>();
 
-        filter.doFilter(new MockHttpServletRequest("GET", "/v1/tasks"), response, chain(seen));
+        filter.doFilter(new MockHttpServletRequest("GET", "/apis/right-hand.tolim.cn/v1/tasks"), response, chain(seen));
 
         assertTrue(seen.get().traceId().matches(UUID_PATTERN));
         assertEquals(seen.get().traceId(), response.getHeader(RequestContextFilter.TRACE_ID_HEADER));
@@ -51,7 +51,7 @@ class RequestContextFilterTest {
 
     @Test
     void replacesAnUnsafeRequestId() throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/tasks");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/apis/right-hand.tolim.cn/v1/tasks");
         request.addHeader(RequestContextFilter.REQUEST_ID_HEADER, "trace 123\r\nX-Injected: true");
         MockHttpServletResponse response = new MockHttpServletResponse();
         AtomicReference<RequestContext> seen = new AtomicReference<>();
@@ -67,7 +67,7 @@ class RequestContextFilterTest {
     void keepsAnAlreadyOpenContextForANestedDispatch() throws Exception {
         RequestContextHolder.open(RequestContext.of("outer-trace"));
         try {
-            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/v1/tasks");
+            MockHttpServletRequest request = new MockHttpServletRequest("GET", "/apis/right-hand.tolim.cn/v1/tasks");
             request.addHeader(RequestContextFilter.REQUEST_ID_HEADER, "inner-trace");
             MockHttpServletResponse response = new MockHttpServletResponse();
             AtomicReference<RequestContext> seen = new AtomicReference<>();

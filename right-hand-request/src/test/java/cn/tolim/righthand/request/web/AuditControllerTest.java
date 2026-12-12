@@ -35,7 +35,7 @@ class AuditControllerTest {
         audit.events = List.of(new AuditEvent(eventId, "TASK_SUCCEEDED", "user-1",
                 Instant.parse("2026-12-12T00:30:00Z"), Map.of("taskId", "task-1")));
 
-        mockMvc.perform(get("/v1/audit")
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/audit")
                         .param("from", "2026-12-12T00:00:00Z")
                         .param("to", "2026-12-13T00:00:00Z")
                         .param("limit", "25"))
@@ -56,7 +56,7 @@ class AuditControllerTest {
     void queryDefaultsToTheLastDay() throws Exception {
         Instant before = Instant.now();
 
-        mockMvc.perform(get("/v1/audit"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/audit"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.limit").value(100))
                 .andExpect(jsonPath("$.items").isEmpty());
@@ -69,7 +69,7 @@ class AuditControllerTest {
 
     @Test
     void queryCapsTheLimitAtFiveHundred() throws Exception {
-        mockMvc.perform(get("/v1/audit").param("limit", "1000"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/audit").param("limit", "1000"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.limit").value(500));
 
@@ -78,28 +78,28 @@ class AuditControllerTest {
 
     @Test
     void queryRejectsANonPositiveLimit() throws Exception {
-        mockMvc.perform(get("/v1/audit").param("limit", "0"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/audit").param("limit", "0"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
     @Test
     void queryRejectsANonNumericLimit() throws Exception {
-        mockMvc.perform(get("/v1/audit").param("limit", "ten"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/audit").param("limit", "ten"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
     @Test
     void queryRejectsAMalformedTimestamp() throws Exception {
-        mockMvc.perform(get("/v1/audit").param("from", "yesterday"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/audit").param("from", "yesterday"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMUNAL_1000"));
     }
 
     @Test
     void queryRejectsAnEmptyRange() throws Exception {
-        mockMvc.perform(get("/v1/audit")
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/audit")
                         .param("from", "2026-12-12T00:00:00Z")
                         .param("to", "2026-12-12T00:00:00Z"))
                 .andExpect(status().isBadRequest())

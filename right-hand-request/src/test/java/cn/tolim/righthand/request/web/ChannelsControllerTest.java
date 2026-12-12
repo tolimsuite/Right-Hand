@@ -42,7 +42,7 @@ class ChannelsControllerTest {
                 settings("openai", "image-1", ChannelCapability.IMAGE),
                 settings("local", "embed-1", ChannelCapability.EMBEDDING)));
 
-        mockMvc.perform(get("/v1/channels"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/channels"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.channels[0].channelName").value("openai"))
                 .andExpect(jsonPath("$.channels[0].models[0].modelId").value("chat-1"))
@@ -55,7 +55,7 @@ class ChannelsControllerTest {
 
     @Test
     void listReturnsAnEmptySummaryWithoutChannels() throws Exception {
-        mockMvc.perform(get("/v1/channels"))
+        mockMvc.perform(get("/apis/right-hand.tolim.cn/v1/channels"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.channels").isEmpty());
     }
@@ -65,7 +65,7 @@ class ChannelsControllerTest {
         repository.setSettings(List.of(settings("openai", "image-1", ChannelCapability.IMAGE)));
         assertEquals(0, repository.reads());
 
-        mockMvc.perform(post("/v1/channels/reload"))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/channels/reload"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.channels[0].channelName").value("openai"));
 
@@ -78,7 +78,7 @@ class ChannelsControllerTest {
         holder.router();
         repository.setSettings(List.of(settings("openai", "video-1", ChannelCapability.VIDEO)));
 
-        mockMvc.perform(post("/v1/channels/reload"))
+        mockMvc.perform(post("/apis/right-hand.tolim.cn/v1/channels/reload"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.channels[0].models[0].modelId").value("video-1"))
                 .andExpect(jsonPath("$.channels[0].models[0].capability").value("video"));
