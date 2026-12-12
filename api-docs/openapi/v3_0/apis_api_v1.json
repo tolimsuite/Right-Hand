@@ -54,60 +54,12 @@
         }
       }
     },
-    "/apis/right-hand.tolim.cn/v1/billing/limits" : {
-      "get" : {
-        "tags" : [
-          "billing-limit-controller"
-        ],
-        "operationId" : "list",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/BillingLimitsView"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put" : {
-        "tags" : [
-          "billing-limit-controller"
-        ],
-        "operationId" : "upsert",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/BillingLimitRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/BillingLimitsView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/apis/right-hand.tolim.cn/v1/voice-profiles" : {
       "get" : {
         "tags" : [
           "voice-profile-controller"
         ],
-        "operationId" : "list_1",
+        "operationId" : "list",
         "parameters" : [
           {
             "name" : "page",
@@ -235,7 +187,7 @@
         "tags" : [
           "task-list-controller"
         ],
-        "operationId" : "list_2",
+        "operationId" : "list_1",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -407,7 +359,7 @@
         "tags" : [
           "subject-profile-controller"
         ],
-        "operationId" : "list_3",
+        "operationId" : "list_2",
         "parameters" : [
           {
             "name" : "page",
@@ -470,144 +422,6 @@
         }
       }
     },
-    "/apis/right-hand.tolim.cn/v1/protocols/{name}/rollback" : {
-      "post" : {
-        "tags" : [
-          "protocol-controller"
-        ],
-        "operationId" : "rollback",
-        "parameters" : [
-          {
-            "name" : "name",
-            "in" : "path",
-            "required" : true,
-            "schema" : {
-              "type" : "string"
-            }
-          }
-        ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProtocolView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/apis/right-hand.tolim.cn/v1/protocols/{name}/enable" : {
-      "post" : {
-        "tags" : [
-          "protocol-controller"
-        ],
-        "operationId" : "enable",
-        "parameters" : [
-          {
-            "name" : "name",
-            "in" : "path",
-            "required" : true,
-            "schema" : {
-              "type" : "string"
-            }
-          }
-        ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/ProtocolEnableRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ProtocolView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/apis/right-hand.tolim.cn/v1/plugins" : {
-      "get" : {
-        "tags" : [
-          "plugin-controller"
-        ],
-        "operationId" : "list_4",
-        "parameters" : [
-          {
-            "name" : "page",
-            "in" : "query",
-            "required" : false,
-            "schema" : {
-              "type" : "string",
-              "default" : "0"
-            }
-          },
-          {
-            "name" : "size",
-            "in" : "query",
-            "required" : false,
-            "schema" : {
-              "type" : "string",
-              "default" : "20"
-            }
-          }
-        ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PluginPageView"
-                }
-              }
-            }
-          }
-        }
-      },
-      "post" : {
-        "tags" : [
-          "plugin-controller"
-        ],
-        "operationId" : "install",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/PluginInstallRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PluginView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/apis/right-hand.tolim.cn/v1/media/tasks" : {
       "post" : {
         "tags" : [
@@ -638,32 +452,12 @@
         }
       }
     },
-    "/apis/right-hand.tolim.cn/v1/channels/reload" : {
-      "post" : {
-        "tags" : [
-          "channels-controller"
-        ],
-        "operationId" : "reload",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ChannelsView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/apis/right-hand.tolim.cn/v1/canvases" : {
       "get" : {
         "tags" : [
           "canvas-controller"
         ],
-        "operationId" : "list_5",
+        "operationId" : "list_3",
         "parameters" : [
           {
             "name" : "page",
@@ -730,7 +524,7 @@
         "tags" : [
           "share-controller"
         ],
-        "operationId" : "list_6",
+        "operationId" : "list_4",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -797,7 +591,7 @@
         "tags" : [
           "canvas-presence-controller"
         ],
-        "operationId" : "list_7",
+        "operationId" : "list_5",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -951,7 +745,7 @@
         "tags" : [
           "node-media-version-controller"
         ],
-        "operationId" : "list_8",
+        "operationId" : "list_6",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -1091,7 +885,7 @@
         "tags" : [
           "canvas-comment-controller"
         ],
-        "operationId" : "list_9",
+        "operationId" : "list_7",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -1262,7 +1056,7 @@
         "tags" : [
           "canvas-template-controller"
         ],
-        "operationId" : "list_10",
+        "operationId" : "list_8",
         "parameters" : [
           {
             "name" : "page",
@@ -1355,36 +1149,6 @@
         }
       }
     },
-    "/apis/right-hand.tolim.cn/v1/billing/tasks/{taskId}/release" : {
-      "post" : {
-        "tags" : [
-          "billing-controller"
-        ],
-        "operationId" : "release",
-        "parameters" : [
-          {
-            "name" : "taskId",
-            "in" : "path",
-            "required" : true,
-            "schema" : {
-              "type" : "string"
-            }
-          }
-        ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ApiResponseVoid"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/apis/right-hand.tolim.cn/v1/billing/quote" : {
       "post" : {
         "tags" : [
@@ -1426,36 +1190,6 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/PricingQuoteRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/MoneyView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/apis/right-hand.tolim.cn/v1/billing/credit" : {
-      "post" : {
-        "tags" : [
-          "billing-controller"
-        ],
-        "operationId" : "credit",
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/BillingCreditRequest"
               }
             }
           },
@@ -1996,11 +1730,51 @@
         ],
         "responses" : {
           "200" : {
-            "description" : "OK",
+            "description" : "task.snapshot first, then retained events in sequence order",
             "content" : {
               "text/event-stream" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/SseEmitter"
+                }
+              }
+            }
+          },
+          "400" : {
+            "description" : "taskId or replay cursor is invalid",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "404" : {
+            "description" : "task not found",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "410" : {
+            "description" : "replay cursor precedes the retained window",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponse"
+                }
+              }
+            }
+          },
+          "500" : {
+            "description" : "unexpected server error",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiResponse"
                 }
               }
             }
@@ -2119,77 +1893,19 @@
         }
       }
     },
-    "/apis/right-hand.tolim.cn/v1/protocols" : {
+    "/apis/right-hand.tolim.cn/v1/me" : {
       "get" : {
         "tags" : [
-          "protocol-controller"
+          "session-controller"
         ],
-        "operationId" : "list_11",
+        "operationId" : "me",
         "responses" : {
           "200" : {
             "description" : "OK",
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/ProtocolsView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/apis/right-hand.tolim.cn/v1/plugins/{name}/{version}" : {
-      "get" : {
-        "tags" : [
-          "plugin-controller"
-        ],
-        "operationId" : "find_3",
-        "parameters" : [
-          {
-            "name" : "name",
-            "in" : "path",
-            "required" : true,
-            "schema" : {
-              "type" : "string"
-            }
-          },
-          {
-            "name" : "version",
-            "in" : "path",
-            "required" : true,
-            "schema" : {
-              "type" : "string"
-            }
-          }
-        ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/PluginView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/apis/right-hand.tolim.cn/v1/channels" : {
-      "get" : {
-        "tags" : [
-          "channels-controller"
-        ],
-        "operationId" : "list_12",
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/ChannelsView"
+                  "$ref" : "#/components/schemas/CurrentUserView"
                 }
               }
             }
@@ -2202,7 +1918,7 @@
         "tags" : [
           "canvas-controller"
         ],
-        "operationId" : "find_4",
+        "operationId" : "find_3",
         "parameters" : [
           {
             "name" : "canvasId",
@@ -2400,7 +2116,7 @@
         "tags" : [
           "canvas-template-controller"
         ],
-        "operationId" : "find_5",
+        "operationId" : "find_4",
         "parameters" : [
           {
             "name" : "templateId",
@@ -2451,7 +2167,7 @@
         "tags" : [
           "canvas-node-type-controller"
         ],
-        "operationId" : "list_13",
+        "operationId" : "list_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -2496,6 +2212,54 @@
         }
       }
     },
+    "/apis/right-hand.tolim.cn/v1/billing/limits" : {
+      "get" : {
+        "tags" : [
+          "billing-limit-controller"
+        ],
+        "operationId" : "list_10",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillingLimitsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [
+          "billing-admin-controller"
+        ],
+        "operationId" : "upsertLimit",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BillingLimitRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BillingLimitsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/apis/right-hand.tolim.cn/v1/billing/balance" : {
       "get" : {
         "tags" : [
@@ -2509,53 +2273,6 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MoneyView"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/apis/right-hand.tolim.cn/v1/audit" : {
-      "get" : {
-        "tags" : [
-          "audit-controller"
-        ],
-        "operationId" : "query",
-        "parameters" : [
-          {
-            "name" : "from",
-            "in" : "query",
-            "required" : false,
-            "schema" : {
-              "type" : "string"
-            }
-          },
-          {
-            "name" : "to",
-            "in" : "query",
-            "required" : false,
-            "schema" : {
-              "type" : "string"
-            }
-          },
-          {
-            "name" : "limit",
-            "in" : "query",
-            "required" : false,
-            "schema" : {
-              "type" : "string",
-              "default" : "100"
-            }
-          }
-        ],
-        "responses" : {
-          "200" : {
-            "description" : "OK",
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/AuditEventsView"
                 }
               }
             }
@@ -2628,7 +2345,7 @@
         "tags" : [
           "approval-controller"
         ],
-        "operationId" : "find_6",
+        "operationId" : "find_5",
         "parameters" : [
           {
             "name" : "approvalId",
@@ -2729,50 +2446,740 @@
           }
         }
       }
-    }
-  },
-  "components" : {
-    "schemas" : {
-      "BillingLimitRequest" : {
-        "type" : "object",
-        "properties" : {
-          "amount" : {
-            "type" : "string",
-            "minLength" : 1,
-            "pattern" : "\\d+(\\.\\d+)?"
+    },
+    "/apis/right-hand.tolim.cn/v1/users/{userId}/roles/{roleCode}" : {
+      "put" : {
+        "tags" : [
+          "user-admin-controller"
+        ],
+        "operationId" : "assignRole",
+        "parameters" : [
+          {
+            "name" : "userId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
           },
-          "period" : {
-            "type" : "string",
-            "minLength" : 1
+          {
+            "name" : "roleCode",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
           }
-        },
-        "required" : [
-          "amount",
-          "period"
-        ]
-      },
-      "BillingLimitView" : {
-        "type" : "object",
-        "properties" : {
-          "period" : {
-            "type" : "string"
-          },
-          "amount" : {
-            "type" : "string"
-          }
-        }
-      },
-      "BillingLimitsView" : {
-        "type" : "object",
-        "properties" : {
-          "limits" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/BillingLimitView"
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserView"
+                }
+              }
             }
           }
         }
       },
+      "delete" : {
+        "tags" : [
+          "user-admin-controller"
+        ],
+        "operationId" : "revokeRole",
+        "parameters" : [
+          {
+            "name" : "userId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "roleCode",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/channels/{channelId}" : {
+      "get" : {
+        "tags" : [
+          "channels-controller"
+        ],
+        "operationId" : "find",
+        "parameters" : [
+          {
+            "name" : "channelId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChannelDetailView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [
+          "channels-controller"
+        ],
+        "operationId" : "update",
+        "parameters" : [
+          {
+            "name" : "channelId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChannelUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChannelDetailView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [
+          "channels-controller"
+        ],
+        "operationId" : "delete",
+        "parameters" : [
+          {
+            "name" : "channelId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/protocols/{name}/rollback" : {
+      "post" : {
+        "tags" : [
+          "protocol-controller"
+        ],
+        "operationId" : "rollback",
+        "parameters" : [
+          {
+            "name" : "name",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProtocolView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/protocols/{name}/enable" : {
+      "post" : {
+        "tags" : [
+          "protocol-controller"
+        ],
+        "operationId" : "enable",
+        "parameters" : [
+          {
+            "name" : "name",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProtocolEnableRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProtocolView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/plugins" : {
+      "get" : {
+        "tags" : [
+          "plugin-controller"
+        ],
+        "operationId" : "list",
+        "parameters" : [
+          {
+            "name" : "page",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "0"
+            }
+          },
+          {
+            "name" : "size",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "20"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PluginPageView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [
+          "plugin-controller"
+        ],
+        "operationId" : "install",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PluginInstallRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PluginView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/channels" : {
+      "get" : {
+        "tags" : [
+          "channels-controller"
+        ],
+        "operationId" : "list_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChannelsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [
+          "channels-controller"
+        ],
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChannelSaveRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChannelDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/channels/{channelId}/enable" : {
+      "post" : {
+        "tags" : [
+          "channels-controller"
+        ],
+        "operationId" : "enable_1",
+        "parameters" : [
+          {
+            "name" : "channelId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChannelDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/channels/{channelId}/disable" : {
+      "post" : {
+        "tags" : [
+          "channels-controller"
+        ],
+        "operationId" : "disable",
+        "parameters" : [
+          {
+            "name" : "channelId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChannelDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/channels/reload" : {
+      "post" : {
+        "tags" : [
+          "channels-controller"
+        ],
+        "operationId" : "reload",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChannelsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/billing/tasks/{taskId}/release" : {
+      "post" : {
+        "tags" : [
+          "billing-admin-controller"
+        ],
+        "operationId" : "release",
+        "parameters" : [
+          {
+            "name" : "taskId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/billing/allocations" : {
+      "post" : {
+        "tags" : [
+          "billing-admin-controller"
+        ],
+        "operationId" : "allocate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/BillingAllocationRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MoneyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/users/{userId}/status" : {
+      "patch" : {
+        "tags" : [
+          "user-admin-controller"
+        ],
+        "operationId" : "changeStatus",
+        "parameters" : [
+          {
+            "name" : "userId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UserStatusUpdateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/users" : {
+      "get" : {
+        "tags" : [
+          "user-admin-controller"
+        ],
+        "operationId" : "list_2",
+        "parameters" : [
+          {
+            "name" : "page",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "0"
+            }
+          },
+          {
+            "name" : "size",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "20"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserPageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/roles" : {
+      "get" : {
+        "tags" : [
+          "role-controller"
+        ],
+        "operationId" : "roles",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RolesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/protocols" : {
+      "get" : {
+        "tags" : [
+          "protocol-controller"
+        ],
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProtocolsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/plugins/{name}/{version}" : {
+      "get" : {
+        "tags" : [
+          "plugin-controller"
+        ],
+        "operationId" : "find_1",
+        "parameters" : [
+          {
+            "name" : "name",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "version",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PluginView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/permissions" : {
+      "get" : {
+        "tags" : [
+          "role-controller"
+        ],
+        "operationId" : "permissions",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PermissionsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/channels/{channelId}/models" : {
+      "get" : {
+        "tags" : [
+          "channels-controller"
+        ],
+        "operationId" : "models",
+        "parameters" : [
+          {
+            "name" : "channelId",
+            "in" : "path",
+            "required" : true,
+            "schema" : {
+              "type" : "string"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ChannelModelsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/apis/right-hand.tolim.cn/v1/audit" : {
+      "get" : {
+        "tags" : [
+          "audit-controller"
+        ],
+        "operationId" : "query",
+        "parameters" : [
+          {
+            "name" : "from",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "to",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string"
+            }
+          },
+          {
+            "name" : "limit",
+            "in" : "query",
+            "required" : false,
+            "schema" : {
+              "type" : "string",
+              "default" : "100"
+            }
+          }
+        ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuditEventsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
       "VoiceProfileCreateRequest" : {
         "type" : "object",
         "properties" : {
@@ -3053,79 +3460,6 @@
           }
         }
       },
-      "ProtocolView" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : "string"
-          },
-          "version" : {
-            "type" : "string"
-          },
-          "sha256" : {
-            "type" : "string"
-          },
-          "enabled" : {
-            "type" : "boolean"
-          }
-        }
-      },
-      "ProtocolEnableRequest" : {
-        "type" : "object",
-        "properties" : {
-          "version" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [
-          "version"
-        ]
-      },
-      "PluginInstallRequest" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "version" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "sha256" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "sourceBase64" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [
-          "name",
-          "sha256",
-          "sourceBase64",
-          "version"
-        ]
-      },
-      "PluginView" : {
-        "type" : "object",
-        "properties" : {
-          "name" : {
-            "type" : "string"
-          },
-          "version" : {
-            "type" : "string"
-          },
-          "sha256" : {
-            "type" : "string"
-          },
-          "enabled" : {
-            "type" : "boolean"
-          }
-        }
-      },
       "MediaTaskRequest" : {
         "type" : "object",
         "properties" : {
@@ -3147,6 +3481,9 @@
           "options" : {
             "type" : "object",
             "additionalProperties" : { }
+          },
+          "async" : {
+            "type" : "boolean"
           }
         },
         "required" : [
@@ -3154,42 +3491,6 @@
           "capability",
           "prompt"
         ]
-      },
-      "ChannelModelView" : {
-        "type" : "object",
-        "properties" : {
-          "modelId" : {
-            "type" : "string"
-          },
-          "capability" : {
-            "type" : "string"
-          }
-        }
-      },
-      "ChannelView" : {
-        "type" : "object",
-        "properties" : {
-          "channelName" : {
-            "type" : "string"
-          },
-          "models" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/ChannelModelView"
-            }
-          }
-        }
-      },
-      "ChannelsView" : {
-        "type" : "object",
-        "properties" : {
-          "channels" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/ChannelView"
-            }
-          }
-        }
       },
       "CanvasCreateRequest" : {
         "type" : "object",
@@ -3720,21 +4021,6 @@
           }
         }
       },
-      "ApiResponseVoid" : {
-        "type" : "object",
-        "properties" : {
-          "code" : {
-            "type" : "string"
-          },
-          "message" : {
-            "type" : "string"
-          },
-          "data" : { },
-          "traceId" : {
-            "type" : "string"
-          }
-        }
-      },
       "BillingQuoteRequest" : {
         "type" : "object",
         "properties" : {
@@ -3796,29 +4082,6 @@
         },
         "required" : [
           "capability"
-        ]
-      },
-      "BillingCreditRequest" : {
-        "type" : "object",
-        "properties" : {
-          "amount" : {
-            "type" : "string",
-            "minLength" : 1,
-            "pattern" : "\\d+(\\.\\d+)?"
-          },
-          "currency" : {
-            "type" : "string",
-            "minLength" : 1
-          },
-          "reference" : {
-            "type" : "string",
-            "minLength" : 1
-          }
-        },
-        "required" : [
-          "amount",
-          "currency",
-          "reference"
         ]
       },
       "PresignRequest" : {
@@ -4294,6 +4557,21 @@
           }
         }
       },
+      "ApiResponse" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "message" : {
+            "type" : "string"
+          },
+          "data" : { },
+          "traceId" : {
+            "type" : "string"
+          }
+        }
+      },
       "TaskSummaryView" : {
         "type" : "object",
         "properties" : {
@@ -4353,40 +4631,41 @@
           }
         }
       },
-      "ProtocolsView" : {
+      "CurrentUserView" : {
         "type" : "object",
         "properties" : {
-          "protocols" : {
+          "userId" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "subject" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "roles" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/ProtocolView"
+              "type" : "string"
             }
-          }
-        }
-      },
-      "PluginPageView" : {
-        "type" : "object",
-        "properties" : {
-          "items" : {
+          },
+          "permissions" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/PluginView"
+              "type" : "string"
             }
           },
-          "total" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "page" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "size" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "hasNext" : {
-            "type" : "boolean"
+          "authorities" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         }
       },
@@ -4680,6 +4959,471 @@
           }
         }
       },
+      "BillingLimitView" : {
+        "type" : "object",
+        "properties" : {
+          "period" : {
+            "type" : "string"
+          },
+          "amount" : {
+            "type" : "string"
+          }
+        }
+      },
+      "BillingLimitsView" : {
+        "type" : "object",
+        "properties" : {
+          "limits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/BillingLimitView"
+            }
+          }
+        }
+      },
+      "AssetListView" : {
+        "type" : "object",
+        "properties" : {
+          "assets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AssetView"
+            }
+          }
+        }
+      },
+      "UserView" : {
+        "type" : "object",
+        "properties" : {
+          "userId" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "roles" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ChannelModelRequest" : {
+        "type" : "object",
+        "properties" : {
+          "modelId" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "capability" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "baseUrl" : {
+            "type" : "string",
+            "maxLength" : 2000,
+            "minLength" : 0
+          },
+          "apiKey" : {
+            "type" : "string",
+            "maxLength" : 8192,
+            "minLength" : 0
+          }
+        },
+        "required" : [
+          "baseUrl",
+          "capability",
+          "modelId"
+        ]
+      },
+      "ChannelUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "models" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChannelModelRequest"
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          }
+        },
+        "required" : [
+          "models",
+          "name"
+        ]
+      },
+      "ChannelDetailView" : {
+        "type" : "object",
+        "properties" : {
+          "channelId" : {
+            "type" : "string"
+          },
+          "channelName" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "models" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChannelModelConfigView"
+            }
+          }
+        }
+      },
+      "ChannelModelConfigView" : {
+        "type" : "object",
+        "properties" : {
+          "modelId" : {
+            "type" : "string"
+          },
+          "capability" : {
+            "type" : "string"
+          },
+          "baseUrl" : {
+            "type" : "string"
+          },
+          "apiKeyConfigured" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "BillingLimitRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "\\d+(\\.\\d+)?"
+          },
+          "period" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [
+          "amount",
+          "period"
+        ]
+      },
+      "ProtocolView" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          },
+          "sha256" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ProtocolEnableRequest" : {
+        "type" : "object",
+        "properties" : {
+          "version" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [
+          "version"
+        ]
+      },
+      "PluginInstallRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "version" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "sha256" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "sourceBase64" : {
+            "type" : "string",
+            "minLength" : 1
+          }
+        },
+        "required" : [
+          "name",
+          "sha256",
+          "sourceBase64",
+          "version"
+        ]
+      },
+      "PluginView" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          },
+          "sha256" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "ChannelSaveRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "models" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChannelModelRequest"
+            },
+            "maxItems" : 20,
+            "minItems" : 0
+          }
+        },
+        "required" : [
+          "models",
+          "name"
+        ]
+      },
+      "ChannelModelView" : {
+        "type" : "object",
+        "properties" : {
+          "modelId" : {
+            "type" : "string"
+          },
+          "capability" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ChannelView" : {
+        "type" : "object",
+        "properties" : {
+          "channelName" : {
+            "type" : "string"
+          },
+          "models" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChannelModelView"
+            }
+          }
+        }
+      },
+      "ChannelsView" : {
+        "type" : "object",
+        "properties" : {
+          "channels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChannelView"
+            }
+          }
+        }
+      },
+      "BillingAllocationRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amount" : {
+            "type" : "string",
+            "minLength" : 1,
+            "pattern" : "\\d+(\\.\\d+)?"
+          },
+          "currency" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "reference" : {
+            "type" : "string",
+            "maxLength" : 128,
+            "minLength" : 0
+          }
+        },
+        "required" : [
+          "amount",
+          "currency",
+          "reason",
+          "reference"
+        ]
+      },
+      "UserStatusUpdateRequest" : {
+        "type" : "object",
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [
+              "ACTIVE",
+              "DISABLED"
+            ]
+          }
+        },
+        "required" : [
+          "status"
+        ]
+      },
+      "UserPageView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/UserView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hasNext" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "RoleView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "RolesView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/RoleView"
+            }
+          }
+        }
+      },
+      "ProtocolsView" : {
+        "type" : "object",
+        "properties" : {
+          "protocols" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProtocolView"
+            }
+          }
+        }
+      },
+      "PluginPageView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PluginView"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "page" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hasNext" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "PermissionView" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PermissionsView" : {
+        "type" : "object",
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PermissionView"
+            }
+          }
+        }
+      },
+      "ChannelModelsView" : {
+        "type" : "object",
+        "properties" : {
+          "models" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ChannelModelConfigView"
+            }
+          }
+        }
+      },
       "AuditEventView" : {
         "type" : "object",
         "properties" : {
@@ -4713,17 +5457,6 @@
           "limit" : {
             "type" : "integer",
             "format" : "int32"
-          }
-        }
-      },
-      "AssetListView" : {
-        "type" : "object",
-        "properties" : {
-          "assets" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/AssetView"
-            }
           }
         }
       }

@@ -30,6 +30,8 @@ import java.util.Set;
 
 public final class AgentResponseValidator {
 
+    private static final TaskFailure CANCELLED = new TaskFailure("TASK_CANCELLED", "Agent run cancelled");
+
     public AgentRunResult validate(RunRequestDto request, RunResponseDto response) {
         TaskStatus status = terminalStatus(response.status());
         List<Operation> operations = operations(request.canvasId(), response.operations());
@@ -40,11 +42,14 @@ public final class AgentResponseValidator {
             }
             return AgentRunResult.succeeded(operations, checkpoint, Boolean.TRUE.equals(response.replayed()));
         }
+        if (status == TaskStatus.CANCELLED) {
+            return AgentRunResult.failed(CANCELLED, checkpoint);
+        }
         return AgentRunResult.failed(failure(response.error()), checkpoint);
     }
 
     private static TaskStatus terminalStatus(TaskStatus status) {
-        if (status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED) {
+        if (status == TaskStatus.SUCCEEDED || status == TaskStatus.FAILED || status == TaskStatus.CANCELLED) {
             return status;
         }
         throw invalid("status");
@@ -98,7 +103,15 @@ public final class AgentResponseValidator {
         if (dto == null) {
             return null;
         }
-        return new OperationPreconditions(dto.snapshotHash(), fields(dto.fields()));
+        List<FieldPrecondition> fields = fields(dto.fields());
+        if (fields == null && dto.snapshotHash() == null) {
+            throw invalid("operations.preconditions");
+        }
+        // The contract declares minItems 1: an empty fields array is invalid even next to a snapshot hash.
+        if (fields != null && fields.isEmpty()) {
+            throw invalid("operations.preconditions.fields");
+        }
+        return new OperationPreconditions(dto.snapshotHash(), fields);
     }
 
     private static List<FieldPrecondition> fields(List<FieldPreconditionDto> fields) {

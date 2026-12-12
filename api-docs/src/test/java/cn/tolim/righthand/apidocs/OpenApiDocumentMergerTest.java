@@ -53,7 +53,79 @@ class OpenApiDocumentMergerTest {
         assertTrue(failure.getMessage().contains("/v1/tasks"));
     }
 
+    @Test
+    void mergesDisjointMethodsOfTheSamePath(@TempDir Path directory) throws Exception {
+        Path portal = fragment(directory.resolve("portal"), """
+                {"openapi": "3.0.1", "paths": {"%s/limits": {"get": {"operationId": "readLimits"}}}}
+                """.formatted(PREFIX));
+        Path mgt = fragment(directory.resolve("mgt"), """
+                {"openapi": "3.0.1", "paths": {"%s/limits": {"put": {"operationId": "updateLimits"}}}}
+                """.formatted(PREFIX));
+        Path output = directory.resolve("out.json");
+
+        new OpenApiDocumentMerger(new ObjectMapper()).merge(output, List.of(portal, mgt), PREFIX, "v1");
+
+        JsonNode limits = new ObjectMapper().readTree(Files.readString(output))
+                .path("paths").path(PREFIX + "/limits");
+        assertEquals("readLimits", limits.path("get").path("operationId").asText());
+        assertEquals("updateLimits", limits.path("put").path("operationId").asText());
+    }
+
+    @Test
+    void rejectsDuplicateOperationsOfTheSamePath(@TempDir Path directory) throws Exception {
+        Path portal = fragment(directory.resolve("portal"), """
+                {"openapi": "3.0.1", "paths": {"%s/limits": {"get": {"operationId": "readLimits"}}}}
+                """.formatted(PREFIX));
+        Path mgt = fragment(directory.resolve("mgt"), """
+                {"openapi": "3.0.1", "paths": {"%s/limits": {"get": {"operationId": "adminLimits"}}}}
+                """.formatted(PREFIX));
+
+        IllegalStateException failure = assertThrows(IllegalStateException.class,
+                () -> new OpenApiDocumentMerger(new ObjectMapper())
+                        .merge(directory.resolve("out.json"), List.of(portal, mgt), PREFIX, "v1"));
+
+        assertTrue(failure.getMessage().contains("get " + PREFIX + "/limits"));
+    }
+
+    @Test
+    void reusesIdenticalSchemasAcrossFragments(@TempDir Path directory) throws Exception {
+        Path portal = fragment(directory.resolve("portal"), """
+                {"openapi": "3.0.1", "paths": {},
+                 "components": {"schemas": {"LimitsView": {"type": "object"}}}}
+                """);
+        Path mgt = fragment(directory.resolve("mgt"), """
+                {"openapi": "3.0.1", "paths": {},
+                 "components": {"schemas": {"LimitsView": {"type": "object"}}}}
+                """);
+        Path output = directory.resolve("out.json");
+
+        new OpenApiDocumentMerger(new ObjectMapper()).merge(output, List.of(portal, mgt), PREFIX, "v1");
+
+        JsonNode schemas = new ObjectMapper().readTree(Files.readString(output))
+                .path("components").path("schemas");
+        assertEquals("object", schemas.path("LimitsView").path("type").asText());
+    }
+
+    @Test
+    void rejectsConflictingSchemasAcrossFragments(@TempDir Path directory) throws Exception {
+        Path portal = fragment(directory.resolve("portal"), """
+                {"openapi": "3.0.1", "paths": {},
+                 "components": {"schemas": {"LimitsView": {"type": "object"}}}}
+                """);
+        Path mgt = fragment(directory.resolve("mgt"), """
+                {"openapi": "3.0.1", "paths": {},
+                 "components": {"schemas": {"LimitsView": {"type": "string"}}}}
+                """);
+
+        IllegalStateException failure = assertThrows(IllegalStateException.class,
+                () -> new OpenApiDocumentMerger(new ObjectMapper())
+                        .merge(directory.resolve("out.json"), List.of(portal, mgt), PREFIX, "v1"));
+
+        assertTrue(failure.getMessage().contains("LimitsView"));
+    }
+
     private static Path fragment(Path directory, String json) throws Exception {
+        Files.createDirectories(directory);
         Path fragment = directory.resolve("api.json");
         Files.writeString(fragment, json);
         return fragment;

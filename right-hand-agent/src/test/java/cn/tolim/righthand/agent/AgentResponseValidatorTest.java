@@ -135,6 +135,44 @@ class AgentResponseValidatorTest {
     }
 
     @Test
+    void mapsCancelledTerminalStateToCancelledFailure() {
+        TaskCheckpointDto checkpoint = new TaskCheckpointDto(List.of("provider-1"), List.of(), null,
+                UPDATED_AT.toString());
+        RunResponseDto response = new RunResponseDto(TASK_ID, TaskStatus.CANCELLED, List.of(),
+                null, false, checkpoint);
+
+        AgentRunResult result = validator.validate(request(), response);
+
+        assertFalse(result.succeeded());
+        assertEquals(new TaskFailure("TASK_CANCELLED", "Agent run cancelled"), result.failure());
+        assertEquals(List.of(), result.operations());
+        assertFalse(result.replayed());
+        assertEquals(List.of("provider-1"), result.checkpoint().providerTaskIds());
+    }
+
+    @Test
+    void rejectsEmptyPreconditionFieldsEvenWithSnapshotHash() {
+        OperationDto operation = new OperationDto(OPERATION_ID, TASK_ID, "element.add",
+                new OperationTargetDto(CANVAS_ID, ELEMENT_ID), Map.of(),
+                new OperationPreconditionsDto(SHA, List.of()), "task-1-op-1", 3L);
+
+        BizException exception = assertInvalid(() -> validator.validate(request(), succeeded(List.of(operation))));
+
+        assertEquals(List.of("operations.preconditions.fields"), exception.arguments());
+    }
+
+    @Test
+    void rejectsPreconditionsWithoutSnapshotHashOrFields() {
+        OperationDto operation = new OperationDto(OPERATION_ID, TASK_ID, "element.add",
+                new OperationTargetDto(CANVAS_ID, ELEMENT_ID), Map.of(),
+                new OperationPreconditionsDto(null, null), "task-1-op-1", 3L);
+
+        BizException exception = assertInvalid(() -> validator.validate(request(), succeeded(List.of(operation))));
+
+        assertEquals(List.of("operations.preconditions"), exception.arguments());
+    }
+
+    @Test
     void mapsFailedResponseToFailureResult() {
         RunResponseDto response = new RunResponseDto(TASK_ID, TaskStatus.FAILED, List.of(),
                 new ErrorDto("AGENT_FAILED", "model timeout", "trace-1"), false, null);

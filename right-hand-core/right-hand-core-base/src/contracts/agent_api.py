@@ -1,4 +1,4 @@
-"""与 contracts/openapi/apis_api_agent_v1.yaml v1.5.0 一一对应的 Pydantic 模型。"""
+"""与 contracts/openapi/apis_api_agent_v1.yaml v1.6.0 一一对应的 Pydantic 模型。"""
 
 import uuid
 from enum import StrEnum
@@ -32,7 +32,7 @@ class FieldPrecondition(ContractModel):
 
 class OperationPreconditions(ContractModel):
     snapshotHash: str | None = None
-    fields: list[FieldPrecondition] | None = None
+    fields: list[FieldPrecondition] | None = Field(default=None, min_length=1)
 
     @model_validator(mode="after")
     def require_any_condition(self) -> Self:

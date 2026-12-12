@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Right-Hand Agent API
-  version: 1.5.0
+  version: 1.6.0
   description: |
     本文件是 Java ↔ Python 的唯一契约事实源（HTTP/JSON，v1）。
     冻结三件事：
@@ -28,6 +28,11 @@ info:
     v1.5（路径迁移、破坏性）补充：
     - 所有业务路径统一到 /apis/right-hand.tolim.cn/v1，Java 公共 API 与 Python Agent API 使用同一前缀；
     - 探活 /health、指标与 API 文档端点保留在前缀之外；本次迁移不保留旧路径别名。
+    v1.6（增量、向后兼容）补充：
+    - 契约补齐 Python AI 平面其余 HTTP 面：/skills、/memory/*（含新增 /memory/citations）、/knowledge/* 与 /mcp；
+    - POST /apis/right-hand.tolim.cn/v1/runs 与 /runs/stream 明确“同一 taskId 运行中返回 409”（code 为 RUN_IN_PROGRESS），完成后的请求仍回放原终态；
+    - OperationPreconditions.fields 约束为 minItems 1：空数组即便同时携带 snapshotHash 也不合法；
+    - 记忆 / 知识 / MCP 路径补充作用域头（X-Team-Id / X-Agent-Id / X-User-Id）与同名查询参数。
 
 servers:
   - url: http://localhost:8000
@@ -65,7 +70,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: 相同 taskId 正在运行
+          description: 相同 taskId 正在运行，ErrorResponse.code 为 RUN_IN_PROGRESS
           content:
             application/json:
               schema:
@@ -107,7 +112,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
-          description: 相同 taskId 正在运行
+          description: 相同 taskId 正在运行，ErrorResponse.code 为 RUN_IN_PROGRESS
           content:
             application/json:
               schema:
@@ -269,6 +274,644 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /apis/right-hand.tolim.cn/v1/skills:
+    get:
+      operationId: listSkills
+      summary: 列出已注册技能
+      description: 返回技能库中全部技能的名称、版本与描述；只读接口。
+      responses:
+        '200':
+          description: 技能列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SkillsResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/memory/sessions/{sessionId}/atoms:
+    get:
+      operationId: listSessionAtoms
+      summary: 列出会话的 L1 记忆原子
+      description: 按作用域读取该会话已抽取的记忆原子；只读。
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '200':
+          description: 会话原子列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryAtomsResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/memory/sessions/{sessionId}/scenes:
+    get:
+      operationId: listSessionScenes
+      summary: 列出会话的场景摘要
+      description: 按作用域读取该会话的场景（sceneName / summary / 原子版本）；只读。
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '200':
+          description: 会话场景列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryScenesResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/memory/sessions/{sessionId}/persona:
+    get:
+      operationId: getSessionPersona
+      summary: 读取会话人格画像
+      description: 返回该会话的聚合人格画像；尚未生成时 persona 为 null。
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '200':
+          description: 人格画像（可为空）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryPersonaResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/memory/sessions/{sessionId}/doc:
+    get:
+      operationId: getSessionDoc
+      summary: 读取会话记忆文档
+      description: 返回会话级 Markdown 记忆文档与当前修订号；只读。
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '200':
+          description: 记忆文档与修订号
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryDocResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    put:
+      operationId: putSessionDoc
+      summary: 合并保存会话记忆文档（CAS）
+      description: |
+        以 expectedRevision 做比较并交换：修订号一致时合并写入并返回新修订号；
+        不一致时返回 409（ErrorResponse.code 为 20002，STORE_CONFLICT）。
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MemoryDocWrite'
+      responses:
+        '200':
+          description: 写入成功后的文档与修订号
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryDocResponse'
+        '400':
+          description: 请求不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: 修订号与当前不一致（code 为 20002）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/memory/sessions/{sessionId}:
+    delete:
+      operationId: purgeSession
+      summary: 清空会话记忆
+      description: |
+        删除该会话的消息、原子、场景、人格与文档；keepAssets 为 true 时保留关联资产。
+        响应返回各类记录的删除条数。
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - name: keepAssets
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: true 表示保留会话关联的资产文件
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '200':
+          description: 删除统计
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryPurgeResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/memory/recall:
+    get:
+      operationId: recallMemory
+      summary: 混合检索记忆
+      description: |
+        按作用域对一个或多个会话执行检索（hybrid / bm25 / vector）。
+        省略 session_id 时先枚举作用域内的全部会话。返回按分数降序的命中列表。
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          description: 检索查询
+        - name: topK
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 5
+          description: 返回条数上限
+        - name: session_id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 限定会话；省略时检索作用域内全部会话
+        - name: strategy
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [hybrid, bm25, vector]
+            default: hybrid
+          description: 检索策略
+        - name: timeoutMs
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 60000
+            default: 0
+          description: 检索超时（毫秒）；0 表示不限
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '200':
+          description: 检索命中
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryRecallResponse'
+        '400':
+          description: 查询参数不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 向量检索不可用（code 为 20001）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/memory/citations:
+    get:
+      operationId: recallMemoryCitations
+      summary: 带引用的融合检索
+      description: |
+        融合会话记忆与知识库（includeKnowledge 控制）的检索，返回带来源引用的结果：
+        source 为 memory 或 knowledge，reference 指向会话 / 页面路径，revision 为来源修订号。
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+          description: 检索查询
+        - name: topK
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 5
+          description: 返回条数上限
+        - name: session_id
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 限定会话；省略时检索作用域内全部会话
+        - name: includeKnowledge
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+          description: 是否融合知识库页面
+        - name: timeoutMs
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 60000
+            default: 0
+          description: 检索超时（毫秒）；0 表示不限
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '200':
+          description: 引用列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryCitationsResponse'
+        '400':
+          description: 查询参数不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 向量检索不可用（code 为 20001）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/memory/metrics:
+    get:
+      operationId: getRecallMetrics
+      summary: 读取召回指标快照
+      description: 返回进程内累计的召回命中数、最高分与最近一次耗时；只读。
+      responses:
+        '200':
+          description: 指标快照
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MemoryMetricsResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/knowledge/pages:
+    post:
+      operationId: ingestKnowledgePage
+      summary: 写入知识页面
+      description: 按作用域创建或覆盖 Markdown 知识页面；成功时返回 201 与 Location。
+      parameters:
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgePageWrite'
+      responses:
+        '201':
+          description: 页面已写入
+          headers:
+            Location:
+              schema:
+                type: string
+              description: 新页面的读取地址
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgePageView'
+        '400':
+          description: 页面路径不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      operationId: listKnowledgePages
+      summary: 分页列出知识页面
+      description: 按作用域分页返回页面摘要；page 从 1 开始，size 上限 100。
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '200':
+          description: 页面分页
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgePageListView'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/knowledge/search:
+    post:
+      operationId: searchKnowledgePages
+      summary: 检索知识页面（BM25）
+      description: 在作用域内按 BM25 检索页面标题与正文，返回分数不低于 minScore 的命中。
+      parameters:
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnowledgeSearchRequest'
+      responses:
+        '200':
+          description: 检索命中
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeSearchResponse'
+        '400':
+          description: 查询不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/knowledge/pages/{path}/links:
+    get:
+      operationId: getKnowledgePageLinks
+      summary: 读取页面的 wikilink 图
+      description: 返回该页面的出链与入链路径列表；页面不存在时返回 404。
+      parameters:
+        - $ref: '#/components/parameters/KnowledgePath'
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '200':
+          description: 入链与出链
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgeLinksView'
+        '400':
+          description: 页面路径不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 页面不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/knowledge/pages/{path}:
+    get:
+      operationId: readKnowledgePage
+      summary: 读取知识页面
+      description: 返回页面的 Markdown 正文、标题与修订号；页面不存在时返回 404。
+      parameters:
+        - $ref: '#/components/parameters/KnowledgePath'
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      responses:
+        '200':
+          description: 页面内容
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnowledgePageView'
+        '400':
+          description: 页面路径不合法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 页面不存在
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '500':
+          description: 服务内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /apis/right-hand.tolim.cn/v1/mcp:
+    post:
+      operationId: mcpExchange
+      summary: MCP 只读服务（单次 JSON-RPC 交换）
+      description: |
+        每次 POST 承载一条 JSON-RPC 2.0 消息（initialize / server/discover / tools/list /
+        tools/call / ping），返回结果或 JSON-RPC 错误。通知（无 id）返回 202 且无响应体。
+        工具集：知识检索 / 页面读取 / 链接图、记忆召回 / 场景、技能列表，以及可选的
+        控制面只读工具。可选请求头 MCP-Protocol-Version 与消息内 _meta 的协议版本必须一致。
+      parameters:
+        - name: MCP-Protocol-Version
+          in: header
+          required: false
+          schema:
+            type: string
+          description: 现代协议版本；与 params._meta 中的版本不一致时返回 400
+        - $ref: '#/components/parameters/TeamIdHeader'
+        - $ref: '#/components/parameters/AgentIdHeader'
+        - $ref: '#/components/parameters/UserIdHeader'
+        - $ref: '#/components/parameters/TeamIdQuery'
+        - $ref: '#/components/parameters/AgentIdQuery'
+        - $ref: '#/components/parameters/UserIdQuery'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/McpRequest'
+      responses:
+        '200':
+          description: JSON-RPC 结果或错误对象
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpResponse'
+        '202':
+          description: 通知已接收（无响应体）
+        '400':
+          description: 解析失败、非法请求 / 参数或协议版本头不一致
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpResponse'
+        '404':
+          description: 未知方法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpResponse'
+        '500':
+          description: 工具执行内部错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/McpResponse'
+
   /health:
     get:
       operationId: getHealth
@@ -279,16 +922,19 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: false
-                required: [status]
-                properties:
-                  status:
-                    type: string
-                    const: ok
+                $ref: '#/components/schemas/HealthResponse'
 
 components:
   schemas:
+
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
 
     TaskStatus:
       type: string
@@ -377,7 +1023,7 @@ components:
       type: object
       additionalProperties: false
       description: |
-        应用前置条件。snapshotHash 与字段级条件至少提供其一；
+        应用前置条件。snapshotHash 与 fields 至少提供其一，fields 提供时至少含一个元素；
         两者都提供时必须全部通过，否则整批拒绝。
       anyOf:
         - required: [snapshotHash]
@@ -388,6 +1034,7 @@ components:
           description: 目标画布快照 sha256；应用前与当前快照比对
         fields:
           type: array
+          minItems: 1
           description: 字段级前置条件；目标元素内路径的现值必须等于 expected
           items:
             $ref: '#/components/schemas/FieldPrecondition'
@@ -503,6 +1150,7 @@ components:
           description: 机器可读错误码
           examples:
             - INVALID_REQUEST
+            - RUN_IN_PROGRESS
             - TASK_IN_PROGRESS
             - AGENT_FAILED
         message:
@@ -727,3 +1375,618 @@ components:
         at:
           type: string
           format: date-time
+
+    SkillDescriptor:
+      type: object
+      additionalProperties: false
+      required: [name, version, description]
+      properties:
+        name:
+          type: string
+        version:
+          type: integer
+          description: 技能定义版本号
+        description:
+          type: string
+
+    SkillsResponse:
+      type: object
+      additionalProperties: false
+      required: [skills]
+      properties:
+        skills:
+          type: array
+          items:
+            $ref: '#/components/schemas/SkillDescriptor'
+
+    MemoryAtomVersionView:
+      type: object
+      additionalProperties: false
+      required: [atomId, version]
+      properties:
+        atomId:
+          type: string
+        version:
+          type: integer
+
+    MemoryAtomView:
+      type: object
+      additionalProperties: false
+      required:
+        - atomId
+        - kind
+        - content
+        - priority
+        - sceneName
+        - version
+        - sourceMessageIds
+        - timestamps
+        - createdAt
+        - updatedAt
+      properties:
+        atomId:
+          type: string
+        kind:
+          type: string
+          description: 原子类型（例如 preference / fact）
+        content:
+          type: string
+        priority:
+          type: integer
+        sceneName:
+          type: string
+        version:
+          type: integer
+        sourceMessageIds:
+          type: array
+          items:
+            type: string
+        timestamps:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          description: RFC 3339 时间
+        updatedAt:
+          type: string
+          description: RFC 3339 时间
+
+    MemoryAtomsData:
+      type: object
+      additionalProperties: false
+      required: [atoms]
+      properties:
+        atoms:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryAtomView'
+
+    MemoryAtomsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        code:
+          type: string
+          default: OK
+        data:
+          $ref: '#/components/schemas/MemoryAtomsData'
+
+    MemorySceneView:
+      type: object
+      additionalProperties: false
+      required: [path, sceneName, summary, priority, atomVersions, updatedAt]
+      properties:
+        path:
+          type: string
+        sceneName:
+          type: string
+        summary:
+          type: string
+        priority:
+          type: integer
+        atomVersions:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryAtomVersionView'
+        updatedAt:
+          type: string
+          description: RFC 3339 时间
+
+    MemoryScenesData:
+      type: object
+      additionalProperties: false
+      required: [scenes]
+      properties:
+        scenes:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemorySceneView'
+
+    MemoryScenesResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        code:
+          type: string
+          default: OK
+        data:
+          $ref: '#/components/schemas/MemoryScenesData'
+
+    MemoryPersonaView:
+      type: object
+      additionalProperties: false
+      required: [sessionId, content, version, updatedAt]
+      properties:
+        sessionId:
+          type: string
+        content:
+          type: string
+        version:
+          type: integer
+        updatedAt:
+          type: string
+          description: RFC 3339 时间
+
+    MemoryPersonaData:
+      type: object
+      additionalProperties: false
+      required: [persona]
+      properties:
+        persona:
+          oneOf:
+            - $ref: '#/components/schemas/MemoryPersonaView'
+            - type: 'null'
+
+    MemoryPersonaResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        code:
+          type: string
+          default: OK
+        data:
+          $ref: '#/components/schemas/MemoryPersonaData'
+
+    MemoryDocData:
+      type: object
+      additionalProperties: false
+      required: [content, revision]
+      properties:
+        content:
+          type: string
+        revision:
+          type: integer
+          description: 当前修订号；写入时作为下一次 CAS 的期望值
+
+    MemoryDocWrite:
+      type: object
+      additionalProperties: false
+      required: [content, expectedRevision]
+      properties:
+        content:
+          type: string
+        expectedRevision:
+          type: integer
+          minimum: 0
+          description: 期望的当前修订号；与实际不一致时返回 409
+
+    MemoryDocResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        code:
+          type: string
+          default: OK
+        data:
+          $ref: '#/components/schemas/MemoryDocData'
+
+    MemoryRecallHitView:
+      type: object
+      additionalProperties: false
+      required: [sessionId, kind, id, text, score]
+      properties:
+        sessionId:
+          type: string
+        kind:
+          type: string
+          description: atom 或 message
+        id:
+          type: string
+          description: 命中的原子 id 或消息 id
+        text:
+          type: string
+        score:
+          type: number
+
+    MemoryRecallData:
+      type: object
+      additionalProperties: false
+      required: [hits, topScore, tookMs]
+      properties:
+        hits:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryRecallHitView'
+        topScore:
+          type: number
+          description: 首条命中的分数；无命中时为 0
+        tookMs:
+          type: number
+          description: 检索耗时（毫秒）
+
+    MemoryRecallResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        code:
+          type: string
+          default: OK
+        data:
+          $ref: '#/components/schemas/MemoryRecallData'
+
+    MemoryCitationView:
+      type: object
+      additionalProperties: false
+      required:
+        - source
+        - identifier
+        - reference
+        - text
+        - score
+        - kind
+        - revision
+        - sessionId
+        - title
+      properties:
+        source:
+          type: string
+          description: 引用来源：memory 或 knowledge
+        identifier:
+          type: string
+        reference:
+          type: string
+          description: 来源引用：会话 id 或知识页面路径
+        text:
+          type: string
+        score:
+          type: number
+        kind:
+          type: string
+          description: atom / message / page
+        revision:
+          type: integer
+        sessionId:
+          type: string
+        title:
+          type: string
+
+    MemoryCitationsData:
+      type: object
+      additionalProperties: false
+      required: [citations, topScore, tookMs]
+      properties:
+        citations:
+          type: array
+          items:
+            $ref: '#/components/schemas/MemoryCitationView'
+        topScore:
+          type: number
+        tookMs:
+          type: number
+
+    MemoryCitationsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        code:
+          type: string
+          default: OK
+        data:
+          $ref: '#/components/schemas/MemoryCitationsData'
+
+    MemoryPurgeData:
+      type: object
+      additionalProperties: false
+      required: [messages, atoms, scenes, personas, documents, shardsRemoved]
+      properties:
+        messages:
+          type: integer
+        atoms:
+          type: integer
+        scenes:
+          type: integer
+        personas:
+          type: integer
+        documents:
+          type: integer
+        shardsRemoved:
+          type: integer
+
+    MemoryPurgeResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        code:
+          type: string
+          default: OK
+        data:
+          $ref: '#/components/schemas/MemoryPurgeData'
+
+    MemoryMetricsData:
+      type: object
+      additionalProperties: false
+      required: [recall_hit_count, top_score, latency_ms]
+      properties:
+        recall_hit_count:
+          type: integer
+        top_score:
+          type: number
+        latency_ms:
+          type: number
+
+    MemoryMetricsResponse:
+      type: object
+      additionalProperties: false
+      required: [data]
+      properties:
+        code:
+          type: string
+          default: OK
+        data:
+          $ref: '#/components/schemas/MemoryMetricsData'
+
+    KnowledgePageWrite:
+      type: object
+      additionalProperties: false
+      required: [path, content]
+      properties:
+        path:
+          type: string
+          minLength: 1
+          description: 页面路径（相对知识库根）
+        content:
+          type: string
+          description: Markdown 正文
+        title:
+          description: 页面标题；省略或为 null 时由路径推导
+          oneOf:
+            - type: string
+              minLength: 1
+            - type: 'null'
+
+    KnowledgePageSummaryView:
+      type: object
+      additionalProperties: false
+      required: [path, title, revision, updatedAt]
+      properties:
+        path:
+          type: string
+        title:
+          type: string
+        revision:
+          type: integer
+        updatedAt:
+          type: string
+          description: RFC 3339 时间
+
+    KnowledgePageView:
+      type: object
+      additionalProperties: false
+      required: [path, title, content, revision, updatedAt]
+      properties:
+        path:
+          type: string
+        title:
+          type: string
+        content:
+          type: string
+        revision:
+          type: integer
+        updatedAt:
+          type: string
+          description: RFC 3339 时间
+
+    KnowledgePageListView:
+      type: object
+      additionalProperties: false
+      required: [items, page, size, total]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgePageSummaryView'
+        page:
+          type: integer
+          minimum: 1
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        total:
+          type: integer
+          minimum: 0
+
+    KnowledgeSearchRequest:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 1
+        topK:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 5
+        minScore:
+          type: number
+          minimum: 0
+          maximum: 1
+          default: 0.3
+
+    KnowledgeSearchHitView:
+      type: object
+      additionalProperties: false
+      required: [path, title, revision, updatedAt, score]
+      properties:
+        path:
+          type: string
+        title:
+          type: string
+        revision:
+          type: integer
+        updatedAt:
+          type: string
+          description: RFC 3339 时间
+        score:
+          type: number
+
+    KnowledgeSearchResponse:
+      type: object
+      additionalProperties: false
+      required: [hits]
+      properties:
+        hits:
+          type: array
+          items:
+            $ref: '#/components/schemas/KnowledgeSearchHitView'
+
+    KnowledgeLinksView:
+      type: object
+      additionalProperties: false
+      required: [path, outbound, inbound]
+      properties:
+        path:
+          type: string
+        outbound:
+          type: array
+          items:
+            type: string
+        inbound:
+          type: array
+          items:
+            type: string
+
+    McpRequest:
+      type: object
+      additionalProperties: true
+      required: [jsonrpc, method]
+      description: 单条 JSON-RPC 2.0 消息；通知省略 id
+      properties:
+        jsonrpc:
+          type: string
+          const: '2.0'
+        id:
+          description: 请求 id；通知省略
+          oneOf:
+            - type: string
+            - type: integer
+        method:
+          type: string
+        params:
+          type: object
+          additionalProperties: true
+
+    McpError:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          description: JSON-RPC 错误码
+        message:
+          type: string
+        data:
+          description: 可选的结构化错误数据
+
+    McpResponse:
+      type: object
+      additionalProperties: true
+      required: [jsonrpc]
+      description: JSON-RPC 2.0 响应；result 与 error 至少出现其一
+      properties:
+        jsonrpc:
+          type: string
+          const: '2.0'
+        id:
+          description: 对应请求 id；解析失败时为 null
+          oneOf:
+            - type: string
+            - type: integer
+            - type: 'null'
+        result:
+          type: object
+          additionalProperties: true
+          description: 方法结果；现代协议下携带 resultType 与 _meta
+        error:
+          $ref: '#/components/schemas/McpError'
+
+  parameters:
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+      description: 记忆会话 id（不透明字符串）
+    KnowledgePath:
+      name: path
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+      description: 知识页面路径；可包含 / 的多级路径
+    TeamIdHeader:
+      name: X-Team-Id
+      in: header
+      required: false
+      schema:
+        type: string
+      description: 记忆作用域团队 id；缺省为 *
+    AgentIdHeader:
+      name: X-Agent-Id
+      in: header
+      required: false
+      schema:
+        type: string
+      description: 记忆作用域智能体 id；缺省为 *
+    UserIdHeader:
+      name: X-User-Id
+      in: header
+      required: false
+      schema:
+        type: string
+      description: 记忆作用域用户 id；缺省为 *
+    TeamIdQuery:
+      name: team_id
+      in: query
+      required: false
+      schema:
+        type: string
+      description: 团队作用域；优先于 X-Team-Id
+    AgentIdQuery:
+      name: agent_id
+      in: query
+      required: false
+      schema:
+        type: string
+      description: 智能体作用域；优先于 X-Agent-Id
+    UserIdQuery:
+      name: user_id
+      in: query
+      required: false
+      schema:
+        type: string
+      description: 用户作用域；优先于 X-User-Id

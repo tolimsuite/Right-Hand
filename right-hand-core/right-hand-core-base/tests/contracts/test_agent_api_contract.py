@@ -1,0 +1,158 @@
+"""Consistency checks between the committed OpenAPI contract and the Python AI plane."""
+
+import re
+import unittest
+from pathlib import Path
+from typing import Any
+
+from pydantic import ValidationError
+
+from config.api import API_PREFIX
+from contracts import agent_api
+from entry import knowledge_routes, main as entry_main
+
+try:
+    import yaml
+except ModuleNotFoundError:
+    yaml = None
+
+CONTRACT_PATH = Path(__file__).resolve().parents[4] / "contracts/openapi/apis_api_agent_v1.yaml"
+_PLACEHOLDER = re.compile(r"\{[^}]+\}")
+
+_SCHEMAS: dict[str, Any] = {
+    "HealthResponse": agent_api.HealthResponse,
+    "Operation": agent_api.Operation,
+    "OperationTarget": agent_api.OperationTarget,
+    "OperationPreconditions": agent_api.OperationPreconditions,
+    "FieldPrecondition": agent_api.FieldPrecondition,
+    "TaskCheckpoint": agent_api.TaskCheckpoint,
+    "CheckpointArtifact": agent_api.CheckpointArtifact,
+    "RunRequest": agent_api.RunRequest,
+    "RunResponse": agent_api.RunResponse,
+    "ErrorResponse": agent_api.ErrorResponse,
+    "RunDeltaEvent": agent_api.RunDeltaEvent,
+    "KernelChatRequest": agent_api.KernelChatRequest,
+    "KernelChatResponse": agent_api.KernelChatResponse,
+    "KernelRecallRequest": agent_api.KernelRecallRequest,
+    "KernelRecallResponse": agent_api.KernelRecallResponse,
+    "KernelRememberRequest": agent_api.KernelRememberRequest,
+    "SseTaskStatusData": agent_api.SseTaskStatusData,
+    "SseTaskProgressData": agent_api.SseTaskProgressData,
+    "SseTaskDeltaData": agent_api.SseTaskDeltaData,
+    "SseTaskResultData": agent_api.SseTaskResultData,
+    "SseTaskErrorData": agent_api.SseTaskErrorData,
+    "SseTaskSnapshotData": agent_api.SseTaskSnapshotData,
+    "SkillDescriptor": entry_main.SkillDescriptor,
+    "SkillsResponse": entry_main.SkillsResponse,
+    "MemoryAtomView": entry_main.MemoryAtomView,
+    "MemoryAtomVersionView": entry_main.MemoryAtomVersionView,
+    "MemoryAtomsData": entry_main.MemoryAtomsData,
+    "MemoryAtomsResponse": entry_main.MemoryEnvelope,
+    "MemorySceneView": entry_main.MemorySceneView,
+    "MemoryScenesData": entry_main.MemoryScenesData,
+    "MemoryScenesResponse": entry_main.MemoryEnvelope,
+    "MemoryPersonaView": entry_main.MemoryPersonaView,
+    "MemoryPersonaData": entry_main.MemoryPersonaData,
+    "MemoryPersonaResponse": entry_main.MemoryEnvelope,
+    "MemoryDocData": entry_main.MemoryDocData,
+    "MemoryDocWrite": entry_main.MemoryDocWrite,
+    "MemoryDocResponse": entry_main.MemoryEnvelope,
+    "MemoryRecallHitView": entry_main.MemoryRecallHitView,
+    "MemoryRecallData": entry_main.MemoryRecallData,
+    "MemoryRecallResponse": entry_main.MemoryEnvelope,
+    "MemoryCitationView": entry_main.MemoryCitationView,
+    "MemoryCitationsData": entry_main.MemoryCitationsData,
+    "MemoryCitationsResponse": entry_main.MemoryEnvelope,
+    "MemoryPurgeData": entry_main.MemoryPurgeData,
+    "MemoryPurgeResponse": entry_main.MemoryEnvelope,
+    "MemoryMetricsData": entry_main.MemoryMetricsData,
+    "MemoryMetricsResponse": entry_main.MemoryEnvelope,
+    "KnowledgePageWrite": knowledge_routes.KnowledgePageWrite,
+    "KnowledgePageSummaryView": knowledge_routes.KnowledgePageSummaryView,
+    "KnowledgePageView": knowledge_routes.KnowledgePageView,
+    "KnowledgePageListView": knowledge_routes.KnowledgePageListView,
+    "KnowledgeSearchRequest": knowledge_routes.KnowledgeSearchRequest,
+    "KnowledgeSearchHitView": knowledge_routes.KnowledgeSearchHitView,
+    "KnowledgeSearchResponse": knowledge_routes.KnowledgeSearchResponse,
+    "KnowledgeLinksView": knowledge_routes.KnowledgeLinksView,
+}
+
+_ENVELOPE_DATA = {
+    "MemoryAtomsResponse": "MemoryAtomsData",
+    "MemoryScenesResponse": "MemoryScenesData",
+    "MemoryPersonaResponse": "MemoryPersonaData",
+    "MemoryDocResponse": "MemoryDocData",
+    "MemoryRecallResponse": "MemoryRecallData",
+    "MemoryCitationsResponse": "MemoryCitationsData",
+    "MemoryPurgeResponse": "MemoryPurgeData",
+    "MemoryMetricsResponse": "MemoryMetricsData",
+}
+
+
+def _normalized(path: str) -> str:
+    return _PLACEHOLDER.sub("{}", path)
+
+
+def _operations(paths: dict[str, dict[str, Any]]) -> set[tuple[str, str]]:
+    return {
+        (method.upper(), _normalized(path))
+        for path, item in paths.items()
+        for method in item
+        if method != "parameters"
+    }
+
+
+@unittest.skipUnless(yaml is not None, "pyyaml is not installed")
+class ContractConsistencyTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.document = yaml.safe_load(CONTRACT_PATH.read_text(encoding="utf-8"))
+        cls.schemas = cls.document["components"]["schemas"]
+
+    def test_contract_is_version_1_6_0(self):
+        self.assertEqual(self.document["info"]["version"], "1.6.0")
+
+    def test_contract_paths_stay_under_the_api_prefix(self):
+        for path in self.document["paths"]:
+            with self.subTest(path=path):
+                self.assertTrue(path == "/health" or path.startswith(API_PREFIX + "/"))
+
+    def test_python_routes_match_the_contract_operations(self):
+        served = _operations(entry_main.app.openapi()["paths"])
+        documented = _operations(self.document["paths"])
+
+        self.assertEqual(sorted(served - documented), [], "routes missing from the contract")
+        self.assertEqual(sorted(documented - served), [], "contract operations not served")
+
+    def test_schema_properties_and_required_fields_match_the_models(self):
+        for name, model in _SCHEMAS.items():
+            with self.subTest(schema=name):
+                declared = self.schemas[name]
+                self.assertEqual(set(declared.get("properties", {})), set(model.model_fields))
+                required = {field for field, info in model.model_fields.items() if info.is_required()}
+                self.assertEqual(set(declared.get("required", [])), required)
+
+    def test_enum_schemas_match_the_models(self):
+        self.assertEqual(
+            set(self.schemas["TaskStatus"]["enum"]),
+            {status.value for status in agent_api.TaskStatus},
+        )
+        self.assertEqual(
+            set(self.schemas["SseEventType"]["enum"]),
+            {event.value for event in agent_api.SseEventType},
+        )
+
+    def test_memory_envelopes_wrap_their_data_schema(self):
+        for envelope, data in _ENVELOPE_DATA.items():
+            with self.subTest(schema=envelope):
+                self.assertEqual(
+                    self.schemas[envelope]["properties"]["data"]["$ref"],
+                    f"#/components/schemas/{data}",
+                )
+
+    def test_precondition_fields_require_at_least_one_item(self):
+        fields = self.schemas["OperationPreconditions"]["properties"]["fields"]
+
+        self.assertEqual(fields["minItems"], 1)
+        with self.assertRaises(ValidationError):
+            agent_api.OperationPreconditions(snapshotHash="a" * 64, fields=[])

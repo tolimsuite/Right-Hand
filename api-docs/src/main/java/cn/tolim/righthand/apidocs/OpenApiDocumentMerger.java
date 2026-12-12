@@ -67,14 +67,16 @@ public final class OpenApiDocumentMerger {
                     throw new IllegalStateException("Fragment path does not start with " + apiPrefix + ": " + path);
                 }
                 if (paths.has(path)) {
-                    throw new IllegalStateException("Duplicate path: " + path);
+                    mergeOperations((ObjectNode) paths.get(path), entry.getValue(), path);
+                    continue;
                 }
                 paths.set(path, entry.getValue());
             }
             fragment.path("tags").forEach(tag -> tags.add(tag.path("name").asText()));
             for (Map.Entry<String, JsonNode> entry : fragment.path("components").path("schemas").properties()) {
                 if (schemas.has(entry.getKey())) {
-                    throw new IllegalStateException("Duplicate schema: " + entry.getKey());
+                    mergeSchema(schemas, entry.getKey(), entry.getValue());
+                    continue;
                 }
                 schemas.set(entry.getKey(), entry.getValue());
             }
@@ -85,6 +87,22 @@ public final class OpenApiDocumentMerger {
 
         Files.createDirectories(output.toAbsolutePath().getParent());
         Files.writeString(output, toJson(document) + System.lineSeparator());
+    }
+
+    private static void mergeOperations(ObjectNode target, JsonNode fragment, String path) {
+        for (Map.Entry<String, JsonNode> entry : fragment.properties()) {
+            if (target.has(entry.getKey())) {
+                throw new IllegalStateException("Duplicate operation " + entry.getKey() + " " + path);
+            }
+            target.set(entry.getKey(), entry.getValue());
+        }
+    }
+
+    private static void mergeSchema(ObjectNode schemas, String name, JsonNode schema) {
+        // Both services reference shared transport types; an identical shape is the same schema, a different one is a conflict.
+        if (!schemas.get(name).equals(schema)) {
+            throw new IllegalStateException("Conflicting schema: " + name);
+        }
     }
 
     String toJson(JsonNode document) throws IOException {

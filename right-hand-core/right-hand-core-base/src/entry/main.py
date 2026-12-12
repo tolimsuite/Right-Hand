@@ -1,5 +1,6 @@
 """FastAPI entry point for the Right-Hand AI plane."""
 
+import asyncio
 import threading
 import uuid
 from collections.abc import AsyncIterator
@@ -9,6 +10,7 @@ from time import perf_counter
 from typing import Generic, Literal, TypeVar
 
 from fastapi import APIRouter, Depends, FastAPI, Query, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -19,18 +21,34 @@ from entry.kernel_routes import create_kernel_router, memory_kernel_error_handle
 from entry.knowledge_routes import create_knowledge_router
 from entry.mcp_routes import create_mcp_router
 from entry.platform_tools import PlatformHttpClientHolder
-from entry.run_execution import execute_run
+from entry.run_execution import (
+    RunAdmission,
+    RunDependencies,
+    begin_run,
+    execute_run,
+    release_run,
+    replayed_response,
+)
 from entry.run_stream_routes import create_run_stream_router
 from kernel.service import MemoryKernelError
+from llm.chat import complete as complete_chat
+from mcp.manager import McpManager, load_configs
 from observability.logging import configure_logging
 from observability.tracing import TraceExporter
 from retrieval.embedder import Embedder, MemoryRecallError, build_embedder
 from retrieval.hybrid import RecallStrategy, SearchHit, search
+from retrieval.joint import RecallCitation, recall_with_knowledge
 from retrieval.metrics import RecallMetrics
+from sessions.store import SessionStore
 from skills.loader import Skill, list_skills
+from steering.queue import SessionRunQueue
+from tools.registry import ToolRegistry
+from tools.runtime import build_run_tools
 from write import atoms as memory_atoms
+from write import memory_doc as memory_document
 from write import persona as memory_persona
 from write import scenes as memory_scenes
+from write.extraction import AtomExtractor, build_llm_extractor
 from write.memory_doc import merge_save, read as read_memory_doc
 from write.persistence import MemoryStore, StoreConflictError, open_store
 from write.scheduler import MemoryMaintenance
@@ -38,11 +56,15 @@ from write.scheduler import MemoryMaintenance
 configure_logging()
 _settings = Settings()
 _trace_exporter = TraceExporter.from_settings(_settings)
+_mcp_manager = McpManager(load_configs())
+_sessions = SessionStore()
+_steering = SessionRunQueue()
 
 
 class _RunState:
     def __init__(self) -> None:
         self.cancelled = False
+        self.running = False
         self.response: RunResponse | None = None
         self.lock = threading.Lock()
 
@@ -58,6 +80,35 @@ def _run_state(task_id: uuid.UUID) -> _RunState:
     return _runs.setdefault(str(task_id), _RunState())
 
 
+def _run_in_progress() -> JSONResponse:
+    return JSONResponse(
+        status_code=409,
+        content={"code": "RUN_IN_PROGRESS", "message": "run already in progress"},
+    )
+
+
+class _SessionMemoryDocument:
+    def __init__(self, session_id: str) -> None:
+        self._session_id = session_id
+
+    def read(self) -> str:
+        content, _revision = memory_document.read(self._session_id, store=memory_store())
+        return content
+
+    def merge_save(self, content: str) -> str:
+        _current, revision = memory_document.read(self._session_id, store=memory_store())
+        memory_document.merge_save(self._session_id, content, revision, store=memory_store())
+        return content
+
+
+def _run_tools() -> ToolRegistry:
+    return build_run_tools(_settings, doc_tool=_SessionMemoryDocument, mcp_manager=_mcp_manager)
+
+
+def _run_dependencies() -> RunDependencies:
+    return RunDependencies(tools=_run_tools, sessions=_sessions, steering=_steering)
+
+
 class SkillDescriptor(BaseModel):
     name: str
     version: int
@@ -71,7 +122,12 @@ class SkillsResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     application.state.platform_http = PlatformHttpClientHolder(_settings.request_timeout_seconds)
-    maintenance = MemoryMaintenance(store=memory_store()) if _settings.memory_maintenance_enabled else None
+    await _mcp_manager.start()
+    maintenance = (
+        MemoryMaintenance(store=memory_store(), extractor=_configured_extractor())
+        if _settings.memory_maintenance_enabled
+        else None
+    )
     if maintenance is not None:
         maintenance.start(_settings.memory_maintenance_tick_seconds)
     application.state.memory_maintenance = maintenance
@@ -80,11 +136,23 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     finally:
         if maintenance is not None:
             maintenance.stop()
+        await _mcp_manager.close()
         await application.state.platform_http.aclose()
 
 
 app = FastAPI(title=_settings.app_name, lifespan=lifespan)
 app.add_exception_handler(MemoryKernelError, memory_kernel_error_handler)
+
+
+@app.exception_handler(RequestValidationError)
+async def request_validation_error_handler(request: Request, error: RequestValidationError) -> JSONResponse:
+    fields = ", ".join(
+        ".".join(str(part) for part in detail["loc"]) for detail in error.errors()
+    )
+    return JSONResponse(
+        status_code=400,
+        content={"code": "INVALID_REQUEST", "message": fields or "invalid request"},
+    )
 
 
 @app.get("/health")
@@ -97,13 +165,22 @@ def list_skill_versions() -> SkillsResponse:
     return SkillsResponse(skills=[_descriptor(skill) for skill in list_skills()])
 
 
-@app.post(API_PREFIX + "/runs")
+@app.post(
+    API_PREFIX + "/runs",
+    responses={409: {"model": ErrorResponse, "description": "run already in progress"}},
+)
 async def create_run(request: RunRequest) -> RunResponse:
     state = _run_state(request.taskId)
-    with state.lock:
-        if state.response is not None:
-            return state.response.model_copy(update={"replayed": True})
-    return await execute_run(request, _settings, state, _trace_exporter)
+    admission = begin_run(state)
+    if admission == RunAdmission.REPLAYED:
+        return replayed_response(state)
+    if admission == RunAdmission.RUNNING:
+        return _run_in_progress()
+    try:
+        return await execute_run(request, _settings, state, _trace_exporter,
+                                 dependencies=_run_dependencies())
+    finally:
+        release_run(state)
 
 
 @app.post(
@@ -227,6 +304,24 @@ class MemoryMetricsData(BaseModel):
     latency_ms: float
 
 
+class MemoryCitationView(BaseModel):
+    source: str
+    identifier: str
+    reference: str
+    text: str
+    score: float
+    kind: str
+    revision: int
+    sessionId: str
+    title: str
+
+
+class MemoryCitationsData(BaseModel):
+    citations: list[MemoryCitationView]
+    topScore: float
+    tookMs: float
+
+
 @dataclass(frozen=True, slots=True)
 class MemoryScope:
     team_id: str
@@ -343,12 +438,14 @@ def recall(
     topK: int = Query(default=5, ge=1, le=50),
     session_id: str | None = Query(default=None),
     strategy: Literal["hybrid", "bm25", "vector"] = Query(default="hybrid"),
+    timeoutMs: int = Query(default=0, ge=0, le=60000),
     scope: MemoryScope = Depends(memory_scope),
 ) -> MemoryEnvelope[MemoryRecallData] | JSONResponse:
     store = memory_store()
     scope_values = _scope_kwargs(scope)
     started = perf_counter()
     embedder = _configured_embedder()
+    timeout_seconds = None if timeoutMs == 0 else timeoutMs / 1000.0
     hits: list[tuple[str, SearchHit]] = []
     try:
         for target in _recall_sessions(store, scope, session_id):
@@ -358,6 +455,7 @@ def recall(
                 top_k=topK,
                 strategy=RecallStrategy(strategy),
                 embedder=embedder,
+                timeout_seconds=timeout_seconds,
                 store=store,
                 **scope_values,
             ):
@@ -373,6 +471,40 @@ def recall(
         data=MemoryRecallData(
             hits=[_recall_hit(session, document, score) for session, (document, score) in selected],
             topScore=top_score,
+            tookMs=took_ms,
+        )
+    )
+
+
+@_memory_router.get("/citations", response_model=None)
+def recall_citations(
+    q: str = Query(min_length=1),
+    topK: int = Query(default=5, ge=1, le=50),
+    session_id: str | None = Query(default=None),
+    includeKnowledge: bool = Query(default=True),
+    timeoutMs: int = Query(default=0, ge=0, le=60000),
+    scope: MemoryScope = Depends(memory_scope),
+) -> MemoryEnvelope[MemoryCitationsData] | JSONResponse:
+    store = memory_store()
+    started = perf_counter()
+    try:
+        citations = recall_with_knowledge(
+            _recall_sessions(store, scope, session_id),
+            q,
+            topK,
+            include_knowledge=includeKnowledge,
+            embedder=_configured_embedder(),
+            timeout_seconds=None if timeoutMs == 0 else timeoutMs / 1000.0,
+            store=store,
+            **_scope_kwargs(scope),
+        )
+    except MemoryRecallError as error:
+        return JSONResponse(status_code=503, content={"code": error.code, "message": str(error)})
+    took_ms = (perf_counter() - started) * 1000.0
+    return MemoryEnvelope(
+        data=MemoryCitationsData(
+            citations=[_citation_view(citation) for citation in citations],
+            topScore=citations[0].score if citations else 0.0,
             tookMs=took_ms,
         )
     )
@@ -400,6 +532,18 @@ def _configured_embedder() -> Embedder | None:
     return build_embedder(_settings)
 
 
+def _configured_extractor() -> AtomExtractor | None:
+    if _settings.inference_base_url is None or _settings.inference_api_key is None:
+        return None
+
+    def run(prompt: str) -> str:
+        # The maintenance loop owns its worker thread, so asyncio.run has no serving loop to collide with.
+        text, _prompt_tokens, _completion_tokens = asyncio.run(complete_chat(prompt, _settings))
+        return text
+
+    return build_llm_extractor(run)
+
+
 def _recall_sessions(store: MemoryStore, scope: MemoryScope, session_id: str | None) -> tuple[str, ...]:
     if session_id is not None:
         return (session_id,)
@@ -423,6 +567,20 @@ def _recall_hit(session_id: str, document: object, score: float) -> MemoryRecall
         hit_id = getattr(document, "message_id")
         text = getattr(document, "message")
     return MemoryRecallHitView(sessionId=session_id, kind=kind, id=hit_id, text=text, score=score)
+
+
+def _citation_view(citation: RecallCitation) -> MemoryCitationView:
+    return MemoryCitationView(
+        source=citation.source,
+        identifier=citation.identifier,
+        reference=citation.reference,
+        text=citation.text,
+        score=citation.score,
+        kind=citation.kind,
+        revision=citation.revision,
+        sessionId=citation.session_id,
+        title=citation.title,
+    )
 
 
 def _atom_view(atom: memory_atoms.MemoryAtom) -> MemoryAtomView:
@@ -470,4 +628,5 @@ app.include_router(create_mcp_router(
     memory_scope, memory_store, _configured_embedder, lambda: _settings,
     lambda: app.state.platform_http,
 ))
-app.include_router(create_run_stream_router(_settings, _run_state, _trace_exporter))
+app.include_router(create_run_stream_router(_settings, _run_state, _trace_exporter,
+                                            _run_dependencies()))
