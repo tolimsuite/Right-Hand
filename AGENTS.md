@@ -18,7 +18,22 @@ directory.
 
 ## Current State
 
-- No build tooling, source code, tests, or contracts exist yet.
+- The frontend package is initialized in `right-hand-web/`; no source code, pages, routes,
+  layouts, tests, or contracts exist yet.
+- The frontend uses `@umijs/max@4.7.46`, `react@19.2.8`, `react-dom@19.2.8`, Ant Design 6
+  (`antd@6.7.3` resolved by the lockfile), TypeScript 5.9.3, and Vitest 4.0.18. The verified
+  local runtime is Node 26.15.0 with npm 11.21.3; `right-hand-web/package-lock.json` is the only
+  lockfile.
+- The proposed rebuild baseline is recorded in `docs/canvas-agent-flow-components.md`,
+  `docs/components-inventory.md`, `docs/hooks-and-dependencies.md`, `docs/package-json.md`, and
+  `docs/studio-canvas-files.md`.
+- The frontend package layout is `right-hand-web/`; its planned entry points, not yet created,
+  are `src/app.tsx` for runtime, `src/layouts/index.tsx` for layout, and `src/pages` for
+  conventional routing.
+- The current frontend has no login, registration, password recovery, account settings, or
+  authentication route guard; it uses an anonymous local workspace.
+- The five planning documents under `docs/` are intentionally written in Chinese for the current
+  request; do not translate them without a new request.
 - Do not create speculative modules, packages, or directories ahead of a concrete need.
 - When the first implementation lands, record in this file: the stacks and versions, module or
   package layout, entry points, and the exact verification commands.
@@ -52,8 +67,18 @@ either.
 
 ## Verification
 
-- Run the verification commands documented in this file after each change. Until the rebuild
-  records commands, state that no automated verification exists.
+- Run the available bootstrap checks from `right-hand-web/` after package changes:
+
+```text
+npm ci
+npm run setup
+npm ls antd
+```
+
+- Source-dependent checks are not available until their configuration and files exist:
+  `npm run typecheck` needs `tsconfig.json` and source files, `npm run lint` needs `.eslintrc.js`,
+  `npm test` needs test files, and `npm run build` needs the Umi application configuration and
+  pages.
 - Report only checks that actually ran. Never present a skipped or failed check as passing.
 - A task is done only when every applicable check passes or the user explicitly waives it.
 
