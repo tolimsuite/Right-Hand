@@ -1,0 +1,90 @@
+import { createGlobalStyle } from '@/styles/antd-style'
+import { registerGlobalStyle } from '@/styles/global-style-registry'
+
+const OwnStyles = createGlobalStyle`
+.music-card-play-inner {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.music-card-play-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+.music-card-icon-wrap:hover .music-card-play-inner,
+.music-card-icon-wrap.is-audio-playing .music-card-play-inner {
+  opacity: 1;
+}
+.music-card-pause {
+  opacity: 1 !important;
+}
+.music-card-pause .pause-bars {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 14px;
+}
+.music-card-pause .pause-bars::before,
+.music-card-pause .pause-bars::after {
+  content: '';
+  width: 4px;
+  height: 14px;
+  background: var(--ant-color-fill-tertiary);
+  border-radius: 1px;
+}
+.music-card-text {
+  min-width: 0;
+  flex: 1;
+}
+.music-card-name {
+  font-weight: 600;
+  color: var(--ant-color-text);
+  font-size: 14px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.music-card-tags {
+  font-size: 12px;
+  color: var(--ant-color-text-secondary);
+  margin-top: 4px;
+  line-height: 1.3;
+}
+.music-card-select-btn {
+  flex-shrink: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ant-color-text);
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.music-card-select-btn:hover {
+  background: var(--ant-color-fill-secondary);
+  color: var(--ant-color-primary);
+}
+.music-card-select-btn.is-active {
+  background: var(--ant-color-fill-tertiary);
+  color: var(--ant-color-primary);
+}
+.music-picker-audio {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+`
+
+registerGlobalStyle('components/steps/music-picker-modal-music-card-play-inner-styles', OwnStyles)

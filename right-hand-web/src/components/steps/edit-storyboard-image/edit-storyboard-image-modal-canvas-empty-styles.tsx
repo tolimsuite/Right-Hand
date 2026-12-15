@@ -1,0 +1,216 @@
+import { createGlobalStyle } from '@/styles/antd-style'
+import { registerGlobalStyle } from '@/styles/global-style-registry'
+
+const OwnStyles = createGlobalStyle`
+.edit-storyboard-image-modal .storyboard-stage-canvas .canvas-empty {
+  color: var(--ant-color-text-secondary);
+  font-size: calc(14px * var(--create-editor-scale, 1));
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.edit-storyboard-image-modal .storyboard-stage-canvas .canvas-generating {
+  flex-direction: column;
+  gap: calc(12px * var(--create-editor-scale, 1));
+}
+.edit-storyboard-image-modal .storyboard-stage-canvas .canvas-generating__text {
+  margin: 0;
+  color: var(--ant-color-text);
+  font-size: calc(14px * var(--create-editor-scale, 1));
+}
+.edit-storyboard-image-modal .storyboard-canvas-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: calc(0.75rem * var(--create-editor-scale, 1));
+  margin: 0 auto;
+  padding: 0;
+  width: calc(492px * var(--create-editor-scale, 1));
+  max-width: 100%;
+  box-sizing: border-box;
+  min-width: 0;
+}
+.edit-storyboard-image-modal .storyboard-canvas-meta-left {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: calc(0.5rem * var(--create-editor-scale, 1)) calc(0.75rem * var(--create-editor-scale, 1));
+  min-width: 0;
+  flex: 1;
+  font-size: calc(12px * var(--create-editor-scale, 1));
+  overflow: hidden;
+}
+.edit-storyboard-image-modal .storyboard-canvas-meta-title {
+  font-weight: 600;
+  color: var(--ant-color-text);
+  cursor: pointer;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edit-storyboard-image-modal .storyboard-meta-title-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.edit-storyboard-image-modal .storyboard-canvas-meta-left .image-source,
+.edit-storyboard-image-modal .storyboard-canvas-meta-left .image-date {
+  flex-shrink: 0;
+  max-width: 30%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edit-storyboard-image-modal .storyboard-meta-more {
+  color: var(--ant-color-text) !important;
+  flex-shrink: 0;
+}
+.edit-storyboard-image-modal .storyboard-toolbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(0.5rem * var(--create-editor-scale, 1));
+  flex-wrap: wrap;
+  width: 100%;
+}
+.edit-storyboard-image-modal .storyboard-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: calc(0.25rem * var(--create-editor-scale, 1));
+  flex-wrap: wrap;
+}
+.edit-storyboard-image-modal .toolbar-aux-btn {
+  color: var(--ant-color-text) !important;
+  font-size: calc(12px * var(--create-editor-scale, 1));
+  height: calc(28px * var(--create-editor-scale, 1));
+  padding: 0 calc(8px * var(--create-editor-scale, 1));
+}
+.edit-storyboard-image-modal .toolbar-aux-btn:hover {
+  color: var(--ant-color-primary) !important;
+  background: var(--ant-color-fill-secondary) !important;
+}
+.edit-storyboard-image-modal .toolbar-aux-btn--primary {
+  color: var(--ant-color-text-light-solid) !important;
+}
+.edit-storyboard-image-modal .storyboard-stage-config {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  padding: calc(12px * var(--create-editor-scale, 1)) calc(12px * var(--create-editor-scale, 1)) calc(12px * var(--create-editor-scale, 1));
+}
+.edit-storyboard-image-modal .config-tabs {
+  display: flex;
+  width: 70%;
+  justify-content: center;
+  border-radius: calc(8px * var(--create-editor-scale, 1));
+  background: var(--ant-color-fill-secondary);
+  margin-bottom: calc(18px * var(--create-editor-scale, 1));
+  margin-left: auto;
+  margin-right: auto;
+  flex-shrink: 0;
+}
+.edit-storyboard-image-modal .config-tab {
+  flex: 1;
+  height: calc(32px * var(--create-editor-scale, 1));
+  border: 0;
+  border-radius: calc(6px * var(--create-editor-scale, 1));
+  background: transparent;
+  color: var(--ant-color-text-secondary);
+  font-size: calc(14px * var(--create-editor-scale, 1));
+  line-height: calc(20px * var(--create-editor-scale, 1));
+  cursor: pointer;
+}
+.edit-storyboard-image-modal .config-tabs .config-tab.active {
+  color: var(--ant-color-text) !important;
+  font-weight: 600;
+  background: var(--ant-color-fill-tertiary);
+}
+.edit-storyboard-image-modal .config-tabs--three {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  gap: calc(4px * var(--create-editor-scale, 1));
+  border-radius: calc(8px * var(--create-editor-scale, 1));
+  background: var(--ant-color-fill-secondary);
+  margin-bottom: calc(12px * var(--create-editor-scale, 1));
+  flex-shrink: 0;
+}
+.edit-storyboard-image-modal .config-tabs--three .config-tab {
+  flex: 1;
+  min-width: 0;
+  height: calc(32px * var(--create-editor-scale, 1));
+  border: 0;
+  border-radius: calc(6px * var(--create-editor-scale, 1));
+  background: transparent;
+  color: var(--ant-color-text-secondary);
+  font-size: calc(14px * var(--create-editor-scale, 1));
+  line-height: 1.2;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4px * var(--create-editor-scale, 1));
+  padding: 0 calc(4px * var(--create-editor-scale, 1));
+}
+.edit-storyboard-image-modal .config-tabs--three .config-tab.active {
+  color: var(--ant-color-text) !important;
+  font-weight: 600;
+  background: var(--ant-color-fill-tertiary);
+}
+.edit-storyboard-image-modal .config-tab-icon {
+  font-size: calc(12px * var(--create-editor-scale, 1));
+  flex-shrink: 0;
+}
+.edit-storyboard-image-modal .storyboard-config-below-tabs {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-right: 0;
+}
+.edit-storyboard-image-modal .storyboard-config-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-right: calc(4px * var(--create-editor-scale, 1));
+}
+.edit-storyboard-image-modal .storyboard-config-scroll::-webkit-scrollbar {
+  width: 0;
+}
+.edit-storyboard-image-modal .storyboard-config-scroll::-webkit-scrollbar-thumb {
+  background: var(--ant-color-fill-tertiary);
+  border-radius: calc(4px * var(--create-editor-scale, 1));
+}
+.edit-storyboard-image-modal .storyboard-config-footer {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: calc(10px * var(--create-editor-scale, 1)) calc(2px * var(--create-editor-scale, 1)) calc(4px * var(--create-editor-scale, 1));
+  border-top: calc(1px * var(--create-editor-scale, 1)) solid var(--ant-color-border-secondary);
+  background: var(--ant-color-bg-container);
+}
+.edit-storyboard-image-modal .storyboard-config-footer .billing-quote-hint {
+  flex: 0 0 auto;
+  width: max-content;
+}
+.edit-storyboard-image-modal .storyboard-config-footer .billing-quote-rule-preview {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: min(58%, 17rem);
+  margin: 0;
+}
+`
+
+registerGlobalStyle('components/steps/edit-storyboard-image/edit-storyboard-image-modal-canvas-empty-styles', OwnStyles)
