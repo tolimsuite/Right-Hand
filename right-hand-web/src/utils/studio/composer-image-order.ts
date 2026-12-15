@@ -1,4 +1,4 @@
-import {translate as translateGlobal} from '@/locales'
+import {localeMessage, localeMessageValues} from '@/locales/locale-values'
 import type {
     CanvasNode as StudioCanvasNode,
     ComposerRef as StudioComposerRef,
@@ -60,17 +60,23 @@ export function studioComposerOrderedImages(
     ]
 }
 
-const HAN_DIGITS = '\u96f6\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d'
+const HAN_DIGITS = localeMessage('zh-CN', 'components.utils.studio.composer.image.order.numeral_digits')
+const HAN_ZERO_VARIANT = localeMessage('zh-CN', 'components.utils.studio.composer.image.order.numeral_zero_variant')
+const HAN_TWO_VARIANT = localeMessage('zh-CN', 'components.utils.studio.composer.image.order.numeral_two_variant')
+const HAN_TEN = localeMessage('zh-CN', 'components.utils.studio.composer.image.order.numeral_unit_ten')
+const HAN_HUNDRED = localeMessage('zh-CN', 'components.utils.studio.composer.image.order.numeral_unit_hundred')
+const HAN_THOUSAND = localeMessage('zh-CN', 'components.utils.studio.composer.image.order.numeral_unit_thousand')
+const HAN_ZERO = HAN_DIGITS.charAt(0)
 const HAN_UNITS: Record<string, number> = {
-    '\u5341': 10,
-    '\u767e': 100,
-    '\u5343': 1000
+    [HAN_TEN]: 10,
+    [HAN_HUNDRED]: 100,
+    [HAN_THOUSAND]: 1000
 }
 
 function ordinalValue(raw: string): number {
-    const digits = raw.normalize('NFKC').replaceAll('\u3007', '\u96f6').replaceAll('\u4e24', '\u4e8c')
+    const digits = raw.normalize('NFKC').replaceAll(HAN_ZERO_VARIANT, HAN_ZERO).replaceAll(HAN_TWO_VARIANT, HAN_DIGITS.charAt(2))
     if (/^[0-9]+$/.test(digits)) return Number(digits)
-    if (!/[\u5341\u767e\u5343]/.test(digits)) return Number([...digits].map(digit => HAN_DIGITS.indexOf(digit)).join(''))
+    if (!Object.keys(HAN_UNITS).some((unit) => digits.includes(unit))) return Number([...digits].map((digit) => HAN_DIGITS.indexOf(digit)).join(''))
     let value = 0
     let digit: number | undefined
     let previousUnit = Number.POSITIVE_INFINITY
@@ -88,23 +94,22 @@ function ordinalValue(raw: string): number {
     return value + (digit ?? 0)
 }
 
-const HAN_DIGIT_PATTERN = '[\u4e00\u4e8c\u4e24\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d]'
+const HAN_DIGIT_PATTERN = `[${[...HAN_DIGITS].slice(1).join('')}${HAN_TWO_VARIANT}]`
 const HAN_ORDINAL_PATTERN = [
-    `${HAN_DIGIT_PATTERN}\u5343\u96f6?(?:${HAN_DIGIT_PATTERN}\u767e)?\u96f6?(?:${HAN_DIGIT_PATTERN}?\u5341)?${HAN_DIGIT_PATTERN}?`,
-    `${HAN_DIGIT_PATTERN}\u767e\u96f6?(?:${HAN_DIGIT_PATTERN}?\u5341)?${HAN_DIGIT_PATTERN}?`,
-    `${HAN_DIGIT_PATTERN}?\u5341${HAN_DIGIT_PATTERN}?`,
+    `${HAN_DIGIT_PATTERN}${HAN_THOUSAND}${HAN_ZERO}?(?:${HAN_DIGIT_PATTERN}${HAN_HUNDRED})?${HAN_ZERO}?(?:${HAN_DIGIT_PATTERN}?${HAN_TEN})?${HAN_DIGIT_PATTERN}?`,
+    `${HAN_DIGIT_PATTERN}${HAN_HUNDRED}${HAN_ZERO}?(?:${HAN_DIGIT_PATTERN}?${HAN_TEN})?${HAN_DIGIT_PATTERN}?`,
+    `${HAN_DIGIT_PATTERN}?${HAN_TEN}${HAN_DIGIT_PATTERN}?`,
     HAN_DIGIT_PATTERN,
-    '[\u96f6\u3007]'
+    `[${HAN_ZERO}${HAN_ZERO_VARIANT}]`
 ].join('|')
-const HAN_IMAGE_TERM = '\u56fe\u7247'
+const IMAGE_NODE_TERMS = localeMessageValues('components.utils.studio.catalog.1f7ddfb7').map((term) => term.trim()).filter(Boolean)
 
 function escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
 function imageOrdinalPattern(): RegExp {
-    const localizedLabel = translateGlobal('components.utils.studio.catalog.1f7ddfb7').trim()
-    const terms = [...new Set([HAN_IMAGE_TERM, localizedLabel].filter(Boolean))].map(escapeRegExp)
+    const terms = IMAGE_NODE_TERMS.map(escapeRegExp)
     return new RegExp(
         `@?(?:${terms.join('|')})[ \\t\\u3000]*([0-9\\uff10-\\uff19]+|${HAN_ORDINAL_PATTERN})`,
         'g'
@@ -127,8 +132,7 @@ export function applyStudioNumberedImageMentions(
     refs: StudioComposerRef[] | undefined,
     images: StudioComposerRef[]
 ): { prompt: string; refs: StudioComposerRef[] | undefined } {
-    const localizedLabel = translateGlobal('components.utils.studio.catalog.1f7ddfb7').trim()
-    const hasImageTerm = prompt.includes(HAN_IMAGE_TERM) || Boolean(localizedLabel && prompt.includes(localizedLabel))
+    const hasImageTerm = IMAGE_NODE_TERMS.some((term) => prompt.includes(term))
     if (!images.length || !hasImageTerm) return {prompt, refs}
     const existing = refs ?? []
     const allRefs = new Map(existing.map(ref => [ref.id, ref]))

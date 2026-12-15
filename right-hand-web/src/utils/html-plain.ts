@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {localeMessageValues} from '@/locales/locale-values'
 
 const TAG_RE = /<[^>]+>/g
 
@@ -52,14 +53,14 @@ export function looksLikeMarkdown(s: string): boolean {
 }
 
 const STORY_SCRIPT_SECTION_LABELS = [
-    '剧本内容',
-    '画面描述',
-    '叙事功能',
-    '时间坐标',
-    '引用信息',
-    '拍摄角度',
-    '音效'
-] as const
+    'components.supporting.utils.html.plain.section.script_content',
+    'components.supporting.utils.html.plain.section.image_description',
+    'components.supporting.utils.html.plain.section.narrative_function',
+    'components.supporting.utils.html.plain.section.time_position',
+    'components.supporting.utils.html.plain.section.reference_info',
+    'components.supporting.utils.html.plain.section.camera_angle',
+    'components.supporting.utils.html.plain.section.sound_effects'
+].flatMap(localeMessageValues)
 
 function decodeHtmlEntities(s: string): string {
     return s

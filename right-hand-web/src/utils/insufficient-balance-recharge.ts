@@ -1,7 +1,10 @@
+
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
+
 export function isInsufficientBalanceMessage(msg: string): boolean {
     const text = String(msg ?? '')
-    if (/模型.*(?:额度|余额)|服务额度不足|(?:供应商|上游|商户|平台).*(?:额度|余额)|(?:预算|授权).*(?:不足|耗尽|超出|余额)/.test(text)) return false
-    return /余额不足|积分不足|算力不足|额度不足|请先充值/.test(text)
+    if (matchesLocalizedPattern(text, 'components.utils.match.insufficient_balance.excluded', 'i')) return false
+    return matchesLocalizedPattern(text, 'components.utils.match.insufficient_balance.insufficient', 'i')
 }
 
 export type SseRechargeErrorData = {

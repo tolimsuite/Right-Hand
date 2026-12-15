@@ -38,6 +38,7 @@ import {
 import {buildDirectorPosePresets} from './director-pose-presets'
 import {translate as translateGlobal} from '@/locales'
 import {DIRECTOR_LEGACY_OBLIQUE_PRESET_ID, directorActorPresetScale} from './director-compatibility'
+import {DIRECTOR_CAMERA_PRESET_LABEL_KEYS} from './director-label-keys'
 import {
     createDefaultDirectorTimeline,
     normalizeDirectorTimeline,
@@ -147,21 +148,25 @@ export const DIRECTOR_JOINT_LABELS: Record<string, string> = {
 
 export const DIRECTOR_POSE_PRESETS: Record<string, Record<string, number>> = buildDirectorPosePresets()
 
+function directorCameraPresetId(labelKey: string): string {
+    return Object.entries(DIRECTOR_CAMERA_PRESET_LABEL_KEYS).find(([, value]) => value === labelKey)?.[0] ?? labelKey
+}
+
 export const DIRECTOR_CAMERA_PRESETS: Record<string, DirectorCamera> = {
-    当前视角: {position: [0, 1.55, 5.4], target: [0, 1.05, 0], fov: 50},
-    正面中景: {position: [0, 2.5, 7.2], target: [0, 1.35, 0], fov: 42},
-    正面特写: {position: [0, 2.15, 3.5], target: [0, 1.65, 0], fov: 36},
-    正面全景: {position: [0, 3.3, 11.5], target: [0, 1.25, 0], fov: 46},
-    侧面跟拍: {position: [8.5, 2.7, 0], target: [0, 1.35, 0], fov: 42},
-    侧面近景: {position: [4.2, 2.2, 0], target: [0, 1.55, 0], fov: 36},
-    背面中景: {position: [0, 2.6, -7.2], target: [0, 1.35, 0], fov: 42},
-    背面全景: {position: [0, 3.4, -11.5], target: [0, 1.25, 0], fov: 46},
+    [directorCameraPresetId('components.studio.director.director.sidebar.dcb5dd8b')]: {position: [0, 1.55, 5.4], target: [0, 1.05, 0], fov: 50},
+    [directorCameraPresetId('components.studio.director.director.label.keys.430f6dbc')]: {position: [0, 2.5, 7.2], target: [0, 1.35, 0], fov: 42},
+    [directorCameraPresetId('components.studio.director.director.label.keys.0e88cec9')]: {position: [0, 2.15, 3.5], target: [0, 1.65, 0], fov: 36},
+    [directorCameraPresetId('components.studio.director.director.label.keys.0276ad4d')]: {position: [0, 3.3, 11.5], target: [0, 1.25, 0], fov: 46},
+    [directorCameraPresetId('components.studio.director.director.label.keys.9819c4d2')]: {position: [8.5, 2.7, 0], target: [0, 1.35, 0], fov: 42},
+    [directorCameraPresetId('components.studio.director.director.label.keys.5b359022')]: {position: [4.2, 2.2, 0], target: [0, 1.55, 0], fov: 36},
+    [directorCameraPresetId('components.studio.director.director.label.keys.c7e6b6d7')]: {position: [0, 2.6, -7.2], target: [0, 1.35, 0], fov: 42},
+    [directorCameraPresetId('components.studio.director.director.label.keys.57b147e8')]: {position: [0, 3.4, -11.5], target: [0, 1.25, 0], fov: 46},
     [DIRECTOR_LEGACY_OBLIQUE_PRESET_ID]: {position: [6.2, 3.1, 6.2], target: [0, 1.45, 0], fov: 40},
-    低角度仰拍: {position: [4.8, 0.7, 5.5], target: [0, 1.85, 0], fov: 48},
-    低角度广角: {position: [5.5, 0.55, 6.8], target: [0, 1.65, 0], fov: 64},
-    过肩镜头: {position: [2.2, 2.0, 3.2], target: [-0.5, 1.55, -0.6], fov: 38},
-    主观镜头: {position: [0, 1.72, 1.4], target: [0, 1.62, -3], fov: 52},
-    荷兰角: {position: [5.8, 3.2, 6.5], target: [0, 1.4, 0], fov: 44}
+    [directorCameraPresetId('components.studio.director.director.label.keys.ab06b235')]: {position: [4.8, 0.7, 5.5], target: [0, 1.85, 0], fov: 48},
+    [directorCameraPresetId('components.studio.director.director.label.keys.f291521a')]: {position: [5.5, 0.55, 6.8], target: [0, 1.65, 0], fov: 64},
+    [directorCameraPresetId('components.studio.director.director.label.keys.14b9b98f')]: {position: [2.2, 2.0, 3.2], target: [-0.5, 1.55, -0.6], fov: 38},
+    [directorCameraPresetId('components.studio.director.director.label.keys.456713ea')]: {position: [0, 1.72, 1.4], target: [0, 1.62, -3], fov: 52},
+    [directorCameraPresetId('components.studio.director.director.label.keys.b5cd2e7a')]: {position: [5.8, 3.2, 6.5], target: [0, 1.4, 0], fov: 44}
 }
 
 export const DIRECTOR_ASPECT_RATIOS: Array<{ value: DirectorAspectRatio; label: string; ratio: number | null }> = [

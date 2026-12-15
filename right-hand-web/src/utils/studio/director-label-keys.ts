@@ -1,9 +1,10 @@
 import type {DirectorPropShape} from '@/types'
-import {
-    DIRECTOR_ACTOR_BODY_PRESET_IDS,
-    DIRECTOR_CURRENT_VIEW_PRESET_ID,
-    DIRECTOR_FRONT_PANORAMA_PRESET_ID
-} from './director-compatibility'
+import {localeMessage} from '@/locales/locale-values'
+import {DIRECTOR_ACTOR_BODY_PRESET_IDS} from './director-compatibility'
+
+function zhText(key: string): string {
+    return localeMessage('zh-CN', key)
+}
 
 export const DIRECTOR_PROP_SHAPE_LABEL_KEYS: Record<DirectorPropShape, string> = {
     box: 'components.studio.director.director.label.keys.d9bf71d0',
@@ -50,33 +51,42 @@ export const DIRECTOR_ASPECT_RATIO_LABEL_KEYS: Record<string, string> = {
     adaptive: 'components.studio.director.director.label.keys.468a17c0'
 }
 
-export const DIRECTOR_CAMERA_PRESET_LABEL_KEYS: Record<string, string> = {
-    [DIRECTOR_CURRENT_VIEW_PRESET_ID]: 'components.studio.director.director.sidebar.dcb5dd8b',
-    正面中景: 'components.studio.director.director.label.keys.430f6dbc',
-    正面特写: 'components.studio.director.director.label.keys.0e88cec9',
-    [DIRECTOR_FRONT_PANORAMA_PRESET_ID]: 'components.studio.director.director.label.keys.0276ad4d',
-    侧面跟拍: 'components.studio.director.director.label.keys.9819c4d2',
-    侧面近景: 'components.studio.director.director.label.keys.5b359022',
-    背面中景: 'components.studio.director.director.label.keys.c7e6b6d7',
-    背面全景: 'components.studio.director.director.label.keys.57b147e8',
-    '45° 斜拍': 'components.studio.director.director.label.keys.8f4a7e38',
-    低角度仰拍: 'components.studio.director.director.label.keys.ab06b235',
-    低角度广角: 'components.studio.director.director.label.keys.f291521a',
-    过肩镜头: 'components.studio.director.director.label.keys.14b9b98f',
-    主观镜头: 'components.studio.director.director.label.keys.456713ea',
-    荷兰角: 'components.studio.director.director.label.keys.b5cd2e7a'
-}
-
-export const DIRECTOR_ACTOR_PRESET_TEMPLATES = [
-    {preset: '标准男性', labelKey: 'components.studio.director.director.sidebar.0917b2d4'},
-    {preset: '标准女性', labelKey: 'components.studio.director.director.sidebar.8c58187f'},
-    {preset: '健硕', labelKey: 'components.studio.director.director.sidebar.78caa41b'},
-    {preset: '纤细', labelKey: 'components.studio.director.director.sidebar.35f02e88'},
-    {preset: '少年', labelKey: 'components.studio.director.director.sidebar.07958701'},
-    {preset: '儿童', labelKey: 'components.studio.director.director.sidebar.d3f38ea8'},
-    {preset: '宽厚', labelKey: 'components.studio.director.director.sidebar.54f0640a'},
-    {preset: '二头身', labelKey: 'components.studio.director.director.sidebar.54ff2c2f'}
+const DIRECTOR_CAMERA_PRESET_LABEL_KEYS_INTERNAL = [
+    'components.studio.director.director.sidebar.dcb5dd8b',
+    'components.studio.director.director.label.keys.430f6dbc',
+    'components.studio.director.director.label.keys.0e88cec9',
+    'components.studio.director.director.label.keys.0276ad4d',
+    'components.studio.director.director.label.keys.9819c4d2',
+    'components.studio.director.director.label.keys.5b359022',
+    'components.studio.director.director.label.keys.c7e6b6d7',
+    'components.studio.director.director.label.keys.57b147e8',
+    'components.studio.director.director.label.keys.8f4a7e38',
+    'components.studio.director.director.label.keys.ab06b235',
+    'components.studio.director.director.label.keys.f291521a',
+    'components.studio.director.director.label.keys.14b9b98f',
+    'components.studio.director.director.label.keys.456713ea',
+    'components.studio.director.director.label.keys.b5cd2e7a',
 ] as const
+
+export const DIRECTOR_CAMERA_PRESET_LABEL_KEYS: Record<string, string> = Object.fromEntries(
+    DIRECTOR_CAMERA_PRESET_LABEL_KEYS_INTERNAL.map((key) => [zhText(key), key])
+)
+
+const DIRECTOR_ACTOR_PRESET_LABEL_KEYS = [
+    'components.studio.director.director.sidebar.0917b2d4',
+    'components.studio.director.director.sidebar.8c58187f',
+    'components.studio.director.director.sidebar.78caa41b',
+    'components.studio.director.director.sidebar.35f02e88',
+    'components.studio.director.director.sidebar.07958701',
+    'components.studio.director.director.sidebar.d3f38ea8',
+    'components.studio.director.director.sidebar.54f0640a',
+    'components.studio.director.director.sidebar.54ff2c2f',
+] as const
+
+export const DIRECTOR_ACTOR_PRESET_TEMPLATES = DIRECTOR_ACTOR_PRESET_LABEL_KEYS.map((labelKey) => ({
+    preset: zhText(labelKey),
+    labelKey
+}))
 
 export const DIRECTOR_ACTOR_BODY_PRESET_OPTIONS = [
     {

@@ -343,7 +343,7 @@ export function useStudioCommands() {
                     : 'paused',
             updatedAt: new Date().toISOString()
         })
-    }, [continuePipeline])
+    }, [continuePipeline, translate])
 
     const cancelTask = useCallback((taskId: string) => {
         const store = useStudioUiStore.getState()

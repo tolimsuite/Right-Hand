@@ -1,77 +1,107 @@
 import {translate as translateGlobal} from '@/locales'
+import {localeMessageValues} from '@/locales/locale-values'
+import zhCN from '@/locales/zh-CN/zh-CN'
 import type {UserAssetRpsUpdateMainRequest} from '../types/business-api'
 import {htmlToPlainText, scriptApiTextToEditorHtml} from './html-plain'
 
-export const SCENE_SECTION_KEYS = new Set(['概要', '场景视觉描述', '角色可落位', '人群'])
-
-export const PROP_SECTION_KEYS = new Set(['道具概要', '道具视觉描述'])
-
-export const CHARACTER_SECTION_KEYS = new Set([
-    '角色介绍',
-    '别名',
-    '基本信息',
-    '视觉关键词',
-    '性格标签',
-    '推荐色系',
-    '主要识别特征',
-    '子形象列表'
-])
-
-const SETTING_TOP_LEVEL_SECTION_KEYS = new Set<string>([
-    ...CHARACTER_SECTION_KEYS,
-    ...SCENE_SECTION_KEYS,
-    ...PROP_SECTION_KEYS
-])
-
-export const CHARACTER_LOCKED_SECTION_TITLES = new Set([
-    '角色介绍',
-    '基本信息',
-    '视觉关键词',
-    '性格标签',
-    '推荐色系',
-    '主要识别特征'
-])
-
-const SECTION_TITLE_KEYS: Readonly<Record<string, string>> = {
-    '角色介绍': 'components.supporting.utils.character.setting.profile.core.5ac44449',
-    '别名': 'components.supporting.utils.character.setting.profile.core.dc865b3f',
-    '基本信息': 'components.supporting.utils.character.setting.profile.core.16236611',
-    '视觉关键词': 'components.supporting.utils.character.setting.profile.core.110778ad',
-    '性格标签': 'components.supporting.utils.character.setting.profile.core.74b8935f',
-    '推荐色系': 'components.supporting.utils.character.setting.profile.core.9bcf1c3d',
-    '主要识别特征': 'components.supporting.utils.character.setting.profile.core.7e7085db',
-    '子形象列表': 'components.supporting.utils.character.setting.profile.core.69a9e167',
-    '概要': 'components.supporting.utils.character.setting.profile.core.445d3f70',
-    '场景视觉描述': 'components.supporting.utils.character.setting.profile.core.e4d03b9f',
-    '角色可落位': 'components.supporting.utils.character.setting.profile.core.055eb946',
-    '人群': 'components.supporting.utils.character.setting.profile.core.5bc6842a',
-    '道具概要': 'components.supporting.utils.character.setting.profile.core.6674c9ce',
-    '道具视觉描述': 'components.supporting.utils.character.setting.profile.core.ebb33c3a'
+function zhText(key: string): string {
+    return (zhCN as Record<string, string>)[key]
 }
 
-export const CHARACTER_BASIC_FIELD_LABELS = [
-    '性别',
-    '年龄段',
-    '重要性',
-    '原型',
-    '时代背景',
-    '职业',
-    '服装等级',
-    '社会阶层'
-] as const
+const SECTION_KEYS = {
+    introduction: 'components.supporting.utils.character.setting.profile.core.5ac44449',
+    alias: 'components.supporting.utils.character.setting.profile.core.dc865b3f',
+    basic: 'components.supporting.utils.character.setting.profile.core.16236611',
+    visualKeywords: 'components.supporting.utils.character.setting.profile.core.110778ad',
+    personalityTags: 'components.supporting.utils.character.setting.profile.core.74b8935f',
+    suggestedColors: 'components.supporting.utils.character.setting.profile.core.9bcf1c3d',
+    primaryIdentifier: 'components.supporting.utils.character.setting.profile.core.7e7085db',
+    variantList: 'components.supporting.utils.character.setting.profile.core.69a9e167',
+    summary: 'components.supporting.utils.character.setting.profile.core.445d3f70',
+    sceneVisual: 'components.supporting.utils.character.setting.profile.core.e4d03b9f',
+    characterPlacement: 'components.supporting.utils.character.setting.profile.core.055eb946',
+    crowd: 'components.supporting.utils.character.setting.profile.core.5bc6842a',
+    propSummary: 'components.supporting.utils.character.setting.profile.core.6674c9ce',
+    propVisual: 'components.supporting.utils.character.setting.profile.core.ebb33c3a'
+} as const
 
-type CharacterBasicFieldLabel = (typeof CHARACTER_BASIC_FIELD_LABELS)[number]
+export const CHARACTER_SETTING_SECTION = {
+    introduction: zhText(SECTION_KEYS.introduction),
+    alias: zhText(SECTION_KEYS.alias),
+    basic: zhText(SECTION_KEYS.basic),
+    visualKeywords: zhText(SECTION_KEYS.visualKeywords),
+    personalityTags: zhText(SECTION_KEYS.personalityTags),
+    suggestedColors: zhText(SECTION_KEYS.suggestedColors),
+    primaryIdentifier: zhText(SECTION_KEYS.primaryIdentifier),
+    variantList: zhText(SECTION_KEYS.variantList),
+    summary: zhText(SECTION_KEYS.summary),
+    sceneVisual: zhText(SECTION_KEYS.sceneVisual),
+    characterPlacement: zhText(SECTION_KEYS.characterPlacement),
+    crowd: zhText(SECTION_KEYS.crowd),
+    propSummary: zhText(SECTION_KEYS.propSummary),
+    propVisual: zhText(SECTION_KEYS.propVisual)
+} as const
 
-const CHARACTER_BASIC_FIELD_KEYS: Readonly<Record<CharacterBasicFieldLabel, string>> = {
-    '性别': 'components.supporting.utils.character.setting.profile.core.d4231507',
-    '年龄段': 'components.supporting.utils.character.setting.profile.core.d5d0af4f',
-    '重要性': 'components.supporting.utils.character.setting.profile.core.6e4c321c',
-    '原型': 'components.supporting.utils.character.setting.profile.core.37f78627',
-    '时代背景': 'components.supporting.utils.character.setting.profile.core.eb20110e',
-    '职业': 'components.supporting.utils.character.setting.profile.core.950a0151',
-    '服装等级': 'components.supporting.utils.character.setting.profile.core.b15c36ac',
-    '社会阶层': 'components.supporting.utils.character.setting.profile.core.fd99e2d6'
+type SectionId = keyof typeof SECTION_KEYS
+
+export const SCENE_SECTION_KEYS = new Set<string>([
+    CHARACTER_SETTING_SECTION.summary,
+    CHARACTER_SETTING_SECTION.sceneVisual,
+    CHARACTER_SETTING_SECTION.characterPlacement,
+    CHARACTER_SETTING_SECTION.crowd
+])
+
+export const PROP_SECTION_KEYS = new Set<string>([
+    CHARACTER_SETTING_SECTION.propSummary,
+    CHARACTER_SETTING_SECTION.propVisual
+ ])
+
+export const CHARACTER_SECTION_KEYS = new Set<string>([
+    CHARACTER_SETTING_SECTION.introduction,
+    CHARACTER_SETTING_SECTION.alias,
+    CHARACTER_SETTING_SECTION.basic,
+    CHARACTER_SETTING_SECTION.visualKeywords,
+    CHARACTER_SETTING_SECTION.personalityTags,
+    CHARACTER_SETTING_SECTION.suggestedColors,
+    CHARACTER_SETTING_SECTION.primaryIdentifier,
+    CHARACTER_SETTING_SECTION.variantList
+ ])
+
+export const CHARACTER_LOCKED_SECTION_TITLES = new Set<string>([
+    CHARACTER_SETTING_SECTION.introduction,
+    CHARACTER_SETTING_SECTION.basic,
+    CHARACTER_SETTING_SECTION.visualKeywords,
+    CHARACTER_SETTING_SECTION.personalityTags,
+    CHARACTER_SETTING_SECTION.suggestedColors,
+    CHARACTER_SETTING_SECTION.primaryIdentifier
+ ])
+
+const SECTION_TITLE_KEYS: Readonly<Record<string, string>> = Object.fromEntries(
+    (Object.entries(SECTION_KEYS) as Array<[SectionId, string]>).map(([id, key]) => [
+        CHARACTER_SETTING_SECTION[id], key
+    ])
+)
+
+const SECTION_TITLE_ALIASES = new Map<string, string>()
+for (const [id, key] of Object.entries(SECTION_KEYS) as Array<[SectionId, string]>) {
+    const canonical = CHARACTER_SETTING_SECTION[id]
+    for (const candidate of localeMessageValues(key)) SECTION_TITLE_ALIASES.set(candidate, canonical)
 }
+
+const BASIC_FIELD_KEYS = {
+    gender: 'components.supporting.utils.character.setting.profile.core.d4231507',
+    ageRange: 'components.supporting.utils.character.setting.profile.core.d5d0af4f',
+    importance: 'components.supporting.utils.character.setting.profile.core.6e4c321c',
+    archetype: 'components.supporting.utils.character.setting.profile.core.37f78627',
+    eraPeriod: 'components.supporting.utils.character.setting.profile.core.eb20110e',
+    occupation: 'components.supporting.utils.character.setting.profile.core.950a0151',
+    costumeTier: 'components.supporting.utils.character.setting.profile.core.b15c36ac',
+    socialClass: 'components.supporting.utils.character.setting.profile.core.fd99e2d6'
+} as const
+
+type CharacterBasicFieldLabel = keyof typeof BASIC_FIELD_KEYS
+
+export const CHARACTER_BASIC_FIELD_LABELS = Object.values(BASIC_FIELD_KEYS).map(zhText)
 
 function htmlToPlainPreserveLineBreaks(html: string): string {
     if (!html) return ''
@@ -100,11 +130,7 @@ function normalizeSectionTitleKey(title: string): string {
 }
 
 function resolveSettingSectionTitle(title: string): string | undefined {
-    const normalized = normalizeSectionTitleKey(title)
-    if (SETTING_TOP_LEVEL_SECTION_KEYS.has(normalized)) return normalized
-    return Object.keys(SECTION_TITLE_KEYS).find(
-        (key) => translateGlobal(SECTION_TITLE_KEYS[key]) === normalized
-    )
+    return SECTION_TITLE_ALIASES.get(normalizeSectionTitleKey(title))
 }
 
 function localizeSettingSectionTitle(title: string): string {
@@ -113,7 +139,7 @@ function localizeSettingSectionTitle(title: string): string {
 }
 
 function localizedBasicFieldLabels(label: CharacterBasicFieldLabel): string[] {
-    return [label, translateGlobal(CHARACTER_BASIC_FIELD_KEYS[label])]
+    return Array.from(new Set(localeMessageValues(BASIC_FIELD_KEYS[label])))
 }
 
 function matchBasicFieldLabel(line: string, label: CharacterBasicFieldLabel): string | undefined {
@@ -123,7 +149,7 @@ function matchBasicFieldLabel(line: string, label: CharacterBasicFieldLabel): st
 }
 
 function resolveBasicFieldLabel(line: string): CharacterBasicFieldLabel | undefined {
-    return CHARACTER_BASIC_FIELD_LABELS.find((label) => Boolean(matchBasicFieldLabel(line, label)))
+    return (Object.keys(BASIC_FIELD_KEYS) as CharacterBasicFieldLabel[]).find((label) => Boolean(matchBasicFieldLabel(line, label)))
 }
 
 export function splitSettingHtmlBySectionTitles(html: string): Record<string, string> {
@@ -168,21 +194,24 @@ export function sectionsLookStructuredFor(
     return Object.keys(sections).some((k) => keys.has(k))
 }
 
+function matchCrowdSection(text: string, key: string, hasCrowd: 0 | 1): Pick<UserAssetRpsUpdateMainRequest, 'hasCrowd' | 'crowdDescription'> | undefined {
+    for (const label of localeMessageValues(key)) {
+        if (text === label) return {hasCrowd, crowdDescription: ''}
+        const match = text.match(new RegExp(`^${escapeRe(label)}\\s*[：:]\\s*(.*)$`, 'u'))
+        if (match) return {hasCrowd, crowdDescription: (match[1] || '').trim()}
+    }
+    return undefined
+}
+
 export function parseSceneCrowdSection(
     text: string
 ): Pick<UserAssetRpsUpdateMainRequest, 'hasCrowd' | 'crowdDescription'> {
     const t = (text || '').trim()
     const empty: Pick<UserAssetRpsUpdateMainRequest, 'hasCrowd' | 'crowdDescription'> = {}
     if (!t) return empty
-    if (/^有人群[：:]/.test(t)) {
-        return {hasCrowd: 1, crowdDescription: t.replace(/^有人群[：:]\s*/, '').trim()}
-    }
-    if (t === '有人群') return {hasCrowd: 1, crowdDescription: ''}
-    if (/^无人群[：:]/.test(t)) {
-        return {hasCrowd: 0, crowdDescription: t.replace(/^无人群[：:]\s*/, '').trim()}
-    }
-    if (t === '无人群') return {hasCrowd: 0, crowdDescription: ''}
-    return {crowdDescription: t}
+    return matchCrowdSection(t, 'components.supporting.utils.character.setting.profile.core.crowd_present', 1)
+        ?? matchCrowdSection(t, 'components.supporting.utils.character.setting.profile.core.crowd_absent', 0)
+        ?? {crowdDescription: t}
 }
 
 export function parseCharacterBasicsSection(text: string): Partial<UserAssetRpsUpdateMainRequest> {
@@ -196,14 +225,14 @@ export function parseCharacterBasicsSection(text: string): Partial<UserAssetRpsU
         key: keyof UserAssetRpsUpdateMainRequest
         numeric?: boolean
     }> = [
-        {field: '性别', key: 'gender'},
-        {field: '年龄段', key: 'ageRange'},
-        {field: '重要性', key: 'roleLevel'},
-        {field: '原型', key: 'archetype'},
-        {field: '时代背景', key: 'eraPeriod'},
-        {field: '职业', key: 'occupation'},
-        {field: '服装等级', key: 'costumeTier', numeric: true},
-        {field: '社会阶层', key: 'socialClass'}
+        {field: 'gender', key: 'gender'},
+        {field: 'ageRange', key: 'ageRange'},
+        {field: 'importance', key: 'roleLevel'},
+        {field: 'archetype', key: 'archetype'},
+        {field: 'eraPeriod', key: 'eraPeriod'},
+        {field: 'occupation', key: 'occupation'},
+        {field: 'costumeTier', key: 'costumeTier', numeric: true},
+        {field: 'socialClass', key: 'socialClass'}
     ]
 
     const startsFieldLabel = (line: string, label: CharacterBasicFieldLabel) =>
@@ -325,7 +354,7 @@ export function decorateCharacterBasicsPlainToHtml(plain: string): string {
             }
 
             out.push(
-                `<p><span class="scp-char-setting-section">${translateGlobal(CHARACTER_BASIC_FIELD_KEYS[fieldLabel])}${mm[2]}</span></p>`
+                `<p><span class="scp-char-setting-section">${translateGlobal(BASIC_FIELD_KEYS[fieldLabel])}${mm[2]}</span></p>`
             )
             out.push(val ? `<p>${escapeInlineHtml(val)}</p>` : '<p><br /></p>')
         } else {
@@ -343,21 +372,21 @@ export function decorateCharacterSettingHtml(html: string): string {
     if (!sectionsLookStructured(sections)) return trimmed
 
     const sectionOrder = [
-        '角色介绍',
-        '别名',
-        '基本信息',
-        '视觉关键词',
-        '性格标签',
-        '推荐色系',
-        '主要识别特征',
-        '子形象列表'
+        CHARACTER_SETTING_SECTION.introduction,
+        CHARACTER_SETTING_SECTION.alias,
+        CHARACTER_SETTING_SECTION.basic,
+        CHARACTER_SETTING_SECTION.visualKeywords,
+        CHARACTER_SETTING_SECTION.personalityTags,
+        CHARACTER_SETTING_SECTION.suggestedColors,
+        CHARACTER_SETTING_SECTION.primaryIdentifier,
+        CHARACTER_SETTING_SECTION.variantList
     ]
     const parts: string[] = []
     for (const title of sectionOrder) {
         if (!(title in sections)) continue
         const body = sections[title] ?? ''
         const displayTitle = localizeSettingSectionTitle(title)
-        if (title === '基本信息') {
+        if (title === CHARACTER_SETTING_SECTION.basic) {
             parts.push(
                 `<p><span class="scp-char-setting-section">${displayTitle}</span></p>${decorateCharacterBasicsPlainToHtml(body)}`
             )
@@ -381,7 +410,7 @@ export function decorateSceneSettingHtml(html: string): string {
     if (!trimmed) return ''
     const sections = splitSettingHtmlBySectionTitles(trimmed)
     if (!sectionsLookStructuredFor(sections, SCENE_SECTION_KEYS)) return trimmed
-    const sectionOrder = ['概要', '场景视觉描述', '角色可落位', '人群']
+    const sectionOrder = [CHARACTER_SETTING_SECTION.summary, CHARACTER_SETTING_SECTION.sceneVisual, CHARACTER_SETTING_SECTION.characterPlacement, CHARACTER_SETTING_SECTION.crowd]
     const parts: string[] = []
     for (const title of sectionOrder) {
         if (!(title in sections)) continue
@@ -402,7 +431,7 @@ export function decoratePropSettingHtml(html: string): string {
     if (!trimmed) return ''
     const sections = splitSettingHtmlBySectionTitles(trimmed)
     if (!sectionsLookStructuredFor(sections, PROP_SECTION_KEYS)) return trimmed
-    const sectionOrder = ['道具概要', '道具视觉描述']
+    const sectionOrder = [CHARACTER_SETTING_SECTION.propSummary, CHARACTER_SETTING_SECTION.propVisual]
     const parts: string[] = []
     for (const title of sectionOrder) {
         if (!(title in sections)) continue
@@ -422,31 +451,31 @@ export function extractScenePayloadFromSettingHtml(html: string): Partial<UserAs
     const sections = splitSettingHtmlBySectionTitles(html || '')
     if (sectionsLookStructuredFor(sections, SCENE_SECTION_KEYS)) {
         const payload: Partial<UserAssetRpsUpdateMainRequest> = {}
-        const hasSummary = '概要' in sections
-        const hasIntro = '场景视觉描述' in sections
+        const hasSummary = CHARACTER_SETTING_SECTION.summary in sections
+        const hasIntro = CHARACTER_SETTING_SECTION.sceneVisual in sections
         if (hasIntro && !hasSummary) {
             Object.assign(
                 payload,
-                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections['场景视觉描述'] ?? ''))
+                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.sceneVisual] ?? ''))
             )
         } else if (hasSummary && !hasIntro) {
             Object.assign(
                 payload,
-                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections['概要'] ?? ''))
+                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.summary] ?? ''))
             )
         } else {
-            if ('概要' in sections) payload.summary = sections['概要'] ?? ''
-            if ('场景视觉描述' in sections) payload.introduction = sections['场景视觉描述'] ?? ''
+            if (CHARACTER_SETTING_SECTION.summary in sections) payload.summary = sections[CHARACTER_SETTING_SECTION.summary] ?? ''
+            if (CHARACTER_SETTING_SECTION.sceneVisual in sections) payload.introduction = sections[CHARACTER_SETTING_SECTION.sceneVisual] ?? ''
         }
-        if ('角色可落位' in sections) {
-            const slots = (sections['角色可落位'] ?? '')
+        if (CHARACTER_SETTING_SECTION.characterPlacement in sections) {
+            const slots = (sections[CHARACTER_SETTING_SECTION.characterPlacement] ?? '')
                 .split('\n')
                 .map((s) => s.trim())
                 .filter(Boolean)
             payload.availableSlots = JSON.stringify(slots)
         }
-        if ('人群' in sections) {
-            Object.assign(payload, parseSceneCrowdSection(sections['人群'] ?? ''))
+        if (CHARACTER_SETTING_SECTION.crowd in sections) {
+            Object.assign(payload, parseSceneCrowdSection(sections[CHARACTER_SETTING_SECTION.crowd] ?? ''))
         }
         return payload
     }
@@ -457,41 +486,50 @@ export function extractPropPayloadFromSettingHtml(html: string): Partial<UserAss
     const sections = splitSettingHtmlBySectionTitles(html || '')
     if (sectionsLookStructuredFor(sections, PROP_SECTION_KEYS)) {
         const payload: Partial<UserAssetRpsUpdateMainRequest> = {}
-        const hasSum = '道具概要' in sections
-        const hasIntro = '道具视觉描述' in sections
+        const hasSum = CHARACTER_SETTING_SECTION.propSummary in sections
+        const hasIntro = CHARACTER_SETTING_SECTION.propVisual in sections
         if (hasIntro && !hasSum) {
             Object.assign(
                 payload,
-                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections['道具视觉描述'] ?? ''))
+                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.propVisual] ?? ''))
             )
         } else if (hasSum && !hasIntro) {
             Object.assign(
                 payload,
-                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections['道具概要'] ?? ''))
+                profilePlainFromSettingHtml(scriptApiTextToEditorHtml(sections[CHARACTER_SETTING_SECTION.propSummary] ?? ''))
             )
         } else {
-            if ('道具概要' in sections) payload.summary = sections['道具概要'] ?? ''
-            if ('道具视觉描述' in sections) payload.introduction = sections['道具视觉描述'] ?? ''
+            if (CHARACTER_SETTING_SECTION.propSummary in sections) payload.summary = sections[CHARACTER_SETTING_SECTION.propSummary] ?? ''
+            if (CHARACTER_SETTING_SECTION.propVisual in sections) payload.introduction = sections[CHARACTER_SETTING_SECTION.propVisual] ?? ''
         }
         return payload
     }
     return profilePlainFromSettingHtml(html || '')
 }
 
+function displayNameRegex(prefixKey: string, digits: string): RegExp {
+    const labels = localeMessageValues(prefixKey).map(escapeRe).join('|')
+    return new RegExp(`^(?:${labels})\\s*${digits}\\s*[:：]\\s*(.+)$`, 'u')
+}
+
+const CHARACTER_DISPLAY_NAME_RE = displayNameRegex('components.supporting.utils.character.setting.profile.core.display_prefix_character', '\\d+')
+const SCENE_DISPLAY_NAME_RE = displayNameRegex('components.supporting.utils.character.setting.profile.core.display_prefix_scene', '\\d*')
+const PROP_DISPLAY_NAME_RE = displayNameRegex('components.supporting.utils.character.setting.profile.core.display_prefix_prop', '\\d*')
+
 export function parseCharacterDisplayName(full: string): string {
     const t = (full || '').trim()
-    const m = t.match(/^角色\d+:\s*(.+)$/)
+    const m = t.match(CHARACTER_DISPLAY_NAME_RE)
     return (m ? m[1] : t).trim()
 }
 
 export function parseSceneDisplayName(full: string): string {
     const t = (full || '').trim()
-    const m = t.match(/^场景\d*[:：]\s*(.+)$/u) || t.match(/^场景[:：]\s*(.+)$/u)
+    const m = t.match(SCENE_DISPLAY_NAME_RE)
     return (m ? m[1] : t).trim()
 }
 
 export function parsePropDisplayName(full: string): string {
     const t = (full || '').trim()
-    const m = t.match(/^道具\d*[:：]\s*(.+)$/u) || t.match(/^道具[:：]\s*(.+)$/u)
+    const m = t.match(PROP_DISPLAY_NAME_RE)
     return (m ? m[1] : t).trim()
 }

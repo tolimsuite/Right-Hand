@@ -5,6 +5,7 @@ import {mockOptimizePrompt} from './optimize-prompt'
 import {DEFAULT_CONVERSATION} from './conversation'
 import {serializeFlowLayoutWorkspace} from './flow-workspace'
 import {validateWorkspace} from './workspace-validation'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 const STORAGE_PREFIX = 'right_hand:studio_mock:v1:'
 const STORAGE_REVISION_PREFIX = 'right_hand:studio_workspace_revision:v1:'
@@ -302,7 +303,7 @@ export const mockApi = {
         signal?: AbortSignal
     ): Promise<GenerationResult> {
         await wait(MOCK_DELAY_MS + Math.round(Math.random() * 420), signal)
-        if (/失败|fail/i.test(node.data.prompt)) {
+        if (matchesLocalizedPattern(node.data.prompt, 'components.utils.match.mock_api.failure', 'i')) {
             throw new Error(translateGlobal('components.utils.studio.mock.api.8df6be0a'))
         }
         const mediaKind = node.data.mediaKind
@@ -316,7 +317,7 @@ export const mockApi = {
 
     async planPipeline(prompt: string, signal?: AbortSignal): Promise<{ summary: string }> {
         await wait(680, signal)
-        if (/失败|fail/i.test(prompt)) throw new Error(translateGlobal('components.utils.studio.mock.api.2bdbe04d'))
+        if (matchesLocalizedPattern(prompt, 'components.utils.match.mock_api.failure', 'i')) throw new Error(translateGlobal('components.utils.studio.mock.api.2bdbe04d'))
         return {summary: translateGlobal('components.utils.studio.mock.api.bdaf7008', {p0: (prompt.slice(0, 32)) ?? ''})}
     },
 

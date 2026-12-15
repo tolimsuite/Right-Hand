@@ -1,11 +1,10 @@
-export const VIDEO_CAPTURE_FRAME_FIRST = '\u9996\u5e27'
-export const VIDEO_CAPTURE_FRAME_CURRENT = '\u5f53\u524d\u5e27'
-export const VIDEO_CAPTURE_FRAME_LAST = '\u5c3e\u5e27'
+import {localeMessageValues} from '@/locales/locale-values'
 
-export type VideoCaptureFrame =
-    | typeof VIDEO_CAPTURE_FRAME_FIRST
-    | typeof VIDEO_CAPTURE_FRAME_CURRENT
-    | typeof VIDEO_CAPTURE_FRAME_LAST
+export const VIDEO_CAPTURE_FRAME_FIRST: string = localeMessageValues('components.canvas.node.node.media.toolbar.b562915a')[0]!
+export const VIDEO_CAPTURE_FRAME_CURRENT: string = localeMessageValues('components.canvas.node.node.media.toolbar.a1458186')[0]!
+export const VIDEO_CAPTURE_FRAME_LAST: string = localeMessageValues('components.canvas.node.node.media.toolbar.f38a87a5')[0]!
+
+export type VideoCaptureFrame = string
 
 export const CAPTURE_VIDEO_FRAME_EVENT = 'canvas:capture-video-frame'
 

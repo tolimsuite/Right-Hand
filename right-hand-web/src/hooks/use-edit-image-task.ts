@@ -15,6 +15,7 @@ import type {
 import {handleSseErrorRecharge, openRechargeModalFromInsufficientBalance} from '@/utils/api'
 import {userAssetExtractFormGenerateCreationImage} from '@/utils/business-api'
 import {isBenignTaskSseDisconnectMessage} from '@/utils/task-sse-silent-disconnect'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 function parseResultData(raw: unknown): EditImageCompleteData | null {
     if (raw == null) return null
@@ -63,7 +64,7 @@ export function formatCreationImageProgressText(p: EditImageTaskProgress): strin
             p0: (processed) ?? '',
             p1: (total) ?? ''
         })
-        return live && /预计|耗时|\b(?:eta|estimated?|elapsed|duration|time remaining)\b/i.test(live)
+        return live && matchesLocalizedPattern(live, 'components.utils.match.edit_image_task.eta', 'i')
             ? `${countText} ${live}`
             : countText
     }

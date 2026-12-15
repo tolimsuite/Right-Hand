@@ -1,6 +1,6 @@
 'use client'
 
-import {useTranslation} from '@/locales'
+import {useLocale, useTranslation} from '@/locales'
 import {useCallback, useEffect, useRef, useState} from 'react'
 import type {
     UserSkillDefinition,
@@ -171,6 +171,7 @@ export function useStoryScriptAgent({
                                         catalogScope = 'screenplay'
                                     }: UseStoryScriptAgentOptions) {
     const translate = useTranslation()
+    const locale = useLocale()
     const [open, setOpen] = useState(false)
     const [skills, setSkills] = useState<UserSkillDefinition[]>([])
     const [selectedSkillCode, setSelectedSkillCode] = useState('')
@@ -917,7 +918,7 @@ export function useStoryScriptAgent({
                         qualityMode: 'AUTO',
                         prompt: instruction,
                         style: style || undefined,
-                        language: 'zh-CN',
+                        language: locale,
                         references: references.map((reference) => ({
                             referenceType: 'TEXT' as const,
                             text: reference.text
@@ -1032,6 +1033,7 @@ export function useStoryScriptAgent({
         isCurrentProject,
         flushAssistantDeltas,
         loadSkills,
+        locale,
         persistPatch,
         updateAssistant,
         watchRuntimeRun, translate
@@ -1316,7 +1318,7 @@ export function useStoryScriptAgent({
             return false
         }
         if (normalizedReferences.some((reference) => reference.text.length > MAX_RUNTIME_REFERENCE_CHARS)) {
-            setLastError(translate('components.supporting.hooks.use.story.script.agent.a5f9db77', {p0: (MAX_RUNTIME_REFERENCE_CHARS.toLocaleString()) ?? ''}))
+            setLastError(translate('components.supporting.hooks.use.story.script.agent.a5f9db77', {p0: (MAX_RUNTIME_REFERENCE_CHARS.toLocaleString(locale)) ?? ''}))
             return false
         }
         const referenceChars = normalizedReferences.reduce(
@@ -1324,7 +1326,7 @@ export function useStoryScriptAgent({
             0
         )
         if (referenceChars > MAX_RUNTIME_REFERENCE_TOTAL_CHARS) {
-            setLastError(translate('components.supporting.hooks.use.story.script.agent.d840bd2f', {p0: (MAX_RUNTIME_REFERENCE_TOTAL_CHARS.toLocaleString()) ?? ''}))
+            setLastError(translate('components.supporting.hooks.use.story.script.agent.d840bd2f', {p0: (MAX_RUNTIME_REFERENCE_TOTAL_CHARS.toLocaleString(locale)) ?? ''}))
             return false
         }
         const requestPrompt = buildStoryScriptAgentPrompt(prompt, normalizedReferences)
@@ -1368,7 +1370,7 @@ export function useStoryScriptAgent({
             references: normalizedReferences
         })
         return true
-    }, [episodeId, executeRuntimeRun, projectId, selectedModelCode, selectedSkillCode, skills, translate])
+    }, [episodeId, executeRuntimeRun, locale, projectId, selectedModelCode, selectedSkillCode, skills, translate])
 
     const submitInputRequest = useCallback(async (
         inputRequest: UserSkillInputRequest,

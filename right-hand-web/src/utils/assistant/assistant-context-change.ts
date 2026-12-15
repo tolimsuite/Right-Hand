@@ -1,4 +1,5 @@
 import {assistantErrorCode, assistantErrorMessage} from './assistant-request-coordinator'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 const contextChangeCodes = new Set([
     'ASSISTANT_CONTEXT_STALE',
@@ -8,7 +9,7 @@ const contextChangeCodes = new Set([
 
 export function assistantContextChangeText(message: string | null | undefined): boolean {
     if (typeof message !== 'string') return false
-    return /上下文已变更|\bcontext\s+(?:has\s+)?changed\b|\bcontext\s+(?:is\s+)?stale\b|\bstale\s+context\b/i.test(message)
+    return matchesLocalizedPattern(message, 'components.utils.match.assistant_context_change', 'i')
 }
 
 export function assistantContextChangeSignal(error: unknown): boolean {

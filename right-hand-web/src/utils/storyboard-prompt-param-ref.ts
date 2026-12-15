@@ -1,4 +1,6 @@
 import {PROMPT_TYPE} from '@/hooks/use-prompt-dictionary'
+import {localeMessageValues} from '@/locales/locale-values'
+import {promptPlaceholderTokenRegex} from './storyboard-prompt-protocol'
 import {
     findParamGroup,
     findParamOptionByTag,
@@ -13,66 +15,89 @@ import {
 
 export * from './storyboard-prompt-param-core'
 
-const API_IMAGE_PLACEHOLDER_RE = /@图片\d+\[[^\]]+\]/g
+const SECTION_KEYS = {
+    compositionLong: 'components.supporting.utils.storyboard.prompt.sections.composition_long',
+    compositionShort: 'components.supporting.utils.storyboard.prompt.sections.composition_short',
+    shotSize: 'components.supporting.utils.storyboard.prompt.sections.shot_size',
+    cameraAngleLong: 'components.supporting.utils.storyboard.prompt.sections.camera_angle_long',
+    cameraAngleShort: 'components.supporting.utils.storyboard.prompt.sections.camera_angle_short',
+    focalLengthLong: 'components.supporting.utils.storyboard.prompt.sections.focal_length_long',
+    focalLengthShort: 'components.supporting.utils.storyboard.prompt.sections.focal_length_short',
+    colorToneLong: 'components.supporting.utils.storyboard.prompt.sections.color_tone_long',
+    colorToneShort: 'components.supporting.utils.storyboard.prompt.sections.color_tone_short',
+    lighting: 'components.supporting.utils.storyboard.prompt.sections.lighting',
+    exposureBlurLong: 'components.supporting.utils.storyboard.prompt.sections.exposure_blur_long',
+    exposureBlurShort: 'components.supporting.utils.storyboard.prompt.sections.exposure_blur_short',
+    imageDescription: 'components.supporting.utils.storyboard.prompt.sections.image_description',
+    characterPerformance: 'components.supporting.utils.storyboard.prompt.sections.character_performance',
+    visualStyle: 'components.supporting.utils.storyboard.prompt.sections.visual_style',
+    cameraMovement: 'components.supporting.utils.storyboard.prompt.sections.camera_movement',
+    specialShootingTechnique: 'components.supporting.utils.storyboard.prompt.sections.special_shooting_technique',
+    shootingTechniqueShort: 'components.supporting.utils.storyboard.prompt.sections.shooting_technique_short'
+} as const
+
+function sectionLabels(...keys: string[]): string[] {
+    return Array.from(new Set(keys.flatMap(localeMessageValues)))
+}
 
 type LabeledFieldDef = { paramType: PromptParamType; labels: string[] }
 
 const IMAGE_LABELED_FIELD_DEFS: LabeledFieldDef[] = [
-    {paramType: PROMPT_TYPE.composition, labels: ['构图方式', '构图']},
-    {paramType: PROMPT_TYPE.shot_size, labels: ['景别']},
-    {paramType: PROMPT_TYPE.camera_angle, labels: ['拍摄角度', '角度']},
-    {paramType: PROMPT_TYPE.focal_length, labels: ['镜头焦距', '焦距']},
-    {paramType: PROMPT_TYPE.color_tone, labels: ['色彩色调', '色调']},
-    {paramType: PROMPT_TYPE.lighting, labels: ['光线']},
-    {paramType: PROMPT_TYPE.exposure_blur, labels: ['曝光虚化', '摄影技法']}
+    {paramType: PROMPT_TYPE.composition, labels: sectionLabels(SECTION_KEYS.compositionLong, SECTION_KEYS.compositionShort)},
+    {paramType: PROMPT_TYPE.shot_size, labels: sectionLabels(SECTION_KEYS.shotSize)},
+    {paramType: PROMPT_TYPE.camera_angle, labels: sectionLabels(SECTION_KEYS.cameraAngleLong, SECTION_KEYS.cameraAngleShort)},
+    {paramType: PROMPT_TYPE.focal_length, labels: sectionLabels(SECTION_KEYS.focalLengthLong, SECTION_KEYS.focalLengthShort)},
+    {paramType: PROMPT_TYPE.color_tone, labels: sectionLabels(SECTION_KEYS.colorToneLong, SECTION_KEYS.colorToneShort)},
+    {paramType: PROMPT_TYPE.lighting, labels: sectionLabels(SECTION_KEYS.lighting)},
+    {paramType: PROMPT_TYPE.exposure_blur, labels: sectionLabels(SECTION_KEYS.exposureBlurLong, SECTION_KEYS.exposureBlurShort)}
 ]
 
-const IMAGE_SECTION_STOP_LABELS = [
-    '画面描述',
-    '人物表现',
-    '画面风格',
-    '构图方式',
-    '构图',
-    '景别',
-    '拍摄角度',
-    '角度',
-    '镜头焦距',
-    '焦距',
-    '色彩色调',
-    '色调',
-    '光线',
-    '曝光虚化',
-    '摄影技法',
-    '镜头运动',
-    '特殊拍摄手法',
-    '拍摄手法'
-]
+const IMAGE_SECTION_STOP_LABELS = sectionLabels(
+    SECTION_KEYS.imageDescription,
+    SECTION_KEYS.characterPerformance,
+    SECTION_KEYS.visualStyle,
+    SECTION_KEYS.compositionLong,
+    SECTION_KEYS.compositionShort,
+    SECTION_KEYS.shotSize,
+    SECTION_KEYS.cameraAngleLong,
+    SECTION_KEYS.cameraAngleShort,
+    SECTION_KEYS.focalLengthLong,
+    SECTION_KEYS.focalLengthShort,
+    SECTION_KEYS.colorToneLong,
+    SECTION_KEYS.colorToneShort,
+    SECTION_KEYS.lighting,
+    SECTION_KEYS.exposureBlurLong,
+    SECTION_KEYS.exposureBlurShort,
+    SECTION_KEYS.cameraMovement,
+    SECTION_KEYS.specialShootingTechnique,
+    SECTION_KEYS.shootingTechniqueShort
+)
 
 const VIDEO_LABELED_FIELD_DEFS: LabeledFieldDef[] = [
-    {paramType: PROMPT_TYPE.camera_movement, labels: ['镜头运动']},
-    {paramType: PROMPT_TYPE.shooting_technique, labels: ['特殊拍摄手法', '拍摄手法']}
+    {paramType: PROMPT_TYPE.camera_movement, labels: sectionLabels(SECTION_KEYS.cameraMovement)},
+    {paramType: PROMPT_TYPE.shooting_technique, labels: sectionLabels(SECTION_KEYS.specialShootingTechnique, SECTION_KEYS.shootingTechniqueShort)}
 ]
 
-const VIDEO_SECTION_STOP_LABELS = [
-    '镜头运动',
-    '画面描述',
-    '人物表现',
-    '画面风格',
-    '特殊拍摄手法',
-    '拍摄手法',
-    '构图方式',
-    '构图',
-    '景别',
-    '拍摄角度',
-    '角度',
-    '镜头焦距',
-    '焦距',
-    '色彩色调',
-    '色调',
-    '光线',
-    '曝光虚化',
-    '摄影技法'
-]
+const VIDEO_SECTION_STOP_LABELS = sectionLabels(
+    SECTION_KEYS.cameraMovement,
+    SECTION_KEYS.imageDescription,
+    SECTION_KEYS.characterPerformance,
+    SECTION_KEYS.visualStyle,
+    SECTION_KEYS.specialShootingTechnique,
+    SECTION_KEYS.shootingTechniqueShort,
+    SECTION_KEYS.compositionLong,
+    SECTION_KEYS.compositionShort,
+    SECTION_KEYS.shotSize,
+    SECTION_KEYS.cameraAngleLong,
+    SECTION_KEYS.cameraAngleShort,
+    SECTION_KEYS.focalLengthLong,
+    SECTION_KEYS.focalLengthShort,
+    SECTION_KEYS.colorToneLong,
+    SECTION_KEYS.colorToneShort,
+    SECTION_KEYS.lighting,
+    SECTION_KEYS.exposureBlurLong,
+    SECTION_KEYS.exposureBlurShort
+)
 
 function isLabeledSectionHeader(plain: string, label: string, index: number): boolean {
     if (index < 0) return false
@@ -315,7 +340,7 @@ export function extractParamSelectionsFromPlain(
     const result: Partial<Record<PromptParamType, { key: string; value: string }>> = {}
     if (!plain?.includes('@')) return result
 
-    const stripped = plain.replace(API_IMAGE_PLACEHOLDER_RE, ' ')
+    const stripped = plain.replace(promptPlaceholderTokenRegex('image'), ' ')
     const re = /@([^\s@]+)/g
     let m: RegExpExecArray | null
     while ((m = re.exec(stripped)) !== null) {

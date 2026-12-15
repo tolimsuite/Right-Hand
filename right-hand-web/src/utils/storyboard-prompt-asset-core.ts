@@ -1,9 +1,9 @@
 import {translate as translateGlobal} from '@/locales'
 import {
-    PROMPT_AUDIO_NAME_PREFIX,
-    PROMPT_AUDIO_PLACEHOLDER_PREFIX,
-    PROMPT_IMAGE_PLACEHOLDER_PREFIX,
-    PROMPT_VIDEO_PLACEHOLDER_PREFIX
+    promptAudioNamePrefix,
+    promptAudioNamePrefixes,
+    promptPlaceholderPrefix,
+    promptPlaceholderRegex
 } from './storyboard-prompt-protocol'
 
 export type PromptAssetType = 'scene' | 'character' | 'prop' | 'other' | 'audio' | 'video'
@@ -37,6 +37,15 @@ const TYPE_LABEL_KEYS: Record<PromptAssetType, string> = {
 
 function stripAt(s: string): string {
     return s.startsWith('@') ? s.slice(1) : s
+}
+
+function hasAudioNamePrefix(value: string): boolean {
+    return promptAudioNamePrefixes().some((prefix) => value.startsWith(prefix))
+}
+
+function withoutAudioNamePrefix(value: string): string {
+    const prefix = promptAudioNamePrefixes().find((candidate) => value.startsWith(candidate))
+    return prefix ? value.slice(prefix.length) : value
 }
 
 export function normalizePromptAssetPlaceholderName(
@@ -106,9 +115,7 @@ export function promptAssetDisplayLabel(
 ): string {
     const raw = stripAt(String(label || name || '').trim())
     if (assetType === 'audio') {
-        const withoutPrefix = raw.startsWith(PROMPT_AUDIO_NAME_PREFIX)
-            ? raw.slice(PROMPT_AUDIO_NAME_PREFIX.length)
-            : raw
+        const withoutPrefix = withoutAudioNamePrefix(raw)
         const display = normalizePromptAssetPlaceholderName(
             withoutPrefix,
             translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.e62776b1')
@@ -128,7 +135,7 @@ export function promptAssetDisplayLabel(
 
 export function parseApiImagePlaceholders(plain: string): Array<{ imageIndex: number; name: string }> {
     const list: Array<{ imageIndex: number; name: string }> = []
-    const re = /@图片(\d+)\[([^\]]+)\]/g
+    const re = promptPlaceholderRegex('image')
     let m: RegExpExecArray | null
     while ((m = re.exec(plain)) !== null) {
         list.push({imageIndex: Number(m[1]), name: m[2]})
@@ -337,22 +344,22 @@ export function collectStoryboardPromptAssets(
 export function formatAssetApiPlaceholder(imageIndex: number, name: string): string {
     const n = Math.max(1, Math.floor(Number(imageIndex) || 1))
     const safeName = normalizePromptAssetPlaceholderName(name, translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.044b17cd'))
-    return `${PROMPT_IMAGE_PLACEHOLDER_PREFIX}${n}[${safeName}]`
+    return `${promptPlaceholderPrefix('image')}${n}[${safeName}]`
 }
 
 export function formatAudioApiPlaceholder(audioIndex: number, name: string): string {
     const n = Math.max(1, Math.floor(Number(audioIndex) || 1))
     const raw = normalizePromptAssetPlaceholderName(name, translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.e62776b1'))
-    const full = raw.startsWith(PROMPT_AUDIO_NAME_PREFIX)
+    const full = hasAudioNamePrefix(raw)
         ? raw
-        : `${PROMPT_AUDIO_NAME_PREFIX}${raw}`
-    return `${PROMPT_AUDIO_PLACEHOLDER_PREFIX}${n}[${full}]`
+        : `${promptAudioNamePrefix()}${raw}`
+    return `${promptPlaceholderPrefix('audio')}${n}[${full}]`
 }
 
 export function formatVideoApiPlaceholder(videoIndex: number, name: string): string {
     const n = Math.max(1, Math.floor(Number(videoIndex) || 1))
     const safeName = normalizePromptAssetPlaceholderName(name, translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.ce0d65d6'))
-    return `${PROMPT_VIDEO_PLACEHOLDER_PREFIX}${n}[${safeName}]`
+    return `${promptPlaceholderPrefix('video')}${n}[${safeName}]`
 }
 
 export function collectPromptAudioAssetsFromMedia(
@@ -371,9 +378,9 @@ export function collectPromptAudioAssetsFromMedia(
             a?.name || a?.title,
             translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.2c8382e5', {p0: i + 1})
         )
-        const name = nameRaw.startsWith(PROMPT_AUDIO_NAME_PREFIX)
+        const name = hasAudioNamePrefix(nameRaw)
             ? nameRaw
-            : `${PROMPT_AUDIO_NAME_PREFIX}${nameRaw}`
+            : `${promptAudioNamePrefix()}${nameRaw}`
         list.push({
             assetId: String(a?.id ?? a?.referenceAudioId ?? `audio-${i}-${name}`),
             assetType: 'audio',
@@ -578,8 +585,8 @@ export function promptAssetItemToRefValue(item: PromptAssetItem): PromptAssetRef
                 ? translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.ce0d65d6')
                 : translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.044b17cd')
     const normalizedName = normalizePromptAssetPlaceholderName(item.name || item.label, fallbackName)
-    const name = item.assetType === 'audio' && !normalizedName.startsWith(PROMPT_AUDIO_NAME_PREFIX)
-        ? `${PROMPT_AUDIO_NAME_PREFIX}${normalizedName}`
+    const name = item.assetType === 'audio' && !hasAudioNamePrefix(normalizedName)
+        ? `${promptAudioNamePrefix()}${normalizedName}`
         : normalizedName
     const label = promptAssetDisplayLabel(item.assetType, name, item.label || name)
     return {

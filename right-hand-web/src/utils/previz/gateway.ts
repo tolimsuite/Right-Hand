@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {matchLocalizedPattern, matchesLocalizedPattern} from '@/utils/localized-text-match'
 import {digestSha256Hex} from '../sha256';
 import type {
     PrevizAgentRequest,
@@ -374,7 +375,7 @@ export async function mockGenerate(
         stage(text);
         await delay(420, signal);
     }
-    if (/模拟失败|模拟错误/.test(prompt))
+    if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.simulate_failure', 'i'))
         throw new Error(translateGlobal('components.supporting.utils.previz.gateway.d1d32ecb'));
     const commands: PrevizCommand[] = [],
         scene = request.scene;
@@ -385,19 +386,19 @@ export async function mockGenerate(
         selected[0] ?? scene.nodes.find((n) => n.kind === "ACTOR" && !n.locked);
     let summary = "";
     if (
-        /生成|创建场景|搭建|新建场景/.test(prompt) ||
+        matchesLocalizedPattern(prompt, 'components.utils.match.previz.create_scene', 'i') ||
         scene.nodes.every((n) => ["PLANE", "CAMERA", "LIGHT"].includes(n.kind))
     ) {
         const next = createScene(
-            /追逐|跑/.test(prompt)
+            matchesLocalizedPattern(prompt, 'components.utils.match.previz.chase', 'i')
                 ? "chase"
-                : /街|巷|户外|门廊/.test(prompt)
+                : matchesLocalizedPattern(prompt, 'components.utils.match.previz.street', 'i')
                     ? "street"
                     : "meeting",
         );
         next.aspectRatio = scene.aspectRatio;
         next.assets = copy(scene.assets);
-        const seconds = prompt.match(/(\d+)\s*秒/);
+        const seconds = matchLocalizedPattern(prompt, 'components.utils.match.previz.seconds', 'i');
         if (seconds)
             commands.push(
                 resizeDuration(
@@ -408,8 +409,8 @@ export async function mockGenerate(
         else commands.push({type: "scene.replace", scene: next});
         summary =
             translateGlobal('components.supporting.utils.previz.gateway.1770fc1f');
-    } else if (/夜|白天|灯光|背景/.test(prompt)) {
-        const preset = /夜/.test(prompt) ? "night" : "day";
+    } else if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.environment', 'i')) {
+        const preset = matchesLocalizedPattern(prompt, 'components.utils.match.previz.night', 'i') ? "night" : "day";
         commands.push({
             type: "scene.settings",
             patch: {
@@ -422,22 +423,22 @@ export async function mockGenerate(
             },
         });
         summary = translateGlobal('components.supporting.utils.previz.gateway.9809ab50');
-    } else if (/时长|延长|缩短/.test(prompt)) {
-        const seconds = prompt.match(/(\d+)\s*秒/);
+    } else if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.duration', 'i')) {
+        const seconds = matchLocalizedPattern(prompt, 'components.utils.match.previz.seconds', 'i');
         if (!seconds)
             throw new Error(translateGlobal('components.supporting.utils.previz.gateway.1bedd86c'));
         if (+seconds[1] < 1 || +seconds[1] > 60)
             throw new Error(translateGlobal('components.supporting.utils.previz.gateway.5236153f'));
         commands.push(resizeDuration(scene, +seconds[1] * 30));
         summary = translateGlobal('components.supporting.utils.previz.gateway.4def6803');
-    } else if (/添加|增加/.test(prompt)) {
-        const kind = /椅/.test(prompt)
+    } else if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.add', 'i')) {
+        const kind = matchesLocalizedPattern(prompt, 'components.utils.match.previz.chair', 'i')
             ? "CHAIR"
-            : /树/.test(prompt)
+            : matchesLocalizedPattern(prompt, 'components.utils.match.previz.tree', 'i')
                 ? "TREE"
-                : /人物|角色/.test(prompt)
+                : matchesLocalizedPattern(prompt, 'components.utils.match.previz.actor', 'i')
                     ? "ACTOR"
-                    : /相机|机位/.test(prompt)
+                    : matchesLocalizedPattern(prompt, 'components.utils.match.previz.camera', 'i')
                         ? "CAMERA"
                         : "TABLE";
         const node = createNode(kind);
@@ -460,11 +461,11 @@ export async function mockGenerate(
                 scene.nodes.filter((n) => n.kind === kind).length * 1.5;
         commands.push({type: "node.add", node});
         summary = translateGlobal('components.supporting.utils.previz.gateway.5f02f5c9', {p0: (node.name) ?? ''});
-    } else if (/删除|移除/.test(prompt)) {
+    } else if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.delete', 'i')) {
         if (!selected.length) throw new Error(translateGlobal('components.supporting.utils.previz.gateway.c20e05ce'));
         selected.forEach((n) => commands.push({type: "node.remove", id: n.id}));
         summary = translateGlobal('components.supporting.utils.previz.gateway.dda519dc');
-    } else if (/近景|焦距|机位|镜头/.test(prompt)) {
+    } else if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.camera_focus', 'i')) {
         const camera =
             selected.find((n) => n.kind === "CAMERA") ??
             scene.nodes.find(
@@ -478,41 +479,41 @@ export async function mockGenerate(
             type: "node.update",
             id: camera.id,
             patch: {
-                camera: {...camera.camera!, fov: /广角|远/.test(prompt) ? 65 : 30},
+                camera: {...camera.camera!, fov: matchesLocalizedPattern(prompt, 'components.utils.match.previz.wide', 'i') ? 65 : 30},
             },
         });
         summary = translateGlobal('components.supporting.utils.previz.gateway.81dd8fc1', {p0: (camera.name) ?? ''});
     } else if (
         target &&
-        /走|跑|挥手|坐|停止|移动|左|右|前|后|颜色/.test(prompt)
+        matchesLocalizedPattern(prompt, 'components.utils.match.previz.action_any', 'i')
     ) {
-        if (/走|跑|挥手|坐|停止/.test(prompt))
+        if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.action', 'i'))
             commands.push({
                 type: "node.update",
                 id: target.id,
                 patch: {
-                    action: /跑/.test(prompt)
+                    action: matchesLocalizedPattern(prompt, 'components.utils.match.previz.run', 'i')
                         ? "run"
-                        : /挥手/.test(prompt)
+                        : matchesLocalizedPattern(prompt, 'components.utils.match.previz.wave', 'i')
                             ? "wave"
-                            : /坐/.test(prompt)
+                            : matchesLocalizedPattern(prompt, 'components.utils.match.previz.sit', 'i')
                                 ? "sit"
-                                : /停止/.test(prompt)
+                                : matchesLocalizedPattern(prompt, 'components.utils.match.previz.stop', 'i')
                                     ? "idle"
                                     : "walk",
                 },
             });
-        if (/移动|左|右|前|后/.test(prompt)) {
+        if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.move_any', 'i')) {
             const position = [...target.localTransform.position] as [
                     number,
                     number,
                     number,
                 ],
-                amount = Number(prompt.match(/(\d+(?:\.\d+)?)\s*米/)?.[1] ?? 1);
-            if (/左/.test(prompt)) position[0] -= amount;
-            if (/右/.test(prompt)) position[0] += amount;
-            if (/前/.test(prompt)) position[2] += amount;
-            if (/后/.test(prompt)) position[2] -= amount;
+                amount = Number(matchLocalizedPattern(prompt, 'components.utils.match.previz.meters', 'i')?.[1] ?? 1);
+            if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.left', 'i')) position[0] -= amount;
+            if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.right', 'i')) position[0] += amount;
+            if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.forward', 'i')) position[2] += amount;
+            if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.back', 'i')) position[2] -= amount;
             commands.push({
                 type: "node.update",
                 id: target.id,
@@ -532,14 +533,14 @@ export async function mockGenerate(
                 });
             commands.push({type: "timeline.replace", timeline, shots: scene.shots});
         }
-        if (/颜色/.test(prompt))
+        if (matchesLocalizedPattern(prompt, 'components.utils.match.previz.color', 'i'))
             commands.push({
                 type: "node.update",
                 id: target.id,
                 patch: {
-                    color: /红/.test(prompt)
+                    color: matchesLocalizedPattern(prompt, 'components.utils.match.previz.red', 'i')
                         ? "#d89d91"
-                        : /蓝/.test(prompt)
+                        : matchesLocalizedPattern(prompt, 'components.utils.match.previz.blue', 'i')
                             ? "#8baac4"
                             : "#d5c5a1",
                 },

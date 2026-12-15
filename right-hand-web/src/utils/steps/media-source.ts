@@ -1,4 +1,5 @@
 import type {MessageParams} from '@/locales'
+import {localeMessageValues} from '@/locales/locale-values'
 
 type Translate = (key: string, params?: MessageParams) => string
 
@@ -17,30 +18,20 @@ const SOURCE_LABEL_KEYS: Record<string, string> = {
     [MEDIA_SOURCE.RESOURCE_LIBRARY]: 'components.steps.media-source.resource-library',
     [MEDIA_SOURCE.SCENE_LINK]: 'components.steps.media-source.scene-link',
     [MEDIA_SOURCE.GENERATED]: 'components.steps.media-source.generated',
-    [MEDIA_SOURCE.VIDEO_FRAME]: 'components.steps.media-source.video-frame',
-    '\u672c\u5730\u4e0a\u4f20': 'components.steps.media-source.upload',
-    '\u8d44\u4ea7\u5e93\u5bfc\u5165': 'components.steps.media-source.asset-library',
-    '\u8d44\u6e90\u5e93\u5bfc\u5165': 'components.steps.media-source.resource-library',
-    '\u573a\u666f\u5173\u8054': 'components.steps.media-source.scene-link',
-    '\u751f\u6210\u8bb0\u5f55': 'components.steps.media-source.generated',
-    '\u89c6\u9891\u5e27': 'components.steps.media-source.video-frame'
+    [MEDIA_SOURCE.VIDEO_FRAME]: 'components.steps.media-source.video-frame'
+}
+
+const LEGACY_SOURCE_ALIASES: Record<string, string> = {}
+for (const [source, key] of Object.entries(SOURCE_LABEL_KEYS)) {
+    for (const value of localeMessageValues(key)) LEGACY_SOURCE_ALIASES[value] = source
 }
 
 const LIBRARY_SOURCES = new Set([
     MEDIA_SOURCE.ASSET_LIBRARY,
     MEDIA_SOURCE.RESOURCE_LIBRARY,
-    '\u8d44\u4ea7\u5e93\u5bfc\u5165',
-    '\u8d44\u6e90\u5e93\u5bfc\u5165'
+    ...localeMessageValues(SOURCE_LABEL_KEYS[MEDIA_SOURCE.ASSET_LIBRARY]),
+    ...localeMessageValues(SOURCE_LABEL_KEYS[MEDIA_SOURCE.RESOURCE_LIBRARY])
 ])
-
-const LEGACY_SOURCE_ALIASES: Record<string, string> = {
-    '\u672c\u5730\u4e0a\u4f20': MEDIA_SOURCE.UPLOAD,
-    '\u8d44\u4ea7\u5e93\u5bfc\u5165': MEDIA_SOURCE.ASSET_LIBRARY,
-    '\u8d44\u6e90\u5e93\u5bfc\u5165': MEDIA_SOURCE.RESOURCE_LIBRARY,
-    '\u573a\u666f\u5173\u8054': MEDIA_SOURCE.SCENE_LINK,
-    '\u751f\u6210\u8bb0\u5f55': MEDIA_SOURCE.GENERATED,
-    '\u89c6\u9891\u5e27': MEDIA_SOURCE.VIDEO_FRAME
-}
 
 export function normalizeMediaSource(source: string | null | undefined): string {
     const raw = String(source ?? '').trim()

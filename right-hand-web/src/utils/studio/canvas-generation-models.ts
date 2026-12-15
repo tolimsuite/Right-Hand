@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 import type {UserModelListItem} from '@/types/business-api'
 import type {CanvasNode} from '@/types'
 import {resolveCapabilityRecord} from '@/utils/model-capability'
@@ -38,12 +39,13 @@ export function canvasVideoCapabilityCode(code?: string | null, generateMode?: s
     const value = String(code || generateMode || '').trim()
     const text = String(label || '').trim()
     if (VIDEO_CAPABILITY_LABEL_KEYS[value] && value !== 'multi_param') return value
-    if (/全能参考|参考生视频/.test(text) || /reference_to_video|omni_reference|multimodal_reference/.test(value)) return value || 'reference_to_video'
-    if (/多参数|多参/.test(text)) return value || 'multi_param'
-    if (/首尾帧/.test(text)) return value || 'start_end_to_video'
-    if (/图生/.test(text)) return value || 'image_to_video'
-    if (/文生/.test(text)) return value || 'text_to_video'
-    if (/视频生视频/.test(text)) return value || 'video_to_video'
+    const candidate = `${text} ${value}`
+    if (matchesLocalizedPattern(candidate, 'components.utils.match.canvas_capability.omni', 'i')) return value || 'reference_to_video'
+    if (matchesLocalizedPattern(candidate, 'components.utils.match.canvas_capability.multi_param', 'i')) return value || 'multi_param'
+    if (matchesLocalizedPattern(candidate, 'components.utils.match.canvas_capability.start_end', 'i')) return value || 'start_end_to_video'
+    if (matchesLocalizedPattern(candidate, 'components.utils.match.canvas_capability.image_to_video', 'i')) return value || 'image_to_video'
+    if (matchesLocalizedPattern(candidate, 'components.utils.match.canvas_capability.text_to_video', 'i')) return value || 'text_to_video'
+    if (matchesLocalizedPattern(candidate, 'components.utils.match.canvas_capability.video_to_video', 'i')) return value || 'video_to_video'
     return ''
 }
 
@@ -111,12 +113,11 @@ export function canvasOrdinaryVideoModels(models: UserModelListItem[]): UserMode
 }
 
 function isOmniChoice(choice: CanvasVideoCapabilityChoice): boolean {
-    return choice.code === 'reference_to_video'
-        || /全能参考|参考生视频|reference_to_video|omni_reference|multimodal_reference/.test(`${choice.code} ${choice.label}`)
+    return matchesLocalizedPattern(`${choice.code} ${choice.label}`, 'components.utils.match.canvas_capability.omni', 'i')
 }
 
 function isMultiChoice(choice: CanvasVideoCapabilityChoice): boolean {
-    return choice.code === 'multi_param' || /多参数|多参/.test(`${choice.code} ${choice.label}`)
+    return matchesLocalizedPattern(`${choice.code} ${choice.label}`, 'components.utils.match.canvas_capability.multi_param', 'i')
 }
 
 export function resolveCanvasVideoCapability(input: {

@@ -1,4 +1,5 @@
 import type {CanvasNode, FlowEdge, FlowStep, Mode} from '@/types'
+import {i18n} from '@/locales'
 import {filterFlowCanvasVisibleNodes} from '@/utils/studio/flow-canvas-projection'
 import {isFlowStoryboardStillNode} from '@/utils/studio/flow-storyboard-media'
 import {packNodesWithoutOverlap} from '@/utils/studio/node-placement'
@@ -62,7 +63,7 @@ function compareStoryboardIds(a: string, b: string): number {
     const na = Number(a)
     const nb = Number(b)
     if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb
-    return a.localeCompare(b, 'zh-CN')
+    return a.localeCompare(b, i18n.locale)
 }
 
 function applyPositions(
@@ -89,7 +90,7 @@ function compareAssetNodes(a: CanvasNode, b: CanvasNode): number {
     if (Number.isFinite(aAssetId) && Number.isFinite(bAssetId) && aAssetId !== bAssetId) {
         return aAssetId - bAssetId
     }
-    return a.data.title.localeCompare(b.data.title, 'zh-CN')
+    return a.data.title.localeCompare(b.data.title, i18n.locale)
 }
 
 function tidyFlowCanvasNodes(nodes: CanvasNode[]): CanvasNode[] {

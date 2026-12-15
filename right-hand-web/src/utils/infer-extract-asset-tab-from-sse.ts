@@ -1,3 +1,5 @@
+import {includesLocalizedText} from '@/utils/localized-text-match'
+
 export type ExtractAssetTabKey = 'scene' | 'character' | 'prop'
 
 export function inferExtractAssetTabFromSse(p: {
@@ -14,8 +16,8 @@ export function inferExtractAssetTabFromSse(p: {
     }
     const text = `${String(p.stepTitle || '')} ${String(p.message || '')}`.toLowerCase()
     if (!text.trim()) return null
-    if (text.includes('场景') || text.includes('scene')) return 'scene'
-    if (text.includes('角色') || text.includes('character')) return 'character'
-    if (text.includes('道具') || text.includes('prop')) return 'prop'
+    if (includesLocalizedText(text, 'components.supporting.utils.character.setting.profile.core.display_prefix_scene')) return 'scene'
+    if (includesLocalizedText(text, 'components.supporting.utils.character.setting.profile.core.display_prefix_character')) return 'character'
+    if (includesLocalizedText(text, 'components.supporting.utils.character.setting.profile.core.display_prefix_prop')) return 'prop'
     return null
 }

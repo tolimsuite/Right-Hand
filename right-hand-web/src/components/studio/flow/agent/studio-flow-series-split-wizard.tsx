@@ -9,7 +9,7 @@ import {useCreationStore} from "@/stores/canvas/creation"
 import {useScriptLimits} from '@/hooks/use-script-limits'
 import {plainPureTextCharCount} from "@/utils/html-plain"
 import {userScriptSplitConfirm, userScriptSplitPreview} from "@/utils/business-api"
-import {DEFAULT_SCRIPT_EPISODE_KEYWORD} from '@/utils/business/script'
+import {defaultScriptEpisodeKeyword} from '@/utils/business/script'
 import {assertScriptPlainTextFile, validateScriptUploadFile} from '@/utils/script-file-upload'
 
 const MAX_SCRIPT_BYTES = 10 * 1024 * 1024
@@ -34,7 +34,7 @@ export function StudioFlowSeriesSplitWizard({
     const [validationError, setValidationError] = useState('')
     const fileInputRef = useRef<HTMLInputElement | null>(null)
     const [pendingFile, setPendingFile] = useState<File | null>(null)
-    const [episodeKeyword, setEpisodeKeyword] = useState(DEFAULT_SCRIPT_EPISODE_KEYWORD)
+    const [episodeKeyword, setEpisodeKeyword] = useState(defaultScriptEpisodeKeyword())
     const [scriptText, setScriptText] = useState('')
     const [previewData, setPreviewData] = useState<ScriptSplitPreviewVO | null>(null)
     const [parsing, setParsing] = useState(false)
@@ -43,7 +43,7 @@ export function StudioFlowSeriesSplitWizard({
     const reset = () => {
         setValidationError('')
         setPendingFile(null)
-        setEpisodeKeyword(DEFAULT_SCRIPT_EPISODE_KEYWORD)
+        setEpisodeKeyword(defaultScriptEpisodeKeyword())
         setScriptText('')
         setPreviewData(null)
         setParsing(false)
@@ -93,7 +93,7 @@ export function StudioFlowSeriesSplitWizard({
                 }))
                 return
             }
-            const keyword = episodeKeyword.trim() || DEFAULT_SCRIPT_EPISODE_KEYWORD
+            const keyword = episodeKeyword.trim() || defaultScriptEpisodeKeyword()
             const preview = await userScriptSplitPreview({
                 projectId,
                 scriptText: text,
@@ -135,7 +135,7 @@ export function StudioFlowSeriesSplitWizard({
         setValidationError('')
         setConfirming(true)
         try {
-            const keyword = episodeKeyword.trim() || DEFAULT_SCRIPT_EPISODE_KEYWORD
+            const keyword = episodeKeyword.trim() || defaultScriptEpisodeKeyword()
             const result = await userScriptSplitConfirm({
                 projectId,
                 scriptText: text,

@@ -24,9 +24,11 @@ import {
     type PromptAssetType
 } from './storyboard-prompt-asset-core'
 
-const API_PLACEHOLDER_RE = /@图片(\d+)\[([^\]]+)\]/g
-const API_AUDIO_PLACEHOLDER_RE = /@音频(\d+)\[([^\]]+)\]/g
-const API_VIDEO_PLACEHOLDER_RE = /@视频(\d+)\[([^\]]+)\]/g
+import {promptPlaceholderRegex} from './storyboard-prompt-protocol'
+
+const API_PLACEHOLDER_RE = promptPlaceholderRegex('image')
+const API_AUDIO_PLACEHOLDER_RE = promptPlaceholderRegex('audio')
+const API_VIDEO_PLACEHOLDER_RE = promptPlaceholderRegex('video')
 const LEGACY_TAG_RE = /@([^\s@]+)/g
 
 function stripAt(value: string): string {

@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 export type TaskEtaProgress = {
     phase?: string
@@ -335,8 +336,8 @@ function formatDurationUpdateTime(updateTime: string | undefined): string {
     if (!value) return ''
     if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:[ T]|$)/u.test(value)) return ''
     if (/^\d{10,13}$/u.test(value)) return ''
-    if (!/(?:毫秒|秒钟?|分钟?|小时|天)|^\d{1,3}:\d{2}(?::\d{2})?$/u.test(value)) return ''
-    return /^预计/u.test(value) ? value : translateGlobal('components.supporting.utils.task.sse.progress.text.4ece4ea9', {p0: (value) ?? ''})
+    if (!matchesLocalizedPattern(value, 'components.utils.match.task_sse_progress.duration_or_clock', 'iu')) return ''
+    return matchesLocalizedPattern(value, 'components.utils.match.task_sse_progress.eta_prefix', 'iu') ? value : translateGlobal('components.supporting.utils.task.sse.progress.text.4ece4ea9', {p0: (value) ?? ''})
 }
 
 export function formatTaskWaitReason(eta: { waitReasonCode?: string | null } | null | undefined): string {

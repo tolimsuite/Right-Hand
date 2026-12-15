@@ -2,6 +2,7 @@ import type {RouteLikeLocation, RouteLikeNavigator} from '@/types/route-like'
 import type {AgentListRequest, UserProjectType} from '@/types/business-api'
 import type {useCreationStore} from '@/stores/canvas/creation'
 import {fetchCreationStepStatusOnce} from '@/utils/creation-step-status-once'
+import {includesLocalizedText} from '@/utils/localized-text-match'
 import {
     CREATE_FLOW_STEP_ORDER,
     CREATE_SERIES_EPISODE_LIST_PATH,
@@ -31,9 +32,9 @@ export function isProjectMissingApiError(err: unknown): boolean {
     ).trim()
     if (!msg) return false
     return (
-        msg.includes('项目不存在') ||
-        msg.includes('无权限访问') ||
-        msg.includes('不存在或无权限')
+        includesLocalizedText(msg, 'components.shared.0263f800') ||
+        includesLocalizedText(msg, 'components.shared.c72d665c') ||
+        includesLocalizedText(msg, 'components.shared.341ea0df')
     )
 }
 

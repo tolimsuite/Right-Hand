@@ -1,78 +1,102 @@
 import type {MessageParams} from '@/locales'
+import {localeMessageValues} from '@/locales/locale-values'
+import {promptPlaceholderPrefixes} from '@/utils/storyboard-prompt-protocol'
 
 type Translate = (key: string, params?: MessageParams) => string
-
-export const LEGACY_NO_VOICE_NAME = '\u65e0\u97f3\u8272'
-export const LEGACY_NO_MUSIC_NAME = '\u65e0\u97f3\u4e50'
-export const LEGACY_STORYBOARD_REFERENCE_IMAGE_NAME = '\u5206\u955c\u53c2\u8003\u56fe'
-
-const STORYBOARD_GENERATING = '\u5206\u955c\u751f\u6210\u4e2d'
-const STORYBOARD_UNSET = '\u672a\u8bbe\u7f6e\u5206\u955c'
-const STORYBOARD_VIDEO = '\u5206\u955c\u89c6\u9891'
-const STORYBOARD_SCRIPT = '\u5206\u955c\u811a\u672c'
-const SCENE = '\u573a\u666f'
-const CHARACTER = '\u89d2\u8272'
-const PROP = '\u9053\u5177'
-const DUBBING = '\u5206\u955c\u914d\u97f3'
-const IMAGE_MENTION = '@\u56fe\u7247'
-const STORYBOARD_IMAGE = '\u5206\u955c\u56fe'
-const GRID_IMAGE = '\u4e5d\u5bab\u683c'
-const UNSET_STORYBOARD = '\u672a\u8bbe\u7f6e\u5206\u955c'
-
-const COLON = '[:\\uff1a]'
-const PIPE = '[|\\uff5c]'
-
-const GENERATING_SUFFIX_RE = new RegExp(`${COLON}\\s*${STORYBOARD_GENERATING}\\s*$`, 'u')
-const GENERATING_TRAILING_RE = new RegExp(`\\s*${STORYBOARD_GENERATING}\\s*$`, 'u')
-const GENERATING_GLOBAL_RE = new RegExp(STORYBOARD_GENERATING, 'g')
-const UNSET_SUFFIX_RE = new RegExp(`${COLON}\\s*${STORYBOARD_UNSET}\\s*$`, 'u')
-const TRAILING_COLON_RE = new RegExp(`${COLON}\\s*$`, 'u')
-const VIDEO_PREFIX_RE = new RegExp(`^${STORYBOARD_VIDEO}\\d+${COLON}\\s*`, 'i')
-const SCRIPT_PREFIX_RE = new RegExp(`^${STORYBOARD_SCRIPT}\\d+${COLON}\\s*`, 'i')
-const DUBBING_TITLE_RE = new RegExp(`^${DUBBING}\\d*${COLON}\\s*(.+)$`)
-const FULLWIDTH_COLON_RE = /\uff1a/g
-const AUTO_TITLES = new Set([STORYBOARD_IMAGE, GRID_IMAGE])
-const ASSET_TITLE_PREFIX_RE = {
-    scene: new RegExp(`^(${SCENE}\\d+):`),
-    character: new RegExp(`^(${CHARACTER}\\d+):`),
-    prop: new RegExp(`^(${PROP}\\d+):`)
-}
-const ASSET_TITLE_SUFFIX_RE = {
-    scene: new RegExp(`^${SCENE}\\d+:\\s*(.+)$`),
-    character: new RegExp(`^${CHARACTER}\\d+:\\s*(.+)$`),
-    prop: new RegExp(`^${PROP}\\d+:\\s*(.+)$`)
-}
-const ASSET_TITLE_START_RE = {
-    scene: new RegExp(`^${SCENE}\\d*`),
-    character: new RegExp(`^${CHARACTER}\\d*`),
-    prop: new RegExp(`^${PROP}\\d*`)
-}
-const PROMPT_IMAGE_TOKEN_SOURCE = `${IMAGE_MENTION}(\\d+)\\[[^\\]]+\\]`
-const PROMPT_IMAGE_PLACEHOLDER_RE = new RegExp(
-    `${IMAGE_MENTION}\\d*(?:\\[[^\\]]+\\])?`
-)
-const CANCELLED_RE = /\u53d6\u6d88|cancel/i
-const AI_SOURCE_LABEL_RE = /\u81ea\u52a8|\u5bf9\u8bdd|\u751f\u6210|\bAI\b|ai/i
-const UPLOAD_SOURCE_LABEL_RE = /\u672c\u5730/
 
 function escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-export const LEGACY_PROJECT_GEN_CONFIG_TAB_LABEL_KEYS: Record<string, string> = {
-    '\u8d44\u4ea7\u63d0\u53d6\uff08\u6587\u5b57\uff09': 'components.steps.project.gen.config.modal.c22c13ba',
-    '\u5f62\u6001\u6587\u6848\uff08\u6587\u5b57\uff09': 'components.steps.project.gen.config.modal.c13d3672',
-    '\u5f62\u6001\u751f\u56fe\uff08\u56fe\u7247\uff09': 'components.steps.project.gen.config.modal.30a73815',
-    '\u5206\u955c\uff08\u6587\u5b57\uff09': 'components.steps.project.gen.config.modal.c40dd4d6',
-    '\u5206\u955c\u751f\u56fe\uff08\u56fe\u7247\uff09': 'components.steps.project.gen.config.modal.85257ef3'
+function alternation(values: string[]): string {
+    return values.map(escapeRegExp).join('|')
+}
+
+const NO_VOICE_VALUES = localeMessageValues('components.steps.dubbing.edit.left.panel.65abf5eb')
+const NO_MUSIC_VALUES = localeMessageValues('components.steps.music.picker.modal.932e720b')
+export const LEGACY_NO_VOICE_NAME = NO_VOICE_VALUES[0]!
+export const LEGACY_NO_MUSIC_NAME = NO_MUSIC_VALUES[0]!
+export const LEGACY_STORYBOARD_REFERENCE_IMAGE_NAMES = localeMessageValues('components.utils.steps.legacy.storyboard_reference_image_name')
+export const LEGACY_STORYBOARD_REFERENCE_IMAGE_NAME = LEGACY_STORYBOARD_REFERENCE_IMAGE_NAMES[0]!
+
+const STORYBOARD_GENERATING_VALUES = localeMessageValues('components.utils.steps.legacy.storyboard_generating')
+const STORYBOARD_UNSET_VALUES = localeMessageValues('components.steps.edit.storyboard.dubbing.helpers.unset-storyboard')
+const STORYBOARD_VIDEO_VALUES = localeMessageValues('components.supporting.utils.storyboard.panel.title.201273e6')
+const STORYBOARD_SCRIPT_VALUES = localeMessageValues('components.supporting.utils.storyboard.panel.title.e84170b9')
+const SCENE_VALUES = localeMessageValues('components.supporting.utils.character.setting.profile.core.display_prefix_scene')
+const CHARACTER_VALUES = localeMessageValues('components.supporting.utils.character.setting.profile.core.display_prefix_character')
+const PROP_VALUES = localeMessageValues('components.supporting.utils.character.setting.profile.core.display_prefix_prop')
+const DUBBING_VALUES = localeMessageValues('components.supporting.utils.storyboard.panel.title.f8a87792')
+const STORYBOARD_IMAGE_VALUES = localeMessageValues('components.supporting.import_asset.label.storyboard_image')
+const GRID_IMAGE_VALUES = localeMessageValues('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.033303a1')
+const IMAGE_MENTION_SOURCE = alternation(promptPlaceholderPrefixes('image'))
+
+const COLON = '[:\\uff1a]'
+const PIPE = '[|\\uff5c]'
+
+const STORYBOARD_GENERATING_SOURCE = alternation(STORYBOARD_GENERATING_VALUES)
+const STORYBOARD_UNSET_SOURCE = alternation(STORYBOARD_UNSET_VALUES)
+const GENERATING_SUFFIX_RE = new RegExp(`${COLON}\\s*(?:${STORYBOARD_GENERATING_SOURCE})\\s*$`, 'u')
+const GENERATING_TRAILING_RE = new RegExp(`\\s*(?:${STORYBOARD_GENERATING_SOURCE})\\s*$`, 'u')
+const GENERATING_GLOBAL_RE = new RegExp(STORYBOARD_GENERATING_SOURCE, 'g')
+const UNSET_SUFFIX_RE = new RegExp(`${COLON}\\s*(?:${STORYBOARD_UNSET_SOURCE})\\s*$`, 'u')
+const TRAILING_COLON_RE = new RegExp(`${COLON}\\s*$`, 'u')
+const VIDEO_PREFIX_RE = new RegExp(`^(?:${alternation(STORYBOARD_VIDEO_VALUES)})\\d+${COLON}\\s*`, 'i')
+const SCRIPT_PREFIX_RE = new RegExp(`^(?:${alternation(STORYBOARD_SCRIPT_VALUES)})\\d+${COLON}\\s*`, 'i')
+const DUBBING_TITLE_RE = new RegExp(`^(?:${alternation(DUBBING_VALUES)})\\d*${COLON}\\s*(.+)$`)
+const FULLWIDTH_COLON_RE = /\uff1a/g
+const AUTO_TITLES = new Set([...STORYBOARD_IMAGE_VALUES, ...GRID_IMAGE_VALUES])
+const ASSET_TITLE_PREFIX_RE = {
+    scene: new RegExp(`^((?:${alternation(SCENE_VALUES)})\\d+):`),
+    character: new RegExp(`^((?:${alternation(CHARACTER_VALUES)})\\d+):`),
+    prop: new RegExp(`^((?:${alternation(PROP_VALUES)})\\d+):`)
+}
+const ASSET_TITLE_SUFFIX_RE = {
+    scene: new RegExp(`^(?:${alternation(SCENE_VALUES)})\\d+:\\s*(.+)$`),
+    character: new RegExp(`^(?:${alternation(CHARACTER_VALUES)})\\d+:\\s*(.+)$`),
+    prop: new RegExp(`^(?:${alternation(PROP_VALUES)})\\d+:\\s*(.+)$`)
+}
+const ASSET_TITLE_START_RE = {
+    scene: new RegExp(`^(?:${alternation(SCENE_VALUES)})\\d*`),
+    character: new RegExp(`^(?:${alternation(CHARACTER_VALUES)})\\d*`),
+    prop: new RegExp(`^(?:${alternation(PROP_VALUES)})\\d*`)
+}
+const PROMPT_IMAGE_TOKEN_SOURCE = `(?:${IMAGE_MENTION_SOURCE})(\\d+)\\[[^\\]]+\\]`
+const PROMPT_IMAGE_PLACEHOLDER_RE = new RegExp(
+    `(?:${IMAGE_MENTION_SOURCE})\\d*(?:\\[[^\\]]+\\])?`
+)
+const CANCELLED_RE = new RegExp(alternation(localeMessageValues('components.utils.steps.legacy.cancel')), 'i')
+const AI_SOURCE_LABEL_RE = new RegExp(
+    `${alternation([
+        ...localeMessageValues('components.utils.steps.legacy.ai_source_auto'),
+        ...localeMessageValues('components.utils.steps.legacy.ai_source_dialogue'),
+        ...localeMessageValues('components.utils.steps.legacy.ai_source_generate')
+    ])}|\\bAI\\b`,
+    'i'
+)
+const UPLOAD_SOURCE_LABEL_RE = new RegExp(alternation(localeMessageValues('components.utils.steps.legacy.upload_source_local')))
+
+const PROJECT_GEN_CONFIG_TAB_LABEL_ALIAS_KEYS = [
+    ['components.utils.steps.legacy.tab_asset_extract', 'components.steps.project.gen.config.modal.c22c13ba'],
+    ['components.utils.steps.legacy.tab_form_copy', 'components.steps.project.gen.config.modal.c13d3672'],
+    ['components.utils.steps.legacy.tab_form_image', 'components.steps.project.gen.config.modal.30a73815'],
+    ['components.utils.steps.legacy.tab_storyboard_text', 'components.steps.project.gen.config.modal.c40dd4d6'],
+    ['components.utils.steps.legacy.tab_storyboard_image', 'components.steps.project.gen.config.modal.85257ef3']
+] as const
+
+export const LEGACY_PROJECT_GEN_CONFIG_TAB_LABEL_KEYS: Record<string, string> = {}
+for (const [aliasKey, targetKey] of PROJECT_GEN_CONFIG_TAB_LABEL_ALIAS_KEYS) {
+    for (const value of [...localeMessageValues(aliasKey), ...localeMessageValues(targetKey)]) {
+        LEGACY_PROJECT_GEN_CONFIG_TAB_LABEL_KEYS[value] = targetKey
+    }
 }
 
 export function isLegacyNoVoiceName(value: string | null | undefined): boolean {
-    return String(value ?? '').trim() === LEGACY_NO_VOICE_NAME
+    return NO_VOICE_VALUES.includes(String(value ?? '').trim())
 }
 
 export function isLegacyNoMusicName(value: string | null | undefined): boolean {
-    return String(value ?? '').trim() === LEGACY_NO_MUSIC_NAME
+    return NO_MUSIC_VALUES.includes(String(value ?? '').trim())
 }
 
 export function formatLegacyDubbingCardTitle(
@@ -86,7 +110,7 @@ export function formatLegacyDubbingCardTitle(
 }
 
 export function hasLegacyStoryboardGenerating(title: string): boolean {
-    return title.includes(STORYBOARD_GENERATING)
+    return STORYBOARD_GENERATING_VALUES.some((value) => title.includes(value))
 }
 
 export function replaceLegacyStoryboardGenerating(
@@ -127,7 +151,7 @@ export function stripStoryboardUnsetSuffix(title: string, unsetLabel: string): s
 }
 
 export function hasLegacyUnsetStoryboardLabel(title: string): boolean {
-    return title.includes(UNSET_STORYBOARD)
+    return STORYBOARD_UNSET_VALUES.some((value) => title.includes(value))
 }
 
 export function isLegacyAutoGeneratedStoryboardImageTitle(

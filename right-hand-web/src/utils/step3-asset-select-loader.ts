@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {localeMessageValues} from '@/locales/locale-values'
 import type {RouteLikeLocation} from '@/types/route-like'
 import type {UserAssetRpsFormImageRow, UserAssetRpsFormRow, UserAssetRpsRow} from '@/types/business-api'
 import {useCreationStore} from '@/stores/canvas/creation'
@@ -9,6 +10,12 @@ import {resolveStoryScriptSaveContext} from '@/utils/story-script-save-context'
 export type Step3SelectAssetType = 'scene' | 'character' | 'prop'
 
 type CreationStore = ReturnType<typeof useCreationStore>
+
+const PRIMARY_IMAGE_TITLE_KEY = 'components.supporting.utils.step3.asset.select.loader.50598988'
+
+function isGenericImageTitle(value: unknown): boolean {
+    return localeMessageValues(PRIMARY_IMAGE_TITLE_KEY).includes(String(value ?? '').trim())
+}
 
 function getFormsForRpsRow(raw: UserAssetRpsRow): UserAssetRpsFormRow[] {
     return raw.forms ?? []
@@ -105,10 +112,10 @@ function sanitizeSceneImageListForForms(imgs: any[], forms: UserAssetRpsFormRow[
         }
         const nonGenericTitle = kept.filter((x) => {
             const t = String(x?.title ?? '').trim()
-            return t && t !== '主图'
+            return t && !isGenericImageTitle(t)
         })
         if (nonGenericTitle.length > 0) {
-            kept = kept.filter((x) => String(x?.title ?? '').trim() !== '主图')
+            kept = kept.filter((x) => !isGenericImageTitle(x?.title))
         }
         out.push(...kept)
     }
@@ -199,7 +206,7 @@ function parseSceneAssets(sortedRps: UserAssetRpsRow[]) {
             }
         }
         if (imgs.length > 1) {
-            const nonGenericTitle = imgs.filter((x) => String(x?.title ?? '').trim() !== '主图')
+            const nonGenericTitle = imgs.filter((x) => !isGenericImageTitle(x?.title))
             if (nonGenericTitle.length > 0) imgs = nonGenericTitle
         }
         if (imgs.length) sceneImagesNext[i] = sanitizeSceneImageListForForms(imgs, forms)

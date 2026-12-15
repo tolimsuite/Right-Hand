@@ -1,8 +1,9 @@
 import {translate as translateGlobal} from '@/locales'
 import type {StoryboardImageReference} from '@/types/business-api'
 import {formatAssetApiPlaceholder, type PromptAssetItem} from './storyboard-prompt-asset-core'
+import {promptPlaceholderRegex} from './storyboard-prompt-protocol'
 
-const imageToken = /@图片(\d+)\[([^\]]+)\]/g
+const imageToken = promptPlaceholderRegex('image')
 
 export function storyboardImageBindingsFromHtml(html: string): StoryboardImageReference[] {
     const document = new DOMParser().parseFromString(html, 'text/html')

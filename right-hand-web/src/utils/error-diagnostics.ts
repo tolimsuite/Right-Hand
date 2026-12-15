@@ -12,6 +12,8 @@ export interface DiagnosticRequest {
 }
 
 const PREFIX = '/api/user/diagnostics/'
+const REDACTED_KEY = 'components.supporting.utils.error.diagnostics.redacted'
+const INLINE_MEDIA_OMITTED_KEY = 'components.supporting.utils.error.diagnostics.inlineMediaOmitted'
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024
 const PRIVATE_FIELD = /^(authorization|proxyauthorization|cookie|setcookie|password|passwd|secret|clientsecret|credential|credentials|apikey|apitoken|xapikey|xapitoken|accesskey|secretkey|privatekey|aeskey|token|accesstoken|refreshtoken|captchatoken|xencryptkey|xencryptiv|xencryptts)$/i
 const PROMPT_FIELD = /^(systemprompt|systeminstruction|developerprompt|agentprompt|promptcontent)$/i
@@ -73,6 +75,7 @@ async function enabled(): Promise<boolean> {
 }
 
 function cleanText(value: string): string {
+    const redacted = translateGlobal(REDACTED_KEY)
     if (/^(https?:\/\/|\/(?:right-hand|url|api)\/)/i.test(value)) {
         try {
             const absolute = /^https?:/i.test(value)
@@ -82,7 +85,7 @@ function cleanText(value: string): string {
             url.hash = ''
             for (const [key, item] of url.searchParams) {
                 if (PRIVATE_FIELD.test(key.replace(/[-_]/g, '')) || /signature|^x-amz-|^q-sign|credential|^(key|sign|ossaccesskeyid|securitytoken)$/i.test(key)) {
-                    url.searchParams.set(key, '[已过滤]')
+                    url.searchParams.set(key, redacted)
                 } else if (/^https?:\/\//i.test(item)) {
                     url.searchParams.set(key, cleanText(item))
                 }
@@ -95,12 +98,12 @@ function cleanText(value: string): string {
     if (/["']role["']\s*:\s*["'](?:system|developer)["']/i.test(unescaped)) return translateGlobal('components.supporting.utils.error.diagnostics.f137392c')
     if (unescaped !== value && Array.from(unescaped.matchAll(/["']([\w-]+)["']\s*:/g)).some(([, key]) => PRIVATE_FIELD.test(key.replace(/[-_]/g, '')) || PROMPT_FIELD.test(key.replace(/[-_]/g, '')))) return translateGlobal('components.supporting.utils.error.diagnostics.79c17aec')
     return value
-        .replace(/^([ \t]*(?:authorization|proxy-authorization|cookie|set-cookie)\s*:\s*)[^\r\n]*/gim, '$1[已过滤]')
-        .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/-]+=*/gi, '$1 [已过滤]')
-        .replace(/([?&](?:token|key|api[_-]?key|signature|sign|credential|x-amz-[^=\s&]+|q-signature)=)[^&\s"']*/gi, '$1[已过滤]')
-        .replace(/(["']?(?:password|passwd|secret|client[_-]?secret|credentials?|api[_-]?(?:key|token)|x[_-]?api[_-]?(?:key|token)|access[_-]?key|secret[_-]?key|private[_-]?key|aes[_-]?key|token|access[_-]?token|refresh[_-]?token|captcha[_-]?token|x[_-]?encrypt[_-]?(?:key|iv|ts)|authorization|proxy[_-]?authorization|cookie|set[_-]?cookie|system[_-]?prompt|system[_-]?instruction|developer[_-]?prompt|agent[_-]?prompt|prompt[_-]?content|base64|b64[_-]?json)["']?\s*[:=]\s*)(?:"(?:\\[\s\S]|[^"\\])*(?:"|$)|'(?:\\[\s\S]|[^'\\])*(?:'|$)|[^\r\n]+)/gi, '$1[已过滤]')
-        .replace(/data:[^;\s]+;base64,[A-Za-z0-9+/=\r\n]+/gi, '[媒体内容未采集]')
-        .replace(/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, '$1[已过滤]@')
+        .replace(/^([ \t]*(?:authorization|proxy-authorization|cookie|set-cookie)\s*:\s*)[^\r\n]*/gim, '$1' + redacted)
+        .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/-]+=*/gi, '$1 ' + redacted)
+        .replace(/([?&](?:token|key|api[_-]?key|signature|sign|credential|x-amz-[^=\s&]+|q-signature)=)[^&\s"']*/gi, '$1' + redacted)
+        .replace(/(["']?(?:password|passwd|secret|client[_-]?secret|credentials?|api[_-]?(?:key|token)|x[_-]?api[_-]?(?:key|token)|access[_-]?key|secret[_-]?key|private[_-]?key|aes[_-]?key|token|access[_-]?token|refresh[_-]?token|captcha[_-]?token|x[_-]?encrypt[_-]?(?:key|iv|ts)|authorization|proxy[_-]?authorization|cookie|set[_-]?cookie|system[_-]?prompt|system[_-]?instruction|developer[_-]?prompt|agent[_-]?prompt|prompt[_-]?content|base64|b64[_-]?json)["']?\s*[:=]\s*)(?:"(?:\\[\s\S]|[^"\\])*(?:"|$)|'(?:\\[\s\S]|[^'\\])*(?:'|$)|[^\r\n]+)/gi, '$1' + redacted)
+        .replace(/data:[^;\s]+;base64,[A-Za-z0-9+/=\r\n]+/gi, translateGlobal(INLINE_MEDIA_OMITTED_KEY))
+        .replace(/(https?:\/\/)[^/@\s]+:[^/@\s]+@/gi, '$1' + redacted + '@')
 }
 
 export function sanitizeBrowserDiagnostic(value: unknown, seen = new WeakSet<object>()): unknown {

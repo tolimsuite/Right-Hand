@@ -7,6 +7,7 @@ import {
     resolveProjectGenModelCode,
     STORYBOARD_GEN_CONFIG_SCENE_CODES
 } from '@/utils/project-gen-config'
+import {includesLocalizedText} from '@/utils/localized-text-match'
 import {isFlowStoryboardStillNode} from '@/utils/studio/flow-storyboard-media'
 
 export function resolveComposerGenSceneCode(
@@ -91,7 +92,7 @@ function isMissingProjectConfigError(error: unknown): boolean {
         ? error as { msg?: unknown; message?: unknown }
         : null
     const msg = String(record?.msg ?? record?.message ?? '').trim()
-    return msg.includes('项目不存在') || msg.includes('无权限访问') || msg.includes('不存在或无权限')
+    return includesLocalizedText(msg, 'components.shared.0263f800') || includesLocalizedText(msg, 'components.shared.c72d665c') || includesLocalizedText(msg, 'components.shared.341ea0df')
 }
 
 export async function resolvePreferredModelCode(options: {

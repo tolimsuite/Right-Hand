@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 import type {FlowStep, NodeKind, Template} from '@/types'
 
 export type StudioCanvasEmptyShortcutAction =
@@ -111,11 +112,11 @@ export function resolveStudioCanvasTemplate(
     return templates.find((item) => item.id === templateId)
 }
 
-const FLOW_SHORTCUT_SKILL_PATTERNS: Record<string, RegExp> = {
-    'story-script': /剧本|脚本|screenplay|script_writ/i,
-    'character-sheet': /角色|三视|character/i,
-    'reference-video': /全能参考|参考生视频|reference/i,
-    'end-frame-video': /收尾帧|首尾帧|end.?frame|edge.?video|first.?last/i
+const FLOW_SHORTCUT_SKILL_PATTERN_KEYS: Record<string, string> = {
+    'story-script': 'components.utils.match.canvas_empty_guide.story_script',
+    'character-sheet': 'components.utils.match.canvas_empty_guide.character_sheet',
+    'reference-video': 'components.utils.match.canvas_empty_guide.reference_video',
+    'end-frame-video': 'components.utils.match.canvas_empty_guide.end_frame_video'
 }
 
 const FLOW_SHORTCUT_EMPTY_HINT_KEYS: Record<string, string> = {
@@ -129,10 +130,10 @@ export function resolveFlowShortcutSkillCode(
     skills: Array<{ skillCode: string; name?: string | null; description?: string | null; capability?: string | null }>,
     hint?: string
 ): string | undefined {
-    const pattern = hint ? FLOW_SHORTCUT_SKILL_PATTERNS[hint] : undefined
-    if (!pattern) return undefined
+    const patternKey = hint ? FLOW_SHORTCUT_SKILL_PATTERN_KEYS[hint] : undefined
+    if (!patternKey) return undefined
     return skills.find((skill) =>
-        pattern.test(`${skill.skillCode} ${skill.name || ''} ${skill.description || ''} ${skill.capability || ''}`)
+        matchesLocalizedPattern(`${skill.skillCode} ${skill.name || ''} ${skill.description || ''} ${skill.capability || ''}`, patternKey, 'i')
     )?.skillCode
 }
 
@@ -144,7 +145,7 @@ export function resolveFlowShortcutEmptyHint(
     const skill = skills.find((item) => item.skillCode === selectedSkillCode)
     if (!skill) return fallback
     const blob = `${skill.skillCode} ${skill.name || ''} ${skill.description || ''} ${skill.capability || ''}`
-    const matchedHint = Object.entries(FLOW_SHORTCUT_SKILL_PATTERNS).find(([, pattern]) => pattern.test(blob))?.[0]
+    const matchedHint = Object.entries(FLOW_SHORTCUT_SKILL_PATTERN_KEYS).find(([, patternKey]) => matchesLocalizedPattern(blob, patternKey, 'i'))?.[0]
     const hintKey = matchedHint ? FLOW_SHORTCUT_EMPTY_HINT_KEYS[matchedHint] : undefined
     return (hintKey && translateGlobal(hintKey)) || fallback
 }

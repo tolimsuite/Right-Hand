@@ -1,3 +1,6 @@
+
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
+
 const SETTING_CARD_RESULT_SOURCE_TYPES = new Set(['ai_builder'])
 
 export function normalizeSettingCardBaseSourceType(raw: unknown): string {
@@ -25,9 +28,9 @@ export function resolveSettingCardBaseSourceType(img: unknown): string {
         .trim()
         .toLowerCase()
     if (!label) return ''
-    if (label === 'server' || /自动|对话|生成|编辑|\bai\b/.test(label)) return 'ai_edit_chat'
-    if (/本地|本地上传|upload/.test(label)) return 'upload'
-    if (/官方|official|资源库/.test(label)) return 'official'
+    if (label === 'server' || matchesLocalizedPattern(label, 'components.utils.match.setting_card.auto_source', 'i')) return 'ai_edit_chat'
+    if (matchesLocalizedPattern(label, 'components.utils.match.setting_card.upload_source', 'i')) return 'upload'
+    if (matchesLocalizedPattern(label, 'components.utils.match.setting_card.official_source', 'i')) return 'official'
     return ''
 }
 

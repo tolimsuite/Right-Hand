@@ -1,7 +1,9 @@
 import {translate as translateGlobal} from '@/locales'
+import {localeMessageValues} from '@/locales/locale-values'
+import {includesLocalizedText} from '@/utils/localized-text-match'
 
 
-export const PROJECT_PUBLIC_LOCK_MSG = '请先关闭项目公开'
+export const PROJECT_PUBLIC_LOCK_MSG = localeMessageValues('components.supporting.utils.project.audit.public_lock_message')[0]!
 
 export type AuditMediaRow = {
     status?: number | null
@@ -105,7 +107,7 @@ export function auditSubmitBlockedReason(row?: AuditMediaRow | null): string | n
 
 export function isProjectPublicLockError(err: unknown): boolean {
     const msg = String((err as { msg?: string })?.msg || (err as Error)?.message || '').trim()
-    return msg.includes(PROJECT_PUBLIC_LOCK_MSG)
+    return includesLocalizedText(msg, 'components.supporting.utils.project.audit.public_lock_message')
 }
 
 export function projectPublicLockUserHint(): string {

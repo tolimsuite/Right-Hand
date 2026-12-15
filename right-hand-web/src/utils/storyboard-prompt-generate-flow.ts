@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {hasPromptAssetPlaceholder} from './storyboard-prompt-protocol'
 import {fetchUserTaskDetailOnce, normalizeTaskStatus, waitUserTaskSseTerminal} from '@/hooks/use-task-sse-follow'
 import {userStoryboardImagePromptResolve, userTaskResume} from '@/utils/business-api'
 import {fetchUserStoryboardDetailOnce} from '@/utils/storyboard-detail-once'
@@ -102,7 +103,7 @@ export async function resolveStoryboardPromptPlainForEditor(
     const referenceAudioIds = Array.isArray(options?.referenceAudioIds)
         ? options!.referenceAudioIds!.filter((id) => Number(id) > 0)
         : []
-    if (!text || (!text.includes('@图片') && !text.includes('@音频') && !referenceAudioIds.length)) {
+    if (!text || (!hasPromptAssetPlaceholder(text, ['image', 'audio']) && !referenceAudioIds.length)) {
         return {...EMPTY_RESOLVE_DATA}
     }
     try {
@@ -132,7 +133,7 @@ export async function resolveStoryboardImageAssetsFromPlain(
     const referenceAudioIds = Array.isArray(options?.referenceAudioIds)
         ? options!.referenceAudioIds!
         : []
-    if (!text.includes('@图片') && !text.includes('@音频') && !referenceAudioIds.length) {
+    if (!hasPromptAssetPlaceholder(text, ['image', 'audio']) && !referenceAudioIds.length) {
         return {resolvedAssets: [], unresolvedNames: []}
     }
     const data = ctx

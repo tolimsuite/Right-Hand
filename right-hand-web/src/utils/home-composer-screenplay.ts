@@ -1,4 +1,5 @@
 import {i18n, translate as translateGlobal} from '@/locales'
+import {localeMessageValues} from '@/locales/locale-values'
 import type {AuthPublicConfigData} from '@/types/business-api'
 import {assistantCommandId} from '@/utils/assistant/assistant-request-coordinator'
 import {plainPureTextCharCount} from '@/utils/html-plain'
@@ -7,7 +8,30 @@ import {assertScriptPlainTextFile, validateScriptUploadFile} from '@/utils/scrip
 const REQUEST_PREFIX = 'right_hand:home_screenplay_request:'
 const MAX_SCRIPT_BYTES = 10 * 1024 * 1024
 const DIRECT_SCREENPLAY_MIN_CHARS = 500
-const EPISODE_HEADING = /^\s*(?:#{1,6}\s+)?第[ \t]*([0-9零一二三四五六七八九十百千两〇]+)[ \t]*[集话](?:[ \t:：—–\-、.。]+(.*?))?[ \t]*$/
+const EPISODE_HEADING_KEY = 'components.supporting.utils.home.composer.screenplay.0381c96a'
+
+function escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function episodeHeadingPattern(template: string): RegExp {
+    const [prefix, rest] = template.split('{p0}')
+    const [suffix] = rest.split('{p1}')
+    const prefixPattern = escapeRegExp(prefix.trim()).replaceAll(' ', '\\s+')
+    const suffixPattern = escapeRegExp(suffix)
+    const ordinal = suffixPattern ? '(.+?)' : '(\\d+)'
+    return new RegExp(`^\\s*(?:#{1,6}\\s+)?${prefixPattern}\\s*${ordinal}\\s*${suffixPattern}(?:[\\s:：—–\\-、.。]+(.*?))?\\s*$`, 'i')
+}
+
+const EPISODE_HEADING_PATTERNS = Array.from(new Set(localeMessageValues(EPISODE_HEADING_KEY))).map(episodeHeadingPattern)
+
+function matchEpisodeHeading(line: string): [string, string, string | undefined] | null {
+    for (const pattern of EPISODE_HEADING_PATTERNS) {
+        const match = pattern.exec(line)
+        if (match) return [match[0], match[1]!, match[2]]
+    }
+    return null
+}
 
 export type HomeScreenplayInput =
     | { kind: 'request'; text: string }
@@ -52,7 +76,7 @@ export async function readHomeScreenplayFile(
     if (!text) throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.023a6d8d'))
 
     const lines = text.split(/\r?\n/)
-    const headings = lines.map(line => EPISODE_HEADING.exec(line))
+    const headings = lines.map(matchEpisodeHeading)
     const isSeries = headings.filter(Boolean).length > 1
     const limit = isSeries ? limits.seriesMaxChars : limits.movieMaxChars
     if (plainPureTextCharCount(text) > limit) throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.fc152e0d', {p0: i18n.formatNumber(limit)}))
@@ -62,7 +86,10 @@ export async function readHomeScreenplayFile(
         const heading = headings[index]
         if (!heading) return line
         const [, ordinal, title] = heading
-        return `第${ordinal}集${title ? `：${title}` : ''}`
+        return translateGlobal(EPISODE_HEADING_KEY, {
+            p0: ordinal,
+            p1: title ? `${translateGlobal('components.shared.5badf6b4')}${title}` : ''
+        })
     }).join('\n')
     return {kind: 'series-script', text: normalized}
 }

@@ -1,5 +1,6 @@
 import {translate as translateGlobal} from '@/locales'
 import type {HomeBannerVO} from '@/types/business-api'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 export interface HomeAnnouncementItem {
     id: string
@@ -10,7 +11,7 @@ export interface HomeAnnouncementItem {
 }
 
 export function isHomeCanvasLaunchAnnouncement(item: Pick<HomeAnnouncementItem, 'title'>): boolean {
-    return /无限画布.*预演台/.test(item.title) && /上线|开源/.test(item.title)
+    return matchesLocalizedPattern(item.title, 'components.utils.match.home_announcement.canvas_launch', 'i') && matchesLocalizedPattern(item.title, 'components.utils.match.home_announcement.launch_words', 'i')
 }
 
 function webUrl(value?: string | null, allowRelative = false) {

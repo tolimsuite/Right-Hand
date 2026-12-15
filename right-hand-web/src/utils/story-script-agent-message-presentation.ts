@@ -1,4 +1,5 @@
 import type {UserSkillRuntimeResponseMode} from '@/types/user-skill'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 export type StoryScriptAgentMessagePresentation = 'chat' | 'document'
 
@@ -38,10 +39,10 @@ export function resolveAssistantPrimaryContentSlot(
 export function isConversationalUserPrompt(prompt: string): boolean {
     const text = String(prompt || '').trim()
     if (!text) return false
-    if (/^(你是谁|你是什么|你能做什么|你可以做什么|你能帮我什么|怎么用|如何使用|帮助|介绍一下)/u.test(text)) {
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.identity_question', 'iu')) {
         return true
     }
-    if (/[?？]$/.test(text) && text.length <= 48 && !/(写|剧本|分镜|生成|续写|诊断|改写)/u.test(text)) {
+    if (/[?？]$/.test(text) && text.length <= 48 && !matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.task_keywords', 'iu')) {
         return true
     }
     return false
@@ -51,21 +52,21 @@ export function looksLikeScreenplayContent(content: string): boolean {
     const text = presentationText(content)
     if (!text) return false
     if (/^\[STUDIO_MODE:SCREENPLAY\]/i.test(text)) return true
-    if (/^(INT\.|EXT\.|内景|外景)/m.test(text)) return true
-    if (/^第\s*[0-9一二三四五六七八九十百千]+\s*场/m.test(text)) return true
-    if (/^场次\s*[0-9一二三四五六七八九十百千]+/m.test(text)) return true
-    if (/^[0-9]+\.\s*内景|^[0-9]+\.\s*外景/m.test(text)) return true
-    if (/^《[^》]{1,48}》\s*[\r\n]/m.test(text) && /(内景|外景|INT|EXT|场景|场次|——|△)/m.test(text)) {
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_line', 'im')) return true
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_number', 'im')) return true
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_count', 'im')) return true
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_numbered_scene', 'im')) return true
+    if (/^《[^》]{1,48}》\s*[\r\n]/m.test(text) && matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_markers_basic', 'im')) {
         return true
     }
     if (
         /^[\u4e00-\u9fa5A-Z（(【\[]?[\u4e00-\u9fa5A-Z·]{1,12}[\u4e00-\u9fa5A-Z）)\]】]?[\s\n:：]/m.test(text)
         && text.length >= 180
-        && /(内景|外景|INT\.|EXT\.|场次|镜头)/m.test(text)
+        && matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_markers_extended', 'im')
     ) {
         return true
     }
-    if (/(内景|外景|INT\.|EXT\.)/.test(text) && /(场次|镜头|△|——)/.test(text) && text.length >= 80) {
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_scene_words', 'i') && matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.screenplay_structure_words', 'i') && text.length >= 80) {
         return true
     }
     return false
@@ -74,8 +75,8 @@ export function looksLikeScreenplayContent(content: string): boolean {
 export function looksLikeStrongConversationalAssistantContent(content: string): boolean {
     const text = presentationText(content)
     if (!text) return false
-    if (/^(我是|我可以|我能|您好|你好|很高兴|作为.*助手|我们是一个|这里是)/u.test(text)) return true
-    if (/可以用来做什么|能做什么|如何使用|有什么功能|如果你愿意/u.test(text)) return true
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.conversational_identity', 'iu')) return true
+    if (matchesLocalizedPattern(text, 'components.utils.match.story_agent_message.conversational_capability', 'iu')) return true
     return false
 }
 

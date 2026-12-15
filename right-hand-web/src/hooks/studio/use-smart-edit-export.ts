@@ -1,4 +1,5 @@
 'use client'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 import {useTranslation} from '@/locales'
 import {useCallback, useEffect, useRef} from 'react'
@@ -153,7 +154,7 @@ export function useSmartEditExport(scopeKey: string) {
                     notify('info', translate('components.supporting.hooks.studio.use.smart.edit.export.568680e9'))
                 } catch (error) {
                     const detail = error instanceof Error ? error.message : ''
-                    if (!/接口不存在|404/.test(detail)) throw error
+                    if (!matchesLocalizedPattern(detail, 'components.utils.match.smart_edit_export.interface_missing', 'i')) throw error
                     throw new Error(route.reason === 'over-limit'
                         ? translate('components.supporting.hooks.studio.use.smart.edit.export.5d2ab561')
                         : translate('components.supporting.hooks.studio.use.smart.edit.export.ac115204'))

@@ -1,5 +1,6 @@
 import {translate as translateGlobal} from '@/locales'
 import {formatAssetApiPlaceholder, normalizePromptAssetPlaceholderName} from './storyboard-prompt-asset-core'
+import {hasPromptAssetPlaceholder} from './storyboard-prompt-protocol'
 
 export interface DefaultReferenceImageLike {
     id?: string | number
@@ -20,7 +21,7 @@ export interface InjectedDefaultRefAsset {
 
 export function promptPlainHasAssetPlaceholders(plain: string): boolean {
     const text = String(plain || '')
-    return text.includes('@图片') || text.includes('@音频') || text.includes('@视频')
+    return hasPromptAssetPlaceholder(text)
 }
 
 export function referenceImageToDefaultPromptAsset(

@@ -1,6 +1,7 @@
 import {translate as translateGlobal} from '@/locales'
 import type {UserAssetRpsUpdateMainRequest} from '../types/business-api'
 import {
+    CHARACTER_SETTING_SECTION,
     extractPropPayloadFromSettingHtml,
     extractScenePayloadFromSettingHtml,
     parseCharacterBasicsSection,
@@ -31,28 +32,28 @@ export function extractCharacterPayloadFromSettingHtml(
     const payload: Partial<UserAssetRpsUpdateMainRequest> = {}
 
     if (sectionsLookStructured(sections)) {
-        if ('角色介绍' in sections) payload.introduction = sections['角色介绍'] ?? ''
-        if ('别名' in sections) {
-            const raw = sections['别名'] ?? ''
+        if (CHARACTER_SETTING_SECTION.introduction in sections) payload.introduction = sections[CHARACTER_SETTING_SECTION.introduction] ?? ''
+        if (CHARACTER_SETTING_SECTION.alias in sections) {
+            const raw = sections[CHARACTER_SETTING_SECTION.alias] ?? ''
             payload.aliasesName = splitTagLikePlain(raw).join(',')
         }
-        if ('基本信息' in sections) {
-            Object.assign(payload, parseCharacterBasicsSection(sections['基本信息'] ?? ''))
+        if (CHARACTER_SETTING_SECTION.basic in sections) {
+            Object.assign(payload, parseCharacterBasicsSection(sections[CHARACTER_SETTING_SECTION.basic] ?? ''))
         }
-        if ('视觉关键词' in sections) {
-            payload.visualKeywords = splitTagLikePlain(sections['视觉关键词'] ?? '')
+        if (CHARACTER_SETTING_SECTION.visualKeywords in sections) {
+            payload.visualKeywords = splitTagLikePlain(sections[CHARACTER_SETTING_SECTION.visualKeywords] ?? '')
         }
-        if ('性格标签' in sections) {
-            payload.personalityTags = splitTagLikePlain(sections['性格标签'] ?? '')
+        if (CHARACTER_SETTING_SECTION.personalityTags in sections) {
+            payload.personalityTags = splitTagLikePlain(sections[CHARACTER_SETTING_SECTION.personalityTags] ?? '')
         }
-        if ('推荐色系' in sections) {
-            payload.suggestedColors = splitTagLikePlain(sections['推荐色系'] ?? '')
+        if (CHARACTER_SETTING_SECTION.suggestedColors in sections) {
+            payload.suggestedColors = splitTagLikePlain(sections[CHARACTER_SETTING_SECTION.suggestedColors] ?? '')
         }
-        if ('主要识别特征' in sections) {
-            payload.primaryIdentifier = (sections['主要识别特征'] ?? '').trim()
+        if (CHARACTER_SETTING_SECTION.primaryIdentifier in sections) {
+            payload.primaryIdentifier = (sections[CHARACTER_SETTING_SECTION.primaryIdentifier] ?? '').trim()
         }
-        if ('子形象列表' in sections) {
-            const plain = sections['子形象列表'] ?? ''
+        if (CHARACTER_SETTING_SECTION.variantList in sections) {
+            const plain = sections[CHARACTER_SETTING_SECTION.variantList] ?? ''
             const j = expectedAppearancesFromPlain(plain)
             payload.expectedAppearances = j !== undefined ? j : plain.trim() === '' ? [] : undefined
         }

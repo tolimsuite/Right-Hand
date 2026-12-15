@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {equalsLocalizedText} from '@/utils/localized-text-match'
 
 interface InputFeedback {
     ruleError?: string | null
@@ -11,11 +12,11 @@ interface InputFeedback {
     loading: boolean
 }
 
-const UNSUPPORTED_INPUT_KEYS: Record<string, string> = {
-    '\u6a21\u578b\u4e0d\u652f\u6301\u89c6\u9891': 'components.utils.studio.canvas.composer.input.feedback.d1dd98d8',
-    '\u6a21\u578b\u4e0d\u652f\u6301\u56fe\u7247': 'components.utils.studio.canvas.composer.input.feedback.60bc89ab',
-    '\u6a21\u578b\u4e0d\u652f\u6301\u97f3\u9891': 'components.utils.studio.canvas.composer.input.feedback.d723a8fe'
-}
+const UNSUPPORTED_INPUT_RULES = [
+    ['components.utils.match.canvas_composer_input_feedback.unsupported_video', 'components.utils.studio.canvas.composer.input.feedback.d1dd98d8'],
+    ['components.utils.match.canvas_composer_input_feedback.unsupported_image', 'components.utils.studio.canvas.composer.input.feedback.60bc89ab'],
+    ['components.utils.match.canvas_composer_input_feedback.unsupported_audio', 'components.utils.studio.canvas.composer.input.feedback.d723a8fe']
+] as const
 
 export function canvasComposerInputFeedback(input: InputFeedback) {
     if (input.ruleError) return input.ruleError
@@ -23,6 +24,6 @@ export function canvasComposerInputFeedback(input: InputFeedback) {
     const reason = input.referenceError || input.quoteError || input.disabledReason
         || (input.unmatched ? translateGlobal('components.utils.studio.canvas.composer.input.feedback.33e56812') : '')
         || (input.missingPrompt ? translateGlobal('components.utils.studio.canvas.composer.input.feedback.cd63afa6') : '') || input.idleReason || ''
-    const unsupportedKey = UNSUPPORTED_INPUT_KEYS[reason]
-    return unsupportedKey ? translateGlobal(unsupportedKey) : reason
+    const rule = UNSUPPORTED_INPUT_RULES.find(([matchKey]) => equalsLocalizedText(reason, matchKey))
+    return rule ? translateGlobal(rule[1]) : reason
 }

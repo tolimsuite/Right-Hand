@@ -108,7 +108,7 @@ import {
     VIDEO_CAPTURE_FRAME_LAST,
     type VideoCaptureFrame
 } from '@/utils/studio/node-media-events'
-import {CANVAS_NODE_BACKGROUND_LOCKED_MARKER} from '@/utils/canvas/canvas-node-compatibility'
+import {CANVAS_NODE_BACKGROUND_LOCKED_MARKERS} from '@/utils/canvas/canvas-node-compatibility'
 import {isMaterialNodeKind} from '@/utils/studio/node-kind'
 import {VerticalResizeHandles} from './vertical-resize-handles'
 import {useCanvasProjectRuntime} from '@/components/studio/free/canvas-project-runtime-context'
@@ -876,7 +876,7 @@ function NodeCardComponent({
                     <span
                         className="node-card__canvas-only-badge">{translate('components.canvas.node.node.card.398d4174')}</span>
                 ) : null}
-                {String(cardData.resultSummary || '').includes(CANVAS_NODE_BACKGROUND_LOCKED_MARKER) ? (
+                {CANVAS_NODE_BACKGROUND_LOCKED_MARKERS.some(marker => String(cardData.resultSummary || '').includes(marker)) ? (
                     <span
                         className="absolute left-2 top-2 z-[2] rounded-md bg-[var(--ant-color-bg-spotlight)] px-2 py-0.5 text-[11px] text-[var(--ant-color-white)]">
           {translate('components.canvas.node.node.card.71719987')}</span>

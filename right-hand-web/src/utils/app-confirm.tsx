@@ -1,4 +1,5 @@
 'use client'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 import type {ModalFuncProps} from 'antd'
 import {Modal} from 'antd'
@@ -17,8 +18,8 @@ function mergeWrapClassName(wrapClassName?: string): string {
 export function inferAppConfirmVariant(config: ModalFuncProps): AppConfirmIconVariant {
     if (config.okType === 'danger') return 'danger'
     const title = String(config.title ?? '')
-    if (/删除|移除|清空|危险|delete|remove|clear|danger/i.test(title)) return 'danger'
-    if (/覆盖|警告|注意|提示|overwrite|warning|caution|notice/i.test(title)) return 'warning'
+    if (matchesLocalizedPattern(title, 'components.utils.match.app_confirm.danger', 'i')) return 'danger'
+    if (matchesLocalizedPattern(title, 'components.utils.match.app_confirm.warning', 'i')) return 'warning'
     return 'info'
 }
 

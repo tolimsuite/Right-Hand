@@ -1,3 +1,6 @@
+import enUS from '@/locales/en-US/en-US'
+import zhCN from '@/locales/zh-CN/zh-CN'
+
 export interface SettingSelectOption {
     key: string
     value: string
@@ -6,12 +9,16 @@ export interface SettingSelectOption {
     description?: string
 }
 
-export const NONE: SettingSelectOption = {key: 'none', value: '无', image: ''}
-
 export const PROMPT_LABEL_KEYS = {
     none: 'components.supporting.prompt_labels.none',
     itemFallback: 'components.supporting.prompt_labels.item_fallback'
 } as const
+
+export const NONE: SettingSelectOption = {
+    key: 'none',
+    value: (zhCN as Record<string, string>)[PROMPT_LABEL_KEYS.none],
+    image: ''
+}
 
 export const PROMPT_TYPE = {
     style: 'style',
@@ -26,133 +33,62 @@ export const PROMPT_TYPE = {
     shooting_technique: 'shooting_technique'
 } as const
 
-const LEGACY_LABEL_BY_PROMPT_TYPE: Record<string, Record<string, string>> = {
-    [PROMPT_TYPE.composition]: {
-        none: '无',
-        rule_of_thirds: '三分法构图',
-        centered: '居中构图',
-        diagonal: '对角线构图',
-        framing: '框架构图',
-        leading_lines: '引导线构图',
-        symmetrical: '对称构图',
-        golden_ratio: '黄金分割构图',
-        triangular: '三角形构图'
-    },
-    [PROMPT_TYPE.shot_size]: {
-        none: '无',
-        extreme_close_up: '大特写',
-        close_up: '特写',
-        medium_close_up: '近景',
-        medium_shot: '中景',
-        medium_full: '中全景',
-        full_shot: '全景',
-        long_shot: '远景',
-        extreme_long_shot: '大远景'
-    },
-    [PROMPT_TYPE.camera_angle]: {
-        none: '无',
-        eye_level: '平视',
-        high_angle: '俯拍',
-        low_angle: '仰拍',
-        bird_eye: '鸟瞰',
-        worm_eye: '虫视',
-        over_shoulder: '过肩',
-        side_shot: '侧拍',
-        dutch_angle: '荷兰角',
-        third_person: '第三人称'
-    },
-    [PROMPT_TYPE.focal_length]: {
-        none: '无',
-        fish_eye: '鱼眼',
-        wide: '广角',
-        standard: '标准',
-        portrait: '人像',
-        telephoto: '长焦',
-        super_telephoto: '超长焦',
-        macro: '微距',
-        zoom: '变焦'
-    },
-    [PROMPT_TYPE.color_tone]: {
-        none: '无',
-        warm: '暖色',
-        cool: '冷色',
-        neutral: '中性',
-        high_saturation: '高饱和',
-        low_saturation: '低饱和',
-        monochrome: '单色',
-        complementary: '互补色',
-        analogous: '类似色'
-    },
-    [PROMPT_TYPE.lighting]: {
-        none: '无',
-        natural: '自然光',
-        soft: '柔光',
-        hard: '硬光',
-        backlight: '逆光',
-        side_light: '侧光',
-        rim_light: '轮廓光',
-        dramatic: '戏剧光',
-        golden_hour: '黄金时刻'
-    },
-    [PROMPT_TYPE.exposure_blur]: {
-        none: '无',
-        long_exposure: '长曝光',
-        multiple_exposure: '多重曝光',
-        macro: '微距摄影',
-        tilt_shift: '移轴摄影',
-        high_speed: '高速快门定格',
-        shallow_dof: '浅景深虚化',
-        reflection: '反射/镜面拍摄',
-        silhouette: '剪影拍摄'
-    },
-    [PROMPT_TYPE.camera_movement]: {
-        none: '无',
-        fixed: '固定机位',
-        follow: '跟拍',
-        orbit: '环绕',
-        zoom_in: '变焦拉近',
-        zoom_out: '变焦拉远',
-        pan_left: '镜头左摇',
-        pan_right: '镜头右摇',
-        tilt_up: '镜头上仰',
-        tilt_down: '镜头下俯',
-        dolly_in: '镜头前移',
-        dolly_out: '镜头后移'
-    },
-    [PROMPT_TYPE.shooting_technique]: {
-        none: '无',
-        hitchcock_zoom: '希区柯克变焦',
-        time_lapse: '延时摄影',
-        quick_push: '急推镜头',
-        quick_pull: '急拉镜头',
-        whip_pan: '快速甩镜',
-        bullet_time: '子弹时间',
-        fpv: 'FPV 穿梭',
-        macro: '微距特写',
-        first_person: '第一人称',
-        slow_motion: '慢镜头',
-        probe: '探针镜头',
-        dutch_roll: '旋转倾斜镜头'
-    }
+const PROMPT_LABEL_OPTION_KEYS: Record<string, readonly string[]> = {
+    [PROMPT_TYPE.composition]: [
+        'none', 'rule_of_thirds', 'centered', 'diagonal', 'framing', 'leading_lines', 'symmetrical', 'golden_ratio', 'triangular'
+    ],
+    [PROMPT_TYPE.shot_size]: [
+        'none', 'extreme_close_up', 'close_up', 'medium_close_up', 'medium_shot', 'medium_full', 'full_shot', 'long_shot', 'extreme_long_shot'
+    ],
+    [PROMPT_TYPE.camera_angle]: [
+        'none', 'eye_level', 'high_angle', 'low_angle', 'bird_eye', 'worm_eye', 'over_shoulder', 'side_shot', 'dutch_angle', 'third_person'
+    ],
+    [PROMPT_TYPE.focal_length]: [
+        'none', 'fish_eye', 'wide', 'standard', 'portrait', 'telephoto', 'super_telephoto', 'macro', 'zoom'
+    ],
+    [PROMPT_TYPE.color_tone]: [
+        'none', 'warm', 'cool', 'neutral', 'high_saturation', 'low_saturation', 'monochrome', 'complementary', 'analogous'
+    ],
+    [PROMPT_TYPE.lighting]: [
+        'none', 'natural', 'soft', 'hard', 'backlight', 'side_light', 'rim_light', 'dramatic', 'golden_hour'
+    ],
+    [PROMPT_TYPE.exposure_blur]: [
+        'none', 'long_exposure', 'multiple_exposure', 'macro', 'tilt_shift', 'high_speed', 'shallow_dof', 'reflection', 'silhouette'
+    ],
+    [PROMPT_TYPE.camera_movement]: [
+        'none', 'fixed', 'follow', 'orbit', 'zoom_in', 'zoom_out', 'pan_left', 'pan_right', 'tilt_up', 'tilt_down', 'dolly_in', 'dolly_out'
+    ],
+    [PROMPT_TYPE.shooting_technique]: [
+        'none', 'hitchcock_zoom', 'time_lapse', 'quick_push', 'quick_pull', 'whip_pan', 'bullet_time', 'fpv', 'macro', 'first_person', 'slow_motion', 'probe', 'dutch_roll'
+    ]
 }
 
-export function legacyLabelForKey(promptType: string, key: string): string | undefined {
-    return LEGACY_LABEL_BY_PROMPT_TYPE[promptType]?.[key]
-}
-
-export function legacyLabelTranslationKey(promptType: string, key: string): string | undefined {
-    if (!LEGACY_LABEL_BY_PROMPT_TYPE[promptType]?.[key]) return undefined
+function promptLabelKey(promptType: string, key: string): string | undefined {
+    if (!PROMPT_LABEL_OPTION_KEYS[promptType]?.includes(key)) return undefined
     return key === 'none'
         ? PROMPT_LABEL_KEYS.none
         : `components.supporting.prompt_labels.${promptType}.${key}`
 }
 
+export function legacyLabelForKey(promptType: string, key: string): string | undefined {
+    const translationKey = promptLabelKey(promptType, key)
+    return translationKey ? (zhCN as Record<string, string>)[translationKey] : undefined
+}
+
+export function legacyLabelTranslationKey(promptType: string, key: string): string | undefined {
+    return promptLabelKey(promptType, key)
+}
+
 const PROMPT_LABEL_KEY_BY_TEXT = new Map<string, string>()
-for (const [promptType, labels] of Object.entries(LEGACY_LABEL_BY_PROMPT_TYPE)) {
-    for (const [key, label] of Object.entries(labels)) {
-        const translationKey = legacyLabelTranslationKey(promptType, key)
-        if (translationKey && !PROMPT_LABEL_KEY_BY_TEXT.has(label)) {
-            PROMPT_LABEL_KEY_BY_TEXT.set(label, translationKey)
+for (const [promptType, keys] of Object.entries(PROMPT_LABEL_OPTION_KEYS)) {
+    for (const key of keys) {
+        const translationKey = promptLabelKey(promptType, key)
+        if (!translationKey) continue
+        for (const dictionary of [zhCN, enUS] as Record<string, string>[]) {
+            const label = dictionary[translationKey]
+            if (label && !PROMPT_LABEL_KEY_BY_TEXT.has(label)) {
+                PROMPT_LABEL_KEY_BY_TEXT.set(label, translationKey)
+            }
         }
     }
 }

@@ -5,6 +5,7 @@ import {
     promptAssetNamesMatch
 } from '@/utils/storyboard-prompt-asset-ref'
 import {ensureAudioNamePrefix} from '@/utils/storyboard-prompt-audio-ref'
+import {promptPlaceholderRegex} from '@/utils/storyboard-prompt-protocol'
 
 export type StripReferenceImage = {
     id?: string | number
@@ -44,7 +45,7 @@ export function extractPromptAssetRefIdentityKeysFromPlain(plain: string): Set<s
     const keys = new Set<string>()
     const text = String(plain || '')
     if (!text) return keys
-    const re = /@图片\d+\[([^\]]+)\]/g
+    const re = promptPlaceholderRegex('image')
     let m: RegExpExecArray | null
     while ((m = re.exec(text))) {
         const name = stripAt(m[1] || '')
@@ -117,7 +118,7 @@ export function extractPromptAudioRefIdentityKeysFromHtml(html: string): Set<str
         }
     }
 
-    const placeholderRe = /@音频\d+\[([^\]]+)\]/g
+    const placeholderRe = promptPlaceholderRegex('audio')
     let match: RegExpExecArray | null
     while ((match = placeholderRe.exec(source))) {
         const name = normalizeAudioName(match[1] || '')
@@ -157,7 +158,7 @@ export function extractPromptVideoRefIdentityKeysFromHtml(html: string): Set<str
         } catch {
         }
     }
-    const placeholderRe = /@视频\d+\[([^\]]+)\]/g
+    const placeholderRe = promptPlaceholderRegex('video')
     let match: RegExpExecArray | null
     while ((match = placeholderRe.exec(source))) {
         const name = normalizePromptAssetPlaceholderName(match[1] || '')

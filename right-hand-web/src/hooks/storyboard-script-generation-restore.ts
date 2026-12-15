@@ -16,6 +16,7 @@ import {
     refreshStoryboardScriptPanelsFromApi as refreshPanelsFromApi,
     safeParseResultData
 } from '@/utils/storyboard-script-batch-track'
+import {includesLocalizedText} from '@/utils/localized-text-match'
 import {resolveStoryScriptSaveContext} from '@/utils/story-script-save-context'
 import {
     formatPartialFailedMessage,
@@ -135,8 +136,8 @@ export async function restoreOngoingGenerationIfNeeded(
                 if (result.ok) {
                     applyStoryboardScriptSuccessOutcome()
                 } else if (!runtime.getStopRequested()) {
-                    if (result.message?.includes('部分') || result.message?.includes('续生')) {
-                    } else if (result.message?.includes('仍在后台执行')) {
+                    if (includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.partial_success') || includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.continuation_running')) {
+                    } else if (includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.background_running')) {
                     } else {
                         applyStoryboardScriptFailedOutcome(
                             result.message || translateGlobal('components.supporting.hooks.storyboard.script.generation.restore.4ca22df3'),
@@ -169,8 +170,8 @@ export async function restoreOngoingGenerationIfNeeded(
                     if (result.ok) {
                         applyStoryboardScriptSuccessOutcome()
                     } else if (!runtime.getStopRequested()) {
-                        if (result.message?.includes('部分') || result.message?.includes('续生')) {
-                        } else if (result.message?.includes('仍在后台执行')) {
+                        if (includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.partial_success') || includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.continuation_running')) {
+                        } else if (includesLocalizedText(result.message, 'components.supporting.hooks.storyboard.script.generation.restore.background_running')) {
                         } else {
                             applyStoryboardScriptFailedOutcome(
                                 result.message || translateGlobal('components.supporting.hooks.storyboard.script.generation.restore.4ca22df3'),

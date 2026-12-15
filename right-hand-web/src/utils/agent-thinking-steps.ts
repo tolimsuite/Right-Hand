@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 export type AgentThinkingStepKind =
     | 'read_document'
@@ -38,20 +39,20 @@ export interface AgentThinkingTraceView {
     operationCount: number
 }
 
-const STEP_KIND_PATTERNS: Array<[RegExp, AgentThinkingStepKind]> = [
-    [/正在阅读|已阅读.*文档|引用节点/, 'read_document'],
-    [/技能/, 'read_skill'],
-    [/头脑风暴/, 'brainstorm'],
-    [/已编辑|正在编辑/, 'edit_file'],
-    [/\.md\b|\.json\b|文件/, 'read_file'],
-    [/整理中|正在整理|组织回复|拆分.*任务/, 'organize'],
-    [/正在理解|上下文分析|识别可执行/, 'analyze']
+const STEP_KIND_PATTERN_KEYS: Array<[string, AgentThinkingStepKind]> = [
+    ['components.utils.match.agent_thinking.read_document', 'read_document'],
+    ['components.utils.match.agent_thinking.read_skill', 'read_skill'],
+    ['components.utils.match.agent_thinking.brainstorm', 'brainstorm'],
+    ['components.utils.match.agent_thinking.edit_file', 'edit_file'],
+    ['components.utils.match.agent_thinking.read_file', 'read_file'],
+    ['components.utils.match.agent_thinking.organize', 'organize'],
+    ['components.utils.match.agent_thinking.analyze', 'analyze']
 ]
 
 export function inferAgentThinkingStepKind(label: string): AgentThinkingStepKind {
     const text = String(label || '').trim()
-    for (const [pattern, kind] of STEP_KIND_PATTERNS) {
-        if (pattern.test(text)) return kind
+    for (const [key, kind] of STEP_KIND_PATTERN_KEYS) {
+        if (matchesLocalizedPattern(text, key, 'i')) return kind
     }
     return 'generic'
 }
@@ -114,7 +115,7 @@ export function resolveAgentThinkingTrace(input: AgentThinkingTraceInput): Agent
     const showOrganizing = input.live && (
         !steps.length
         || activeStep?.kind === 'organize'
-        || /整理中/.test(activeStep?.label ?? '')
+        || matchesLocalizedPattern(activeStep?.label ?? '', 'components.utils.match.agent_thinking.organizing_short', 'i')
     )
 
     return {

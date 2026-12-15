@@ -1,5 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
-import {PROMPT_AUDIO_NAME_PREFIX} from './storyboard-prompt-protocol'
+import {promptAudioNamePrefix, promptAudioNamePrefixes} from './storyboard-prompt-protocol'
 
 
 export type ReferenceMediaKind = 'image' | 'audio' | 'video'
@@ -105,8 +105,8 @@ export function fromUploadedReferenceAudio(opts: {
 export function audioPlaceholderName(displayName: string): string {
     const raw = String(displayName || '').trim()
     if (!raw) {
-        return `${PROMPT_AUDIO_NAME_PREFIX}${translateGlobal('components.supporting.utils.reference.media.item.4bf748a2')}`
+        return `${promptAudioNamePrefix()}${translateGlobal('components.supporting.utils.reference.media.item.4bf748a2')}`
     }
-    if (raw.startsWith(PROMPT_AUDIO_NAME_PREFIX)) return raw
-    return `${PROMPT_AUDIO_NAME_PREFIX}${raw}`
+    if (promptAudioNamePrefixes().some((prefix) => raw.startsWith(prefix))) return raw
+    return `${promptAudioNamePrefix()}${raw}`
 }

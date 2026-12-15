@@ -2,7 +2,7 @@
 
 import type {NodeKind} from '@/types'
 import {STUDIO_NODE_META} from '@/utils/studio/catalog'
-import {CANVAS_NODE_NUMBERED_TITLE_PATTERN, CANVAS_NODE_TITLE_SUFFIX} from '@/utils/canvas/canvas-node-compatibility'
+import {CANVAS_NODE_NUMBERED_TITLE_PATTERN, CANVAS_NODE_TITLE_SUFFIXES} from '@/utils/canvas/canvas-node-compatibility'
 import {useTranslation} from '@/locales'
 import {NodeIcon} from './node-icon'
 import {InlineNodeTitle} from './inline-node-title'
@@ -27,7 +27,8 @@ export function NodeExternalTitle({
     const meta = STUDIO_NODE_META[kind]
     const storedTitle = title.trim()
     const numberedDefault = storedTitle.startsWith(meta.label) && CANVAS_NODE_NUMBERED_TITLE_PATTERN.test(storedTitle.slice(meta.label.length))
-    const heading = !storedTitle || !plain && (numberedDefault || storedTitle === meta.label + CANVAS_NODE_TITLE_SUFFIX) ? meta.label : storedTitle
+    const suffixDefault = CANVAS_NODE_TITLE_SUFFIXES.some((suffix) => storedTitle === meta.label + suffix || storedTitle === `${meta.label} ${suffix}`)
+    const heading = !storedTitle || !plain && (numberedDefault || suffixDefault) ? meta.label : storedTitle
     return (
         <div className={`node-external-title${editable ? ' is-editable' : ''}`}>
             {!plain ? <>

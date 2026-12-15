@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {localeMessageValues} from '@/locales/locale-values'
 import type {UserModelListItem} from '@/types/business-api'
 import type {UserGenerationReference} from '@/types/generation-api'
 import {resolveCapabilityRecord} from '@/utils/model-capability'
@@ -122,8 +123,8 @@ export function validateCanvasGenerationReferenceLimits(
     const sources = [!defaultCode || defaultCode === code ? capability : undefined, sceneRule, option?.presentation]
         .filter((source): source is Capability => source != null)
     const label = modeLabel(modeCode) ?? canvasVideoCapabilityLabel(modeCode, option?.label)
-    const modeSuffix = '\u6a21\u5f0f'
-    const hasModeSuffix = label.endsWith(modeSuffix) || /\bmode$/i.test(label)
+    const modeSuffixes = localeMessageValues('components.utils.studio.canvas.model.input.validation.mode_suffix')
+    const hasModeSuffix = modeSuffixes.some((suffix) => label.toLowerCase().endsWith(suffix.toLowerCase()))
     const mode = !label || label === modeCode
         ? translateGlobal('components.utils.studio.canvas.model.input.validation.ca225a43')
         : hasModeSuffix

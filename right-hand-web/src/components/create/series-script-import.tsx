@@ -15,7 +15,7 @@ import {useScriptLimits} from '@/hooks/use-script-limits'
 import {plainPureTextCharCount} from '@/utils/html-plain'
 import {useCreationStore} from '@/stores/canvas/creation'
 import {creationStepAdvance, userScriptSplitConfirm, userScriptSplitPreview} from '@/utils/business-api'
-import {DEFAULT_SCRIPT_EPISODE_KEYWORD} from '@/utils/business/script'
+import {defaultScriptEpisodeKeyword} from '@/utils/business/script'
 import type {ScriptSplitConfirmVO, ScriptSplitPreviewVO} from '@/types/business-api'
 import {assertScriptPlainTextFile, validateScriptUploadFile} from '@/utils/script-file-upload'
 import {noDataIconUrl as emptyImageIconRaw} from '@/utils/empty-image-icon'
@@ -165,7 +165,7 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
         busyRef.current = true
         const operation = ++operationRef.current
         const isCurrent = () => mountedRef.current && operationRef.current === operation
-        const keyword = episodeKeyword.trim() || DEFAULT_SCRIPT_EPISODE_KEYWORD
+        const keyword = episodeKeyword.trim() || defaultScriptEpisodeKeyword()
         setParsing(true)
         try {
             const formatError = validateScriptUploadFile(file)
@@ -251,7 +251,7 @@ export function SeriesScriptImport({projectId, onImported, onSkip, onBusyChange}
         const isCurrent = () => mountedRef.current && operationRef.current === operation
         setConfirming(true)
         try {
-            const keyword = episodeKeyword.trim() || DEFAULT_SCRIPT_EPISODE_KEYWORD
+            const keyword = episodeKeyword.trim() || defaultScriptEpisodeKeyword()
             const result = await userScriptSplitConfirm({
                 projectId,
                 scriptText: text,

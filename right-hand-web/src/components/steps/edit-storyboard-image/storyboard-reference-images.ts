@@ -12,7 +12,7 @@ import {setFormImageInUse} from '@/utils/form-image-auto-use'
 import {formatAssetApiPlaceholder, normalizePromptAssetPlaceholderName} from '@/utils/storyboard-prompt-asset-ref'
 import {resolveStoryboardImageAssetsFromPlain} from '@/utils/storyboard-prompt-generate-flow'
 import {resolveCreatedFormImageId} from '@/utils/series-asset-design-flow'
-import {LEGACY_STORYBOARD_REFERENCE_IMAGE_NAME} from '@/utils/steps/legacy-zh'
+import {LEGACY_STORYBOARD_REFERENCE_IMAGE_NAMES} from '@/utils/steps/legacy-zh'
 
 export interface StoryboardReferencePick {
     url?: string
@@ -120,13 +120,13 @@ async function loadReferenceAsset(scope: ProjectScope, isCurrent: () => boolean)
     const query = {...scope, assetType: 'prop' as const}
     const findReferenceAsset = async () => {
         const {rows} = await userAssetRpsList(query)
-        return rows.find(row => row.assetName === LEGACY_STORYBOARD_REFERENCE_IMAGE_NAME)
+        return rows.find(row => LEGACY_STORYBOARD_REFERENCE_IMAGE_NAMES.includes(String(row.assetName ?? '')))
     }
     let asset = await findReferenceAsset()
     if (!isCurrent()) throw new Error(translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.b4ae703e'))
     if (!asset) {
         try {
-            asset = await userAssetRpsCreate({...query, name: LEGACY_STORYBOARD_REFERENCE_IMAGE_NAME})
+            asset = await userAssetRpsCreate({...query, name: translateGlobal('components.utils.steps.legacy.storyboard_reference_image_name')})
         } catch (error) {
             if (!isCurrent()) throw error
             asset = await findReferenceAsset().catch(() => undefined)

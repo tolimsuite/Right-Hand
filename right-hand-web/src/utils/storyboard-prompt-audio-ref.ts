@@ -1,28 +1,33 @@
 import {translate as translateGlobal} from '@/locales'
 import {normalizePromptAssetPlaceholderName} from './storyboard-prompt-asset-core'
-import {PROMPT_AUDIO_NAME_PREFIX, PROMPT_AUDIO_PLACEHOLDER_PREFIX} from './storyboard-prompt-protocol'
+import {
+    promptAudioNamePrefix,
+    promptAudioNamePrefixes,
+    promptPlaceholderPrefix,
+    promptPlaceholderRegex
+} from './storyboard-prompt-protocol'
 
-const API_AUDIO_PLACEHOLDER_RE = /@音频(\d+)\[([^\]]+)\]/g
+const API_AUDIO_PLACEHOLDER_RE = promptPlaceholderRegex('audio')
 
 export function ensureAudioNamePrefix(displayName: string): string {
     const raw = normalizePromptAssetPlaceholderName(displayName)
     if (!raw) {
-        return `${PROMPT_AUDIO_NAME_PREFIX}${translateGlobal('components.supporting.utils.storyboard.prompt.audio.ref.4bf748a2')}`
+        return `${promptAudioNamePrefix()}${translateGlobal('components.supporting.utils.storyboard.prompt.audio.ref.4bf748a2')}`
     }
-    if (raw.startsWith(PROMPT_AUDIO_NAME_PREFIX)) return raw
-    return `${PROMPT_AUDIO_NAME_PREFIX}${raw}`
+    if (promptAudioNamePrefixes().some((prefix) => raw.startsWith(prefix))) return raw
+    return `${promptAudioNamePrefix()}${raw}`
 }
 
 export function buildAudioPlaceholder(audioIndex: number, displayName: string): string {
     const n = Math.max(1, Math.floor(Number(audioIndex) || 1))
-    return `${PROMPT_AUDIO_PLACEHOLDER_PREFIX}${n}[${ensureAudioNamePrefix(displayName)}]`
+    return `${promptPlaceholderPrefix('audio')}${n}[${ensureAudioNamePrefix(displayName)}]`
 }
 
 export function parseApiAudioPlaceholders(
     plain: string
 ): Array<{ audioIndex: number; name: string }> {
     const list: Array<{ audioIndex: number; name: string }> = []
-    const re = /@音频(\d+)\[([^\]]+)\]/g
+    const re = promptPlaceholderRegex('audio')
     let m: RegExpExecArray | null
     while ((m = re.exec(String(plain || ''))) !== null) {
         list.push({audioIndex: Number(m[1]), name: m[2]})
@@ -45,7 +50,7 @@ export function stripAudioPlaceholdersFromPlain(plain: string): string {
 
 export function removeAudioPlaceholderByName(plain: string, displayName: string): string {
     const target = ensureAudioNamePrefix(displayName)
-    const re = /@音频(\d+)\[([^\]]+)\]/g
+    const re = promptPlaceholderRegex('audio')
     return String(plain || '')
         .replace(re, (full, _n, name) => (ensureAudioNamePrefix(name) === target ? '' : full))
         .replace(/[ \t]{2,}/g, ' ')

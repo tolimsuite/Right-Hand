@@ -14,6 +14,7 @@ import {useCreationStore} from '@/stores/canvas/creation'
 import type {StoryboardPanel} from '@/types/creation'
 import type {UserTaskDetailData, UserTaskRow} from '@/types/business-api'
 import {userStoryboardList, userTaskDetailCached} from '@/utils/business-api'
+import {includesLocalizedText} from '@/utils/localized-text-match'
 import {getPersistedStoryboardScriptPanels, mapStoryboardListRowToPanel} from '@/utils/storyboard-panel-map'
 import {resolveStoryScriptSaveContext} from '@/utils/story-script-save-context'
 import {
@@ -50,10 +51,9 @@ export function isStoryboardScriptTaskBusyMessage(msg: string): boolean {
     const m = String(msg ?? '').trim()
     if (!m) return false
     return (
-        m === '任务处理中' ||
-        m.includes('任务处理中') ||
-        m.includes('正在执行的分镜任务') ||
-        m.includes('项目下有正在执行')
+        includesLocalizedText(m, 'components.utils.storyboard.script.batch.track.task_in_progress') ||
+        includesLocalizedText(m, 'components.utils.storyboard.script.batch.track.storyboard_task_running') ||
+        includesLocalizedText(m, 'components.utils.storyboard.script.batch.track.project_has_running_task')
     )
 }
 

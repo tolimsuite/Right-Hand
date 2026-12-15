@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 import type {CanvasNode, ComposerRef, NodeData} from '@/types'
 import {nodeToComposerRef} from '@/utils/studio/reference-picker'
 import {composerRefNodeId, isComposerRefStripVisible} from './composer-refs'
@@ -156,7 +157,7 @@ type LinkChoice = {
 
 function linkRule(choice: LinkChoice): ((links: CanvasVideoNodeLinks) => boolean) | null {
     const text = `${choice.code} ${choice.label ?? ''}`
-    if (/全能参考|参考生视频|reference_to_video|omni_reference|multimodal_reference/.test(text)) {
+    if (matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.omni', 'i')) {
         return (links) => {
             const total = links.imageCount + links.videoCount
             if (total === 0 && links.audioCount) {
@@ -165,10 +166,10 @@ function linkRule(choice: LinkChoice): ((links: CanvasVideoNodeLinks) => boolean
             return total >= 1 && (choice.maxReferenceImages === undefined ? total <= 10 : links.imageCount <= choice.maxReferenceImages)
         }
     }
-    if (/首尾帧|收尾帧|start_end_to_video|first_last|edge_to_video/.test(text)) {
+    if (matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.start_end', 'i')) {
         return (links) => links.imageCount >= 1 && links.imageCount <= 2
     }
-    if (choice.code === 'image_to_video' || /图生视频|image_to_video/.test(text)) {
+    if (choice.code === 'image_to_video' || matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.image_to_video', 'i')) {
         return (links) => links.imageCount >= 1 && (choice.maxReferenceImages === undefined || links.imageCount <= choice.maxReferenceImages)
     }
     return null
@@ -176,7 +177,7 @@ function linkRule(choice: LinkChoice): ((links: CanvasVideoNodeLinks) => boolean
 
 function disabledHint(choice: LinkChoice, links: CanvasVideoNodeLinks): string | undefined {
     const text = `${choice.code} ${choice.label ?? ''}`
-    if (/全能参考|参考生视频|reference_to_video|omni_reference|multimodal_reference/.test(text)) {
+    if (matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.omni', 'i')) {
         if (links.audioCount && choice.referenceAudioRequiresVisualInput) {
             return translateGlobal('components.utils.studio.canvas.video.linked.nodes.89b018e6')
         }
@@ -184,10 +185,10 @@ function disabledHint(choice: LinkChoice, links: CanvasVideoNodeLinks): string |
             ? translateGlobal('components.utils.studio.canvas.video.linked.nodes.5fb1c8ab')
             : translateGlobal('components.utils.studio.canvas.video.linked.nodes.f44e0fea', {p0: (choice.maxReferenceImages) ?? ''})
     }
-    if (/首尾帧|收尾帧|start_end_to_video|first_last|edge_to_video/.test(text)) {
+    if (matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.start_end', 'i')) {
         return translateGlobal('components.utils.studio.canvas.video.linked.nodes.ad933198')
     }
-    if (choice.code === 'image_to_video' || /图生视频|image_to_video/.test(text)) {
+    if (choice.code === 'image_to_video' || matchesLocalizedPattern(text, 'components.utils.match.canvas_capability.image_to_video', 'i')) {
         return choice.maxReferenceImages === 1
             ? translateGlobal('components.utils.studio.canvas.video.linked.nodes.4bd9b543')
             : translateGlobal('components.utils.studio.canvas.video.linked.nodes.42ecefff')

@@ -1,4 +1,6 @@
+import {translate as translateGlobal} from '@/locales'
 import {request} from '@/utils/api'
+import {includesLocalizedText} from '@/utils/localized-text-match'
 import {
     extractPaginatedResponse,
     type ListBurstSlot,
@@ -23,7 +25,9 @@ import type {
 const scriptDetailInflight = new Map<string, Promise<ScriptDetailRow | null>>()
 const scriptDetailBurst: ListBurstSlot<ScriptDetailRow | null> = {current: null}
 
-export const DEFAULT_SCRIPT_EPISODE_KEYWORD = '\u7b2c\u4e00\u96c6'
+export function defaultScriptEpisodeKeyword(): string {
+    return translateGlobal('components.create.series.script.import.7152a790')
+}
 
 function scriptDetailDedupeKey(body: ScriptDetailByProjectRequest): string {
     const pid = body.projectId != null && Number.isFinite(Number(body.projectId)) ? Number(body.projectId) : 0
@@ -45,7 +49,7 @@ export async function userScriptDetailByProject(
             return unwrap(res)
         } catch (e: unknown) {
             const err = e as { code?: number; msg?: string }
-            if (err?.code === 500 && /剧本不存在/.test(String(err?.msg ?? ''))) {
+            if (err?.code === 500 && includesLocalizedText(err?.msg, 'components.supporting.utils.business.script.not_found')) {
                 return null
             }
             throw e

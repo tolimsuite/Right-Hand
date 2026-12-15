@@ -1,5 +1,6 @@
 import {translate as translateGlobal} from '@/locales'
 import type {AuthUploadPublicConfig} from '@/types/business-api'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 export type DiscoveryUploadKind = 'image' | 'video'
 
@@ -11,9 +12,9 @@ export interface VisibleUploadRule {
     configured: boolean
 }
 
-const TYPE_NAME_PATTERNS: Record<DiscoveryUploadKind, RegExp> = {
-    image: /图片|图像|image|picture/i,
-    video: /视频|video/i
+const TYPE_NAME_PATTERN_KEYS: Record<DiscoveryUploadKind, string> = {
+    image: 'components.utils.match.discovery_upload.image',
+    video: 'components.utils.match.discovery_upload.video'
 }
 
 function normalizeExtensions(extensions: unknown): string[] {
@@ -44,7 +45,7 @@ export function resolveVisibleUploadRule(
 ): VisibleUploadRule {
     const typeLimits = Array.isArray(config?.typeLimits) ? config.typeLimits : []
     const typeLimit = typeLimits.find((item) =>
-        TYPE_NAME_PATTERNS[kind].test(String(item.name || '').trim())
+        matchesLocalizedPattern(String(item.name || '').trim(), TYPE_NAME_PATTERN_KEYS[kind], 'i')
     )
     if (!typeLimit) {
         if (typeLimits.length > 0) {

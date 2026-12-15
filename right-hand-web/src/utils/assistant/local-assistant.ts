@@ -1,5 +1,6 @@
 import {translate as translateGlobal} from '@/locales'
 import type {AssistantProposal} from '@/types/assistant';
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 export interface AssistantReplyDraft {
     content: string;
@@ -9,14 +10,14 @@ export interface AssistantReplyDraft {
 export function createAssistantReply(input: string): AssistantReplyDraft {
     const normalized = input.trim().toLowerCase();
 
-    if (/流程|flow|pipeline|七步|步骤/.test(normalized)) {
+    if (matchesLocalizedPattern(normalized, 'components.utils.match.local_assistant.flow', 'i')) {
         return {
             content:
                 translateGlobal('components.supporting.utils.assistant.local.assistant.85dd0b8e'),
         };
     }
 
-    if (/图片|画面|image/.test(normalized)) {
+    if (matchesLocalizedPattern(normalized, 'components.utils.match.local_assistant.image', 'i')) {
         return {
             content: translateGlobal('components.supporting.utils.assistant.local.assistant.1a5976c6'),
             proposal: {
@@ -33,7 +34,7 @@ export function createAssistantReply(input: string): AssistantReplyDraft {
         };
     }
 
-    if (/视频|镜头|video/.test(normalized)) {
+    if (matchesLocalizedPattern(normalized, 'components.utils.match.local_assistant.video', 'i')) {
         return {
             content: translateGlobal('components.supporting.utils.assistant.local.assistant.4960ace2'),
             proposal: {
@@ -50,7 +51,7 @@ export function createAssistantReply(input: string): AssistantReplyDraft {
         };
     }
 
-    if (/音频|配音|旁白|voice|audio/.test(normalized)) {
+    if (matchesLocalizedPattern(normalized, 'components.utils.match.local_assistant.audio', 'i')) {
         return {
             content: translateGlobal('components.supporting.utils.assistant.local.assistant.5ba16db3'),
             proposal: {

@@ -1,4 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
+import {equalsLocalizedText, matchesLocalizedPattern} from '@/utils/localized-text-match'
 import type {AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig} from 'axios'
 import axios from 'axios'
 import {
@@ -108,7 +109,7 @@ function isApiCryptoExpiredResponse(data: unknown): boolean {
     const payload = data as { code?: unknown; msg?: unknown; message?: unknown }
     const code = Number(payload.code)
     const message = String(payload.msg ?? payload.message ?? '').trim()
-    return code === 400 && message === '请求已过期'
+    return code === 400 && equalsLocalizedText(message, 'components.shared.84c7436f')
 }
 
 function removeApiCryptoHeaders(config: InternalAxiosRequestConfig) {
@@ -127,7 +128,7 @@ function removeApiCryptoHeaders(config: InternalAxiosRequestConfig) {
 export function isLoginRequiredMessage(msg: string): boolean {
     const s = String(msg ?? '').trim()
     if (!s) return false
-    return /请(?:先)?登录|未登录|登录已过期|登录失效|登录状态.*失效|重新登录|token.*无效/i.test(s)
+    return matchesLocalizedPattern(s, 'components.utils.match.api.login_required', 'i')
 }
 
 function handleLoginRequiredResponse(data?: unknown): boolean {

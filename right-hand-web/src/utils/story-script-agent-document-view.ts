@@ -1,6 +1,5 @@
 import {translate as translateGlobal} from '@/locales'
-import enUS from '@/locales/en-US/en-US'
-import zhCN from '@/locales/zh-CN/zh-CN'
+import {localeMessageValues} from '@/locales/locale-values'
 
 export type StoryScriptAgentDocumentStatus = 'complete' | 'streaming' | 'error' | 'stopped'
 
@@ -26,25 +25,16 @@ const STOPPED_CONTENT_KEYS = [
     'components.supporting.utils.story.script.agent.document.view.25ede959',
     'components.supporting.utils.story.script.agent.document.view.9520116b',
     'components.supporting.utils.story.script.agent.document.view.a2e5c9af',
-    'components.supporting.utils.story.script.agent.document.view.8d2e2e10'
+    'components.supporting.utils.story.script.agent.document.view.8d2e2e10',
+    'components.supporting.hooks.use.story.script.agent.ea21b51f'
 ] as const
 
-const STOPPED_STATUS_CONTENTS = new Set<string>([
-    '\u5df2\u505c\u6b62',
-    '\u751f\u6210\u5df2\u505c\u6b62',
-    '\u8bca\u65ad\u5df2\u505c\u6b62',
-    'stopped',
-    'generation stopped',
-    'diagnosis stopped',
-    'this generation stopped',
-    'this diagnosis stopped'
-])
-for (const dictionary of [enUS, zhCN]) {
-    for (const key of STOPPED_CONTENT_KEYS) {
-        const value = dictionary[key]
-        if (value) STOPPED_STATUS_CONTENTS.add(value.trim().toLowerCase())
-    }
-}
+const STOPPED_STATUS_CONTENTS = new Set<string>(
+    [
+        ...STOPPED_CONTENT_KEYS,
+        'components.supporting.hooks.use.story.script.agent.ea21b51f'
+    ].flatMap((key) => localeMessageValues(key).map((value) => value.trim().toLowerCase()))
+)
 
 export function isStoppedStoryScriptAgentContent(content: string | null | undefined): boolean {
     const value = String(content ?? '').trim().toLowerCase()

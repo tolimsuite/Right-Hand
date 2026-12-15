@@ -1,3 +1,4 @@
+import {includesLocalizedText} from '@/utils/localized-text-match'
 import {
     isContextSwitchKeepAliveMessage,
     isNavigationOrSuspendBatchMessage,
@@ -90,8 +91,8 @@ export function shouldKeepVideoBatchLoadingAfterFollowMessage(message: unknown):
         isNavigationOrSuspendBatchMessage(message) ||
         isTaskBackgroundRunningMessage(message) ||
         isContextSwitchKeepAliveMessage(message) ||
-        text.includes('出片任务未就绪') ||
-        text.includes('分镜尚未保存')
+        includesLocalizedText(text, 'components.supporting.utils.storyboard.image.batch.restore.gate.video_task_not_ready') ||
+        includesLocalizedText(text, 'components.supporting.utils.storyboard.image.batch.restore.gate.storyboard_not_saved')
     )
 }
 

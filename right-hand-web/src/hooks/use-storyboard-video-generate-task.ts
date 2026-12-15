@@ -25,6 +25,7 @@ import {
 } from '@/utils/business-api'
 import {parseTaskPartialFailedData} from '@/utils/task-partial-failed'
 import type {TaskSseProgressInput} from '@/utils/task-sse-progress-text'
+import {matchesLocalizedPattern} from '@/utils/localized-text-match'
 
 export {isUserOrMediaTaskOngoing as isStoryboardVideoTaskOngoing}
 
@@ -207,7 +208,7 @@ export async function followStoryboardVideoGenerateTask(payload: {
     } catch (e: unknown) {
         const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.7819ea59'))
         const name = String((e as { name?: string })?.name || '')
-        if (name === 'AbortError' || /abort|信号被中断|The user aborted/i.test(msg)) {
+        if (name === 'AbortError' || matchesLocalizedPattern(msg, 'components.utils.match.video_generate_task.aborted', 'i')) {
             return {
                 ok: false,
                 deferred: true,

@@ -1,18 +1,16 @@
 import {translate as translateGlobal} from '@/locales'
+import {localeMessageValues} from '@/locales/locale-values'
 
 const SCRIPT_PREFIX_KEY = 'components.supporting.utils.storyboard.panel.title.e84170b9'
 const VIDEO_PREFIX_KEY = 'components.supporting.utils.storyboard.panel.title.201273e6'
 const DUBBING_PREFIX_KEY = 'components.supporting.utils.storyboard.panel.title.f8a87792'
 const NUMBER_FORMAT_KEY = 'components.supporting.utils.storyboard.panel.title.ebf6e031'
 const SEPARATOR_KEY = 'components.supporting.utils.storyboard.panel.title.09388f8c'
-const LEGACY_PREFIXES = [
-    '分镜脚本',
-    '分镜视频',
-    '分镜配音',
-    'Storyboard script',
-    'Storyboard video',
-    'Storyboard dubbing'
-] as const
+const LEGACY_PREFIXES = Array.from(new Set([
+    ...localeMessageValues(SCRIPT_PREFIX_KEY),
+    ...localeMessageValues(VIDEO_PREFIX_KEY),
+    ...localeMessageValues(DUBBING_PREFIX_KEY)
+]))
 
 function escapeRegExp(value: string): string {
     return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

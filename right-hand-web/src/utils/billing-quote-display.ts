@@ -1,11 +1,12 @@
 import {i18n, translate as translateGlobal} from '@/locales'
 import type {BillingQuoteVO} from '@/types/business-api'
+import {matchLocalizedPattern, replaceLocalizedPattern} from '@/utils/localized-text-match'
 
 export function billingQuoteAmountForDisplay(quote: BillingQuoteVO | null | undefined): string | null {
     if (!quote) return null
     const raw = quote.preHoldAmount ?? quote.amount
     const amount = raw == null
-        ? Number(String(quote.displayText || '').match(/(\d+(?:\.\d+)?)(?=\s*(?:积分|credits?\b))/i)?.[1] ?? NaN)
+        ? Number(matchLocalizedPattern(String(quote.displayText || ''), 'components.utils.match.billing_quote.amount_capture', 'i')?.[1] ?? NaN)
         : Number(raw)
     return Number.isFinite(amount)
         ? i18n.formatNumber(amount, {
@@ -23,7 +24,7 @@ export function billingQuoteTextForDisplay(quote: BillingQuoteVO | null | undefi
     const amount = billingQuoteAmountForDisplay(quote)
     if (amount == null) return text
     return text
-        ? text.replace(/\d+(?:\.\d+)?(?=\s*(?:积分|credits?\b))/i, amount)
+        ? replaceLocalizedPattern(text, 'components.utils.match.billing_quote.amount_replace', amount, 'i')
         : translateGlobal('components.supporting.utils.billing.quote.display.55a1cd39', {
             p0: (quote.estimated ? translateGlobal('components.supporting.utils.billing.quote.display.f7993488') : '') ?? '',
             p1: (amount) ?? ''
