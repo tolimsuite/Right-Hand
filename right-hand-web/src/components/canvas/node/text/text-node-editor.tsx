@@ -20,6 +20,8 @@ const BACKGROUND_CLASS: Record<TextBackgroundId, string> = {
     sage: 'bg-[var(--ant-green-1)]'
 }
 
+const EDITOR_CONTENT_CLASS = 'text-node-editor__content h-full min-h-0 w-full overflow-y-auto whitespace-pre-wrap break-words rounded-md text-sm leading-6 text-[var(--ant-color-text)] outline-none empty:before:pointer-events-none empty:before:text-[var(--ant-color-text-secondary)] empty:before:content-[attr(data-placeholder)] [&_h1]:my-1 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:my-1 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:my-1 [&_h3]:text-base [&_h3]:font-semibold [&_hr]:my-2 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-[var(--ant-color-border-secondary)] [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5'
+
 function normalizedEditorText(element: HTMLElement): string {
     return (element.innerText ?? element.textContent ?? '').replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
 }
@@ -162,8 +164,9 @@ export function TextNodeEditor({
                 aria-label={translate('components.canvas.node.text.text.node.editor.e4659f88')}
                 aria-multiline="true"
                 contentEditable={editing}
+                data-placeholder={translate('components.canvas.node.text.text.node.editor.emptyPlaceholder')}
                 suppressContentEditableWarning
-                className={translate('components.canvas.node.text.text.node.editor.de3bfbce', {p0: editing ? ' nodrag nowheel is-editing' : ''})}
+                className={`${EDITOR_CONTENT_CLASS}${editing ? ' nodrag nowheel is-editing' : ''}`}
                 onFocus={() => {
                     if (transactionOpenRef.current) return
                     useUiStore.getState().beginGraphTransaction()
