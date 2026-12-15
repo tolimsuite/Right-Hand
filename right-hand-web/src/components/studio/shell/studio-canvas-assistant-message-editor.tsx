@@ -209,7 +209,7 @@ export function StudioCanvasAssistantMessageEditor({
         },
         {
             key: 'skills',
-            label: translate('common.term.skill'),
+            label: translate('components.shared.bddaf3a9'),
             items: skillChoices,
             loading: skillCommands?.loading,
             empty: moduleCode !== 'UNIVERSAL' ? translate('components.studio.shell.studio.canvas.assistant.message.editor.2896e760') : skillCommands?.loading ? translate('components.studio.shell.studio.canvas.assistant.message.editor.73a5b33b') : translate('components.studio.shell.studio.canvas.assistant.message.editor.ade192bf')
@@ -274,7 +274,7 @@ export function StudioCanvasAssistantMessageEditor({
                                            }} onMouseDown={event => event.preventDefault()}>
                                  {popupCommand?.kind === 'skill' ? <>
                                      <div className="canvas-assistant-mention-picker__heading">
-                                         <span>{translate('common.term.skill')}</span><small>{query ? `/${query}` : translate('components.studio.shell.studio.canvas.assistant.message.editor.41153851')}</small>
+                                         <span>{translate('components.shared.bddaf3a9')}</span><small>{query ? `/${query}` : translate('components.studio.shell.studio.canvas.assistant.message.editor.41153851')}</small>
                                      </div>
                                      <StudioCanvasDropdownMenu items={skillChoices} activeKey={activeChoice?.key}
                                                                onSelect={select}

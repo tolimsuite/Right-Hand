@@ -178,7 +178,7 @@ export async function registerStoryboardImageBindings(
     const {images, failures} = await importStoryboardReferenceImages(scope,
         pending.map(reference => ({url: reference.sourceUrl, title: reference.name})), isCurrent)
     if (!isCurrent()) return references
-    if (failures.length) throw new Error(failures.join(translateGlobal('common.sentence.separator')))
+    if (failures.length) throw new Error(failures.join(translateGlobal('components.shared.9b091a81')))
 
     const byUrl = new Map(images.map(image => [storyboardReferenceImageKey(image.url), image.id]))
     return references.map(reference => {

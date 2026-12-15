@@ -129,7 +129,7 @@ export function StudioCanvasSkillGallery({
                                              setDetailCode(null)
                                          }} options={[{
                         value: 'browse',
-                        label: translate('common.term.skill')
+                        label: translate('components.shared.bddaf3a9')
                     }, {
                         value: 'favorites',
                         label: translate('components.studio.shell.studio.canvas.skill.gallery.9a07dcee')
@@ -182,7 +182,7 @@ export function StudioCanvasSkillGallery({
                       <strong>{item.name}</strong>
                       <small>{item.description || item.group}</small>
                       <span
-                          className="canvas-skill-gallery__meta">{[item.group, ...(item.available ? [] : [item.unavailableReason || translate('components.studio.shell.studio.canvas.skill.gallery.9abf4a0c')])].join(translate('common.list.separator'))}</span>
+                          className="canvas-skill-gallery__meta">{[item.group, ...(item.available ? [] : [item.unavailableReason || translate('components.studio.shell.studio.canvas.skill.gallery.9abf4a0c')])].join(translate('components.shared.bac0ba03'))}</span>
                     </span>
                                         </button>
                                         <div className="canvas-skill-gallery__hover">
@@ -260,7 +260,7 @@ function SkillDetail({
                 <SkillCover item={item}/>
             </div>
             <h2>{item.name}</h2>
-            <p>{[item.group, ...(item.code ? [`/${item.code}`] : []), ...(item.available ? [] : [item.unavailableReason || translate('components.studio.shell.studio.canvas.skill.gallery.9abf4a0c')])].join(translate('common.list.separator'))}</p>
+            <p>{[item.group, ...(item.code ? [`/${item.code}`] : []), ...(item.available ? [] : [item.unavailableReason || translate('components.studio.shell.studio.canvas.skill.gallery.9abf4a0c')])].join(translate('components.shared.bac0ba03'))}</p>
             <dl>
                 {rows.map(([label, value]) => (
                     <div key={label}>

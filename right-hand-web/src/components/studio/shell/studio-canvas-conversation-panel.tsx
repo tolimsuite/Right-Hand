@@ -679,7 +679,7 @@ export function StudioCanvasConversationPanel({
             <section className="canvas-agent-plan">
                 <strong>{translate('components.studio.shell.studio.canvas.conversation.panel.57e0c2e0', {p0: (turn.planVersion) ?? ''})}</strong>
                 {turn.references?.length ? <div
-                        className="canvas-agent-plan__meta">{translate('components.studio.shell.studio.canvas.conversation.panel.9398b1c6', {p0: (turn.references.map((ref) => ref.objectId).join(translate('common.list.separator'))) ?? ''})}</div> :
+                        className="canvas-agent-plan__meta">{translate('components.studio.shell.studio.canvas.conversation.panel.9398b1c6', {p0: (turn.references.map((ref) => ref.objectId).join(translate('components.shared.bac0ba03'))) ?? ''})}</div> :
                     <div
                         className="canvas-agent-plan__meta">{translate('components.studio.shell.studio.canvas.conversation.panel.7d5311b0')}</div>}
                 <label>{translate('components.studio.shell.studio.canvas.conversation.panel.64a36a31')}<textarea

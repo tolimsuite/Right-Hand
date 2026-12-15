@@ -8,13 +8,21 @@ import {CaseMediaImage, CaseMediaLoading} from '@/components/case/case-media-loa
 import {createStaticStyles, cx} from '@/styles/antd-style'
 import groupAvatarRaw from '~/assets/img/home/Group-avtor.svg'
 import {useCasePlazaPreviewLock} from '~/hooks/use-case-plaza-preview-lock'
-import {type CasePlazaCardItem, casePlazaCardKey} from '~/types/case-plaza'
+import {type CasePlazaCardItem, type CasePlazaCategory, casePlazaCardKey} from '~/types/case-plaza'
 import {assetUrl} from '~/utils/asset-url'
 import {resolveCasePlazaAspectRatio} from '~/utils/case-plaza-aspect-ratio'
 import {resolveCasePlazaDetailPath} from '~/utils/case-plaza-navigation'
 import {acquireMediaLoadSlot} from '~/utils/media-load-gate'
 
 const groupAvatarUrl = assetUrl(groupAvatarRaw)
+
+const CASE_PLAZA_CATEGORY_LABEL_KEYS: Record<CasePlazaCategory, string> = {
+    canvas: 'components.shared.87ddd849',
+    film: 'components.shared.862c82e5',
+    image: 'components.shared.0d35c2f1',
+    series: 'components.shared.75a6169a',
+    video: 'components.shared.8ef5f76d'
+}
 
 const styles = createStaticStyles(({css}) => ({
     card: css`
@@ -342,21 +350,21 @@ export default function CasePlazaCard<T extends CasePlazaCardItem>({
         item.title ||
         translate(
             item.sourceKind === 'discovery'
-                ? 'common.case.fallback.discovery'
-                : 'common.case.fallback.project',
+                ? 'components.shared.e6f9c0fb'
+                : 'components.shared.0c959423',
             {p0: item.id}
         )
-    const categoryLabel = translate(`common.case.category.${item.category}`)
+    const categoryLabel = translate(CASE_PLAZA_CATEGORY_LABEL_KEYS[item.category])
     const authorName =
         item.authorName ||
         translate(
             item.sourceKind === 'canvas'
-                ? 'common.case.author.canvas_creator'
+                ? 'components.shared.cd461e91'
                 : item.sourceKind === 'discovery'
                     ? String(item.sourceType).toUpperCase() === 'ADMIN'
-                        ? 'common.case.author.platform_pick'
-                        : 'common.case.author.user'
-                    : 'common.case.author.author'
+                        ? 'components.shared.1a478df7'
+                        : 'components.shared.8714396c'
+                    : 'components.shared.eb6edced'
         )
 
     function releaseLoadSlot() {

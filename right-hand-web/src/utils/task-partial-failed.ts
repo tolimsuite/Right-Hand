@@ -249,7 +249,7 @@ export function formatPartialFailedMessage(
         .map((item) => String(item.userMessage || item.errorMessage || item.message || item.reason || '').trim())
         .filter(Boolean))].slice(0, 2)
     const detail = reasons.length
-        ? `${translateGlobal('common.detail_separator')}${reasons.join(translateGlobal('common.sentence.separator')).slice(0, 240)}`
+        ? `${translateGlobal('components.shared.5badf6b4')}${reasons.join(translateGlobal('components.shared.9b091a81')).slice(0, 240)}`
         : ''
     if (s != null && f != null && t != null) {
         return translateGlobal('components.supporting.utils.task.partial.failed.6906e7a3', {

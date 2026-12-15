@@ -66,7 +66,7 @@ export function subjectEditPrompt(edit: VideoSubjectEdit): string {
             p1: index + 1,
             p2: (name) ?? ''
         })
-    }).join(translateGlobal('common.sentence.separator'))
+    }).join(translateGlobal('components.shared.9b091a81'))
 }
 
 export function subjectEditRequestPrompt(edit: VideoSubjectEdit, prompt: string): string {

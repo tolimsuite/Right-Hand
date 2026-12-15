@@ -41,7 +41,7 @@ export function SkillPickerPopover({
     const translate = useTranslation()
     const [open, setOpen] = useState(false)
     const cards = skills.map(toSkillPickerCard).filter((item) => item.skillCode)
-    const tooltip = translate('common.term.skill')
+    const tooltip = translate('components.shared.bddaf3a9')
 
     useEffect(() => {
         if (!open) return undefined

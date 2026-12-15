@@ -5,7 +5,7 @@ const HAN_TEXT = /\p{Script=Han}/u
 
 function knownErrorText(text: string): string {
     if (text.toLowerCase() === 'timestamp instructions must use integer seconds') {
-        return translate('common.error.timestamp_integer_seconds')
+        return translate('components.shared.fff65bed')
     }
     return ''
 }
@@ -33,7 +33,7 @@ function payloadMessage(value: unknown): string {
 }
 
 export function apiErrorMessage(error: unknown, fallback?: string): string {
-    const safeFallback = nonEmptyText(fallback) || translate('common.error.request_failed')
+    const safeFallback = nonEmptyText(fallback) || translate('components.shared.1dc41559')
     if (typeof error === 'string') return localizedErrorText(error) || safeFallback
 
     const detail = asRecord(error)

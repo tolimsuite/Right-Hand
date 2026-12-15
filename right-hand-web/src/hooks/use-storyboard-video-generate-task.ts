@@ -246,7 +246,7 @@ async function submitAndFollowStoryboardVideoTask(payload: {
         const reason = rejectedItems
             .map((item) => item.reason)
             .filter(Boolean)
-            .join(translateGlobal('common.sentence.separator'))
+            .join(translateGlobal('components.shared.9b091a81'))
             || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.38a7a2a9')
         return {ok: false, errorMessage: reason}
     }
@@ -256,7 +256,7 @@ async function submitAndFollowStoryboardVideoTask(payload: {
         const reason = rejectedItems
             .map((item) => item.reason)
             .filter(Boolean)
-            .join(translateGlobal('common.sentence.separator'))
+            .join(translateGlobal('components.shared.9b091a81'))
         return {
             ok: false,
             errorMessage: reason || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.d8affc76')

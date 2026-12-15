@@ -97,7 +97,7 @@ export function storyboardRowsToPrompt(rows: StudioStoryboardTableRow[]): string
         row.shotSize || translateGlobal('components.studio.composer.studio.storyboard.script.table.modal.784c644b'),
         row.description || translateGlobal('components.studio.composer.studio.storyboard.script.table.modal.0c72f5ab'),
         row.lighting ? translateGlobal('components.studio.composer.studio.storyboard.script.table.modal.007283b6', {p0: (row.lighting) ?? ''}) : '',
-        row.dialogue.length ? translateGlobal('components.studio.composer.studio.storyboard.script.table.modal.86250da1', {p0: (dialogueToText(row.dialogue).replace(/\n/g, translateGlobal('common.sentence.separator'))) ?? ''}) : '',
+        row.dialogue.length ? translateGlobal('components.studio.composer.studio.storyboard.script.table.modal.86250da1', {p0: (dialogueToText(row.dialogue).replace(/\n/g, translateGlobal('components.shared.9b091a81'))) ?? ''}) : '',
         row.soundEffect ? translateGlobal('components.studio.composer.studio.storyboard.script.table.modal.f8db34fd', {p0: (row.soundEffect) ?? ''}) : '',
         row.cameraMovement ? translateGlobal('components.studio.composer.studio.storyboard.script.table.modal.2af40560', {p0: (row.cameraMovement) ?? ''}) : '',
         translateGlobal('components.studio.composer.studio.storyboard.script.table.modal.931659a2', {p0: (row.duration || 1) ?? ''}),

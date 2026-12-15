@@ -18,5 +18,5 @@ export function formatStoryboardImageSubmitRejections(
             }) : translateGlobal('components.supporting.utils.storyboard.image.submit.items.87e98894', {p0: (sid) ?? ''})
         })
         .filter(Boolean)
-    return reasons.length ? reasons.join(translateGlobal('common.sentence.separator')) : null
+    return reasons.length ? reasons.join(translateGlobal('components.shared.9b091a81')) : null
 }

@@ -138,7 +138,7 @@ export function useAssistantApprovalState({
                 if (budgetResult.status === 'rejected' && assistantContextChangeSignal(budgetResult.reason)) store.reportContextConflict(budgetResult.reason)
             }
             setError(errors.length
-                ? [...new Set(errors)].join(translate('common.sentence.separator'))
+                ? [...new Set(errors)].join(translate('components.shared.9b091a81'))
                 : null);
             setClock(Date.now());
             setLoadedKey(readKey)

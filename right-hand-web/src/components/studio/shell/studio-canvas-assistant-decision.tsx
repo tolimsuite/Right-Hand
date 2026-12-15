@@ -51,7 +51,7 @@ export function StudioCanvasAssistantDecision({records, ...props}: AssistantAppr
             p0: step.dependsOn.map((id) => {
                 const index = steps.findIndex(item => item.stableStepId === id)
                 return index < 0 ? translate('components.studio.shell.studio.canvas.assistant.decision.c9b941ba') : String(index + 1)
-            }).join(translate('common.list.separator'))
+            }).join(translate('components.shared.bac0ba03'))
         })
         : translate('components.studio.shell.studio.canvas.assistant.decision.e9f46246')
     const planDetails = plan ? <details className="canvas-assistant-disclosure">

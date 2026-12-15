@@ -65,7 +65,7 @@ function runtimeStatusCopy(status: string, translate: Translate): string {
 }
 
 function runtimeMemberTypeCopy(type: string, translate: Translate): string {
-    if (type === 'SKILL') return translate('common.term.skill')
+    if (type === 'SKILL') return translate('components.shared.bddaf3a9')
     if (type === 'AGENT') return translate('components.studio.composer.studio.runtime.panel.aee8663e')
     return type
 }
@@ -80,8 +80,8 @@ function runtimeRunLabel(run: CanvasRuntimeRun, translate: Translate): string {
 function runError(run: CanvasRuntimeRun, translate: Translate): string {
     const details = run.errorDetails
     return [run.errorMessage, details?.reason, details?.field ? translate('components.studio.composer.studio.runtime.panel.f5b640b8', {p0: details.field}) : '',
-        details?.allowedValues?.length ? translate('components.studio.composer.studio.runtime.panel.073ceb70', {p0: details.allowedValues.join(translate('common.list.separator'))}) : '']
-        .filter(Boolean).join(translate('common.sentence.separator')) || translate('components.studio.composer.studio.runtime.panel.9f3e7d33')
+        details?.allowedValues?.length ? translate('components.studio.composer.studio.runtime.panel.073ceb70', {p0: details.allowedValues.join(translate('components.shared.bac0ba03'))}) : '']
+        .filter(Boolean).join(translate('components.shared.9b091a81')) || translate('components.studio.composer.studio.runtime.panel.9f3e7d33')
 }
 
 export function StudioRuntimePanel({node, runtime}: {
@@ -375,7 +375,7 @@ export function StudioRuntimePanel({node, runtime}: {
                             <p className="studio-runtime-workspace__empty">{translate('components.studio.composer.studio.runtime.panel.65a5460d')}</p>}
                     </aside>
                     <section className="studio-runtime-workspace__catalog"
-                             aria-label={translate('common.term.agent_skill')}>
+                             aria-label={translate('components.shared.94395087')}>
                         <header>
                             <strong>{translate('components.studio.composer.studio.runtime.panel.e966cbf6')}</strong>
                             <span>{translate('components.studio.composer.studio.runtime.panel.2fb7d828', {p0: (nodeLabel) ?? ''})}</span>

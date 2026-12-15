@@ -393,7 +393,7 @@ export function StudioFlowRuntimeProvider({
         )
     }
     if (phase === 'error') {
-        const errorText = errors.join(translate('common.sentence.separator'))
+        const errorText = errors.join(translate('components.shared.9b091a81'))
         return (
             <div className="studio-loading-screen">
                 <Result
@@ -449,7 +449,7 @@ export function StudioFlowRuntimeProvider({
             </div>
         )
     }
-    const errorText = errors.join(translate('common.sentence.separator'))
+    const errorText = errors.join(translate('components.shared.9b091a81'))
     return (
         <StudioFlowRuntimeContext.Provider value={value}>
             <StudioFlowPublishExportProvider pageReady={phase === 'ready'}>

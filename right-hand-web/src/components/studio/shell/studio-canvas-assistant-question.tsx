@@ -102,7 +102,7 @@ export function StudioCanvasAssistantQuestion({input, store, busy}: {
         </fieldset>
         {draft.conflicts.includes(question.id) ? <div className="canvas-assistant-feedback" role="alert">
             <p>{translate('components.studio.shell.studio.canvas.assistant.question.199a7aea')}</p>
-            <p>{translate('components.studio.shell.studio.canvas.assistant.question.0e8658b0', {p0: draft.serverAnswers[question.id]?.freeText || question.options?.filter(option => draft.serverAnswers[question.id]?.selectedOptionIds.includes(option.id)).map(option => option.label).join(translate('common.list.separator')) || translate('components.studio.shell.studio.canvas.assistant.question.8003f420')})}</p>
+            <p>{translate('components.studio.shell.studio.canvas.assistant.question.0e8658b0', {p0: draft.serverAnswers[question.id]?.freeText || question.options?.filter(option => draft.serverAnswers[question.id]?.selectedOptionIds.includes(option.id)).map(option => option.label).join(translate('components.shared.bac0ba03')) || translate('components.studio.shell.studio.canvas.assistant.question.8003f420')})}</p>
             <div className="canvas-assistant-actions"><StudioCanvasAssistantAction
                 onClick={() => draft.resolveConflict(question.id, false)}>{translate('components.studio.shell.studio.canvas.assistant.question.fe7d93d8')}</StudioCanvasAssistantAction><StudioCanvasAssistantAction
                 onClick={() => draft.resolveConflict(question.id, true)}>{translate('components.studio.shell.studio.canvas.assistant.question.f7d5acdf')}</StudioCanvasAssistantAction>

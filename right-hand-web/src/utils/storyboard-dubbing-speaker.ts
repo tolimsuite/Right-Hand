@@ -6,7 +6,7 @@ export function formatStoryboardSpeakerRoles(roles: string[] | null | undefined)
         .map((r) => String(r ?? '').trim())
         .filter(Boolean)
     return list.length
-        ? list.join(translateGlobal('common.list.separator'))
+        ? list.join(translateGlobal('components.shared.bac0ba03'))
         : translateGlobal('components.supporting.utils.storyboard.dubbing.speaker.cf2c0f87')
 }
 

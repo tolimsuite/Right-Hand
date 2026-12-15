@@ -443,7 +443,7 @@ function appendTimingText(text: string, timingText: string): string {
         return text
     }
     return text
-        ? `${text}${translateGlobal('common.sentence.separator')}${timingText}`
+        ? `${text}${translateGlobal('components.shared.9b091a81')}${timingText}`
         : timingText
 }
 

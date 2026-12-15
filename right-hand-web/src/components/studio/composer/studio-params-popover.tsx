@@ -190,7 +190,7 @@ export function StudioParamsPopover({
             : '',
         showCount ? translate(mode === 'video' ? 'components.studio.composer.studio.params.popover.b1667548' : 'components.studio.composer.studio.params.popover.3cfb276c', {p0: (value.count ?? 1) ?? ''}) : '',
         audioOptions.length ? value.audioEnabled ? translate('components.studio.composer.studio.params.popover.181d8e2f') : translate('components.studio.composer.studio.params.popover.990a8c11') : ''
-    ].filter(Boolean).join(translate('common.list.separator'))
+    ].filter(Boolean).join(translate('components.shared.bac0ba03'))
 
     return (
         <StudioCanvasPopover

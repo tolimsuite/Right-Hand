@@ -171,7 +171,7 @@ export function useCasePlazaFeed({
                     type: 'pageFailed',
                     scopeKey,
                     pageNum,
-                    error: translate('common.case.load_failed')
+                    error: translate('components.shared.42ac0faa')
                 })
             } finally {
                 requestingPagesRef.current.delete(requestKey)

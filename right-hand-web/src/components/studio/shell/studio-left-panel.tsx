@@ -70,7 +70,7 @@ function StudioFreeLeftPanel({onCollapse, exiting, readOnly}: {
                             },
                             {
                                 key: 'skills',
-                                label: <span><ThunderboltOutlined/> {translate('common.term.skill')}</span>,
+                                label: <span><ThunderboltOutlined/> {translate('components.shared.bddaf3a9')}</span>,
                                 children: <SkillPanel/>
                             },
                             {

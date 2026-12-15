@@ -340,7 +340,7 @@ export function validateSubmitItems(submitted: StoryboardGenerateImageData): str
         return rejected
             .map((item) => item.reason)
             .filter(Boolean)
-            .join(translateGlobal('common.sentence.separator'))
+            .join(translateGlobal('components.shared.9b091a81'))
             || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.38a7a2a9')
     }
     return null
@@ -383,7 +383,7 @@ export async function submitAndFollowStoryboardImageBatchTask(payload: {
             .filter((item) => !item.accepted)
             .map((item) => item.reason)
             .filter(Boolean)
-            .join(translateGlobal('common.sentence.separator'))
+            .join(translateGlobal('components.shared.9b091a81'))
         return {
             ok: false,
             errorMessage: reason || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.d8affc76')

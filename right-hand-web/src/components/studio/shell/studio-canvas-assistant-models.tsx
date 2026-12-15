@@ -94,7 +94,7 @@ export function StudioCanvasAssistantChoices({models, skill, disabled, onRemoveM
     return <ul className="canvas-assistant-choice-chips"
                aria-label={translate('components.studio.shell.studio.canvas.assistant.models.c76f8a89')}>
         {models.map(model => <li key={model.modelType}
-                                 title={[model.modelName, model.providerName].filter(Boolean).join(translate('common.list.separator'))}>
+                                 title={[model.modelName, model.providerName].filter(Boolean).join(translate('components.shared.bac0ba03'))}>
             {model.modelType === 'image' ? <PictureOutlined aria-hidden/> :
                 <VideoCameraOutlined aria-hidden/>}<span>{model.modelName}</span>
             <button type="button" disabled={disabled}

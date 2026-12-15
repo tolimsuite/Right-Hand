@@ -68,7 +68,7 @@ export function validateStudioAudioAttachment(file: File, rule: AudioFileContrac
     const formats = rule.formats?.map(format => format.replace(/^\./, '').toLowerCase())
     if (rule.mediaType === 'AUDIO') {
         const audioFormats = formats ?? ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'opus', 'aiff', 'aif', 'wma']
-        if (!audioFormats.includes(extension)) throw new Error(translateGlobal('components.utils.studio.audio.input.07a3d5fd', {p0: (audioFormats.join(translateGlobal('common.list.separator'))) ?? ''}))
-    } else if (formats?.length && !formats.includes(extension)) throw new Error(translateGlobal('components.utils.studio.audio.input.09431f4a', {p0: (formats.join(translateGlobal('common.list.separator'))) ?? ''}))
+        if (!audioFormats.includes(extension)) throw new Error(translateGlobal('components.utils.studio.audio.input.07a3d5fd', {p0: (audioFormats.join(translateGlobal('components.shared.bac0ba03'))) ?? ''}))
+    } else if (formats?.length && !formats.includes(extension)) throw new Error(translateGlobal('components.utils.studio.audio.input.09431f4a', {p0: (formats.join(translateGlobal('components.shared.bac0ba03'))) ?? ''}))
     if (rule.maxFileSizeMb != null && file.size > rule.maxFileSizeMb * 1024 * 1024) throw new Error(translateGlobal('components.utils.studio.audio.input.51627c3d', {p0: (rule.maxFileSizeMb) ?? ''}))
 }

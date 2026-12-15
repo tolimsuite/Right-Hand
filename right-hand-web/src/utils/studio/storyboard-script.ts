@@ -131,7 +131,7 @@ function dialogueText(items: StudioStoryboardDialogueItem[]): string {
                 p0: item.speaker?.trim() || translateGlobal('components.utils.studio.storyboard.script.58242635'),
                 p1: item.content.trim()
             }))
-        .join(translateGlobal('common.sentence.separator'))
+        .join(translateGlobal('components.shared.9b091a81'))
 }
 
 export function composeBalancedStoryboardPrompt(row: StudioStoryboardTableRow): Pick<StudioStoryboardTableRow, 'finalPrompt' | 'motionPrompt'> {

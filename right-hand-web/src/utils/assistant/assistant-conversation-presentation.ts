@@ -263,7 +263,7 @@ export function assistantQuestionSummary(input: AssistantInputRequest): { questi
         const choices = question.options?.filter((option) => draft?.selectedOptionIds.includes(option.id)).map((option) => option.label) || []
         const answer = [...choices, draft?.freeText.trim()]
             .filter(Boolean)
-            .join(translateGlobal('common.sentence.separator'))
+            .join(translateGlobal('components.shared.9b091a81'))
         return {
             question: question.title,
             answer: answer || translateGlobal('components.supporting.utils.assistant.assistant.conversation.presentation.e9d882f5')

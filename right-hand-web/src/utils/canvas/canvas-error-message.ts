@@ -17,13 +17,13 @@ export function canvasErrorMessage(error: unknown, fallback?: string): string {
     return [
         apiErrorMessage(error, fallback),
         reason,
-        field ? translate('common.error.field', {p0: field}) : '',
+        field ? translate('components.shared.6c7cf433', {p0: field}) : '',
         allowed.length
-            ? translate('common.error.allowed_values', {
-                p0: allowed.join(translate('common.list.separator'))
+            ? translate('components.shared.e9a20bfb', {
+                p0: allowed.join(translate('components.shared.bac0ba03'))
             })
             : ''
     ]
         .filter(Boolean)
-        .join(translate('common.sentence.separator'))
+        .join(translate('components.shared.9b091a81'))
 }

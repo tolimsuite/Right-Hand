@@ -152,7 +152,7 @@ export function useStudioCommands() {
                 stage: translate('components.supporting.hooks.studio.use.commands.f133f05a'),
                 errorMessage: detail
             })
-            message.error(translate('common.title_with_detail', {
+            message.error(translate('components.shared.2be21bf4', {
                 p0: node.data.title,
                 p1: detail
             }))

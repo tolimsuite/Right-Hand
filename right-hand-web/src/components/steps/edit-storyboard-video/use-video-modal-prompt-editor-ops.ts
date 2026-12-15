@@ -256,7 +256,7 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
             }
             if (unresolvedNames.length) {
                 message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.a734fe9e', {
-                    p0: unresolvedNames.join(translate('common.list.separator'))
+                    p0: unresolvedNames.join(translate('components.shared.bac0ba03'))
                 }))
             }
 
@@ -341,7 +341,7 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
             }
             if (unresolvedNames.length) {
                 message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.a734fe9e', {
-                    p0: unresolvedNames.join(translate('common.list.separator'))
+                    p0: unresolvedNames.join(translate('components.shared.bac0ba03'))
                 }))
             }
 

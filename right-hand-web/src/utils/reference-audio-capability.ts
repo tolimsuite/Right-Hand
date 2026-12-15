@@ -116,7 +116,7 @@ export function validateReferenceAudioAdd(opts: {
             return {
                 ok: false,
                 message: translateGlobal('components.supporting.utils.reference.audio.capability.6538d69a', {
-                    p0: allowed.join(translateGlobal('common.list.separator'))
+                    p0: allowed.join(translateGlobal('components.shared.bac0ba03'))
                 })
             }
         }

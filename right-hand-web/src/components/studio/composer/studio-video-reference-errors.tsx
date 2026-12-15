@@ -53,7 +53,7 @@ export function StudioVideoReferenceErrors({groups, onLocate, renderAction}: {
                     <li key={group.resourceId}>
                         <button type="button" className="studio-composer-reference-errors__locate"
                                 onClick={() => onLocate(group.resourceId)}>{translate('components.studio.composer.studio.video.reference.errors.f6e0bcd8', {p0: (group.index) ?? ''})}</button>
-                        <span>{group.issues.map(issue => describe(issue, translate, formatNumber)).join(translate('common.sentence.separator'))}</span>
+                        <span>{group.issues.map(issue => describe(issue, translate, formatNumber)).join(translate('components.shared.9b091a81'))}</span>
                         {renderAction(group)}
                     </li>
                 ))}

@@ -163,7 +163,7 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
             ])
             if (imageResolve.unresolvedNames.length) {
                 message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.core.a734fe9e', {
-                    p0: imageResolve.unresolvedNames.join(translate('common.list.separator'))
+                    p0: imageResolve.unresolvedNames.join(translate('components.shared.bac0ba03'))
                 }))
             }
 

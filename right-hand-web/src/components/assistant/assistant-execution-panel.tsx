@@ -270,7 +270,7 @@ export function AssistantExecutionPanel({
                         p0: step.dependsOn.map((id) => {
                             const index = plan.steps.findIndex((item) => item.stableStepId === id);
                             return index >= 0 ? String(index + 1) : translate('components.assistant.assistant.execution.panel.c9b941ba')
-                        }).join(translate('common.list.separator'))
+                        }).join(translate('components.shared.bac0ba03'))
                     })}</span> : null}
                     {(step.inputArtifactBindings || []).length ?
                         <div className="rounded border border-[var(--ant-color-border-secondary)] p-2"

@@ -124,11 +124,11 @@ export function AssistantRunBudgetEditor({
                     p2: (policy.usedIterations) ?? '',
                     p3: (policy.usedOperations) ?? ''
                 })}</p> : null}
-                <p>{translate('components.assistant.assistant.run.budget.editor.89e657a7', {p0: scope.allowedModelCodes.join(translate('common.list.separator')) || translate('components.assistant.assistant.run.budget.editor.084ac42a')})}</p>
-                <p>{translate('components.assistant.assistant.run.budget.editor.ea0c2824', {p0: scope.allowedToolCodes.join(translate('common.list.separator')) || translate('components.assistant.assistant.run.budget.editor.084ac42a')})}</p>
+                <p>{translate('components.assistant.assistant.run.budget.editor.89e657a7', {p0: scope.allowedModelCodes.join(translate('components.shared.bac0ba03')) || translate('components.assistant.assistant.run.budget.editor.084ac42a')})}</p>
+                <p>{translate('components.assistant.assistant.run.budget.editor.ea0c2824', {p0: scope.allowedToolCodes.join(translate('components.shared.bac0ba03')) || translate('components.assistant.assistant.run.budget.editor.084ac42a')})}</p>
                 <p>{translate('components.assistant.assistant.run.budget.editor.11677220', {
-                    p0: scope.allowedCapabilityCodes.join(translate('common.list.separator')) || translate('components.assistant.assistant.run.budget.editor.084ac42a'),
-                    p1: scope.allowedMediaTypes.join(translate('common.list.separator')) || translate('components.assistant.assistant.run.budget.editor.084ac42a')
+                    p0: scope.allowedCapabilityCodes.join(translate('components.shared.bac0ba03')) || translate('components.assistant.assistant.run.budget.editor.084ac42a'),
+                    p1: scope.allowedMediaTypes.join(translate('components.shared.bac0ba03')) || translate('components.assistant.assistant.run.budget.editor.084ac42a')
                 })}</p>
                 {scope.targetRefs.length ? scope.targetRefs.map((ref, index) => {
                     const baseParams = {
@@ -141,7 +141,7 @@ export function AssistantRunBudgetEditor({
                         : ref.reason ? {...baseParams, p2: ref.reason} : baseParams
                     return <p key={index}>{translate(key, params)}</p>
                 }) : <p>{translate('components.assistant.assistant.run.budget.editor.3f766d82')}</p>}
-                <p>{translate('components.assistant.assistant.run.budget.editor.605b5ee1', {p0: scope.automaticForbiddenOperationKinds.join(translate('common.list.separator')) || translate('components.assistant.assistant.run.budget.editor.10c196db')})}</p>
+                <p>{translate('components.assistant.assistant.run.budget.editor.605b5ee1', {p0: scope.automaticForbiddenOperationKinds.join(translate('components.shared.bac0ba03')) || translate('components.assistant.assistant.run.budget.editor.10c196db')})}</p>
             </div>
         </details>
         {values.mode === 'AUTO' ?

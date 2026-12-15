@@ -64,7 +64,7 @@ export function resolveVisibleUploadRule(
                 ? extensions.map((extension) => `.${extension}`).join(',')
                 : `${kind}/*`
             const typeText = extensions.length
-                ? extensions.map((extension) => extension.toUpperCase()).join(translateGlobal('common.list.separator'))
+                ? extensions.map((extension) => extension.toUpperCase()).join(translateGlobal('components.shared.bac0ba03'))
                 : kind === 'image'
                     ? translateGlobal('components.supporting.utils.discovery.upload.rules.052cbae5')
                     : translateGlobal('components.supporting.utils.discovery.upload.rules.52c09f09')
@@ -108,7 +108,7 @@ export function resolveVisibleUploadRule(
         ? extensions.map((extension) => `.${extension}`).join(',')
         : `${kind}/*`
     const typeText = extensions.length
-        ? extensions.map((extension) => extension.toUpperCase()).join(translateGlobal('common.list.separator'))
+        ? extensions.map((extension) => extension.toUpperCase()).join(translateGlobal('components.shared.bac0ba03'))
         : kind === 'image'
             ? translateGlobal('components.supporting.utils.discovery.upload.rules.fa89cf74')
             : translateGlobal('components.supporting.utils.discovery.upload.rules.75725d50')

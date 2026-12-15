@@ -96,7 +96,7 @@ export default function StoryScriptAgentInputRequestCard({
             setValidationMessage(translate('components.steps.story.script.agent.story.script.agent.input.request.card.3e19bf88', {
                 p0: missingRequired
                     .map((question) => question.question)
-                    .join(translate('common.list.separator'))
+                    .join(translate('components.shared.bac0ba03'))
             }))
             return
         }
@@ -128,7 +128,7 @@ export default function StoryScriptAgentInputRequestCard({
             {inputRequest.assumptions.length ? (
                 <p className="story-agent-input-request__assumption">
                     {translate('components.steps.story.script.agent.story.script.agent.input.request.card.85ee5e72', {
-                        p0: inputRequest.assumptions.join(translate('common.sentence.separator'))
+                        p0: inputRequest.assumptions.join(translate('components.shared.9b091a81'))
                     })}</p>
             ) : null}
             <div className="story-agent-input-request__questions">

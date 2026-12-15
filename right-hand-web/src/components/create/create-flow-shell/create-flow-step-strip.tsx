@@ -165,7 +165,7 @@ export function CreateFlowStepStrip({
                                     data-state={state}
                                     aria-current={isActive ? 'step' : undefined}
                                     aria-busy={loading}
-                                    aria-label={translate('common.accessible_with_detail', {
+                                    aria-label={translate('components.shared.d91b2f69', {
                                         p0: step.title,
                                         p1: statusText
                                     })}

@@ -109,7 +109,7 @@ export function useStoryboardReferenceImport(ctx: EditStoryboardImageModalCtx, d
                 message.success(translate('components.steps.edit.storyboard.image.use.storyboard.reference.import.e1bce3cd', {p0: (newImages.length) ?? ''}))
             }
             if (result.failures.length) {
-                message.error(result.failures.join(translate('common.sentence.separator')))
+                message.error(result.failures.join(translate('components.shared.9b091a81')))
             }
             else if (!newImages.length) message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.reference.import.d222eb6f'))
         } catch (cause: unknown) {

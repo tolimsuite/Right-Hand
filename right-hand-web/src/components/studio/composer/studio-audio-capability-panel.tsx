@@ -237,7 +237,7 @@ function AudioField({
         try {
             if (!file) throw new Error(translate('components.studio.composer.studio.audio.capability.panel.074b8960'))
             const extension = selected.name.split('.').at(-1)?.toLowerCase()
-            if (file.formats?.length && !file.formats.includes(extension ?? '')) throw new Error(translate('components.studio.composer.studio.audio.capability.panel.09431f4a', {p0: (file.formats.join(translate('common.list.separator'))) ?? ''}))
+            if (file.formats?.length && !file.formats.includes(extension ?? '')) throw new Error(translate('components.studio.composer.studio.audio.capability.panel.09431f4a', {p0: (file.formats.join(translate('components.shared.bac0ba03'))) ?? ''}))
             if (file.maxFileSizeMb != null && selected.size > file.maxFileSizeMb * 1024 * 1024) throw new Error(translate('components.studio.composer.studio.audio.capability.panel.51627c3d', {p0: (file.maxFileSizeMb) ?? ''}))
             await onUpload(path, selected)
         } catch (reason) {

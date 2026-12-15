@@ -47,7 +47,7 @@ export function RouteLoadingScreen({
 }) {
     const translate = useTranslation()
     const accessibleLabel = detail
-        ? translate('common.accessible_with_detail', {p0: label, p1: detail})
+        ? translate('components.shared.d91b2f69', {p0: label, p1: detail})
         : label
     return (
         <div

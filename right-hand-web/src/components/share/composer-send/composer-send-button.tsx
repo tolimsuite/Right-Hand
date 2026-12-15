@@ -70,7 +70,7 @@ export function ComposerSendButton({
                                    }: ComposerSendButtonProps) {
     const translate = useTranslation()
     const resolvedEmptyTooltip =
-        emptyTooltip ?? translate('common.placeholder.enter_content')
+        emptyTooltip ?? translate('components.shared.40637262')
     const resolvedPauseTooltip =
         pauseTooltip ??
         translate('components.share.composer.send.composer.send.button.2bf34964')

@@ -199,7 +199,7 @@ export function StudioCanvasSkillPicker({
                                                aria-label={translate('components.studio.shell.studio.canvas.skill.picker.80f52d33')}>
                                  <header className="canvas-skill-picker__header">
                                      <div>
-                                         <strong>{translate('common.term.skill')}</strong><small>{translate('components.studio.shell.studio.canvas.skill.picker.1a1974ae')}</small>
+                                         <strong>{translate('components.shared.bddaf3a9')}</strong><small>{translate('components.studio.shell.studio.canvas.skill.picker.1a1974ae')}</small>
                                      </div>
                                      <div className="canvas-skill-picker__header-actions">
                                          <StudioCanvasPopover trigger={['hover', 'click']} arrow={false}
@@ -315,12 +315,12 @@ export function StudioCanvasSkillPicker({
                              </section>}
         ><StudioCanvasTooltip
             title={selectedCode ? translate('components.studio.shell.studio.canvas.skill.picker.475e8654', {
-                p0: translate('common.term.skill'),
+                p0: translate('components.shared.bddaf3a9'),
                 p1: items.find((item) => item.code === selectedCode)?.name || selectedCode
             }) : translate('components.studio.shell.studio.canvas.skill.picker.5e1ca8f3')}
             placement="top"><StudioComposerChip
             className={`canvas-agent-tool-select is-icon-only${selectedCode ? ' is-skill-selected' : ''}`}
-            icon={<StudioIconGlyph name="skill"/>} label={translate('common.term.skill')} arrow={false}
+            icon={<StudioIconGlyph name="skill"/>} label={translate('components.shared.bddaf3a9')} arrow={false}
             active={open && (!disabled || Boolean(catalog.search))} disabled={disabled && !catalog.search}
             aria-label={selectedCode ? translate('components.studio.shell.studio.canvas.skill.picker.2a8de3e5', {p0: (items.find((item) => item.code === selectedCode)?.name || selectedCode) ?? ''}) : translate('components.studio.shell.studio.canvas.skill.picker.f9902941')}
             aria-haspopup="dialog" aria-expanded={open}/></StudioCanvasTooltip></StudioCanvasPopover>

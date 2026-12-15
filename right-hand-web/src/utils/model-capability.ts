@@ -567,7 +567,7 @@ export function mergeAspectRatioLabels(
     return values.map((value) => ({
         value,
         label: labelMap.get(value)
-            ? translateGlobal('common.value_with_label', {
+            ? translateGlobal('components.shared.5fbf78a8', {
                 p0: value,
                 p1: labelMap.get(value)
             })

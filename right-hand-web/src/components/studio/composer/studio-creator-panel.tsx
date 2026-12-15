@@ -217,7 +217,7 @@ export function StudioCreatorPanel({skillOnly = false}: { skillOnly?: boolean } 
                                    aria-label={translate('components.studio.composer.studio.creator.panel.4d7a5152')}>
                     <button type="button" role="tab" aria-selected={kind === 'skill'}
                             className={kind === 'skill' ? 'is-active' : ''}
-                            onClick={() => switchKind('skill')}>{translate('common.term.skill')}</button>
+                            onClick={() => switchKind('skill')}>{translate('components.shared.bddaf3a9')}</button>
                     <button type="button" role="tab" aria-selected={kind === 'agent'}
                             className={kind === 'agent' ? 'is-active' : ''}
                             onClick={() => switchKind('agent')}>{translate('components.studio.composer.studio.creator.panel.aee8663e')}</button>

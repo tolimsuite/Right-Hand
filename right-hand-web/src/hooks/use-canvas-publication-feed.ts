@@ -59,7 +59,7 @@ export function useCanvasPublicationFeed(enabled: boolean, query: string) {
                     type: 'pageFailed',
                     scopeKey,
                     pageNum,
-                    error: apiErrorMessage(error, translate('common.case.load_failed'))
+                    error: apiErrorMessage(error, translate('components.shared.42ac0faa'))
                 })
             }
         } finally {

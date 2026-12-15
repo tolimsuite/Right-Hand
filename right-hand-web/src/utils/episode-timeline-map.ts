@@ -44,7 +44,7 @@ function displayCueText(cue: TimedSubtitleCue): string {
     if (!body) return ''
     const speaker = String(cue.speaker || '').trim()
     return speaker
-        ? translateGlobal('common.title_with_detail', {p0: speaker, p1: body})
+        ? translateGlobal('components.shared.2be21bf4', {p0: speaker, p1: body})
         : body
 }
 

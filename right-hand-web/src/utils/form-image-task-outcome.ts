@@ -50,7 +50,7 @@ export function uniqueFailMessages(messages: Array<string | null | undefined>): 
 
 export function uniqueJoinFailMessages(
     messages: Array<string | null | undefined>,
-    separator = translateGlobal('common.sentence.separator')
+    separator = translateGlobal('components.shared.9b091a81')
 ): string {
     return uniqueFailMessages(messages).join(separator)
 }

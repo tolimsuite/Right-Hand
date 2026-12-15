@@ -93,7 +93,7 @@ export function promptForModel(prompt: string): string {
 
 export function cameraMarkParameters(prompt: string): { motion?: string; shootingTechnique?: string } {
     const marks = listCameraMarks(prompt)
-    const separator = translateGlobal('common.list.separator')
+    const separator = translateGlobal('components.shared.bac0ba03')
     const motion = marks.filter((mark) => mark.kind === 'motion').map((mark) => mark.label).join(separator)
     const shootingTechnique = marks.filter((mark) => mark.kind === 'technique').map((mark) => mark.label).join(separator)
     return {

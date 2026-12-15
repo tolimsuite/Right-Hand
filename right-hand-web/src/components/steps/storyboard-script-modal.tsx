@@ -454,7 +454,7 @@ export function StoryboardScriptModal({
                                 }))
                             })
                             if (result.failures.length) {
-                                message.error(result.failures.join(translate('common.sentence.separator')))
+                                message.error(result.failures.join(translate('components.shared.9b091a81')))
                             }
                         } catch (cause) {
                             if (referenceScope.current === scope) message.error(cause instanceof Error ? cause.message : translate('components.steps.storyboard.script.modal.79e3bb8e'))
