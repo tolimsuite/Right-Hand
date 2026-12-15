@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from '@/locales'
 import { RightOutlined } from "@ant-design/icons";
 import { useMemo, type ReactNode } from "react";
 
@@ -17,6 +18,7 @@ import { cameraChoices, nativeCameraOwner } from '@/utils/previz/native-cameras'
 import { Matrix4, Euler, Quaternion, Vector3 } from "three";
 
 function PropertyGroup({ title, children, open = false }: { title: string; children: ReactNode; open?: boolean }) {
+  useTranslation()
   return <details className="pv-property-group" open={open}>
     <summary><span className="pv-property-group__title">{title}</span><span className="pv-property-group__toggle" aria-hidden="true"><RightOutlined /></span></summary>
     <div className="pv-property-group__body">{children}</div>
@@ -75,6 +77,7 @@ export function PrevizInspector({
     id: string,
   ) => Pick<PrevizNode, "localTransform" | "camera"> | undefined;
 }) {
+  const translate = useTranslation()
   const node = scene.nodes.find((n) => n.id === selectedId),
     shot = scene.shots.find((s) => s.id === selectedShotId);
   const followSubjects = useMemo(() => {
@@ -157,7 +160,7 @@ export function PrevizInspector({
         <div className="pv-property-label">
           <span>
             {label}
-            {animated ? " · 当前帧" : ""}
+            {animated ? translate('components.previz.previz.inspector.b99f2b55') : ""}
           </span>
           <PrevizKeyframeAction label={label}
             disabled={node.locked}
@@ -200,13 +203,13 @@ export function PrevizInspector({
       {node ? (
         <>
           <div className="pv-section-heading">
-            <span>对象属性</span>
+            <span>{translate('components.previz.previz.inspector.282de479')}</span>
             <small>{PREVIZ_KINDS[node.kind]}</small>
           </div>
           <label className="pv-field">
-            {selectedObjectId ? "所在模型实例名称" : "名称"}
+            {selectedObjectId ? translate('components.previz.previz.inspector.aff375b5') : translate('components.previz.previz.inspector.3831768b')}
             <input
-              aria-label="对象名称"
+              aria-label={translate('components.previz.previz.inspector.b4ceb6bc')}
               maxLength={120}
               value={node.name}
               disabled={node.locked || Boolean(selectedObjectId)}
@@ -215,21 +218,20 @@ export function PrevizInspector({
           </label>
           {followCameraControl}
           <fieldset disabled={node.locked}>
-            <legend className="pv-sr-only">对象编辑</legend>
+            <legend className="pv-sr-only">{translate('components.previz.previz.inspector.81ce43d8')}</legend>
             {node.kind === "GLB" ? <PrevizGlbObjectInspector key={node.id} node={node} asset={scene.assets.find(asset => asset.id === node.assetId)} update={update} selectedId={selectedObjectId} onSelect={onSelectObject} scene={scene} frame={frame} execute={execute} /> : null}
-            <PropertyGroup key={`transform:${node.id}:${selectedObjectId || ""}`} title={selectedObjectId ? "整个模型变换" : "变换"} open={!selectedObjectId}>
-            {vector("position", "位置")}
-            {node.kind !== "CAMERA" ? vector("rotation", "旋转") : null}
+            <PropertyGroup key={`transform:${node.id}:${selectedObjectId || ""}`} title={selectedObjectId ? translate('components.previz.previz.inspector.c16cad50') : translate('components.previz.previz.inspector.14bf480b')} open={!selectedObjectId}>
+            {vector("position", translate('components.previz.previz.inspector.5df35eaf'))}
+            {node.kind !== "CAMERA" ? vector("rotation", translate('components.previz.previz.inspector.574513bc')) : null}
             {node.kind !== "CAMERA" && node.kind !== "LIGHT"
-              ? vector("scale", "缩放")
+              ? vector("scale", translate('components.previz.previz.inspector.36701c52'))
               : null}
             </PropertyGroup>
-            <PropertyGroup key={`appearance:${node.id}`} title={node.kind === "ACTOR" ? "外观与动作" : "外观"}>
+            <PropertyGroup key={`appearance:${node.id}`} title={node.kind === "ACTOR" ? translate('components.previz.previz.inspector.fe5eceaf') : translate('components.previz.previz.inspector.d886262b')}>
             <label className="pv-color-field">
-              白模颜色
-              <input
+              {translate('components.previz.previz.inspector.f4c782f2')}<input
                 type="color"
-                aria-label="白模颜色"
+                aria-label={translate('components.previz.previz.inspector.f4c782f2')}
                 value={node.color}
                 onChange={(e) => update({ color: e.target.value })}
               />
@@ -239,14 +241,14 @@ export function PrevizInspector({
                 <div className="pv-property">
 
                   <Choice showLabel
-                    label="人物动作"
+                    label={translate('components.previz.previz.inspector.af1a3069')}
                     value={node.action ?? "idle"}
                     items={[
-                      { key: "idle", label: "站立" },
-                      { key: "walk", label: "行走" },
-                      { key: "run", label: "跑步" },
-                      { key: "wave", label: "挥手" },
-                      { key: "sit", label: "坐姿" },
+                      { key: "idle", label: translate('components.previz.previz.inspector.62ef7b38') },
+                      { key: "walk", label: translate('components.previz.previz.inspector.8cbfa18c') },
+                      { key: "run", label: translate('components.previz.previz.inspector.52c24a5f') },
+                      { key: "wave", label: translate('components.previz.previz.inspector.f54cafe9') },
+                      { key: "sit", label: translate('components.previz.previz.inspector.36058464') },
                     ]}
                     onChange={(action) =>
                       update({ action: action as PrevizNode["action"] })
@@ -289,30 +291,28 @@ export function PrevizInspector({
                     ]);
                   }}
                 >
-                  建立向前 3 米走位
-                </button>
+                  {translate('components.previz.previz.inspector.5ca686b1')}</button>
                 <Choice showLabel
-                  label="人物朝向"
+                  label={translate('components.previz.previz.inspector.569240d6')}
                   value={node.motionFacing ?? "path"}
                   items={[
-                    { key: "path", label: "沿走位方向" },
-                    { key: "manual", label: "手动旋转" },
+                    { key: "path", label: translate('components.previz.previz.inspector.5ee40ba5') },
+                    { key: "manual", label: translate('components.previz.previz.inspector.d8234216') },
                   ]}
                   onChange={(value) =>
                     update({ motionFacing: value as "path" | "manual" })
                   }
                 />
                 <p className="pv-help">
-                  行走和跑步随位置轨道运动，抵达终点后停止摆臂。坐姿需要手动匹配座椅位置。
-                </p>
+                  {translate('components.previz.previz.inspector.fd4bbc02')}</p>
               </>
             ) : null}
             </PropertyGroup>
             {node.camera ? (
-              <PropertyGroup key={`camera:${node.id}`} title="镜头与跟随" open>
-                {node.camera.projection === "orthographic" ? <NumberField label="正交取景高度（米）" value={node.camera.orthoHeight!} min={0.01} max={1000000} step={0.1}
+              <PropertyGroup key={`camera:${node.id}`} title={translate('components.previz.previz.inspector.4b0f1932')} open>
+                {node.camera.projection === "orthographic" ? <NumberField label={translate('components.previz.previz.inspector.be34dd47')} value={node.camera.orthoHeight!} min={0.01} max={1000000} step={0.1}
                   onChange={orthoHeight=>update({camera:{...node.camera!,orthoHeight}})} /> : <NumberField
-                  label="视野 FOV（度）"
+                  label={translate('components.previz.previz.inspector.4138bae7')}
                   value={node.camera.fov}
                   min={1}
                   max={179}
@@ -321,16 +321,16 @@ export function PrevizInspector({
                     update({ camera: { ...node.camera!, fov } })
                   }
                 />}
-                <NumberField label="画面滚转（度）" value={(node.camera.roll||0)*180/Math.PI} min={-180} max={180} step={1}
+                <NumberField label={translate('components.previz.previz.inspector.6833b833')} value={(node.camera.roll||0)*180/Math.PI} min={-180} max={180} step={1}
                   onChange={roll=>update({camera:{...node.camera!,roll:roll*Math.PI/180}})} />
                 <Choice showLabel
-                  label="镜头瞄准方式"
+                  label={translate('components.previz.previz.inspector.935657c4')}
                   value={node.camera.followNodeId ?? "fixed"}
                   items={[
-                    { key: "fixed", label: "固定瞄准点" },
+                    { key: "fixed", label: translate('components.previz.previz.inspector.094d8fb2') },
                     ...followSubjects.map((n) => ({
                       key: n.id,
-                      label: `跟随 ${n.name}`,
+                      label: translate('components.previz.previz.inspector.1766936d', { p0: (n.name) ?? '' }),
                     })),
                   ]}
                   onChange={(id) => {
@@ -353,7 +353,7 @@ export function PrevizInspector({
                     <label className="pv-checkbox">
                       <input
                         type="checkbox"
-                        aria-label="机位随主体移动"
+                        aria-label={translate('components.previz.previz.inspector.9dd2bbd8')}
                         checked={Boolean(node.camera.followPosition)}
                         onChange={(e) => {
                           const offset = worldPosition(
@@ -383,19 +383,16 @@ export function PrevizInspector({
                             },
                           });
                         }}
-                      />{" "}
-                      机位随主体移动
-                    </label>
+                      />{' '}{translate('components.previz.previz.inspector.fa450aa5')}</label>
                     {node.camera.followPosition && node.camera.followOffset ? (
                       <div className="pv-property">
                         <div className="pv-property-label">
-                          跟随偏移（世界米）
-                        </div>
+                          {translate('components.previz.previz.inspector.b2647df6')}</div>
                         <div className="pv-vector">
                           {(["X", "Y", "Z"] as const).map((axis, i) => (
                             <NumberField
                               key={axis}
-                              label={`跟随偏移 ${axis}`}
+                              label={translate('components.previz.previz.inspector.798f238a', { p0: (axis) ?? '' })}
                               value={node.camera!.followOffset![i]}
                               min={-1000}
                               max={1000}
@@ -418,29 +415,27 @@ export function PrevizInspector({
                       </div>
                     ) : null}
                     <p className="pv-help">
-                      机位朝向由瞄准点或主体中心决定。启用移动后请调整跟随偏移；关闭时保留当前机位位置。预演与导出共用此机位。
-                    </p>
+                      {translate('components.previz.previz.inspector.a4a0ba6b')}</p>
                   </>
                 ) : (
-                  vector("target", "瞄准点")
+                  vector("target", translate('components.previz.previz.inspector.45a7aaaf'))
                 )}
                 <button
                   className="pv-secondary pv-wide"
                   onClick={() => onEnterCamera(node.id)}
                 >
-                  进入此机位预览
-                </button>
+                  {translate('components.previz.previz.inspector.1474071a')}</button>
               </PropertyGroup>
             ) : null}
             {node.light ? (
               <>
                 <Choice showLabel
-                  label="灯光类型"
+                  label={translate('components.previz.previz.inspector.91e9b303')}
                   value={node.light.kind}
                   items={[
-                    { key: "directional", label: "方向光" },
-                    { key: "point", label: "点光源" },
-                    { key: "spot", label: "聚光灯" },
+                    { key: "directional", label: translate('components.previz.previz.inspector.2d79b804') },
+                    { key: "point", label: translate('components.previz.previz.inspector.be548c6d') },
+                    { key: "spot", label: translate('components.previz.previz.inspector.fa611210') },
                   ]}
                   onChange={(kind) =>
                     update({
@@ -452,7 +447,7 @@ export function PrevizInspector({
                   }
                 />
                 <NumberField
-                  label="灯光强度"
+                  label={translate('components.previz.previz.inspector.690bf687')}
                   value={node.light.intensity}
                   min={0}
                   max={20}
@@ -462,13 +457,13 @@ export function PrevizInspector({
                 />
               </>
             ) : null}
-            <PropertyGroup key={`hierarchy:${node.id}`} title="层级关系">
+            <PropertyGroup key={`hierarchy:${node.id}`} title={translate('components.previz.previz.inspector.a522d513')}>
             <div className="pv-field">
               <Choice showLabel
-                label="对象父级"
+                label={translate('components.previz.previz.inspector.7793cfc7')}
                 value={node.parentId ?? "root"}
                 items={[
-                  { key: "root", label: "场景根级" },
+                  { key: "root", label: translate('components.previz.previz.inspector.6bc87665') },
                   ...scene.nodes
                     .filter(
                       (n) =>
@@ -485,7 +480,7 @@ export function PrevizInspector({
             </PropertyGroup>
           </fieldset>
           {node.locked ? (
-            <p className="pv-help">对象已锁定，请在对象列表解锁后编辑。</p>
+            <p className="pv-help">{translate('components.previz.previz.inspector.fe9ea51c')}</p>
           ) : null}
           {scene.timeline.tracks
             .filter((t) => t.nodeId === node.id && t.objectId === selectedObjectId)
@@ -493,16 +488,12 @@ export function PrevizInspector({
               <div className="pv-track-property" key={t.id}>
                 <div className="pv-property-label">
                   <span>
-                    {
-                      {
-                        position: "位置",
-                        rotation: "旋转",
-                        scale: "缩放",
-                        target: "瞄准点",
-                      }[t.channel]
-                    }
-                    轨道 · {t.keys.length} 帧
-                  </span>
+                    {translate('components.previz.previz.inspector.1ead50b2', { p0: ({
+                        position: translate('components.previz.previz.inspector.5df35eaf'),
+                        rotation: translate('components.previz.previz.inspector.574513bc'),
+                        scale: translate('components.previz.previz.inspector.36701c52'),
+                        target: translate('components.previz.previz.inspector.45a7aaaf'),
+                      }[t.channel]) ?? '', p1: (t.keys.length) ?? '' })}</span>
                   <button
                     disabled={node.locked}
                     onClick={() =>
@@ -520,15 +511,14 @@ export function PrevizInspector({
                       ])
                     }
                   >
-                    移除轨道
-                  </button>
+                    {translate('components.previz.previz.inspector.41fa8255')}</button>
                 </div>
                 <Choice showLabel
-                  label="关键帧插值"
+                  label={translate('components.previz.previz.inspector.f037324f')}
                   value={t.interpolation}
                   items={[
-                    { key: "linear", label: "线性" },
-                    { key: "step", label: "阶跃" },
+                    { key: "linear", label: translate('components.previz.previz.inspector.8ce9701b') },
+                    { key: "step", label: translate('components.previz.previz.inspector.aa41a20c') },
                   ]}
                   disabled={node.locked}
                   onChange={(interpolation) =>
@@ -558,7 +548,7 @@ export function PrevizInspector({
                     <button
                       key={k.frame}
                       disabled={node.locked}
-                      aria-label={`删除 ${t.channel} 第 ${k.frame} 帧关键帧`}
+                      aria-label={translate('components.previz.previz.inspector.e290b32e', { p0: (t.channel) ?? '', p1: (k.frame) ?? '' })}
                       onClick={() => {
                         const tracks = scene.timeline.tracks
                           .map((track) =>
@@ -581,7 +571,7 @@ export function PrevizInspector({
                         ]);
                       }}
                     >
-                      {k.frame}f ×
+                      {translate('components.previz.previz.inspector.frame-size', { p0: k.frame })}
                     </button>
                   ))}
                 </div>
@@ -590,23 +580,22 @@ export function PrevizInspector({
         </>
       ) : (
         <div className="pv-property-empty">
-          <span>选择场景中的对象</span>
-          <p>调整位置、动作和机位，或在智能体中描述你的想法。</p>
+          <span>{translate('components.previz.previz.inspector.15582f0f')}</span>
+          <p>{translate('components.previz.previz.inspector.4cc830b3')}</p>
         </div>
       )}
       {!node && shot ? (
-        <PropertyGroup key={`shot:${shot.id}:${Boolean(node)}`} title="当前镜头 · 硬切" open={!node}>
+        <PropertyGroup key={`shot:${shot.id}:${Boolean(node)}`} title={translate('components.previz.previz.inspector.535a928f')} open={!node}>
           <label className="pv-field">
-            镜头名称
-            <input
-              aria-label="镜头名称"
+            {translate('components.previz.previz.inspector.cd7e8e8c')}<input
+              aria-label={translate('components.previz.previz.inspector.cd7e8e8c')}
               value={shot.name}
               maxLength={120}
               onChange={(e) => updateShot({ name: e.target.value })}
             />
           </label>
           <Choice showLabel
-            label="镜头拍摄机位"
+            label={translate('components.previz.previz.inspector.2243dadf')}
             value={shot.cameraId}
             items={cameraChoices(scene)
               .map((n) => ({ key: n.id, label: n.name }))}
@@ -616,16 +605,13 @@ export function PrevizInspector({
             className="pv-text-button"
             onClick={() => nativeCameraOwner(shot.cameraId) ? onCreateCamera(shot.id) : onSelect(shot.cameraId)}
           >
-            {nativeCameraOwner(shot.cameraId) ? "复制为可编辑机位" : "编辑此机位"}
+            {nativeCameraOwner(shot.cameraId) ? translate('components.previz.previz.inspector.69e47546') : translate('components.previz.previz.inspector.db9fc6ea')}
           </button>
           <p className="pv-help">
-            {(shot.startFrame / 30).toFixed(2)}s —{" "}
-            {(shot.endFrameExclusive / 30).toFixed(2)}s ·{" "}
-            {shot.endFrameExclusive - shot.startFrame} 帧
-          </p>
+            {translate('components.previz.previz.inspector.f216c62b', { p0: ((shot.startFrame / 30).toFixed(2)) ?? '', p1: ((shot.endFrameExclusive / 30).toFixed(2)) ?? '', p2: (shot.endFrameExclusive - shot.startFrame) })}</p>
           {scene.shots.indexOf(shot) < scene.shots.length - 1 ? (
             <NumberField
-              label="切镜时间（秒）"
+              label={translate('components.previz.previz.inspector.05efb283')}
               value={shot.endFrameExclusive / 30}
               min={(shot.startFrame + 1) / 30}
               max={
@@ -648,7 +634,7 @@ export function PrevizInspector({
                   next = {
                     ...shot,
                     id: uid(),
-                    name: `${shot.name} · 后半`,
+                    name: translate('components.previz.previz.inspector.e47a6902', { p0: (shot.name) ?? '' }),
                     startFrame: middle,
                   };
                 const shots = scene.shots.flatMap((s) =>
@@ -662,8 +648,7 @@ export function PrevizInspector({
                 onShot(next.id);
               }}
             >
-              拆分镜头
-            </button>
+              {translate('components.previz.previz.inspector.516b0409')}</button>
             <button
               className="pv-secondary"
               disabled={scene.shots.length === 1}
@@ -680,8 +665,7 @@ export function PrevizInspector({
                 onShot(shots[Math.max(0, index - 1)].id);
               }}
             >
-              合并移除
-            </button>
+              {translate('components.previz.previz.inspector.5f343673')}</button>
           </div>
           <div className="pv-row">
             <button
@@ -710,14 +694,12 @@ export function PrevizInspector({
                 ]);
               }}
             >
-              镜头前移
-            </button>
+              {translate('components.previz.previz.inspector.6fd4742b')}</button>
             <button
               className="pv-secondary"
               onClick={() => onCreateCamera(shot.id)}
             >
-              新建此镜头机位
-            </button>
+              {translate('components.previz.previz.inspector.84b853f6')}</button>
           </div>
         </PropertyGroup>
       ) : null}

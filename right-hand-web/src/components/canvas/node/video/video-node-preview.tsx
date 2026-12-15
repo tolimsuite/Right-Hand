@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { MouseEvent, RefObject } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -54,6 +55,7 @@ export function VideoNodePreview({
   onCaptureCurrent?: () => void
   onCaptureLast?: () => void
 }) {
+  const translate = useTranslation()
   const editing = useUiStore((state) => Boolean(nodeId && state.videoClipSession?.nodeId === nodeId))
   const posterOnly = isImagePreviewUrl(mediaUrl)
   const playbackUrl = posterOnly || directPlayback
@@ -86,16 +88,16 @@ export function VideoNodePreview({
     className: 'toolbar-more-menu toolbar-more-menu--canvas',
     selectable: false,
     items: [
-      onCaptureFirst ? { key: 'first', label: '截取首帧' } : null,
-      onCaptureCurrent ? { key: 'current', label: '截取当前帧' } : null,
-      onCaptureLast ? { key: 'last', label: '截取尾帧' } : null
+      onCaptureFirst ? { key: 'first', label: translate('components.canvas.node.video.video.node.preview.cb541a84') } : null,
+      onCaptureCurrent ? { key: 'current', label: translate('components.canvas.node.video.video.node.preview.83474218') } : null,
+      onCaptureLast ? { key: 'last', label: translate('components.canvas.node.video.video.node.preview.6bf0fda3') } : null
     ].filter((item) => item !== null),
     onClick: ({ key }) => {
       if (key === 'first') onCaptureFirst?.()
       if (key === 'current') onCaptureCurrent?.()
       if (key === 'last') onCaptureLast?.()
     }
-  }), [onCaptureCurrent, onCaptureFirst, onCaptureLast])
+  }), [onCaptureCurrent, onCaptureFirst, onCaptureLast, translate])
 
   const hasCaptureMenu = !posterOnly && captureMenu.items && captureMenu.items.length > 0
 
@@ -236,7 +238,7 @@ export function VideoNodePreview({
         <img
           key={posterAttempt}
           src={previewRequested ? playbackUrl : undefined}
-          alt={`${title}视频缩略图`}
+          alt={translate('components.canvas.node.video.video.node.preview.1cc56feb', { p0: (title) ?? '' })}
           draggable={false}
           decoding={directPlayback ? 'async' : 'auto'}
           onLoad={event => {
@@ -252,15 +254,14 @@ export function VideoNodePreview({
           playsInline
           preload={!previewRequested && !hovered && !editing ? 'none' : 'metadata'}
           muted={muted}
-          aria-label={`${title}视频预览`}
+          aria-label={translate('components.canvas.node.video.video.node.preview.1539864c', { p0: (title) ?? '' })}
           onLoadedData={() => { if (directPlayback) setLoad({ url: playbackUrl, failed: false }) }}
           onError={() => { if (directPlayback) setLoad({ url: playbackUrl, failed: true }) }}
           onLoadedMetadata={(event) =>
             onIntrinsicSize?.(event.currentTarget.videoWidth, event.currentTarget.videoHeight)
           }
         >
-          当前浏览器无法播放该视频。
-        </video>
+          {translate('components.canvas.node.video.video.node.preview.f14a595b')}</video>
       )}
       {directPlayback && (!mediaSettled || mediaFailed || !playbackUrl) ? (
         <NodeMediaPlaceholder kind="video" failed={mediaFailed || !playbackUrl} onRetry={playbackUrl ? () => {
@@ -273,22 +274,22 @@ export function VideoNodePreview({
         <button
           type="button"
           className="video-node-preview__play nodrag"
-          aria-label={`预览${title}视频缩略图`}
+          aria-label={translate('components.canvas.node.video.video.node.preview.d5a81ca7', { p0: (title) ?? '' })}
           onClick={(event) => {
             event.stopPropagation()
             onPreview()
           }}
         >
           <PlayCircleOutlined />
-          <span className="node-card__video-placeholder">仅有视频缩略图</span>
+          <span className="node-card__video-placeholder">{translate('components.canvas.node.video.video.node.preview.b9496cca')}</span>
         </button>
       ) : null}
       <div className="image-node-preview__actions nodrag">
-        <Tooltip title="放大预览">
+        <Tooltip title={translate('components.canvas.node.video.video.node.preview.953be6bc')}>
           <button
             type="button"
             className="image-node-preview__action"
-            aria-label="放大预览"
+            aria-label={translate('components.canvas.node.video.video.node.preview.953be6bc')}
             onClick={(event) => {
               event.stopPropagation()
               onPreview()
@@ -298,11 +299,11 @@ export function VideoNodePreview({
           </button>
         </Tooltip>
         {onDownload ? (
-          <Tooltip title="下载">
+          <Tooltip title={translate('components.canvas.node.video.video.node.preview.8bc55578')}>
             <button
               type="button"
               className="image-node-preview__action"
-              aria-label="下载视频"
+              aria-label={translate('components.canvas.node.video.video.node.preview.a2bc5d6e')}
               onClick={(event) => {
                 event.stopPropagation()
                 onDownload()
@@ -321,7 +322,7 @@ export function VideoNodePreview({
           <button
             type="button"
             className="video-node-preview__bar-btn"
-            aria-label={playing ? '暂停' : '播放'}
+            aria-label={playing ? translate('components.canvas.node.video.video.node.preview.706a8603') : translate('components.canvas.node.video.video.node.preview.556ae3cc')}
             onClick={togglePlay}
           >
             {playing ? <PauseOutlined /> : <PlayCircleOutlined />}
@@ -334,14 +335,14 @@ export function VideoNodePreview({
             max={1}
             step={0.001}
             value={progress}
-            aria-label="播放进度"
+            aria-label={translate('components.canvas.node.video.video.node.preview.9da14632')}
             onChange={(event) => seekTo(Number(event.currentTarget.value))}
           />
           <span className="video-node-preview__time">{formatPlaybackClock(duration)}</span>
           <button
             type="button"
             className="video-node-preview__bar-btn"
-            aria-label={muted ? '取消静音' : '静音'}
+            aria-label={muted ? translate('components.canvas.node.video.video.node.preview.ab7216fc') : translate('components.canvas.node.video.video.node.preview.ea7e1e03')}
             onClick={toggleMute}
           >
             {muted ? <AudioMutedOutlined /> : <SoundOutlined />}
@@ -357,7 +358,7 @@ export function VideoNodePreview({
               <button
                 type="button"
                 className="video-node-preview__bar-btn"
-                aria-label="截取画面"
+                aria-label={translate('components.canvas.node.video.video.node.preview.95247f85')}
                 disabled={captureBusy}
                 onClick={(event) => event.stopPropagation()}
               >

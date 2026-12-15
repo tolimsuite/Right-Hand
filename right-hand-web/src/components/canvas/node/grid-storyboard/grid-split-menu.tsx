@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CanvasPopover } from '../../chrome/canvas-popover'
 import { useMemo, useState } from 'react'
 import { AppstoreOutlined, RightOutlined } from '@ant-design/icons'
@@ -17,13 +18,14 @@ export function GridSplitMenu({
   onSelect: (rows: number, columns: number) => void
   onSelectRegion?: () => void
 }) {
+  const translate = useTranslation()
   const [customOpen, setCustomOpen] = useState(false)
   const [hover, setHover] = useState<{ rows: number; cols: number }>({ rows: 1, cols: 1 })
 
   const presets = useMemo(() => GRID_PRESETS, [])
 
   return (
-    <div className="canvas-dropdown-menu canvas-popover-scroll grid-split-menu" role="menu" aria-label="宫格切分">
+    <div className="canvas-dropdown-menu canvas-popover-scroll grid-split-menu" role="menu" aria-label={translate('components.canvas.node.grid.storyboard.grid.split.menu.6ab9a5ef')}>
       {presets.map((item) => (
         <button
           key={item.key}
@@ -38,7 +40,7 @@ export function GridSplitMenu({
       ))}
       <span className="grid-split-menu__divider" aria-hidden />
       {onSelectRegion ? <button type="button" role="menuitem" className="canvas-dropdown-menu__item" onClick={onSelectRegion}>
-        <i aria-hidden><AppstoreOutlined /></i><span>自定义区域</span>
+        <i aria-hidden><AppstoreOutlined /></i><span>{translate('components.canvas.node.grid.storyboard.grid.split.menu.4f0684e8')}</span>
       </button> : null}
       <CanvasPopover
         open={customOpen}
@@ -49,8 +51,8 @@ export function GridSplitMenu({
         mouseEnterDelay={0.08}
         classNames={{ root: POPOVER_CLASS }}
         content={(
-          <div className="grid-custom-panel" aria-label="自定义宫格">
-            <strong>自定义宫格</strong>
+          <div className="grid-custom-panel" aria-label={translate('components.canvas.node.grid.storyboard.grid.split.menu.278ef719')}>
+            <strong>{translate('components.canvas.node.grid.storyboard.grid.split.menu.278ef719')}</strong>
             <div
               className="grid-custom-panel__board"
               style={{ gridTemplateColumns: `repeat(${GRID_MAX_EDGE}, 1fr)` }}
@@ -86,7 +88,7 @@ export function GridSplitMenu({
           className="canvas-dropdown-menu__item grid-split-menu__custom"
         >
           <i aria-hidden><AppstoreOutlined /></i>
-          <span>自定义</span>
+          <span>{translate('components.canvas.node.grid.storyboard.grid.split.menu.4547aaf5')}</span>
           <RightOutlined className="grid-split-menu__chevron" />
         </button>
       </CanvasPopover>

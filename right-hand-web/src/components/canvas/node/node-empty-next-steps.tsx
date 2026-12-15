@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   Fragment,
   forwardRef,
@@ -37,6 +38,7 @@ export const NodeEmptyNextSteps = memo(forwardRef<NodeEmptyNextStepsHandle, {
   onPointerEnter?: (event: ReactPointerEvent<HTMLDivElement>) => void
   onPointerLeave?: (event: ReactPointerEvent<HTMLDivElement>) => void
 }>(function NodeEmptyNextSteps({ nodeId, kind, exiting, onPointerEnter, onPointerLeave }, ref) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const elementRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
@@ -98,12 +100,12 @@ export const NodeEmptyNextSteps = memo(forwardRef<NodeEmptyNextStepsHandle, {
         }
       })
       if (!targetId) {
-        message.warning('当前节点状态已变化，请重新选择空图片节点')
+        message.warning(translate('components.canvas.node.node.empty.next.steps.6805220f'))
         return
       }
     } catch (error: unknown) {
       const detail = error as { msg?: string; message?: string }
-      message.error(detail.msg || detail.message || '图片上传失败')
+      message.error(detail.msg || detail.message || translate('components.canvas.node.node.empty.next.steps.ef0a9a40'))
     } finally {
       setUploading(false)
     }
@@ -113,7 +115,7 @@ export const NodeEmptyNextSteps = memo(forwardRef<NodeEmptyNextStepsHandle, {
     <div
       ref={elementRef}
       className="node-empty-next-steps"
-      aria-label="下一步"
+      aria-label={translate('components.canvas.node.node.empty.next.steps.47f4f00a')}
       aria-hidden={exiting || undefined}
       inert={exiting}
       data-canvas-exiting={exiting ? '' : undefined}
@@ -122,7 +124,7 @@ export const NodeEmptyNextSteps = memo(forwardRef<NodeEmptyNextStepsHandle, {
       onPointerLeave={exiting ? undefined : onPointerLeave}
       onPointerDown={(event) => event.stopPropagation()}
     >
-      <span className="sr-only">下一步</span>
+      <span className="sr-only">{translate('components.canvas.node.node.empty.next.steps.47f4f00a')}</span>
       <div className="node-empty-next-steps__rail canvas-glass-toolbar nodrag nowheel">
         {steps.map((step, index) => (
           <Fragment key={step.id}>
@@ -149,7 +151,6 @@ export const NodeEmptyNextSteps = memo(forwardRef<NodeEmptyNextStepsHandle, {
           </Fragment>
         ))}
       </div>
-      undefined
       <div className="node-empty-next-steps__bridge" aria-hidden />
       <input
         ref={inputRef}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useRef, useState } from 'react'
 import { SwapOutlined } from '@ant-design/icons'
 import { message } from 'antd'
@@ -23,6 +24,7 @@ export function StyleLibraryNodePreview({
   canReplace?: boolean
   onIntrinsicSize?: (width: number, height: number) => void
 }) {
+  const translate = useTranslation()
   const runtime = useCanvasProjectRuntime()
   const [pickerOpen, setPickerOpen] = useState(false)
   const [replacing, setReplacing] = useState(false)
@@ -31,7 +33,7 @@ export function StyleLibraryNodePreview({
   const kind = data.kind
   if (!isMaterialNodeKind(kind)) return null
 
-  const replaceLabel = kind === 'style_library' ? '替换风格' : '替换素材'
+  const replaceLabel = kind === 'style_library' ? translate('components.canvas.node.style.library.node.preview.2c7da99a') : translate('components.canvas.node.style.library.node.preview.b0f22ad1')
   const pending = replacing || data.status === 'queued'
   const replace = async (pick: MaterialPick) => {
     if (pick.kind !== 'node' || pick.nodeKind !== kind || inFlight.current || (runtime && !runtime.canMutate)) return
@@ -53,7 +55,7 @@ export function StyleLibraryNodePreview({
         : { ...pick.data, errorMessage: undefined }
       if (isCurrent()) useUiStore.getState().updateNodeData(nodeId, patch, true)
     } catch (error) {
-      if (isCurrent()) message.error(apiErrorMessage(error, '替换素材失败，请重试'))
+      if (isCurrent()) message.error(apiErrorMessage(error, translate('components.canvas.node.style.library.node.preview.53863ba1')))
     } finally {
       inFlight.current = false
       setReplacing(false)
@@ -71,14 +73,14 @@ export function StyleLibraryNodePreview({
           onError={() => setFailedUrl(data.mediaUrl)}
           onLoad={(event) => onIntrinsicSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
         />
-      ) : <p className="style-library-preview__empty">素材预览不可用</p>}
+      ) : <p className="style-library-preview__empty">{translate('components.canvas.node.style.library.node.preview.2c23ea78')}</p>}
       {pending || data.errorMessage ? (
         <p className="style-library-preview__status" role="status">
-          {pending ? '正在准备素材…' : data.errorMessage}
+          {pending ? translate('components.canvas.node.style.library.node.preview.7b9d12a0') : data.errorMessage}
         </p>
       ) : null}
       {canReplace ? (
-        <CanvasTooltip title={pending ? '素材正在准备' : replaceLabel}>
+        <CanvasTooltip title={pending ? translate('components.canvas.node.style.library.node.preview.a75ec38e') : replaceLabel}>
           <button
             type="button"
             className="style-library-preview__replace nodrag nopan"

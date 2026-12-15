@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { DownloadOutlined, ExpandAltOutlined } from '@ant-design/icons'
 import { useRef, useState } from 'react'
 import { useMediaInView } from '@/hooks/studio/use-media-in-view'
@@ -21,6 +22,7 @@ export function ImageNodePreview({
   onPreview: () => void
   onDownload: () => void
 }) {
+  const translate = useTranslation()
   const host = useRef<HTMLDivElement>(null)
   const image = useRef<HTMLImageElement>(null)
   const [attempt, setAttempt] = useState(0)
@@ -37,7 +39,7 @@ export function ImageNodePreview({
         data-source-image="true"
         src={requested ? mediaUrl : undefined}
         decoding={deferOffscreen ? 'async' : 'auto'}
-        alt={`${title}预览`}
+        alt={translate('components.canvas.node.image.image.node.preview.9fcebed8', { p0: (title) ?? '' })}
         draggable={false}
         style={deferOffscreen && (!settled || failed) ? { visibility: 'hidden' } : undefined}
         onError={event => { if (deferOffscreen && event.currentTarget === image.current) setLoad({ key: loadKey, failed: true }) }}
@@ -51,11 +53,11 @@ export function ImageNodePreview({
         ? <NodeMediaPlaceholder kind="image" failed={failed} onRetry={() => setAttempt(value => value + 1)} />
         : null}
       <div className="image-node-preview__actions nodrag">
-        <CanvasTooltip title="放大预览">
+        <CanvasTooltip title={translate('components.canvas.node.image.image.node.preview.953be6bc')}>
           <button
             type="button"
             className="image-node-preview__action"
-            aria-label="放大预览"
+            aria-label={translate('components.canvas.node.image.image.node.preview.953be6bc')}
             onClick={(event) => {
               event.stopPropagation()
               onPreview()
@@ -64,11 +66,11 @@ export function ImageNodePreview({
             <ExpandAltOutlined />
           </button>
         </CanvasTooltip>
-        <CanvasTooltip title="下载">
+        <CanvasTooltip title={translate('components.canvas.node.image.image.node.preview.8bc55578')}>
           <button
             type="button"
             className="image-node-preview__action"
-            aria-label="下载图片"
+            aria-label={translate('components.canvas.node.image.image.node.preview.559e6925')}
             onClick={(event) => {
               event.stopPropagation()
               onDownload()

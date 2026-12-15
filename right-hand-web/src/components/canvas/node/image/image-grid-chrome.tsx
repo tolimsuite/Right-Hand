@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppstoreOutlined, CloseOutlined } from '@ant-design/icons'
 import { message } from 'antd'
@@ -31,6 +32,7 @@ function ImageGridBottomToolbarInner({
   node: CanvasNode
   session: ImageEditSession
 }) {
+  const translate = useTranslation()
   const closeImageEditSession = useUiStore((state) => state.closeImageEditSession)
   const addNode = useUiStore((state) => state.addNode)
   const canvasRuntime = useCanvasProjectRuntime()
@@ -52,20 +54,20 @@ function ImageGridBottomToolbarInner({
   const rows = Math.max(1, session.gridRows ?? 1)
   const columns = Math.max(1, session.gridColumns ?? 1)
   const selected = useMemo(() => uniqueGridCells(session.selectedCells ?? []), [session.selectedCells])
-  const gridLabel = selected.length ? `${rows}×${columns}` : '请选择宫格'
+  const gridLabel = selected.length ? `${rows}×${columns}` : translate('components.canvas.node.image.image.grid.chrome.0729e8b7')
 
   const createStoryboard = useCallback(async () => {
     if (busyRef.current) return
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源图片')
+      message.warning(translate('components.canvas.node.image.image.grid.chrome.9657b90a'))
       return
     }
     if (!regionMode && !selected.length) {
-      message.warning('请至少选择一个宫格')
+      message.warning(translate('components.canvas.node.image.image.grid.chrome.f380f51f'))
       return
     }
     if (canvasRuntime && !canvasRuntime.canMutate) {
-      message.warning('画布协作连接尚未就绪，暂时不能切分图片')
+      message.warning(translate('components.canvas.node.image.image.grid.chrome.b8361986'))
       return
     }
     busyRef.current = true
@@ -75,56 +77,56 @@ function ImageGridBottomToolbarInner({
     let resultReady = false
     try {
       if (regionMode) {
-        if (!session.regionSelected || !sourceSize || !canvasRuntime) throw new Error('请在原图上拖动选择有效区域')
+        if (!session.regionSelected || !sourceSize || !canvasRuntime) throw new Error(translate('components.canvas.node.image.image.grid.chrome.bb356922'))
         const left = Math.round(session.rect.x * sourceSize.width)
         const top = Math.round(session.rect.y * sourceSize.height)
         const right = Math.round((session.rect.x + session.rect.w) * sourceSize.width)
         const bottom = Math.round((session.rect.y + session.rect.h) * sourceSize.height)
         const region = { x: left, y: top, width: right - left, height: bottom - top }
         if (region.width < 1 || region.height < 1 || left < 0 || top < 0 || right > sourceSize.width || bottom > sourceSize.height) {
-          throw new Error('自定义区域必须在原图像素范围内')
+          throw new Error(translate('components.canvas.node.image.image.grid.chrome.31c5a68a'))
         }
         await runRequestSingleFlight(`image-region:${useUiStore.getState().scopeKey}:${node.id}:${JSON.stringify(region)}`, async () => {
           const position = placeNodeWithoutOverlap({ x: node.position.x + 310, y: node.position.y },
             { width: 240, height: 180 }, useUiStore.getState().nodes.map(toNodeRect))
           targetId = addNode('image', position, {
-            title: `${node.data.title} · 区域裁切`, subtitle: `由 ${node.data.title} 裁切`,
+            title: translate('components.canvas.node.image.image.grid.chrome.8eb2b7b0', { p0: (node.data.title) ?? '' }), subtitle: translate('components.canvas.node.image.image.grid.chrome.3c645341', { p0: (node.data.title) ?? '' }),
             zoneId: node.data.zoneId, status: 'generating', mediaKind: 'image', imagePurpose: 'crop',
             prompt: node.data.prompt, composerHidden: true, canvasTransient: true,
-            resultSummary: '正在切分原图区域'
+            resultSummary: translate('components.canvas.node.image.image.grid.chrome.f1c123c5')
           }, { nodeId: node.id, role: 'source', kind: 'reference' })
           closeImageEditSession(session)
           const result = await canvasRuntime.splitImageRegion(node.id, region)
           const output = result.outputs[0]
-          if (!output?.resourceId || result.outputs.length !== 1) throw new Error('区域切分结果不完整')
+          if (!output?.resourceId || result.outputs.length !== 1) throw new Error(translate('components.canvas.node.image.image.grid.chrome.36aaf398'))
           const store = useUiStore.getState()
           if (store.scopeKey !== scopeKey || !store.nodes.some((item) => item.id === targetId)) return
           const source = store.nodes.find((item) => item.id === node.id)
-          if (!source || source.data.mediaUrl !== node.data.mediaUrl) throw new Error('原图已变化，切分结果未加入画布')
+          if (!source || source.data.mediaUrl !== node.data.mediaUrl) throw new Error(translate('components.canvas.node.image.image.grid.chrome.865e523d'))
           const sourceResourceId = canvasRuntime.nodeResources(node.id).find((item) => item.mediaType === 'IMAGE' && item.resourceUrl === source.data.mediaUrl)?.resourceId
-          if (!sourceResourceId) throw new Error('原图资源登记尚未完成')
+          if (!sourceResourceId) throw new Error(translate('components.canvas.node.image.image.grid.chrome.1b2ffaee'))
           store.updateNodeData(targetId!, {
             status: 'success', canvasTransient: false, errorMessage: undefined,
             mediaUrl: output.resourceUrl, mediaAspectRatio: output.width / output.height,
             canvasResourceIds: [String(output.resourceId)], canvasPrimaryResourceId: String(output.resourceId),
             imageSplitOrigin: { sourceNodeId: source.id, sourceResourceId: String(sourceResourceId), x: output.x, y: output.y, width: output.width, height: output.height },
-            resultSummary: '原像素区域裁切'
+            resultSummary: translate('components.canvas.node.image.image.grid.chrome.dbaef63d')
           })
           resultReady = true
           await canvasRuntime.saveNow()
         })
-        if (resultReady) message.success('已创建原像素区域节点（无模型扣费）')
+        if (resultReady) message.success(translate('components.canvas.node.image.image.grid.chrome.c39dd07a'))
         closeImageEditSession(session)
         return
       }
       await runRequestSingleFlight(`image-grid-group:${useUiStore.getState().scopeKey}:${node.id}:${rows}x${columns}:${JSON.stringify(selected)}`, async () => {
         const position = resolveGridStoryboardNodePosition(node)
         targetId = addNode('image', position, {
-          title: `${node.data.title} · 宫格分镜`, subtitle: `由 ${node.data.title} 切分`,
+          title: translate('components.canvas.node.image.image.grid.chrome.8ffffc74', { p0: (node.data.title) ?? '' }), subtitle: translate('components.canvas.node.image.image.grid.chrome.b890638c', { p0: (node.data.title) ?? '' }),
           zoneId: node.data.zoneId, status: 'generating', mediaKind: 'image',
           imagePurpose: 'grid_storyboard', prompt: node.data.prompt,
           storyboardId: node.data.storyboardId, generationOptions: node.data.generationOptions,
-          composerHidden: true, canvasTransient: true, resultSummary: '正在切分宫格'
+          composerHidden: true, canvasTransient: true, resultSummary: translate('components.canvas.node.image.image.grid.chrome.2433f32b')
         }, { nodeId: node.id, role: 'source', kind: 'reference' })
         closeImageEditSession(session)
         const uploads = canvasRuntime
@@ -137,12 +139,12 @@ function ImageGridBottomToolbarInner({
               title: `${item.row! + 1}-${item.col! + 1}`
             }))
           : await uploadSelectedGridCells(node.data.mediaUrl!, rows, columns, selected, node.data.title)
-        if (uploads.length !== selected.length) throw new Error('切分结果数量不完整，请刷新后重试')
+        if (uploads.length !== selected.length) throw new Error(translate('components.canvas.node.image.image.grid.chrome.c25af329'))
         const store = useUiStore.getState()
         if (store.scopeKey !== scopeKey || !store.nodes.some((item) => item.id === targetId)) return
         const source = store.nodes.find((item) => item.id === node.id)
-        if (!source) throw new Error('源图片节点已删除，切分结果未加入画布')
-        if (source.data.mediaUrl !== node.data.mediaUrl) throw new Error('原图片已变化，请重新切分')
+        if (!source) throw new Error(translate('components.canvas.node.image.image.grid.chrome.b3c8d4cf'))
+        if (source.data.mediaUrl !== node.data.mediaUrl) throw new Error(translate('components.canvas.node.image.image.grid.chrome.9cf99c2c'))
         const payload = buildGridStoryboardPayload({
           rows,
           columns,
@@ -163,16 +165,16 @@ function ImageGridBottomToolbarInner({
         resultReady = true
         if (canvasRuntime) await canvasRuntime.saveNow()
       })
-      if (resultReady) message.success('已创建宫格分镜组（无模型扣费）')
+      if (resultReady) message.success(translate('components.canvas.node.image.image.grid.chrome.870bff92'))
       closeImageEditSession(session)
     } catch (error: unknown) {
-      const errorMessage = (error as Error)?.message || '切分失败，请从原图重试'
+      const errorMessage = (error as Error)?.message || translate('components.canvas.node.image.image.grid.chrome.c0bd18da')
       const store = useUiStore.getState()
       if (store.scopeKey !== scopeKey) return
       if (!resultReady && targetId && store.nodes.some((item) => item.id === targetId)) {
         store.updateNodeData(targetId, { status: 'failed', errorMessage, resultSummary: errorMessage })
       }
-      message.error(resultReady ? `切分已完成，但画布保存失败：${errorMessage}` : errorMessage)
+      message.error(resultReady ? translate('components.canvas.node.image.image.grid.chrome.4029ff2f', { p0: (errorMessage) ?? '' }) : errorMessage)
     } finally {
       busyRef.current = false
       setBusy(false)
@@ -188,18 +190,18 @@ function ImageGridBottomToolbarInner({
     regionMode,
     session.regionSelected,
     session.rect,
-    sourceSize
+    sourceSize, translate
   ])
 
   return (
     <div className="image-tool-bar image-tool-bar--grid image-tool-bar--chrome">
-      <button type="button" aria-label="关闭宫格切分" onClick={() => closeImageEditSession()}>
+      <button type="button" aria-label={translate('components.canvas.node.image.image.grid.chrome.178c3e48')} onClick={() => closeImageEditSession()}>
         <CloseOutlined />
       </button>
       <span className="image-tool-bar__divider" />
       <span className="image-tool-bar__ghost-label">
         <AppstoreOutlined aria-hidden />
-        {regionMode ? '自定义区域' : gridLabel}
+        {regionMode ? translate('components.canvas.node.image.image.grid.chrome.4f0684e8') : gridLabel}
       </span>
       <button
         type="button"
@@ -207,7 +209,7 @@ function ImageGridBottomToolbarInner({
         disabled={busy || (regionMode ? !session.regionSelected || !sourceSize : !selected.length) || Boolean(canvasRuntime && !canvasRuntime.canMutate)}
         onClick={() => { void createStoryboard() }}
       >
-        {regionMode ? '创建裁切节点' : '创建分镜组'}
+        {regionMode ? translate('components.canvas.node.image.image.grid.chrome.1a12c7e0') : translate('components.canvas.node.image.image.grid.chrome.5c3fe56f')}
       </button>
     </div>
   )

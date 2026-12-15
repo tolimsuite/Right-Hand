@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   AppstoreOutlined,
   CloudUploadOutlined,
@@ -42,6 +43,7 @@ export function FrameBreakdownNode({
   nodeId: string
   data: NodeData
 }) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const inputRef = useRef<HTMLInputElement>(null)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -62,29 +64,29 @@ export function FrameBreakdownNode({
   const readOnly = Boolean(canvasRuntime && !canvasRuntime.canEdit)
   const dimensions = normalizeFrameBreakdownDimensions(nodeData.frameBreakdown?.dimensions)
   const mediaUrl = pendingPreviewUrl || sourceNode?.data.mediaUrl || nodeData.mediaUrl || ''
-  const sourceTitle = sourceNode?.data.title || nodeData.frameBreakdown?.sourceTitle || '本地视频'
+  const sourceTitle = sourceNode?.data.title || nodeData.frameBreakdown?.sourceTitle || translate('components.canvas.node.frame.breakdown.node.da5277e8')
   const uploading = uploadProgress !== null
 
   const menuItems = useMemo<CanvasDropdownItem[]>(() => [
     {
       key: 'upload',
-      label: '上传视频',
+      label: translate('components.canvas.node.frame.breakdown.node.dbead6dc'),
       icon: <CloudUploadOutlined />,
       disabled: readOnly || uploading,
-      disabledHint: readOnly ? '当前为只读画布' : undefined
+      disabledHint: readOnly ? translate('components.canvas.node.frame.breakdown.node.5de30c41') : undefined
     },
     {
       key: 'canvas',
-      label: '从画布选择',
+      label: translate('components.canvas.node.frame.breakdown.node.1c8da507'),
       icon: <StudioChromeIcon name="reference" fallback={<SelectOutlined />} />,
       disabled: readOnly || !hasCanvasVideos || uploading,
       disabledHint: readOnly
-        ? '当前为只读画布'
+        ? translate('components.canvas.node.frame.breakdown.node.5de30c41')
         : !hasCanvasVideos
-          ? '画布中暂无可用的视频节点'
+          ? translate('components.canvas.node.frame.breakdown.node.8705ef0c')
           : undefined
     }
-  ], [hasCanvasVideos, readOnly, uploading])
+  ], [hasCanvasVideos, readOnly, uploading, translate])
 
   const selectSourceAction = (key: string) => {
     if (key === 'upload') {
@@ -102,7 +104,7 @@ export function FrameBreakdownNode({
       placement="bottom"
       open={menuOpen}
       onOpenChange={setMenuOpen}
-      ariaLabel="选择逐帧拉片视频来源"
+      ariaLabel={translate('components.canvas.node.frame.breakdown.node.7e62340e')}
     />
   )
 
@@ -111,7 +113,7 @@ export function FrameBreakdownNode({
     event.target.value = ''
     if (!file || uploading || readOnly) return
     if (!file.type.startsWith('video/')) {
-      message.error('请选择视频文件')
+      message.error(translate('components.canvas.node.frame.breakdown.node.3c7a3892'))
       return
     }
 
@@ -125,7 +127,7 @@ export function FrameBreakdownNode({
       const remoteUrl = resource?.resourceUrl || (
         canvasRuntime ? null : await uploadVideoToOssWithToast(file, setUploadProgress)
       )
-      if (!remoteUrl) throw new Error('视频上传未返回有效地址')
+      if (!remoteUrl) throw new Error(translate('components.canvas.node.frame.breakdown.node.73ae9bea'))
       const resourceId = resource?.resourceId ? String(resource.resourceId) : undefined
       setFrameBreakdownSource(nodeId, {
         title: file.name,
@@ -133,10 +135,10 @@ export function FrameBreakdownNode({
         resourceIds: resourceId ? [resourceId] : [],
         primaryResourceId: resourceId
       })
-      message.success('视频已添加，可以选择拆解维度')
+      message.success(translate('components.canvas.node.frame.breakdown.node.16b9f276'))
     } catch (error: unknown) {
       const detail = error as { msg?: string; message?: string }
-      message.error(detail.msg || detail.message || '视频上传失败')
+      message.error(detail.msg || detail.message || translate('components.canvas.node.frame.breakdown.node.2da8f3f1'))
     } finally {
       revokeObjectUrl(previewUrl)
       setPendingPreviewUrl(null)
@@ -171,18 +173,18 @@ export function FrameBreakdownNode({
   }
 
   return (
-    <section className="frame-breakdown nowheel" aria-label="逐帧拉片配置">
+    <section className="frame-breakdown nowheel" aria-label={translate('components.canvas.node.frame.breakdown.node.9eea1c7d')}>
       <header className="frame-breakdown__header">
         <span className="frame-breakdown__mark"><VideoCameraAddOutlined /></span>
         <div>
-          <strong>逐帧拉片</strong>
-          <small>反向解析成片结构</small>
+          <strong>{translate('components.canvas.node.frame.breakdown.node.dbe2873e')}</strong>
+          <small>{translate('components.canvas.node.frame.breakdown.node.0491c4a7')}</small>
         </div>
-        <span className="frame-breakdown__badge">分析工作台</span>
+        <span className="frame-breakdown__badge">{translate('components.canvas.node.frame.breakdown.node.4148c87f')}</span>
       </header>
 
       <div className="frame-breakdown__section-label">
-        <span>视频素材</span>
+        <span>{translate('components.canvas.node.frame.breakdown.node.725005ce')}</span>
         {mediaUrl ? <CanvasTooltip title={sourceTitle}><small>{sourceTitle}</small></CanvasTooltip> : null}
       </div>
 
@@ -199,14 +201,14 @@ export function FrameBreakdownNode({
             loop
             playsInline
             preload="metadata"
-            aria-label={`${sourceTitle}预览`}
+            aria-label={translate('components.canvas.node.frame.breakdown.node.9fcebed8', { p0: (sourceTitle) ?? '' })}
           />
-          <span className="frame-breakdown__play-hint"><PlayCircleOutlined /> 悬停预览</span>
+          <span className="frame-breakdown__play-hint"><PlayCircleOutlined /> {translate('components.canvas.node.frame.breakdown.node.d0f066a8')}</span>
           {sourceMenu(
             <button
               type="button"
               className="frame-breakdown__replace nodrag"
-              aria-label="替换拉片视频"
+              aria-label={translate('components.canvas.node.frame.breakdown.node.252274db')}
               disabled={readOnly || uploading}
             >
               {uploading ? <LoadingOutlined spin /> : <SwapOutlined />}
@@ -221,16 +223,16 @@ export function FrameBreakdownNode({
       ) : sourceMenu(
         <button type="button" className="frame-breakdown__empty nodrag" disabled={readOnly}>
           <VideoCameraAddOutlined />
-          <strong>添加视频素材</strong>
-          <span>上传视频或从当前画布选择</span>
+          <strong>{translate('components.canvas.node.frame.breakdown.node.691aad60')}</strong>
+          <span>{translate('components.canvas.node.frame.breakdown.node.e85d0309')}</span>
         </button>
       )}
 
       <div className="frame-breakdown__section-label frame-breakdown__section-label--dimensions">
-        <span>拆解维度</span>
-        <small>至少保留一项</small>
+        <span>{translate('components.canvas.node.frame.breakdown.node.279eeb79')}</span>
+        <small>{translate('components.canvas.node.frame.breakdown.node.4c03167e')}</small>
       </div>
-      <div className="frame-breakdown__dimensions" role="group" aria-label="拆解维度">
+      <div className="frame-breakdown__dimensions" role="group" aria-label={translate('components.canvas.node.frame.breakdown.node.279eeb79')}>
         {FRAME_BREAKDOWN_DIMENSIONS.map((item) => {
           const active = dimensions.includes(item.id)
           return (
@@ -254,10 +256,10 @@ export function FrameBreakdownNode({
         type="button"
         className="frame-breakdown__start nodrag"
         disabled={!mediaUrl || uploading || readOnly}
-        onClick={() => message.info('拉片配置已保存，分析服务接入后即可开始拆解')}
+        onClick={() => message.info(translate('components.canvas.node.frame.breakdown.node.8d9b92a3'))}
       >
         <PlayCircleOutlined />
-        <span>{mediaUrl ? '开始拉片' : '添加视频后开始'}</span>
+        <span>{mediaUrl ? translate('components.canvas.node.frame.breakdown.node.b7d9275a') : translate('components.canvas.node.frame.breakdown.node.1ad2d724')}</span>
       </button>
 
       <input

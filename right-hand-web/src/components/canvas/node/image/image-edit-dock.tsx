@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { forwardRef, memo, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import { useUiStore } from '@/stores/canvas/ui'
 import {
@@ -30,6 +31,7 @@ export interface ImageEditDockHandle {
 
 export const ImageEditDock = memo(forwardRef<ImageEditDockHandle>(
   function ImageEditDock(_, ref) {
+  const translate = useTranslation()
     const bottomRef = useRef<HTMLDivElement>(null)
     const topRef = useRef<HTMLDivElement>(null)
     const maskSurfaceRef = useRef<HTMLDivElement>(null)
@@ -124,14 +126,14 @@ export const ImageEditDock = memo(forwardRef<ImageEditDockHandle>(
     if (!session || !node) return null
 
     const ariaLabel = session.mode === 'crop'
-      ? '裁剪操作栏'
+      ? translate('components.canvas.node.image.image.edit.dock.22c11129')
       : session.mode === 'expand'
-        ? '扩图操作栏'
+        ? translate('components.canvas.node.image.image.edit.dock.25c90a02')
         : session.mode === 'grid'
-          ? '宫格切分操作栏'
+          ? translate('components.canvas.node.image.image.edit.dock.44da893b')
           : session.mode === 'erase'
-            ? '擦除操作栏'
-            : '重绘操作栏'
+            ? translate('components.canvas.node.image.image.edit.dock.ee9b3cd1')
+            : translate('components.canvas.node.image.image.edit.dock.37260d9a')
 
     return (
       <>
@@ -158,7 +160,7 @@ export const ImageEditDock = memo(forwardRef<ImageEditDockHandle>(
             ref={topRef}
             className={`image-edit-dock image-edit-dock--top image-edit-dock--${session.mode} nodrag nowheel`}
             role="toolbar"
-            aria-label={`${ariaLabel}·顶部`}
+            aria-label={translate('components.canvas.node.image.image.edit.dock.8449c9db', { p0: (ariaLabel) ?? '' })}
             style={{ left: -9999, top: 0 }}
             onPointerDown={(event) => event.stopPropagation()}
             onWheel={(event) => event.stopPropagation()}

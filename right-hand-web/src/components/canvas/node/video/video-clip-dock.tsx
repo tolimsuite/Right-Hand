@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { requestNodeToolFocus } from '@/utils/studio/canvas-focus'
 
 import { CloseOutlined } from '@ant-design/icons'
@@ -20,6 +21,7 @@ export interface VideoClipDockHandle {
 
 export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
   function VideoClipDock(_, ref) {
+  const translate = useTranslation()
     const rootRef = useRef<HTMLDivElement>(null)
     const transformRef = useRef<VideoClipDockHandle>(null)
     const session = useUiStore((state) => state.videoClipSession)
@@ -53,7 +55,7 @@ export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
     const confirmContinuation = () => {
       const source = useUiStore.getState().nodes.find((item) => item.id === session.nodeId)
       if (!source?.data.mediaUrl) {
-        message.warning('请先上传或生成源视频')
+        message.warning(translate('components.canvas.node.video.video.clip.dock.bf5fd8f3'))
         closeSession()
         return
       }
@@ -65,8 +67,8 @@ export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
       )
       const promptContext = videoOperationPromptLead('continuation', source.data.title)
       const targetId = addNode('video', position, {
-        title: `续写 ${source.data.title}`,
-        subtitle: `由 ${source.data.title} 发起`,
+        title: translate('components.canvas.node.video.video.clip.dock.f82bd2d6', { p0: (source.data.title) ?? '' }),
+        subtitle: translate('components.canvas.node.video.video.clip.dock.9ff1ba15', { p0: (source.data.title) ?? '' }),
         zoneId: source.data.zoneId,
         status: 'empty',
         mediaKind: 'video',
@@ -80,7 +82,7 @@ export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
           clipRange: session.range,
           promptContext
         },
-        resultSummary: '填写续写内容后生成视频'
+        resultSummary: translate('components.canvas.node.video.video.clip.dock.68dad82f')
       })
       addConnection({ source: source.id, target: targetId, sourceHandle: null, targetHandle: null }, 'reference')
       closeSession()
@@ -95,7 +97,7 @@ export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
         ref={rootRef}
         className="video-clip-dock nodrag nopan nowheel"
         role="toolbar"
-        aria-label="智能续写片段选择"
+        aria-label={translate('components.canvas.node.video.video.clip.dock.0ee2185e')}
         style={{ left: -9999, top: 0 }}
         onPointerDown={(event) => event.stopPropagation()}
         onWheel={(event) => event.stopPropagation()}
@@ -103,7 +105,7 @@ export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
         <button
           type="button"
           className="video-clip-dock__close"
-          aria-label="关闭智能续写片段选择"
+          aria-label={translate('components.canvas.node.video.video.clip.dock.a9028eb6')}
           onClick={() => closeSession()}
         >
           <CloseOutlined />
@@ -119,8 +121,7 @@ export const VideoClipDock = memo(forwardRef<VideoClipDockHandle>(
           className="video-clip-dock__confirm"
           onClick={confirmContinuation}
         >
-          确认续写
-        </button>
+          {translate('components.canvas.node.video.video.clip.dock.32b633d0')}</button>
       </div>
     )
   }

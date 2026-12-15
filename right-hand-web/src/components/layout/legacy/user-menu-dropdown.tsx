@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
@@ -42,6 +43,7 @@ export const UserMenuDropdown = forwardRef<UserMenuDropdownHandle, UserMenuDropd
     { open, floatingStyle = {}, onFaq, onBilling, onRecharge, onCreditConsume, onNotifications, onInvite },
     ref
   ) {
+  const translate = useTranslation()
     const user = useUserStore((s) => s.user)
     const unreadCount = useUnreadStudioNotifications()
     const { invitePromotionEnabled, loadPublicConfig } = useAuthPublicConfig()
@@ -60,7 +62,7 @@ export const UserMenuDropdown = forwardRef<UserMenuDropdownHandle, UserMenuDropd
       if (name) return name
       if (u?.email?.trim()) return u.email.trim()
       if (u?.id) return `ID${u.id}`
-      return '用户'
+      return translate('components.layout.legacy.user.menu.dropdown.71e58efe')
     })()
 
     const menuCardUserSub = (() => {
@@ -93,7 +95,7 @@ export const UserMenuDropdown = forwardRef<UserMenuDropdownHandle, UserMenuDropd
         className="user-menu-dropdown"
         style={floatingStyle as CSSProperties}
         role="menu"
-        aria-label="用户菜单"
+        aria-label={translate('components.layout.legacy.user.menu.dropdown.1357d709')}
       >
         <div className="user-menu-dropdown__header">
           <div className="user-menu-dropdown__avatar" aria-hidden="true">
@@ -118,7 +120,7 @@ export const UserMenuDropdown = forwardRef<UserMenuDropdownHandle, UserMenuDropd
               onClick={onRecharge}
             >
               <WalletOutlined aria-hidden />
-              <span>积分充值</span>
+              <span>{translate('components.layout.legacy.user.menu.dropdown.a966e5ef')}</span>
             </button>
           ) : null}
           {invitePromotionEnabled ? (
@@ -129,12 +131,12 @@ export const UserMenuDropdown = forwardRef<UserMenuDropdownHandle, UserMenuDropd
               onClick={onInvite}
             >
               <GiftOutlined aria-hidden />
-              <span>邀请有礼</span>
+              <span>{translate('components.layout.legacy.user.menu.dropdown.4c8a9032')}</span>
             </button>
           ) : null}
           <button type="button" className="user-menu-dropdown__item" role="menuitem" onClick={onFaq}>
             <QuestionCircleOutlined aria-hidden />
-            <span>常见问题</span>
+            <span>{translate('components.layout.legacy.user.menu.dropdown.0767b0a0')}</span>
           </button>
           <button
             type="button"
@@ -143,7 +145,7 @@ export const UserMenuDropdown = forwardRef<UserMenuDropdownHandle, UserMenuDropd
             onClick={onBilling}
           >
             <DollarCircleOutlined aria-hidden />
-            <span>计费说明</span>
+            <span>{translate('components.layout.legacy.user.menu.dropdown.28b0728e')}</span>
           </button>
           {onCreditConsume ? (
             <button
@@ -153,12 +155,12 @@ export const UserMenuDropdown = forwardRef<UserMenuDropdownHandle, UserMenuDropd
               onClick={onCreditConsume}
             >
               <HistoryOutlined aria-hidden />
-              <span>消耗明细</span>
+              <span>{translate('components.layout.legacy.user.menu.dropdown.c4fe1ae6')}</span>
             </button>
           ) : null}
           <button type="button" className="user-menu-dropdown__item" role="menuitem" onClick={onNotifications}>
             <BellOutlined />
-            <span>消息通知</span>
+            <span>{translate('components.layout.legacy.user.menu.dropdown.adf241f4')}</span>
             <NotificationBadge count={unreadCount} />
           </button>
         </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect } from 'react'
 import { message } from 'antd'
 import { useCanvasProjectRuntime } from '@/components/studio/free/canvas-project-runtime-context'
@@ -10,6 +11,7 @@ import { applyLayerSplitSuccess } from '@/utils/studio/layer-split-submit'
 const inFlight = new Set<string>()
 
 export function CanvasLayerSplitRecovery() {
+  const translate = useTranslation()
   const runtime = useCanvasProjectRuntime()
   const tasks = useUiStore((state) => state.tasks)
   const scopeKey = useUiStore((state) => state.scopeKey)
@@ -37,7 +39,7 @@ export function CanvasLayerSplitRecovery() {
             if (data) break
             await new Promise((resolve) => window.setTimeout(resolve, 2000))
           }
-          if (!data) throw new Error('图层结果仍在持久化，请稍后重新进入画布恢复')
+          if (!data) throw new Error(translate('components.canvas.node.image.layer.split.canvas.layer.split.recovery.68d1d009'))
           const state = useUiStore.getState()
           const node = state.nodes.find((item) => item.id === candidate.id)
           if (state.scopeKey !== scopeKey || !node || node.data.layerSeparation
@@ -51,7 +53,7 @@ export function CanvasLayerSplitRecovery() {
           await saveNow()
         } catch (error: unknown) {
           if (useUiStore.getState().scopeKey === scopeKey) {
-            message.error(error instanceof Error ? error.message : '图层结果恢复失败')
+            message.error(error instanceof Error ? error.message : translate('components.canvas.node.image.layer.split.canvas.layer.split.recovery.7e8d8b55'))
           }
         } finally {
           inFlight.delete(key)

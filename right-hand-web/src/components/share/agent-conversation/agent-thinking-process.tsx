@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   AppstoreOutlined,
   BulbOutlined,
@@ -57,6 +58,7 @@ function ThinkingStepRow({
   durationSeconds?: number
   shimmer?: boolean
 }) {
+  useTranslation()
   return (
     <div className={`agent-thinking-step is-${step.status}`}>
       <span className="agent-thinking-step__icon">
@@ -84,6 +86,7 @@ function ThinkingReasoningViewport({
   reasoning?: string | null
   live: boolean
 }) {
+  useTranslation()
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const preview = resolveAgentReasoningPreview(String(reasoning || ''), live)
   const text = preview.text
@@ -121,6 +124,7 @@ function ThinkingProcessBody({
   reasoning?: string | null
   live: boolean
 }) {
+  const translate = useTranslation()
   const doneSteps = trace.steps.filter((step) => step.status === 'done')
   const activeStep = trace.activeStep
   const showOrganizing = live && trace.showOrganizing && (!activeStep || activeStep.kind === 'organize')
@@ -130,7 +134,7 @@ function ThinkingProcessBody({
     <div className="agent-thinking-process__body">
       {trace.operationCount > 0 ? (
         <p className="agent-thinking-process__summary">
-          {live ? `已完成 ${doneSteps.length} 个操作` : `已完成 ${trace.operationCount} 个操作`}
+          {live ? translate('components.share.agent.conversation.agent.thinking.process.1e3c9e98', { p0: (doneSteps.length) ?? '' }) : translate('components.share.agent.conversation.agent.thinking.process.1e3c9e98', { p0: (trace.operationCount) ?? '' })}
         </p>
       ) : null}
       {(live ? doneSteps : trace.steps).map((step) => (
@@ -147,7 +151,7 @@ function ThinkingProcessBody({
           <span className="agent-thinking-step__icon">
             <LoadingOutlined spin aria-hidden />
           </span>
-          <span className="agent-thinking-step__label is-shimmer">整理中…</span>
+          <span className="agent-thinking-step__label is-shimmer">{translate('components.share.agent.conversation.agent.thinking.process.c9d9df01')}</span>
           <span className="agent-thinking-step__duration">{elapsedSeconds}s</span>
         </div>
       ) : null}
@@ -165,6 +169,7 @@ export function AgentThinkingProcess({
   className = '',
   collapsibleLive = false
 }: AgentThinkingProcessProps) {
+  const translate = useTranslation()
   const [expanded, setExpanded] = useState(live)
   const elapsedSeconds = useAgentThinkingElapsed(startedAt, live, completedAt)
   const trace = resolveAgentThinkingTrace({
@@ -202,7 +207,7 @@ export function AgentThinkingProcess({
             <span className="agent-thinking-step__icon">
               <LoadingOutlined spin aria-hidden />
             </span>
-            <span className="agent-thinking-step__label is-shimmer">整理中…</span>
+            <span className="agent-thinking-step__label is-shimmer">{translate('components.share.agent.conversation.agent.thinking.process.c9d9df01')}</span>
             <span className="agent-thinking-step__duration">{elapsedSeconds}s</span>
           </div>
         ) : null}
@@ -220,7 +225,7 @@ export function AgentThinkingProcess({
       onToggle={(event) => setExpanded(event.currentTarget.open)}
     >
       <summary>
-        <span>{live ? `正在处理 · ${totalSeconds}s` : `处理了 ${totalSeconds}s`}</span>
+        <span>{live ? translate('components.share.agent.conversation.agent.thinking.process.2910b910', { p0: (totalSeconds) ?? '' }) : translate('components.share.agent.conversation.agent.thinking.process.34e673ed', { p0: (totalSeconds) ?? '' })}</span>
         <DownOutlined className="agent-thinking-process__chevron" aria-hidden />
       </summary>
       <ThinkingProcessBody

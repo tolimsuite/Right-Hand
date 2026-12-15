@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useStudioNotifications, useUnreadStudioNotifications } from '@/hooks/studio/use-notifications'
 import { NotificationBadge } from "@/components/share/feedback/notification-badge"
 
@@ -44,6 +45,7 @@ const navActiveBgUrl = `url("${assetUrl(navActiveBgMod)}")`
 type NavKey = 'gallery' | 'works' | 'assets'
 
 export function HomeLegacyShell({ children }: { children: ReactNode }) {
+  const translate = useTranslation()
   const pathname = usePathname()
   const router = useRouter()
   const token = useUserStore((s) => s.token)
@@ -81,10 +83,10 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
     if (!u) return ''
     const raw = u.id?.length ? String(u.id) : ''
     const id = raw ? `ID${raw}` : ''
-    return id || u.username || '用户'
+    return id || u.username || translate('components.layout.home.legacy.shell.71e58efe')
   })()
 
-  const userNameLabel = user?.username || '用户'
+  const userNameLabel = user?.username || translate('components.layout.home.legacy.shell.71e58efe')
 
   const userSubLabel = (() => {
     const u = user
@@ -183,9 +185,15 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
     >
       <HtmlShellClass classes="home-page-shell app-shell-create" />
       <div className="home-page">
-        <aside className="sidebar" aria-label="主导航">
+        <aside className="sidebar" aria-label={translate('components.layout.home.legacy.shell.0648e24d')}>
           <Link href="/" className="brand">
-            <img src={logoUrl} width={43} height={43} alt="Right-Hand" className="logo-img" />
+            <img
+              src={logoUrl}
+              width={43}
+              height={43}
+              alt={translate('app.title')}
+              className="logo-img"
+            />
           </Link>
 
           <nav className="nav">
@@ -202,7 +210,7 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
                 width={18}
                 height={18}
               />
-              <span>案例广场</span>
+              <span>{translate('components.layout.home.legacy.shell.1e1643cd')}</span>
             </Link>
             <button
               type="button"
@@ -218,7 +226,7 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
                 width={18}
                 height={18}
               />
-              <span>我的作品</span>
+              <span>{translate('components.layout.home.legacy.shell.8b38c7fb')}</span>
             </button>
             <button
               type="button"
@@ -234,13 +242,13 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
                 width={18}
                 height={18}
               />
-              <span>资产库</span>
+              <span>{translate('components.layout.home.legacy.shell.2cd6400a')}</span>
             </button>
           </nav>
 
           <div className="spacer" />
 
-          <div className="wallet" role="group" aria-label="积分">
+          <div className="wallet" role="group" aria-label={translate('components.layout.home.legacy.shell.26750350')}>
             <img src={starlightCoinUrl} alt="" />
             <span className="points-num">{displayPoints}</span>
           </div>
@@ -252,8 +260,8 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
                   ref={userMenuTriggerRef}
                   type="button"
                   className="user-trigger"
-                  aria-label="打开用户菜单"
-                  aria-description={unreadCount > 0 ? `${unreadCount} 条未读通知` : undefined}
+                  aria-label={translate('components.layout.home.legacy.shell.48db3227')}
+                  aria-description={unreadCount > 0 ? translate('components.layout.home.legacy.shell.7683bc83', { p0: (unreadCount) ?? '' }) : undefined}
                   onClick={toggleUserMenu}
                 >
                   <div className="avatar app-notification-anchor">
@@ -276,9 +284,7 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
 
         <div className="main-wrap home_box">
           <main className="main">
-            undefined
             <div className="home-route-transition-host">
-              undefined
               <div key={pathname} className="home-main-route">
                 {children}
               </div>
@@ -286,7 +292,6 @@ export function HomeLegacyShell({ children }: { children: ReactNode }) {
           </main>
         </div>
       </div>
-      undefined
       <CreateFirstStepModal
         open={homeCreateModal.showCreateFirstStepModal}
         confirmLoading={homeCreateModal.createConfirmLoading}

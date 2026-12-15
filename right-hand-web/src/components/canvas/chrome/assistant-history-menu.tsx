@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { ReactNode } from 'react'
 import { DeleteOutlined } from '@ant-design/icons'
 import type { AssistantSessionPickerProps } from '@/components/assistant/assistant-session-panel'
@@ -9,14 +10,14 @@ export function assistantHistoryItems(picker: AssistantSessionPickerProps, icon:
   additionalItems: CanvasDropdownItem[] = []): CanvasDropdownItem[] {
   const items: CanvasDropdownItem[] = [
     ...picker.options.map(item => ({ key: item.value, label: item.label, icon, disabled: picker.disabled,
-      action: picker.onDelete ? { label: `删除对话：${item.label}`, icon: <DeleteOutlined />, disabled: picker.disabled || picker.deleteDisabled,
+      action: picker.onDelete ? { label: translateGlobal('components.canvas.chrome.assistant.history.menu.12d9aa07', { p0: (item.label) ?? '' }), icon: <DeleteOutlined />, disabled: picker.disabled || picker.deleteDisabled,
         onClick: () => picker.onDelete?.(item.value) } : undefined })),
     ...additionalItems,
   ]
   if (picker.hasMore && picker.onLoadMore) items.push({
     key: ASSISTANT_HISTORY_MORE_KEY,
-    label: picker.loading ? '正在加载…' : picker.error ? '重试加载更早的对话' : '加载更早的对话',
-    description: picker.error ? '历史对话加载失败，请重试。' : undefined,
+    label: picker.loading ? translateGlobal('components.canvas.chrome.assistant.history.menu.a8ae740f') : picker.error ? translateGlobal('components.canvas.chrome.assistant.history.menu.6983aa5e') : translateGlobal('components.canvas.chrome.assistant.history.menu.b8f011ef'),
+    description: picker.error ? translateGlobal('components.canvas.chrome.assistant.history.menu.f2e54574') : undefined,
     icon,
     disabled: picker.disabled,
     keepOpenOnSelect: true,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from "react";
 import { PlusOutlined, FileImageOutlined, FileTextOutlined } from "@ant-design/icons";
 import { CanvasDropdownPopover } from '@/components/canvas/chrome/canvas-dropdown-menu';
@@ -14,6 +15,7 @@ export function PrevizComposerAttachments({ projectId, disabled, images, onChang
   projectId: string; disabled: boolean; images: ImageRef[]; onChange: (images: ImageRef[]) => void;
   onBusyChange: (busy: boolean) => void; openDocuments: () => void;
 }) {
+  const translate = useTranslation()
   const input = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
   const alive = useRef(true);
@@ -26,7 +28,7 @@ export function PrevizComposerAttachments({ projectId, disabled, images, onChang
     lock.current = true; setBusy(true); onBusyChange(true); setError("");
     const api = createPrevizWorkspaceApi();
     try {
-      if (images.length >= 4) throw new Error("每次最多引用4张图片");
+      if (images.length >= 4) throw new Error(translate('components.previz.previz.composer.attachments.f713134f'));
       const contentBase64=await preparePrevizReferenceImage(file);
       if (!alive.current) return;
       const saved = await api.saveReferenceImage(projectId, contentBase64);
@@ -39,27 +41,27 @@ export function PrevizComposerAttachments({ projectId, disabled, images, onChang
     finally { lock.current = false; if (alive.current) { setBusy(false); onBusyChange(false); if (input.current) input.current.value = ""; } }
   };
   return <>
-    <input ref={input} type="file" aria-label="选择三维参考图片" accept="image/png,image/jpeg,image/webp" hidden
+    <input ref={input} type="file" aria-label={translate('components.previz.previz.composer.attachments.16762d3c')} accept="image/png,image/jpeg,image/webp" hidden
       onChange={event => void upload(event.target.files?.[0])} />
     {(images.length > 0 || busy || error) ? <div className="pv-composer-references">
-      {busy ? <span role="status">正在保存参考图…</span> : null}
+      {busy ? <span role="status">{translate('components.previz.previz.composer.attachments.d330efe2')}</span> : null}
       {images.map(image => <button key={image.objectId} type="button" disabled={disabled || busy}
-        aria-label={`移除参考图 ${image.label}`} onClick={() => onChange(images.filter(item => item.objectId !== image.objectId))}>
+        aria-label={translate('components.previz.previz.composer.attachments.15228c80', { p0: (image.label) ?? '' })} onClick={() => onChange(images.filter(item => item.objectId !== image.objectId))}>
         <FileImageOutlined /> <span>{image.label}</span> ×
       </button>)}
       {error ? <p role="alert">{error}</p> : null}
     </div> : null}
     <div className="pv-composer-attachment-trigger">
       <CanvasDropdownPopover open={menuOpen} onOpenChange={setMenuOpen} placement="topLeft"
-        ariaLabel="添加对话参考"
+        ariaLabel={translate('components.previz.previz.composer.attachments.610a428a')}
         items={[
-          { key: 'image', label: '添加参考图', icon: <FileImageOutlined />, disabled: disabled || busy || images.length >= 4,
-            disabledHint: images.length >= 4 ? '每次最多引用4张图片，请先移除一张' : undefined },
-          { key: 'document', label: '添加参考文档', icon: <FileTextOutlined />, disabled: disabled || busy }
+          { key: 'image', label: translate('components.previz.previz.composer.attachments.6def279f'), icon: <FileImageOutlined />, disabled: disabled || busy || images.length >= 4,
+            disabledHint: images.length >= 4 ? translate('components.previz.previz.composer.attachments.d5b0e892') : undefined },
+          { key: 'document', label: translate('components.previz.previz.composer.attachments.3a05d313'), icon: <FileTextOutlined />, disabled: disabled || busy }
         ]}
         onSelect={key => { if (key === 'image') input.current?.click(); else openDocuments(); }}
-        trigger={<CanvasTooltip title="添加参考图或参考文档"><button type="button" className="pv-composer-add"
-          aria-label="添加对话参考" aria-haspopup="menu" aria-expanded={menuOpen} disabled={disabled || busy}><PlusOutlined /></button></CanvasTooltip>} />
+        trigger={<CanvasTooltip title={translate('components.previz.previz.composer.attachments.4884f540')}><button type="button" className="pv-composer-add"
+          aria-label={translate('components.previz.previz.composer.attachments.610a428a')} aria-haspopup="menu" aria-expanded={menuOpen} disabled={disabled || busy}><PlusOutlined /></button></CanvasTooltip>} />
     </div>
   </>;
 }

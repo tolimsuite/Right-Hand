@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { DownloadOutlined, FullscreenExitOutlined, PictureOutlined } from '@ant-design/icons'
 import { useEffect, useLayoutEffect, useRef, type CSSProperties } from 'react'
 import type { CanvasImageGalleryResult } from '@/utils/canvas/canvas-image-gallery'
@@ -22,6 +23,7 @@ export function ImageResultGallery({
   onPreview: (result: CanvasImageGalleryResult) => void
   onMainIntrinsicSize?: (width: number, height: number) => void
 }) {
+  const translate = useTranslation()
   const mainIndex = Math.max(0, results.findIndex(result => result.resultId === mainResultId))
   const main = results[mainIndex]
   const mainImage = useRef<HTMLImageElement>(null)
@@ -54,6 +56,13 @@ export function ImageResultGallery({
         const covered = collapsed && !primary
         const depth = primary ? 0 : index + (index < mainIndex ? 1 : 0)
         const spread = Math.min(depth, depth * 3 / Math.max(1, results.length - 1))
+        const imageAlt = covered
+          ? ''
+          : collapsed
+            ? translate('components.canvas.node.image.image.result.gallery.0a83dc02', { p0: title })
+            : primary
+              ? translate('components.canvas.node.image.image.result.gallery.imageAltMain', { p0: title, p1: index + 1 })
+              : translate('components.canvas.node.image.image.result.gallery.imageAlt', { p0: title, p1: index + 1 })
         return (
           <div
             className={`image-gallery__tile${primary ? ' is-primary' : ''}`}
@@ -70,27 +79,27 @@ export function ImageResultGallery({
               ref={primary ? mainImage : undefined}
               data-source-image={primary ? 'true' : undefined}
               src={result.resultUrl}
-              alt={covered ? '' : collapsed ? `${title}主图` : `${title}第${index + 1}张${primary ? '，主图' : ''}`}
+              alt={imageAlt}
               draggable={false}
               loading={primary || collapsed ? 'eager' : 'lazy'}
               decoding="async"
               onLoad={primary ? (event) => onMainIntrinsicSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight) : undefined}
               onDoubleClick={(event) => { event.stopPropagation(); onPreview(result) }}
             />
-            {!collapsed && primary ? <span className="image-gallery__primary-label">主图</span> : null}
+            {!collapsed && primary ? <span className="image-gallery__primary-label">{translate('components.canvas.node.image.image.result.gallery.50598988')}</span> : null}
             {!collapsed ? (
               <div className="image-gallery__actions nodrag">
-                <button type="button" aria-label={`下载第${index + 1}张图片`} onClick={(event) => { event.stopPropagation(); onDownload(result) }}><DownloadOutlined aria-hidden="true" /><span>下载</span></button>
+                <button type="button" aria-label={translate('components.canvas.node.image.image.result.gallery.2c345599', { p0: index + 1 })} onClick={(event) => { event.stopPropagation(); onDownload(result) }}><DownloadOutlined aria-hidden="true" /><span>{translate('components.canvas.node.image.image.result.gallery.8bc55578')}</span></button>
                 {primary ? (
-                  <button ref={toggleButton} type="button" aria-label="收起多图结果" onClick={(event) => {
+                  <button ref={toggleButton} type="button" aria-label={translate('components.canvas.node.image.image.result.gallery.648b29f0')} onClick={(event) => {
                     event.stopPropagation()
                     restoreToggleFocus.current = event.detail === 0
                     onSelect()
                     onCollapse()
-                  }}><FullscreenExitOutlined aria-hidden="true" /><span>收起</span></button>
+                  }}><FullscreenExitOutlined aria-hidden="true" /><span>{translate('components.canvas.node.image.image.result.gallery.ca6af83f')}</span></button>
                 ) : canEdit ? (
-                  <button type="button" aria-label={`将第${index + 1}张设为主图`} disabled={selectingResultId !== null} onClick={(event) => { event.stopPropagation(); onSelect(); onSelectMain(result.resultId) }}>
-                    {selectingResultId === result.resultId ? '设置中…' : '设为主图'}
+                  <button type="button" aria-label={translate('components.canvas.node.image.image.result.gallery.ce22143f', { p0: index + 1 })} disabled={selectingResultId !== null} onClick={(event) => { event.stopPropagation(); onSelect(); onSelectMain(result.resultId) }}>
+                    {selectingResultId === result.resultId ? translate('components.canvas.node.image.image.result.gallery.c0c4551f') : translate('components.canvas.node.image.image.result.gallery.ff999a97')}
                   </button>
                 ) : null}
               </div>
@@ -99,14 +108,13 @@ export function ImageResultGallery({
         )
       })}
       {collapsed ? (
-        <button ref={toggleButton} type="button" className="image-gallery__count nodrag" aria-label={`展开${results.length}张生成图片`} onClick={(event) => {
+        <button ref={toggleButton} type="button" className="image-gallery__count nodrag" aria-label={translate('components.canvas.node.image.image.result.gallery.51343a2c', { p0: results.length })} onClick={(event) => {
           event.stopPropagation()
           restoreToggleFocus.current = event.detail === 0
           onSelect()
           onExpand()
         }}>
-          <PictureOutlined aria-hidden="true" /> {results.length}张
-        </button>
+          <PictureOutlined aria-hidden="true" /> {translate('components.canvas.node.image.image.result.gallery.b74d2b6a', { p0: results.length })}</button>
       ) : null}
     </div>
   )

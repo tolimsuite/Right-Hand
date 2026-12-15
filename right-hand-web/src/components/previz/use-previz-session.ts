@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
   PrevizCommand,
@@ -29,9 +30,10 @@ export function usePrevizSession(
   gateway: PrevizWorkingCopyStore,
   owner: string,
 ) {
+  const translate = useTranslation()
   const [project, setProject] = useState(initial),
     ref = useRef(initial);
-  const [saveState, setSaveState] = useState("已保存在本机"),
+  const [saveState, setSaveState] = useState(translate('components.previz.use.previz.session.8f3961f6')),
     [error, setError] = useState(""),
     [conflict, setConflict] = useState(false);
   const [history, setHistory] = useState<{
@@ -65,20 +67,20 @@ export function usePrevizSession(
       );
     } catch {
       if (mounted.current)
-        setError("恢复草稿空间不足，正在尝试工程库保存；请导出工程包备份");
+        setError(translate('components.previz.use.previz.session.1e014008'));
     }
-  }, [key]);
+  }, [key, translate]);
   const mutate = useCallback(
     (update: (p: PrevizProject) => PrevizProject) => {
       const next = update(ref.current);
       ref.current = next;
       generation.current++;
       setProject(next);
-      setSaveState("待保存到本机");
+      setSaveState(translate('components.previz.use.previz.session.82a6855d'));
       if (recoveryTimer.current) clearTimeout(recoveryTimer.current);
       recoveryTimer.current = setTimeout(writeRecovery, 100);
     },
-    [writeRecovery],
+    [writeRecovery, translate],
   );
   const execute = useCallback(
     (commands: PrevizCommand[],patch:Partial<Omit<PrevizProject,'scene'>>={}) => {
@@ -124,13 +126,13 @@ export function usePrevizSession(
     const save = async () => {
       const atStart = generation.current,
         snapshot = copy(ref.current);
-      if (mounted.current) setSaveState("正在保存到本机");
+      if (mounted.current) setSaveState(translate('components.previz.use.previz.session.3cef4381'));
       try {
         const saved = await gateway.save({
           project: snapshot,
           expectedRevision: revision.current,
           operationId: uid(),
-          summary: "场景编辑",
+          summary: translate('components.previz.use.previz.session.5172863a'),
         });
         revision.current = saved.revision;
         savedGeneration.current = atStart;
@@ -157,7 +159,7 @@ export function usePrevizSession(
         if (mounted.current) {
           setProject(ref.current);
           setSaveState(
-            generation.current === atStart ? "已保存在本机" : "待保存到本机",
+            generation.current === atStart ? translate('components.previz.use.previz.session.8f3961f6') : translate('components.previz.use.previz.session.82a6855d'),
           );
         }
       } catch (e) {
@@ -166,8 +168,8 @@ export function usePrevizSession(
           if (mounted.current) setConflict(true);
         }
         if (mounted.current) {
-          setSaveState("保存失败");
-          setError(e instanceof Error ? e.message : "保存失败");
+          setSaveState(translate('components.previz.use.previz.session.bf2ff699'));
+          setError(e instanceof Error ? e.message : translate('components.previz.use.previz.session.bf2ff699'));
         }
         throw e;
       }
@@ -179,7 +181,7 @@ export function usePrevizSession(
     } finally {
       inFlight.current = null;
     }
-  }, [gateway, key]);
+  }, [gateway, key, translate]);
   const discardRecovery = useCallback(async () => {
     while (inFlight.current) await inFlight.current.catch(() => undefined);
     recoveryDiscarded.current = true;
@@ -196,7 +198,7 @@ export function usePrevizSession(
         const stored = localStorage.getItem(key);
         if (stored) recovery = JSON.parse(stored);
       } catch {
-        setError("恢复草稿损坏，已保留工程库中的版本");
+        setError(translate('components.previz.use.previz.session.ce09c9e3'));
       }
       if (recovery && recovery.project.id === initial.id) {
         try {
@@ -206,11 +208,11 @@ export function usePrevizSession(
             conflicted.current = true;
             setConflict(true);
             setError(
-              "检测到未保存草稿及其他窗口的新版本。草稿已保留，请另存副本或重新载入。",
+              translate('components.previz.use.previz.session.10d1bd3f'),
             );
-          } else setError("已恢复上次未保存的本地草稿");
+          } else setError(translate('components.previz.use.previz.session.493ecc8a'));
         } catch {
-          setError("恢复草稿无法通过校验，已保留工程库中的版本");
+          setError(translate('components.previz.use.previz.session.c073a287'));
         }
       }
       }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { memo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStudioChromeTarget } from '@/components/studio/shell/studio-chrome-slot'
@@ -46,6 +47,7 @@ const CANVAS_SUBMENU_CLASS =
   'canvas-menu-overlay canvas-menu-overlay--canvas canvas-menu-overlay--submenu'
 
 function CanvasToolbarComponent() {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const chromeTarget = useStudioChromeTarget()
   const addNode = useUiStore((state) => state.addNode)
@@ -78,21 +80,21 @@ function CanvasToolbarComponent() {
   const userId = useUserStore((state) => state.user?.id)
 
   const undoReason = canvasRuntime
-    ? !canvasRuntime.canMutate ? '当前画布不可编辑'
-      : historyBusy ? '正在撤销'
-      : dirtyRevision > 0 ? '请等待当前修改保存后撤销'
-      : !canvasRuntime.undoAvailable ? '本页暂无可撤销的已保存操作'
+    ? !canvasRuntime.canMutate ? translate('components.canvas.chrome.canvas.toolbar.66017b87')
+      : historyBusy ? translate('components.canvas.chrome.canvas.toolbar.803c6483')
+      : dirtyRevision > 0 ? translate('components.canvas.chrome.canvas.toolbar.5a246d7e')
+      : !canvasRuntime.undoAvailable ? translate('components.canvas.chrome.canvas.toolbar.ee742488')
       : ''
-    : !historyPast.length ? '暂无可撤销的操作' : ''
-  const redoReason = canvasRuntime ? '共享画布暂不支持重做已提交操作'
-    : !historyFuture.length ? '暂无可重做的操作' : ''
+    : !historyPast.length ? translate('components.canvas.chrome.canvas.toolbar.85510d40') : ''
+  const redoReason = canvasRuntime ? translate('components.canvas.chrome.canvas.toolbar.98935d1b')
+    : !historyFuture.length ? translate('components.canvas.chrome.canvas.toolbar.9e0fcbc3') : ''
   const undoFromToolbar = async () => {
     if (undoReason || historyInFlight.current) return
     if (!canvasRuntime) { undo(); return }
     historyInFlight.current = true
     setHistoryBusy(true)
     try { await canvasRuntime.undoLast() }
-    catch (error) { message.error(apiErrorMessage(error, '撤销失败')) }
+    catch (error) { message.error(apiErrorMessage(error, translate('components.canvas.chrome.canvas.toolbar.b3b3bbf6'))) }
     finally { historyInFlight.current = false; setHistoryBusy(false) }
   }
 
@@ -157,7 +159,7 @@ function CanvasToolbarComponent() {
   const placeLibraryPick = (pick: MaterialPick) => {
     if (pick.kind === 'node') {
       if (!canvasRuntime) { addAtZone(pick.nodeKind, pick.data); return }
-      if (!canvasRuntime.canMutate) { message.warning('当前画布不可编辑'); return }
+      if (!canvasRuntime.canMutate) { message.warning(translate('components.canvas.chrome.canvas.toolbar.66017b87')); return }
       const { scopeKey } = useUiStore.getState()
       const nodeId = addAtZone(pick.nodeKind, { ...pick.data, status: 'queued', canvasTransient: true })
       if (!nodeId) return
@@ -176,7 +178,7 @@ function CanvasToolbarComponent() {
           if (!isCurrent()) return
           useUiStore.getState().updateNodeData(nodeId, {
             status: 'failed',
-            errorMessage: apiErrorMessage(error, '素材登记失败，请重新选择')
+            errorMessage: apiErrorMessage(error, translate('components.canvas.chrome.canvas.toolbar.3ab7f002'))
           })
         })
       return
@@ -213,16 +215,16 @@ function CanvasToolbarComponent() {
       {
         key: 'project-config',
         icon: <DeploymentUnitOutlined />,
-        label: '项目配置',
+        label: translate('components.canvas.chrome.canvas.toolbar.2a17fedd'),
         onClick: () => requestFlowEditor('global-setting')
       },
       ...([
-        ['story-script', '新建 / 编辑剧本'],
-        ['scene-character', '新增 / 编辑素材'],
-        ['storyboard-script', '新增 / 编辑分镜'],
-        ['storyboard-video', '生成 / 编辑视频'],
-        ['dubbing', '生成 / 编辑配音'],
-        ['preview', '预览 / 导出成片']
+        ['story-script', translate('components.canvas.chrome.canvas.toolbar.d278a875')],
+        ['scene-character', translate('components.canvas.chrome.canvas.toolbar.420fba2a')],
+        ['storyboard-script', translate('components.canvas.chrome.canvas.toolbar.72be2adf')],
+        ['storyboard-video', translate('components.canvas.chrome.canvas.toolbar.3c611d26')],
+        ['dubbing', translate('components.canvas.chrome.canvas.toolbar.126494fb')],
+        ['preview', translate('components.canvas.chrome.canvas.toolbar.74d540bc')]
       ] as const).map(([step, label]) => ({
         key: step,
         icon: <DeploymentUnitOutlined />,
@@ -239,12 +241,12 @@ function CanvasToolbarComponent() {
       {
         key: 'edge',
         icon: <DeploymentUnitOutlined />,
-        label: '连线类型',
+        label: translate('components.canvas.chrome.canvas.toolbar.baa55dc0'),
         popupClassName: CANVAS_SUBMENU_CLASS,
         children: ([
-          ['edge:flow', '流程连接（1）', edgeKind === 'flow'],
-          ['edge:reference', '引用关系（2）', edgeKind === 'reference'],
-          ['edge:sequence', '镜头顺序（3）', edgeKind === 'sequence']
+          ['edge:flow', translate('components.canvas.chrome.canvas.toolbar.c7161476'), edgeKind === 'flow'],
+          ['edge:reference', translate('components.canvas.chrome.canvas.toolbar.de325665'), edgeKind === 'reference'],
+          ['edge:sequence', translate('components.canvas.chrome.canvas.toolbar.a14ba1a4'), edgeKind === 'sequence']
         ] as const).map(([key, label, checked]) => ({
           key,
           label: (
@@ -258,11 +260,11 @@ function CanvasToolbarComponent() {
       {
         key: 'filter',
         icon: <FilterOutlined />,
-        label: '节点筛选',
+        label: translate('components.canvas.chrome.canvas.toolbar.61ffb1a9'),
         popupClassName: CANVAS_SUBMENU_CLASS,
         children: ([
-          ['filter:all', '显示全部节点', nodeFilter === 'all'],
-          ['filter:rerun', '只看待处理节点', nodeFilter === 'rerun']
+          ['filter:all', translate('components.canvas.chrome.canvas.toolbar.cf760bbd'), nodeFilter === 'all'],
+          ['filter:rerun', translate('components.canvas.chrome.canvas.toolbar.583f72e9'), nodeFilter === 'rerun']
         ] as const).map(([key, label, checked]) => ({
           key,
           label: (
@@ -274,8 +276,8 @@ function CanvasToolbarComponent() {
         }))
       },
       { type: 'divider' },
-      ...(canvasMode === 'flow' ? [{ key: 'zones', icon: <ApartmentOutlined />, label: '流程分区已开启', disabled: true } as const] : []),
-      { key: 'diagnostics', icon: <SafetyCertificateOutlined />, label: '画布体检' }
+      ...(canvasMode === 'flow' ? [{ key: 'zones', icon: <ApartmentOutlined />, label: translate('components.canvas.chrome.canvas.toolbar.49a8ba1a'), disabled: true } as const] : []),
+      { key: 'diagnostics', icon: <SafetyCertificateOutlined />, label: translate('components.canvas.chrome.canvas.toolbar.7442bd5f') }
     ],
     onClick: ({ key }) => {
       if (key.startsWith('edge:')) setEdgeKind(key.slice(5) as EdgeKind)
@@ -285,19 +287,30 @@ function CanvasToolbarComponent() {
         const relatedNodeIds = [...new Set(result.map((item) => item.nodeId).filter(Boolean))] as string[]
         if (relatedNodeIds.length) selectNodes(relatedNodeIds)
         if (!result.length) {
-          message.success('画布体检通过，暂无可改进项')
+          message.success(translate('components.canvas.chrome.canvas.toolbar.eb98e1df'))
           return
         }
-        message.warning(`画布体检：发现 ${result.length} 项可改进内容`)
+        message.warning(translate('components.canvas.chrome.canvas.toolbar.5e26912b', { p0: (result.length) ?? '' }))
         if (canvasMode === 'flow') {
           setRightCollapsed(false)
           addMessage({
             role: 'assistant',
             content: [
-              `画布体检完成，发现 ${result.length} 项：`,
-              ...result.map((item, index) =>
-                `${index + 1}. [${item.severity}] ${item.title} — ${item.reason}${item.action ? `（建议：${item.action}）` : ''}`
-              )
+              translate('components.canvas.chrome.canvas.toolbar.4e334f7a', { p0: (result.length) ?? '' }),
+              ...result.map((item, index) => item.action
+                ? translate('components.canvas.chrome.canvas.toolbar.diagnosticItemWithAction', {
+                    p0: index + 1,
+                    p1: item.severity,
+                    p2: item.title,
+                    p3: item.reason,
+                    p4: item.action
+                  })
+                : translate('components.canvas.chrome.canvas.toolbar.diagnosticItem', {
+                    p0: index + 1,
+                    p1: item.severity,
+                    p2: item.title,
+                    p3: item.reason
+                  }))
             ].join('\n')
           })
         }
@@ -308,39 +321,39 @@ function CanvasToolbarComponent() {
   const dropdownClassNames = { root: 'canvas-menu-overlay canvas-menu-overlay--canvas' }
 
   const addControl = (
-    <CanvasTooltip title={canvasMode === 'flow' ? '打开流程步骤编辑器' : '添加节点'} key="add">
-      <span className="canvas-tool-trigger"><Dropdown menu={canvasMode === 'flow' ? flowAddMenu : addMenu} trigger={['click']} placement="bottomLeft" classNames={dropdownClassNames}><Button className="canvas-tool canvas-tool--primary" type="text" icon={<StudioChromeIcon name="addNode" fallback={<AppstoreAddOutlined />} />} aria-label={canvasMode === 'flow' ? '流程步骤' : '添加节点'} /></Dropdown></span>
+    <CanvasTooltip title={canvasMode === 'flow' ? translate('components.canvas.chrome.canvas.toolbar.598cf857') : translate('components.canvas.chrome.canvas.toolbar.2548f3c2')} key="add">
+      <span className="canvas-tool-trigger"><Dropdown menu={canvasMode === 'flow' ? flowAddMenu : addMenu} trigger={['click']} placement="bottomLeft" classNames={dropdownClassNames}><Button className="canvas-tool canvas-tool--primary" type="text" icon={<StudioChromeIcon name="addNode" fallback={<AppstoreAddOutlined />} />} aria-label={canvasMode === 'flow' ? translate('components.canvas.chrome.canvas.toolbar.0f86ad37') : translate('components.canvas.chrome.canvas.toolbar.2548f3c2')} /></Dropdown></span>
     </CanvasTooltip>
   )
   const addFirst = toolbarControlOrder(canvasMode)[0] === 'add'
 
   const toolbar = (
-    <div className="canvas-toolbar" aria-label="画布工具栏">
+    <div className="canvas-toolbar" aria-label={translate('components.canvas.chrome.canvas.toolbar.5b3491c8')}>
       {addFirst ? addControl : null}
       {addFirst ? <span className="canvas-toolbar__divider" /> : null}
-      <CanvasTooltip title="选择：空白拖拽框选">
-        <Button className={`canvas-tool${canvasTool === 'select' ? ' is-active' : ''}`} type="text" icon={<StudioChromeIcon name="select" fallback={<BorderOutlined />} />} aria-label="选择工具" onClick={() => setCanvasTool('select')} />
+      <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.b9e7c1b2')}>
+        <Button className={`canvas-tool${canvasTool === 'select' ? ' is-active' : ''}`} type="text" icon={<StudioChromeIcon name="select" fallback={<BorderOutlined />} />} aria-label={translate('components.canvas.chrome.canvas.toolbar.c84d76b5')} onClick={() => setCanvasTool('select')} />
       </CanvasTooltip>
-      <CanvasTooltip title="抓手：拖动画布（Space 临时启用）">
-        <Button className={`canvas-tool${canvasTool === 'pan' ? ' is-active' : ''}`} type="text" icon={<StudioChromeIcon name="hand" fallback={<DragOutlined />} />} aria-label="抓手工具" onClick={() => setCanvasTool('pan')} />
+      <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.5a9614c7')}>
+        <Button className={`canvas-tool${canvasTool === 'pan' ? ' is-active' : ''}`} type="text" icon={<StudioChromeIcon name="hand" fallback={<DragOutlined />} />} aria-label={translate('components.canvas.chrome.canvas.toolbar.57cf066f')} onClick={() => setCanvasTool('pan')} />
       </CanvasTooltip>
       <span className="canvas-toolbar__divider" />
-      <CanvasTooltip title="素材库">
-        <Button className={`canvas-tool${libraryOpen ? ' is-active' : ''}`} type="text" icon={<StudioChromeIcon name="library" fallback={<DatabaseOutlined />} />} aria-label="素材库" aria-expanded={libraryOpen} onClick={openLibrary} />
+      <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.ae26058f')}>
+        <Button className={`canvas-tool${libraryOpen ? ' is-active' : ''}`} type="text" icon={<StudioChromeIcon name="library" fallback={<DatabaseOutlined />} />} aria-label={translate('components.canvas.chrome.canvas.toolbar.ae26058f')} aria-expanded={libraryOpen} onClick={openLibrary} />
       </CanvasTooltip>
-      <CanvasTooltip title={undoReason || '撤销 (Ctrl/⌘ Z)'}><Button className="canvas-tool" type="text" icon={<StudioChromeIcon name="undo" fallback={<UndoOutlined />} />} aria-label="撤销" disabled={Boolean(undoReason)} onClick={() => void undoFromToolbar()} /></CanvasTooltip>
-      <CanvasTooltip title={redoReason || '重做 (Ctrl/⌘ Shift Z)'}><Button className="canvas-tool" type="text" icon={<StudioChromeIcon name="redo" fallback={<RedoOutlined />} />} aria-label="重做" disabled={Boolean(redoReason)} onClick={redo} /></CanvasTooltip>
-      <CanvasTooltip title="适应全部内容"><Button className="canvas-tool" type="text" icon={<StudioChromeIcon name="fitView" fallback={<CompressOutlined />} />} aria-label="适应全部内容" onClick={fitAll} /></CanvasTooltip>
+      <CanvasTooltip title={undoReason || translate('components.canvas.chrome.canvas.toolbar.54ce54f6')}><Button className="canvas-tool" type="text" icon={<StudioChromeIcon name="undo" fallback={<UndoOutlined />} />} aria-label={translate('components.canvas.chrome.canvas.toolbar.041da4d4')} disabled={Boolean(undoReason)} onClick={() => void undoFromToolbar()} /></CanvasTooltip>
+      <CanvasTooltip title={redoReason || translate('components.canvas.chrome.canvas.toolbar.341ba4c6')}><Button className="canvas-tool" type="text" icon={<StudioChromeIcon name="redo" fallback={<RedoOutlined />} />} aria-label={translate('components.canvas.chrome.canvas.toolbar.57d02f90')} disabled={Boolean(redoReason)} onClick={redo} /></CanvasTooltip>
+      <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.d9f048a7')}><Button className="canvas-tool" type="text" icon={<StudioChromeIcon name="fitView" fallback={<CompressOutlined />} />} aria-label={translate('components.canvas.chrome.canvas.toolbar.d9f048a7')} onClick={fitAll} /></CanvasTooltip>
       <span className="canvas-toolbar__divider" />
       {!addFirst ? addControl : null}
       <CanvasPopover content={<CanvasShortcutSheet onClose={() => setShortcutsOpen(false)} />} open={shortcutsOpen} onOpenChange={setShortcutsOpen} trigger="click" placement="bottom" classNames={{ root: 'canvas-shortcuts-popover' }}>
         <span className="canvas-tool-trigger">
-          <CanvasTooltip title="快捷键">
-            <Button className={`canvas-tool${shortcutsOpen ? ' is-active' : ''}`} type="text" icon={<StudioChromeIcon name="shortcuts" fallback={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M3 6h18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm2 3h2m2 0h2m2 0h2m2 0h2M6 12h2m2 0h2m2 0h2m2 0h2M8 15h8" /></svg>} />} aria-label="快捷键" aria-expanded={shortcutsOpen} />
+          <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.6cc4fb75')}>
+            <Button className={`canvas-tool${shortcutsOpen ? ' is-active' : ''}`} type="text" icon={<StudioChromeIcon name="shortcuts" fallback={<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true"><path d="M3 6h18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Zm2 3h2m2 0h2m2 0h2m2 0h2M6 12h2m2 0h2m2 0h2m2 0h2M8 15h8" /></svg>} />} aria-label={translate('components.canvas.chrome.canvas.toolbar.6cc4fb75')} aria-expanded={shortcutsOpen} />
           </CanvasTooltip>
         </span>
       </CanvasPopover>
-      <CanvasTooltip title="更多"><span className="canvas-tool-trigger"><Dropdown menu={moreMenu} trigger={['click']} placement="bottomLeft" classNames={dropdownClassNames}><Button className="canvas-tool" type="text" icon={<MoreOutlined />} aria-label="更多画布设置" /></Dropdown></span></CanvasTooltip>
+      <CanvasTooltip title={translate('components.canvas.chrome.canvas.toolbar.98a1dacf')}><span className="canvas-tool-trigger"><Dropdown menu={moreMenu} trigger={['click']} placement="bottomLeft" classNames={dropdownClassNames}><Button className="canvas-tool" type="text" icon={<MoreOutlined />} aria-label={translate('components.canvas.chrome.canvas.toolbar.ae1c6e22')} /></Dropdown></span></CanvasTooltip>
     </div>
   )
   return (

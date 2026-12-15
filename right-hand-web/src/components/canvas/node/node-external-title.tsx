@@ -2,6 +2,11 @@
 
 import type { NodeKind } from '@/types'
 import { STUDIO_NODE_META } from '@/utils/studio/catalog'
+import {
+  CANVAS_NODE_NUMBERED_TITLE_PATTERN,
+  CANVAS_NODE_TITLE_SUFFIX
+} from '@/utils/canvas/canvas-node-compatibility'
+import { useTranslation } from '@/locales'
 import { NodeIcon } from './node-icon'
 import { InlineNodeTitle } from './inline-node-title'
 
@@ -24,8 +29,8 @@ export function NodeExternalTitle({
 }) {
   const meta = STUDIO_NODE_META[kind]
   const storedTitle = title.trim()
-  const numberedDefault = storedTitle.startsWith(meta.label) && /^(?:节点\s*)?\d+$/.test(storedTitle.slice(meta.label.length))
-  const heading = !storedTitle || !plain && (numberedDefault || storedTitle === meta.label + "节点") ? meta.label : storedTitle
+  const numberedDefault = storedTitle.startsWith(meta.label) && CANVAS_NODE_NUMBERED_TITLE_PATTERN.test(storedTitle.slice(meta.label.length))
+  const heading = !storedTitle || !plain && (numberedDefault || storedTitle === meta.label + CANVAS_NODE_TITLE_SUFFIX) ? meta.label : storedTitle
   return (
     <div className={`node-external-title${editable ? ' is-editable' : ''}`}>
       {!plain ? <>
@@ -55,8 +60,9 @@ export function ImagePendingPreview({
   actionLabel?: string
   onAction?: () => void
 }) {
+  const translate = useTranslation()
   const meta = STUDIO_NODE_META[kind]
-  const heading = title ?? `尚未生成${meta.label}`
+  const heading = title ?? translate('components.canvas.node.node.external.title.7f1f7f07', { p0: (meta.label) ?? '' })
   return (
     <div className="image-pending-preview">
       <div className="node-empty-preview__stage image-pending-preview__stage">

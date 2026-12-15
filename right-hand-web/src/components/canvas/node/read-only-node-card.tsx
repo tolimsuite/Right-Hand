@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useState } from 'react'
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { Modal } from 'antd'
@@ -13,6 +14,7 @@ import { MediaPreview } from './media-preview'
 import { NodeLabelDecoration } from './node-labels'
 
 export function ReadOnlyNodeCard({ id, data, selected }: NodeProps<CanvasNode>) {
+  const translate = useTranslation()
   const [fullText, setFullText] = useState(false)
   const [intrinsic, setIntrinsic] = useState<{ url: string; ratio: number } | null>(null)
   const edges = useUiStore((state) => state.edges)
@@ -35,7 +37,7 @@ export function ReadOnlyNodeCard({ id, data, selected }: NodeProps<CanvasNode>) 
   return <div className={`node-shell node-shell--titled${media ? ' node-shell--image' : ''}${selected ? ' is-selected' : ''}`} style={dimensions}>
     <NodeLabelDecoration data={data} />
     <NodeExternalTitle kind={data.kind} title={data.title} readOnly />
-    <article className={`node-card node-card--${data.status} node-card--readonly${media ? ' node-card--image-only' : ''}${selected ? ' is-selected' : ''}`} style={dimensions} aria-label={`只读节点：${data.title}`}>
+    <article className={`node-card node-card--${data.status} node-card--readonly${media ? ' node-card--image-only' : ''}${selected ? ' is-selected' : ''}`} style={dimensions} aria-label={translate('components.canvas.node.read.only.node.card.68e4a93d', { p0: (data.title) ?? '' })}>
       {grid ? <div className="readonly-node__grid" style={{ gridTemplateColumns: `repeat(${grid.columns}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${grid.rows}, minmax(0, 1fr))` }}>
         {grid.cells.map((cell) => <div key={cell.id}>{cell.mediaUrl
           ? <MediaPreview kind={cell.mediaKind === 'video' ? 'video' : 'image'} mediaKind={cell.mediaKind || 'image'} mediaUrl={cell.mediaUrl} title={cell.title || data.title} />
@@ -46,8 +48,8 @@ export function ReadOnlyNodeCard({ id, data, selected }: NodeProps<CanvasNode>) 
       }} />
         : text ? <div className="node-card__text-preview readonly-node__text nodrag nowheel">
           <p>{text}</p>
-          <button type="button" onClick={() => setFullText(true)}>阅读全文</button>
-        </div> : <ImagePendingPreview kind={data.kind} title="暂无内容" />}
+          <button type="button" onClick={() => setFullText(true)}>{translate('components.canvas.node.read.only.node.card.db60792a')}</button>
+        </div> : <ImagePendingPreview kind={data.kind} title={translate('components.canvas.node.read.only.node.card.3f187044')} />}
     </article>
     {(['target', 'source'] as const).flatMap((role) => ports(role).map((port) => <Handle key={`${role}:${port}`} id={port || undefined} type={role} position={role === 'source' ? Position.Right : Position.Left} isConnectable={false} className="readonly-node__port" />))}
     <Modal title={data.title} open={fullText} onCancel={() => setFullText(false)} footer={null} destroyOnHidden>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   forwardRef,
   useCallback,
@@ -55,6 +56,7 @@ export const AgentConversationViewport = forwardRef<
   },
   forwardedRef
 ) {
+  const translate = useTranslation()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const contentRef = useRef<HTMLDivElement | null>(null)
   const initializedRef = useRef(false)
@@ -212,7 +214,7 @@ export const AgentConversationViewport = forwardRef<
     >
       {hasOlder || loadingOlder ? (
         <div className="agent-conversation-viewport__history" role={loadingOlder ? 'status' : undefined}>
-          {loadingOlder ? '正在读取更早对话…' : '继续上拉查看更早对话'}
+          {loadingOlder ? translate('components.share.agent.conversation.agent.conversation.viewport.f6c28031') : translate('components.share.agent.conversation.agent.conversation.viewport.a43735c8')}
         </div>
       ) : null}
       {followContentResize ? <div ref={contentRef} className="agent-conversation-viewport__content">{children}</div> : children}

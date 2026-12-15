@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { createPrevizFromImage } from '@/utils/studio/director-canvas-bridge'
 import { useUiStore } from '@/stores/canvas/ui'
 import {
@@ -37,6 +38,7 @@ export function NodeContextMenu({
   onDelete: () => void
   onCopyToClipboard: () => void
 }) {
+  const translate = useTranslation()
   const menuRef = useContextMenuPlacement({ boundsRef, client })
   const node = useUiStore(s => s.nodes.find(n => n.id === nodeId))
   const isGrid = variant === 'grid_storyboard'
@@ -45,25 +47,22 @@ export function NodeContextMenu({
       ref={menuRef}
       className="context-menu"
       role="menu"
-      aria-label={isGrid ? '分镜组操作' : '节点操作'}
+      aria-label={isGrid ? translate('components.canvas.node.node.context.menu.0f7223d9') : translate('components.canvas.node.node.context.menu.73c0c2f2')}
     >
-      {node?.data.kind === 'image' && node.data.mediaUrl && <button role="menuitem" type="button" disabled={locked} onClick={() => createPrevizFromImage(nodeId)}>创建3D预演并连线</button>}
+      {node?.data.kind === 'image' && node.data.mediaUrl && <button role="menuitem" type="button" disabled={locked} onClick={() => createPrevizFromImage(nodeId)}>{translate('components.canvas.node.node.context.menu.4683132e')}</button>}
       <button role="menuitem" type="button" disabled={locked} onClick={onDuplicate}>
-        <FileAddOutlined /> {isGrid ? '创建分镜组副本' : '创建副本'}
+        <FileAddOutlined /> {isGrid ? translate('components.canvas.node.node.context.menu.3392e522') : translate('components.canvas.node.node.context.menu.eb62bb5a')}
       </button>
       <button className="is-danger" role="menuitem" type="button" disabled={locked} onClick={onDelete}>
-        <DeleteOutlined /> {isGrid ? '删除分镜组' : '删除'}
+        <DeleteOutlined /> {isGrid ? translate('components.canvas.node.node.context.menu.a0bc60eb') : translate('components.canvas.node.node.context.menu.274c0925')}
       </button>
       <button role="menuitem" type="button" disabled={locked} onClick={onCopy}>
-        <CopyOutlined /> 复制
-      </button>
+        <CopyOutlined /> {translate('components.canvas.node.node.context.menu.16fafb4f')}</button>
       <button role="menuitem" type="button" disabled={locked || !canPaste} onClick={onPaste}>
-        <SnippetsOutlined /> 粘贴
-      </button>
+        <SnippetsOutlined /> {translate('components.canvas.node.node.context.menu.98713386')}</button>
       {!isGrid ? (
         <button role="menuitem" type="button" disabled={locked} onClick={onCopyToClipboard}>
-          <CopyOutlined /> 复制到剪切板
-        </button>
+          <CopyOutlined /> {translate('components.canvas.node.node.context.menu.15ad98e6')}</button>
       ) : null}
     </div>
   )

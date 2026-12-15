@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   forwardRef,
   useEffect,
@@ -31,6 +32,7 @@ function nextFrame(cb: () => void) {
 
 const DiscussionGroupPanel = forwardRef<FloatingPanelHandle, DiscussionGroupPanelProps>(
   function DiscussionGroupPanel({ open, floatingStyle, qrImageUrl }, ref) {
+  const translate = useTranslation()
     const floatingRootRef = useRef<HTMLDivElement | null>(null)
     const [rendered, setRendered] = useState(false)
     const [transitionClass, setTransitionClass] = useState('')
@@ -97,15 +99,15 @@ const DiscussionGroupPanel = forwardRef<FloatingPanelHandle, DiscussionGroupPane
         }
         style={floatingStyle as CSSProperties}
         role="dialog"
-        aria-label="交流群"
+        aria-label={translate('components.share.panels.discussion.group.panel.de1e65a8')}
       >
         <div className="discussion-group-panel__qrcode">
           {qrImageUrl ? (
-            <img className="discussion-group-panel__qrcode-img" src={qrImageUrl} alt="交流群二维码" />
+            <img className="discussion-group-panel__qrcode-img" src={qrImageUrl} alt={translate('components.share.panels.discussion.group.panel.a738776e')} />
           ) : (
             <div className="discussion-group-panel__qrcode-img discussion-group-panel__qrcode-img--placeholder" />
           )}
-          <p className="discussion-group-panel__hint">扫码加入交流群</p>
+          <p className="discussion-group-panel__hint">{translate('components.share.panels.discussion.group.panel.065168ce')}</p>
         </div>
       </div>,
       portalRoot

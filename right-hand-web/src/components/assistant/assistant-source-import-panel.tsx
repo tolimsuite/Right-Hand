@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from 'antd'
 import { PaperClipOutlined } from '@ant-design/icons'
@@ -14,13 +15,27 @@ import { sourceImportRevisionForReading } from '@/utils/assistant/assistant-sour
 import { mergeAssistantSourceContent } from '@/utils/assistant/assistant-artifacts'
 import { assistantSha256 } from '@/utils/assistant/assistant-sha256'
 
-const labels: Record<string,string> = { UPLOADED:'已上传', DISCOVERING:'正在识别分片', PARTIAL:'等待继续解析', PARSING:'正在解析', FINALIZING:'正在保存原文', FINALIZED:'已保存完整原文', FAILED:'解析失败', CANCELLED:'已取消解析' }
-const errors: Record<string,string> = { SOURCE_PDF_OCR_REQUIRED:'此 PDF 没有文本层，请先识别文字后重新导入。', SOURCE_PDF_ENCRYPTED:'请先解除 PDF 的密码保护。', SOURCE_PARSE_TIMEOUT:'解析超时，可用原操作核实或重试失败分片。', SOURCE_PARSER_BUSY:'解析服务正忙，请稍后核实原操作。' }
-const screenplayErrors: Record<string, string> = {
-  FLOW_SCRIPT_MULTIPLE_EPISODES: '请上传单集剧本。整部剧本请到剧集管理导入。',
-  FLOW_SCRIPT_EPISODE_TOO_LONG: '单集剧本超过字数上限（最多 10,000 字），请缩短后上传。',
-  FLOW_SCRIPT_SOURCE_TOO_LARGE: '参考剧本文本过长，请拆分后上传。',
-  FLOW_SCRIPT_SOURCE_EMPTY: '上传的单集剧本没有正文。',
+const STATUS_KEYS: Record<string, string> = {
+  UPLOADED: 'components.assistant.assistant.source.import.panel.e61915cb',
+  DISCOVERING: 'components.assistant.assistant.source.import.panel.80e5ce6c',
+  PARTIAL: 'components.assistant.assistant.source.import.panel.55d858f1',
+  PARSING: 'components.assistant.assistant.source.import.panel.21918a9b',
+  FINALIZING: 'components.assistant.assistant.source.import.panel.23116e2c',
+  FINALIZED: 'components.assistant.assistant.source.import.panel.07807943',
+  FAILED: 'components.assistant.assistant.source.import.panel.8d7ab6d6',
+  CANCELLED: 'components.assistant.assistant.source.import.panel.ca00b50c'
+}
+const ERROR_KEYS: Record<string, string> = {
+  SOURCE_PDF_OCR_REQUIRED: 'components.assistant.assistant.source.import.panel.34c893b9',
+  SOURCE_PDF_ENCRYPTED: 'components.assistant.assistant.source.import.panel.138b761d',
+  SOURCE_PARSE_TIMEOUT: 'components.assistant.assistant.source.import.panel.3f0c8087',
+  SOURCE_PARSER_BUSY: 'components.assistant.assistant.source.import.panel.18f4f269'
+}
+const SCREENPLAY_ERROR_KEYS: Record<string, string> = {
+  FLOW_SCRIPT_MULTIPLE_EPISODES: 'components.assistant.assistant.source.import.panel.b866727e',
+  FLOW_SCRIPT_EPISODE_TOO_LONG: 'components.assistant.assistant.source.import.panel.4555d935',
+  FLOW_SCRIPT_SOURCE_TOO_LARGE: 'components.assistant.assistant.source.import.panel.82d24970',
+  FLOW_SCRIPT_SOURCE_EMPTY: 'components.assistant.assistant.source.import.panel.93c590ed',
 }
 type Props = { store: AssistantSessionStore; sessionId: string; actorId: string; disabled: boolean } & (
   | { direct: true; onAttach: (ref: AssistantContextRef) => void; onBusyChange: (busy: boolean) => void }
@@ -49,6 +64,12 @@ function mergeSourceRows(previous: AssistantSourceImportSummary[], incoming: Ass
 }
 
 export function AssistantSourceImportPanel(props: Props) {
+  const translate = useTranslation()
+  const statusLabel = (status: string) => STATUS_KEYS[status] ? translate(STATUS_KEYS[status]) : status
+  const knownErrorLabel = (code: string) => {
+    const key = SCREENPLAY_ERROR_KEYS[code] || ERROR_KEYS[code]
+    return key ? translate(key) : undefined
+  }
   const {store,sessionId,actorId,disabled,direct} = props
   const {active = true,selectionActivation,onSelection} = props.direct ? {} : props
   const api = store.api
@@ -108,7 +129,7 @@ export function AssistantSourceImportPanel(props: Props) {
       if (saved && (saved.version !== 1 || !Array.isArray(saved.selected) || saved.selected.length > 20
         || saved.selected.some(id => typeof id !== 'string' || !/^[1-9][0-9]*$/.test(id))
         || saved.pending !== null && !validPending(saved.pending,sessionId)
-        || saved.cancellation != null && !validPending({kind:'CANCEL',body:saved.cancellation},sessionId))) throw new Error('文档恢复记录无效，请核查后再操作')
+        || saved.cancellation != null && !validPending({kind:'CANCEL',body:saved.cancellation},sessionId))) throw new Error(translate('components.assistant.assistant.source.import.panel.f3d0c709'))
       const next = saved?.pending || null; pendingRef.current = next; setPending(next)
       selectedRef.current = saved?.selected || []; setSelected(selectedRef.current)
       cancellationRef.current=saved?.cancellation || null;setCancellation(cancellationRef.current)
@@ -132,9 +153,9 @@ export function AssistantSourceImportPanel(props: Props) {
     if (result.status !== 'PROCESSING') {if (cancellationResult) saveCancellation(null);else save(null)}
     if (result.status === 'FAILED') {
       const code = result.errorCode || row.errorCode || ''
-      setError(screenplayErrors[code] || errors[code] || '解析未完成，请查看失败分片后重试。')
+      setError(knownErrorLabel(code) || translate('components.assistant.assistant.source.import.panel.e4f58c62'))
     }
-    else setNotice(result.status === 'PROCESSING' ? '原操作仍在执行，请继续核实。' : labels[row.status])
+    else setNotice(result.status === 'PROCESSING' ? translate('components.assistant.assistant.source.import.panel.1ad55b6e') : statusLabel(row.status))
   }
   useEffect(() => {
     if (pending?.kind !== 'ADVANCE') return
@@ -158,9 +179,9 @@ export function AssistantSourceImportPanel(props: Props) {
     try {
       let result: AssistantSourceImportCommand
       if (value.kind === 'UPLOAD') {
-        if (!sourceFile || sourceFile.name !== value.fileName || sourceFile.size !== value.byteCount) throw new Error('请重新选择原文件；保持原上传标识核实。')
+        if (!sourceFile || sourceFile.name !== value.fileName || sourceFile.size !== value.byteCount) throw new Error(translate('components.assistant.assistant.source.import.panel.c69424d9'))
         const hash = knownHash ?? await hashFile(sourceFile)
-        if (hash !== value.fileHash) throw new Error('所选文件与原上传指纹不同，请选择原文件。')
+        if (hash !== value.fileHash) throw new Error(translate('components.assistant.assistant.source.import.panel.244a4566'))
         const original=new File([sourceFile],value.fileName,{type:value.mediaType})
         result = await api.sourceImportUpload(sessionId,value.clientRequestId,original,hash)
       } else result = await (value.kind === 'ADVANCE' ? api.sourceImportAdvance(value.body) : api.sourceImportCancel(value.body))
@@ -180,7 +201,7 @@ export function AssistantSourceImportPanel(props: Props) {
   }
   const upload = async (sourceFile = file) => {
     if (!sourceFile || pendingRef.current) return
-    if (!/\.(txt|md|docx|pdf)$/i.test(sourceFile.name) || sourceFile.size < 1 || sourceFile.size > 10 * 1024 * 1024) throw new Error('请选择 10 MB 以内的 TXT、Markdown、DOCX 或 PDF 文件。')
+    if (!/\.(txt|md|docx|pdf)$/i.test(sourceFile.name) || sourceFile.size < 1 || sourceFile.size > 10 * 1024 * 1024) throw new Error(translate('components.assistant.assistant.source.import.panel.248368ab'))
     const hash = await hashFile(sourceFile)
     if (!live.current) return
     const value: AssistantSourcePending = {kind:'UPLOAD',sessionId,clientRequestId:assistantCommandId(),fileName:sourceFile.name,mediaType:sourceFile.type || 'application/octet-stream',fileHash:hash,byteCount:sourceFile.size}
@@ -231,57 +252,65 @@ export function AssistantSourceImportPanel(props: Props) {
     const page = await api.sourceImportContent(sessionId,row.documentId,previous.at(-1)?.chunkIndex ?? -1)
     const pinned = source || sourceImportRevisionForReading(row, await api.sourceImportDetail(sessionId,row.documentId))
     const bound: AssistantSourceRevision = source || {...pinned,chunkCount:page.chunkCount}
-    if (page.sourceRevisionId !== row.sourceRevisionId) throw new Error('原文版本已变化，请重新打开')
+    if (page.sourceRevisionId !== row.sourceRevisionId) throw new Error(translate('components.assistant.assistant.source.import.panel.2efd21dc'))
     const merged = await mergeAssistantSourceContent(bound,previous,page)
     if (live.current) {setReader(bound);setChunks(merged.chunks);setReadingComplete(merged.complete)}
   }
   if (direct) return <>
-    <input ref={fileInput} hidden type="file" aria-label="选择参考文件" accept=".txt,.md,.docx,.pdf" onChange={event => {
+    <input ref={fileInput} hidden type="file" aria-label={translate('components.assistant.assistant.source.import.panel.e73fa02e')} accept=".txt,.md,.docx,.pdf" onChange={event => {
       const sourceFile = event.currentTarget.files?.[0]
       event.currentTarget.value = ''
       if (!sourceFile) return
       void operate(async () => finishDirectImport(await (pendingRef.current?.kind === 'UPLOAD' ? recover(sourceFile) : upload(sourceFile))))
     }} />
     {(busy || error || pending || cancellation || directDocument) ? <div className="assistant-source-import-status">
-      {busy ? <span role="status">正在上传或解析附件…</span> : error ? <span role="alert">{error}</span> : null}
-      {!busy && pending && pending.kind !== 'UPLOAD' ? <button type="button" disabled={disabled} onClick={() => void operate(async () => finishDirectImport(await recover()))}>核实附件解析</button> : null}
-      {!busy && pending?.kind === 'UPLOAD' ? <span role="status">上传待核实，请重新选择同一文件。</span> : null}
-      {!busy && cancellation ? <button type="button" disabled={disabled || cancelling} onClick={() => void cancelDocument()}>核实附件取消</button> : null}
+      {busy ? <span role="status">{translate('components.assistant.assistant.source.import.panel.db363275')}</span> : error ? <span role="alert">{error}</span> : null}
+      {!busy && pending && pending.kind !== 'UPLOAD' ? <button type="button" disabled={disabled} onClick={() => void operate(async () => finishDirectImport(await recover()))}>{translate('components.assistant.assistant.source.import.panel.de256835')}</button> : null}
+      {!busy && pending?.kind === 'UPLOAD' ? <span role="status">{translate('components.assistant.assistant.source.import.panel.74cf82c4')}</span> : null}
+      {!busy && cancellation ? <button type="button" disabled={disabled || cancelling} onClick={() => void cancelDocument()}>{translate('components.assistant.assistant.source.import.panel.7eb13b0f')}</button> : null}
       {!busy && !pending && !cancellation && directDocument ? <>
-        {directDocument.allowedActions.some(action => action === 'ADVANCE' || action === 'RETRY') ? <button type="button" disabled={disabled} onClick={() => void operate(async () => finishDirectImport(await advance(directDocument)))}>{directDocument.status === 'FAILED' ? '重试解析' : '继续解析'}</button> : null}
-        {directDocument.allowedActions.includes('CANCEL') ? <button type="button" disabled={disabled || cancelling} onClick={() => void cancelDocument(directDocument)}>取消解析</button> : null}
+        {directDocument.allowedActions.some(action => action === 'ADVANCE' || action === 'RETRY') ? <button type="button" disabled={disabled} onClick={() => void operate(async () => finishDirectImport(await advance(directDocument)))}>{directDocument.status === 'FAILED' ? translate('components.assistant.assistant.source.import.panel.06b05c4f') : translate('components.assistant.assistant.source.import.panel.21ee8aac')}</button> : null}
+        {directDocument.allowedActions.includes('CANCEL') ? <button type="button" disabled={disabled || cancelling} onClick={() => void cancelDocument(directDocument)}>{translate('components.assistant.assistant.source.import.panel.de886345')}</button> : null}
       </> : null}
     </div> : null}
-    <button type="button" className="assistant-source-import-trigger" aria-label="上传文本附件" disabled={busy || disabled || journalBroken || !!cancellation || (!!pending && pending.kind !== 'UPLOAD')}
+    <button type="button" className="assistant-source-import-trigger" aria-label={translate('components.assistant.assistant.source.import.panel.9fe19171')} disabled={busy || disabled || journalBroken || !!cancellation || (!!pending && pending.kind !== 'UPLOAD')}
       onClick={() => fileInput.current?.click()}><PaperClipOutlined aria-hidden /></button>
   </>
-  return <section className="assistant-source-import rounded-xl border border-[var(--ant-color-border-secondary)] p-3 [&_.ant-btn]:min-h-11" aria-label="参考文件">
-    <h3 className="m-0 text-sm font-medium">参考文件</h3>
-    <p className="my-2 text-xs leading-5">支持 TXT、Markdown、DOCX 和有文本层的 PDF（最大 10 MB）。解析不调用模型。选中文档后，在下一条新需求中引用；用户阅读不算助手已读。</p>
-    <label className="block text-xs">选择文件<input aria-label="选择参考文件" type="file" accept=".txt,.md,.docx,.pdf" disabled={busy || disabled} onChange={event => setFile(event.target.files?.[0] || null)} className="mt-1 block min-h-11 w-full max-w-full" /></label>
-    <div className="flex flex-wrap gap-2"><Button disabled={busy || disabled || journalBroken || !file || !!pending || !!cancellation} onClick={() => void operate(() => upload())}>上传参考文件</Button><Button disabled={busy || disabled} onClick={() => void operate(() => load())}>刷新文档状态</Button></div>
-    {pending ? <div className="my-2 text-xs leading-5"><p>上次文档操作结果待核实，刷新后保留原请求。上传时需重新选择同一文件。</p><Button disabled={busy || disabled} onClick={() => void operate(() => recover())}>核实原文档操作</Button></div> : null}
-    {cancellation ? <div className="my-2 text-xs leading-5"><p>解析取消结果待核实，原解析和取消标识分别保存。</p><Button disabled={cancelling || disabled} onClick={() => void cancelDocument()}>核实原取消操作</Button></div> : null}
+  return <section className="assistant-source-import rounded-xl border border-[var(--ant-color-border-secondary)] p-3 [&_.ant-btn]:min-h-11" aria-label={translate('components.assistant.assistant.source.import.panel.fa6f127d')}>
+    <h3 className="m-0 text-sm font-medium">{translate('components.assistant.assistant.source.import.panel.fa6f127d')}</h3>
+    <p className="my-2 text-xs leading-5">{translate('components.assistant.assistant.source.import.panel.48e102fa')}</p>
+    <label className="block text-xs">{translate('components.assistant.assistant.source.import.panel.1d10fa39')}<input aria-label={translate('components.assistant.assistant.source.import.panel.e73fa02e')} type="file" accept=".txt,.md,.docx,.pdf" disabled={busy || disabled} onChange={event => setFile(event.target.files?.[0] || null)} className="mt-1 block min-h-11 w-full max-w-full" /></label>
+    <div className="flex flex-wrap gap-2"><Button disabled={busy || disabled || journalBroken || !file || !!pending || !!cancellation} onClick={() => void operate(() => upload())}>{translate('components.assistant.assistant.source.import.panel.1b20846f')}</Button><Button disabled={busy || disabled} onClick={() => void operate(() => load())}>{translate('components.assistant.assistant.source.import.panel.30e04fd3')}</Button></div>
+    {pending ? <div className="my-2 text-xs leading-5"><p>{translate('components.assistant.assistant.source.import.panel.f802f731')}</p><Button disabled={busy || disabled} onClick={() => void operate(() => recover())}>{translate('components.assistant.assistant.source.import.panel.c5f7f533')}</Button></div> : null}
+    {cancellation ? <div className="my-2 text-xs leading-5"><p>{translate('components.assistant.assistant.source.import.panel.6f483585')}</p><Button disabled={cancelling || disabled} onClick={() => void cancelDocument()}>{translate('components.assistant.assistant.source.import.panel.177536c7')}</Button></div> : null}
     {error ? <p role="alert" className="text-xs leading-5 text-[var(--ant-color-error)]">{error}</p> : null}
     {notice ? <p role="status" aria-live="polite" className="text-xs">{notice}</p> : null}
     {items.map(row => <article key={row.documentId} className="my-3 min-w-0 border-t border-[var(--ant-color-border-secondary)] pt-2 text-xs">
-      <p className="m-0 break-words">{row.originalName} · {labels[row.status]} · 已解析 {row.readyPartCount}/{row.partCount} 片{row.failedPartCount ? ` · 失败 ${row.failedPartCount} 片` : ''}</p>
-      <progress aria-label={`${row.originalName}解析进度`} max={Math.max(1,row.partCount)} value={row.readyPartCount} className="my-2 w-full" />
-      {row.errorCode ? <p role="status">{errors[row.errorCode] || '解析未完成，可查看失败分片。'}</p> : null}
+      <p className="m-0 break-words">{row.failedPartCount
+        ? translate('components.assistant.assistant.source.import.panel.cc12ce0eFailed', { p0: row.originalName, p1: statusLabel(row.status), p2: row.readyPartCount, p3: row.partCount, p4: row.failedPartCount })
+        : translate('components.assistant.assistant.source.import.panel.cc12ce0e', { p0: row.originalName, p1: statusLabel(row.status), p2: row.readyPartCount, p3: row.partCount })}</p>
+      <progress aria-label={translate('components.assistant.assistant.source.import.panel.daba852b', { p0: (row.originalName) ?? '' })} max={Math.max(1,row.partCount)} value={row.readyPartCount} className="my-2 w-full" />
+      {row.errorCode ? <p role="status">{knownErrorLabel(row.errorCode) || translate('components.assistant.assistant.source.import.panel.8052c112')}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
-        {row.status === 'FINALIZED' ? <label className="flex min-h-11 items-center gap-2"><input type="checkbox" disabled={busy || disabled || journalBroken || selected.length >= 20 && !selected.includes(row.documentId)} checked={selected.includes(row.documentId)} onChange={event => {try {save(pendingRef.current,event.target.checked ? [...selected,row.documentId] : selected.filter(id => id !== row.documentId))} catch (cause) {setError(assistantErrorMessage(cause))}}} />引用完整文档</label> : null}
-        {row.allowedActions.some(action => ['ADVANCE','RETRY'].includes(action)) ? <Button disabled={busy || disabled || journalBroken || !!pending || !!cancellation} onClick={() => void operate(() => advance(row))}>{row.status === 'FAILED' ? '重试失败分片' : '继续解析'}</Button> : null}
-        {row.allowedActions.includes('CANCEL') ? <Button disabled={cancelling || disabled || journalBroken || !!cancellation || !!pending && (pending.kind !== 'ADVANCE' || pending.body.documentId !== row.documentId)} onClick={() => void cancelDocument(row)}>取消文档解析</Button> : null}
-        <Button disabled={busy || disabled} onClick={() => void operate(() => inspect(row))}>分片状态</Button>
-        {row.status === 'FINALIZED' ? <Button disabled={busy || disabled} onClick={() => void operate(() => read(row))}>阅读原文</Button> : null}
+        {row.status === 'FINALIZED' ? <label className="flex min-h-11 items-center gap-2"><input type="checkbox" disabled={busy || disabled || journalBroken || selected.length >= 20 && !selected.includes(row.documentId)} checked={selected.includes(row.documentId)} onChange={event => {try {save(pendingRef.current,event.target.checked ? [...selected,row.documentId] : selected.filter(id => id !== row.documentId))} catch (cause) {setError(assistantErrorMessage(cause))}}} />{translate('components.assistant.assistant.source.import.panel.392bf2d7')}</label> : null}
+        {row.allowedActions.some(action => ['ADVANCE','RETRY'].includes(action)) ? <Button disabled={busy || disabled || journalBroken || !!pending || !!cancellation} onClick={() => void operate(() => advance(row))}>{row.status === 'FAILED' ? translate('components.assistant.assistant.source.import.panel.86adbbdb') : translate('components.assistant.assistant.source.import.panel.21ee8aac')}</Button> : null}
+        {row.allowedActions.includes('CANCEL') ? <Button disabled={cancelling || disabled || journalBroken || !!cancellation || !!pending && (pending.kind !== 'ADVANCE' || pending.body.documentId !== row.documentId)} onClick={() => void cancelDocument(row)}>{translate('components.assistant.assistant.source.import.panel.9c933e76')}</Button> : null}
+        <Button disabled={busy || disabled} onClick={() => void operate(() => inspect(row))}>{translate('components.assistant.assistant.source.import.panel.21bdcac3')}</Button>
+        {row.status === 'FINALIZED' ? <Button disabled={busy || disabled} onClick={() => void operate(() => read(row))}>{translate('components.assistant.assistant.source.import.panel.ebde8a2d')}</Button> : null}
       </div>
     </article>)}
-    {cursor ? <Button disabled={busy || disabled} onClick={() => void operate(() => load(true))}>更多文档</Button> : null}
-    {detail ? <div className="max-h-64 overflow-y-auto text-xs" aria-label="文档分片状态"><p>{detail.originalName}的分片</p>{detail.parts.map(part => <p key={part.partIndex}>第 {part.partIndex+1} 片 · {part.status === 'READY' ? '已解析' : part.status === 'FAILED' ? '失败' : part.status === 'CANCELLED' ? '已取消' : '待解析'} · 尝试 {part.attemptCount}/3{part.errorCode ? ' · '+(errors[part.errorCode] || '解析失败') : ''}</p>)}{!detail.partsComplete && detail.nextAfterPartIndex !== null ? <Button disabled={busy || disabled} onClick={() => void operate(() => inspect(detail,detail.nextAfterPartIndex!))}>更多分片</Button> : null}</div> : null}
-    {reader ? <div aria-label="参考文档正文" className="mt-3 text-xs"><p>{readingComplete ? '完整原文已校验' : '正在阅读部分原文'}</p><pre className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words font-inherit">{chunks.map(chunk => chunk.content).join('')}</pre>{!readingComplete ? <Button disabled={busy || disabled} onClick={() => void operate(async () => {
+    {cursor ? <Button disabled={busy || disabled} onClick={() => void operate(() => load(true))}>{translate('components.assistant.assistant.source.import.panel.77564339')}</Button> : null}
+    {detail ? <div className="max-h-64 overflow-y-auto text-xs" aria-label={translate('components.assistant.assistant.source.import.panel.461cc6d6')}><p>{translate('components.assistant.assistant.source.import.panel.ee262887', { p0: detail.originalName })}</p>{detail.parts.map(part => {
+      const partStatus = part.status === 'READY' ? translate('components.assistant.assistant.source.import.panel.1ab471b4') : part.status === 'FAILED' ? translate('components.assistant.assistant.source.import.panel.eb208cd0') : part.status === 'CANCELLED' ? translate('components.assistant.assistant.source.import.panel.212e800b') : translate('components.assistant.assistant.source.import.panel.629d16a5')
+      const errorLabel = part.errorCode ? knownErrorLabel(part.errorCode) || translate('components.assistant.assistant.source.import.panel.8d7ab6d6') : undefined
+      return <p key={part.partIndex}>{errorLabel
+        ? translate('components.assistant.assistant.source.import.panel.partWithError', { p0: part.partIndex + 1, p1: partStatus, p2: part.attemptCount, p3: errorLabel })
+        : translate('components.assistant.assistant.source.import.panel.2a6ab7d7', { p0: part.partIndex + 1, p1: partStatus, p2: part.attemptCount })}</p>
+    })}{!detail.partsComplete && detail.nextAfterPartIndex !== null ? <Button disabled={busy || disabled} onClick={() => void operate(() => inspect(detail,detail.nextAfterPartIndex!))}>{translate('components.assistant.assistant.source.import.panel.455b1fa9')}</Button> : null}</div> : null}
+    {reader ? <div aria-label={translate('components.assistant.assistant.source.import.panel.68ae4ced')} className="mt-3 text-xs"><p>{readingComplete ? translate('components.assistant.assistant.source.import.panel.412c0487') : translate('components.assistant.assistant.source.import.panel.8a73c1b8')}</p><pre className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words font-inherit">{chunks.map(chunk => chunk.content).join('')}</pre>{!readingComplete ? <Button disabled={busy || disabled} onClick={() => void operate(async () => {
       const row=items.find(item => item.documentId === reader.sourceObjectId) || await api.sourceImportDetail(sessionId,reader.sourceObjectId)
       await read(row,true)
-    })}>继续阅读原文</Button> : null}</div> : null}
+    })}>{translate('components.assistant.assistant.source.import.panel.6a9b09a1')}</Button> : null}</div> : null}
   </section>
 }
 

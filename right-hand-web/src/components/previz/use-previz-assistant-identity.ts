@@ -1,14 +1,16 @@
 "use client";
 
+import { useTranslation } from '@/locales'
 import { mainAssistantTransport } from '@/utils/business/assistant';
 
 export function usePrevizAssistantIdentity() {
+  const translate = useTranslation()
   const identity = mainAssistantTransport.identityKey();
   return {
     identity,
     connected: false,
     retry: () => {},
     actorId: "",
-    error: "当前本地工作区未连接 3D预演 助手服务"
+    error: translate('components.previz.use.previz.assistant.identity.e8ed8b96')
   };
 }

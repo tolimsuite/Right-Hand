@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { LoadingOutlined } from '@ant-design/icons'
 import starlightCoinRaw from "@/assets/img/home/starlightCoin.svg"
 import type { BillingQuoteVO } from "@/types/business-api"
@@ -26,6 +27,7 @@ export function BillingQuoteHint({
   active = true,
   idleText = ''
 }: Props) {
+  const translate = useTranslation()
   if (!active) return null
   const classes = ['billing-quote-hint', className].filter(Boolean).join(' ')
   const serverText = billingQuoteTextForDisplay(quote)
@@ -35,7 +37,7 @@ export function BillingQuoteHint({
     return (
       <div className={`${classes} is-loading`} role="status" aria-live="polite">
         <LoadingOutlined spin aria-hidden="true" />
-        <span>估价中…</span>
+        <span>{translate('components.share.billing.billing.quote.hint.508ad943')}</span>
       </div>
     )
   }
@@ -46,10 +48,10 @@ export function BillingQuoteHint({
         className={`${classes} is-free`}
         role="status"
         aria-live="polite"
-        title={serverText || '免费'}
+        title={serverText || translate('components.share.billing.billing.quote.hint.1cbbbe94')}
       >
         <img className="billing-quote-hint__coin" src={starlightCoinUrl} alt="" aria-hidden="true" />
-        <span>免费</span>
+        <span>{translate('components.share.billing.billing.quote.hint.1cbbbe94')}</span>
       </div>
     )
   }
@@ -60,10 +62,10 @@ export function BillingQuoteHint({
         className={`${classes}${quote?.estimated ? ' is-estimated' : ''}`}
         role="status"
         aria-live="polite"
-        aria-label={serverText || `预估 ${credits} 积分`}
+        aria-label={serverText || translate('components.share.billing.billing.quote.hint.4f1ed910', { p0: (credits) ?? '' })}
         title={serverText || quote?.skuName || undefined}
       >
-        <span className="billing-quote-hint__label">预估</span>
+        <span className="billing-quote-hint__label">{translate('components.share.billing.billing.quote.hint.44e62929')}</span>
         <img className="billing-quote-hint__coin" src={starlightCoinUrl} alt="" aria-hidden="true" />
         <span className="billing-quote-hint__value">{credits}</span>
       </div>
@@ -87,8 +89,7 @@ export function BillingQuoteHint({
   if (error) {
     return (
       <div className={`${classes} is-unavailable`} title={error}>
-        报价暂不可用
-      </div>
+        {translate('components.share.billing.billing.quote.hint.8a0f4a98')}</div>
     )
   }
 

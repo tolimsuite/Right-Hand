@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import '@/components/studio/composer/studio-library-modals-styles'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, message } from 'antd'
@@ -49,6 +50,7 @@ export function MaterialLibraryModal({
   replacementKind?: MaterialNodeKind
   onPick: (pick: MaterialPick) => void
 }) {
+  const translate = useTranslation()
   const [section, setSection] = useState<Section>(() => replacementKind === 'style_library'
     ? { source: 'style' } : replacementKind === 'official_asset'
       ? { source: 'official' } : { source: 'project', media: 'image' })
@@ -126,14 +128,14 @@ export function MaterialLibraryModal({
     } catch {
       if (request !== requestRef.current) return
       if (nextPage === 1) setCatalog([])
-      setError('素材加载失败，请稍后重试')
+      setError(translate('components.canvas.chrome.material.library.modal.ec364e60'))
     } finally {
       if (request === requestRef.current) {
         loadingRef.current = false
         setLoading(false)
       }
     }
-  }, [])
+  }, [translate])
 
   useEffect(() => {
     if (!open || section.source === 'project') {
@@ -176,7 +178,7 @@ export function MaterialLibraryModal({
     const [style] = styleSection ? mapMergedAssetsToStyleCards([asset]) : []
     return {
       key: materialAssetKey(asset),
-      title: style?.name ?? (asset.assetName || '未命名素材'),
+      title: style?.name ?? (asset.assetName || translate('components.canvas.chrome.material.library.modal.7a7138ba')),
       preview: style?.thumbnail ?? String(asset.imageUrl || ''),
       asset,
       style
@@ -186,11 +188,11 @@ export function MaterialLibraryModal({
   const pickCatalog = ({ asset, style }: (typeof catalogItems)[number]) => {
     if (pickedRef.current) return
     if (style && !style.promptText?.trim()) {
-      message.warning('该风格尚未配置中文提示词，请在后台补齐后使用')
+      message.warning(translate('components.canvas.chrome.material.library.modal.d35e0c3f'))
       return
     }
     const data = style ? styleCardToNodeData(style) : officialAssetToNodeData(asset)
-    if (!data) { message.warning('该素材暂无可用预览图'); return }
+    if (!data) { message.warning(translate('components.canvas.chrome.material.library.modal.f42bbb8d')); return }
     pickedRef.current = true
     onPick({
       kind: 'node',
@@ -206,7 +208,7 @@ export function MaterialLibraryModal({
       open={open}
       title={
         <span className="material-library__title">
-          {replacementKind ? (replacementKind === 'style_library' ? '替换风格 · 素材库' : '替换素材 · 素材库') : '素材库'}
+          {replacementKind ? (replacementKind === 'style_library' ? translate('components.canvas.chrome.material.library.modal.a5ee5fbb') : translate('components.canvas.chrome.material.library.modal.fc53e196')) : translate('components.canvas.chrome.material.library.modal.ae26058f')}
         </span>
       }
       footer={null}
@@ -216,18 +218,18 @@ export function MaterialLibraryModal({
       onCancel={() => onOpenChange(false)}
     >
       <div className="material-library__body">
-        <nav className="material-library__nav" aria-label="素材来源">
+        <nav className="material-library__nav" aria-label={translate('components.canvas.chrome.material.library.modal.dba48107')}>
           {!replacementKind ? <>
-            <h3>本项目</h3>
+            <h3>{translate('components.canvas.chrome.material.library.modal.8b9ceee2')}</h3>
             {(['image', 'video', 'audio'] as const).map((media) => (
               <button key={media} type="button" className={section.source === 'project' && section.media === media ? 'is-active' : ''} onClick={() => chooseSection({ source: 'project', media })}>
-                {media === 'image' ? '图片' : media === 'video' ? '视频' : '音频'}
+                {media === 'image' ? translate('components.canvas.chrome.material.library.modal.1f7ddfb7') : media === 'video' ? translate('components.canvas.chrome.material.library.modal.f0387568') : translate('components.canvas.chrome.material.library.modal.4ff8df03')}
               </button>
             ))}
           </> : null}
           {replacementKind !== 'style_library' ? <>
-            <h3>官方素材</h3>
-            <button type="button" className={section.source === 'official' && !section.assetType ? 'is-active' : ''} onClick={() => chooseSection({ source: 'official' })}>全部</button>
+            <h3>{translate('components.canvas.chrome.material.library.modal.dd1b191c')}</h3>
+            <button type="button" className={section.source === 'official' && !section.assetType ? 'is-active' : ''} onClick={() => chooseSection({ source: 'official' })}>{translate('components.canvas.chrome.material.library.modal.a163379e')}</button>
             {officialNav.map((item) => (
               <button key={item.code} type="button" className={section.source === 'official' && section.assetType === item.code ? 'is-active' : ''} onClick={() => chooseSection({ source: 'official', assetType: item.code })}>
                 {item.name}
@@ -235,8 +237,8 @@ export function MaterialLibraryModal({
             ))}
           </> : null}
           {replacementKind !== 'official_asset' ? <>
-            <h3>风格</h3>
-            <button type="button" className={section.source === 'style' && !section.categoryCode ? 'is-active' : ''} onClick={() => chooseSection({ source: 'style' })}>全部风格</button>
+            <h3>{translate('components.canvas.chrome.material.library.modal.f9bcf74a')}</h3>
+            <button type="button" className={section.source === 'style' && !section.categoryCode ? 'is-active' : ''} onClick={() => chooseSection({ source: 'style' })}>{translate('components.canvas.chrome.material.library.modal.ddba2734')}</button>
             {styleCategories.map((item) => (
               <button key={item.code} type="button" className={section.source === 'style' && section.categoryCode === item.code ? 'is-active' : ''} onClick={() => chooseSection({ source: 'style', categoryCode: item.code })}>
                 {item.label}
@@ -257,24 +259,24 @@ export function MaterialLibraryModal({
                     {section.media === 'video'
                     ? <video src={`${resolveMediaPlaybackUrl(item.mediaUrl)}#t=0.1`} muted playsInline preload="metadata" />
                     : section.media === 'audio'
-                      ? <i>音频</i>
+                      ? <i>{translate('components.canvas.chrome.material.library.modal.4ff8df03')}</i>
                       : <img src={item.mediaUrl} alt="" loading="lazy" decoding="async" />}
                   </div>
                   <span>{item.title}</span>
                 </button>
-              )) : <div className="material-library__empty">当前项目还没有这类素材</div>
+              )) : <div className="material-library__empty">{translate('components.canvas.chrome.material.library.modal.afcdbf68')}</div>
             ) : error ? <div className="material-library__empty">{error}</div>
               : catalogItems.length ? catalogItems.map((item) => item.style ? <StudioStyleCard key={item.key}
                 id={item.style.id} name={item.title} thumbnail={item.preview} featured={item.style.featured} onSelect={() => pickCatalog(item)} /> : (
                 <button key={item.key} type="button" className="material-library__card" onClick={() => pickCatalog(item)}>
                   <div className="material-library__preview">
-                    {item.preview ? <img src={item.preview} alt="" loading="lazy" decoding="async" /> : <i>无预览</i>}
+                    {item.preview ? <img src={item.preview} alt="" loading="lazy" decoding="async" /> : <i>{translate('components.canvas.chrome.material.library.modal.dcbc4315')}</i>}
                   </div>
                   <span>{item.title}</span>
                 </button>
-              )) : loading ? <div className="material-library__empty">正在加载素材…</div>
-                : <div className="material-library__empty">{section.source === 'style' ? '暂无可用风格' : '暂无官方素材'}</div>}
-            {loading && catalogItems.length ? <div className="material-library__more">正在加载更多…</div> : null}
+              )) : loading ? <div className="material-library__empty">{translate('components.canvas.chrome.material.library.modal.96627a49')}</div>
+                : <div className="material-library__empty">{section.source === 'style' ? translate('components.canvas.chrome.material.library.modal.7d60f70e') : translate('components.canvas.chrome.material.library.modal.cd625552')}</div>}
+            {loading && catalogItems.length ? <div className="material-library__more">{translate('components.canvas.chrome.material.library.modal.34f34fe0')}</div> : null}
           </div>
         </div>
       </div>

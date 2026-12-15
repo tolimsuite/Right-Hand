@@ -1,5 +1,6 @@
 "use client";
 
+import { translate as translateGlobal, useLocale, useTranslation } from '@/locales'
 import { digestSha256Hex } from '@/utils/sha256';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { App, Button, Modal } from "antd";
@@ -83,7 +84,7 @@ import { previzRunFeedback } from "@/utils/previz/run-feedback";
 import { generationCompleteNotice, notifyGenerationComplete, requestDesktopNotificationPermission } from '@/utils/studio/desktop-notification';
 
 const errorText = (e: unknown) =>
-  e instanceof Error ? e.message : "操作失败，请重试";
+  e instanceof Error ? e.message : translateGlobal('components.previz.previz.editor.981d9aeb');
 
 export type PrevizEditorSession = Omit<ReturnType<typeof usePrevizSession>, 'flush'> & {
   flush: (adoption?: Omit<CanvasSceneAdoption, 'sceneId'>) => Promise<void>;
@@ -122,6 +123,8 @@ export function PrevizAuthoring({
   onDeleteObject: (id: string) => void;
   children: (tools: PrevizAuthoringTools) => ReactNode;
 }) {
+  const translate = useTranslation()
+  const locale = useLocale()
   const { project, ref, mutate, execute, flush } = session,
     scene = project.scene;
   const pendingAdoption = useRef<Omit<CanvasSceneAdoption, 'sceneId'> | undefined>(undefined);
@@ -260,7 +263,7 @@ export function PrevizAuthoring({
   const createViewCamera = (cameraId?: string) => {
     const node = createNode(
       "CAMERA",
-      `机位 ${ref.current.scene.nodes.filter((n) => n.kind === "CAMERA").length + 1}`,
+      translate('components.previz.previz.editor.e7847987', { p0: (ref.current.scene.nodes.filter((n) => n.kind === "CAMERA").length + 1) }),
     );
     const snapshot = getCameraSnapshot(cameraId);
     if (snapshot) Object.assign(node, snapshot);
@@ -290,12 +293,12 @@ export function PrevizAuthoring({
     try {
       const glb = file.name.toLowerCase().endsWith(".glb");
       if (file.size > (glb ? PREVIZ_GLB_MAX_BYTES : 5 * 1024 * 1024))
-        throw new Error(glb ? "GLB 最大 32MB" : "参考图最大 5MB");
+        throw new Error(glb ? translate('components.previz.previz.editor.345d587b') : translate('components.previz.previz.editor.57e1f2d6'));
       if (
         !glb &&
         !["image/png", "image/jpeg", "image/webp"].includes(file.type)
       )
-        throw new Error("请选择 GLB、PNG、JPEG 或 WebP 文件");
+        throw new Error(translate('components.previz.previz.editor.ef2975e6'));
       const dataUrl = await fileDataUrl(
         glb ? new Blob([file], { type: "model/gltf-binary" }) : file,
       );
@@ -304,11 +307,11 @@ export function PrevizAuthoring({
         const bitmap = await createImageBitmap(file);
         const tooLarge = bitmap.width > 8192 || bitmap.height > 8192;
         bitmap.close();
-        if (tooLarge) throw new Error("参考图尺寸不能超过 8192px");
+        if (tooLarge) throw new Error(translate('components.previz.previz.editor.2bac94d3'));
       }
       if (!alive.current) return false;
       if (ref.current.scene !== sourceScene)
-        throw new Error("读取文件期间场景已变化，请重新选择文件导入");
+        throw new Error(translate('components.previz.previz.editor.20b877f1'));
       const asset = {
         id: uid(),
         name: file.name.slice(0, 200),
@@ -318,7 +321,7 @@ export function PrevizAuthoring({
         ...(buildOrigin ? { buildOrigin } : {}),
       };
       const replacement = replaceNodeId ? sourceScene.nodes.find(item => item.id === replaceNodeId) : undefined;
-      if (replaceNodeId && (!replacement || replacement.kind !== "GLB" || replacement.locked)) throw new Error("续改目标已删除或锁定，生成结果仍保留");
+      if (replaceNodeId && (!replacement || replacement.kind !== "GLB" || replacement.locked)) throw new Error(translate('components.previz.previz.editor.9ce8e4ae'));
       const retainedAssets = replacement && !sourceScene.nodes.some(item => item.id !== replacement.id && item.assetId === replacement.assetId)
         ? sourceScene.assets.filter(item => item.id !== replacement.assetId) : sourceScene.assets;
       let commands: PrevizCommand[] = [
@@ -336,7 +339,7 @@ export function PrevizAuthoring({
           if(!safety.canRetain){
             const choice=await new Promise<AdoptionChoice>(resolve=>{adoptionDecision.current=resolve;setAdoptionConflict(safety);});
             if(choice==="cancel"||!alive.current)return false;
-            if(ref.current.scene!==sourceScene)throw new Error("选择期间场景再次变化，请重新采用生成结果");
+            if(ref.current.scene!==sourceScene)throw new Error(translate('components.previz.previz.editor.53a80e7c'));
             if(choice==="separate"){
               const roots=glbObjectsFromDocument(glbDocument).filter(p=>!p.parentId).map(p=>p.id);
               operation={...operation,kind:"ADD",targetNodeIds:[],outputObjectIds:roots};
@@ -345,7 +348,7 @@ export function PrevizAuthoring({
               before.push({type:"node.update",id:targetId,patch:{assetOverrides:{},assetPlayback:clip?{clipIndex:0,loop:false,...(typeof clip.name==="string"&&clip.name.length<=200?{clipName:clip.name}:{})}:undefined}},
                 {type:"timeline.replace",timeline:{...sourceScene.timeline,tracks:sourceScene.timeline.tracks.filter(t=>t.nodeId!==targetId||!t.objectId)},shots:sourceScene.shots});
               adoptionScene=applyCommands(sourceScene,before);
-            }else throw new Error("此结果不能安全替换原模型，请保留原场景");
+            }else throw new Error(translate('components.previz.previz.editor.356abb66'));
           }
         }
         const adoption=scopedBuildCommands(adoptionScene,asset,glbDocument,operation,baselineNodes);
@@ -387,7 +390,7 @@ export function PrevizAuthoring({
         checked.dispose();
         if (!alive.current) return false;
         if (ref.current.scene !== sourceScene)
-          throw new Error("模型校验期间场景已变化，请重新导入");
+          throw new Error(translate('components.previz.previz.editor.f138ff9f'));
       }
       execute(commands,buildStep?{adoptedBuildSteps:[...new Set([...(ref.current.adoptedBuildSteps||[]),buildStep])],...(buildOrigin?{remoteWorkspaceId:buildOrigin.projectId,remoteSourceVersion:buildOrigin.sourceVersionId}:{})}:{});
       if(glbDocument?.extensions?.KHR_lights_punctual?.lights?.length && !sourceScene.assets.some(item=>item.kind==='GLB'))setExposureHint(true);
@@ -451,7 +454,7 @@ export function PrevizAuthoring({
       if (alive.current)
         setExportError(
           controller.signal.aborted
-            ? "已取消导出，工程内容保持。"
+            ? translate('components.previz.previz.editor.f88db322')
             : errorText(e),
         );
     } finally {
@@ -461,12 +464,12 @@ export function PrevizAuthoring({
   };
   const openAnnotation = () => {
     if (!capture) {
-      session.setError("请等待三维视口准备完成");
+      session.setError(translate('components.previz.previz.editor.faf9e03f'));
       return;
     }
     try {
       const image = capture();
-      if (!image) throw new Error("视口尚未准备好");
+      if (!image) throw new Error(translate('components.previz.previz.editor.8c695ab6'));
       setAnnotationImage(image);
       setAnnotationPoints([]);
       setAnnotationNote("");
@@ -496,7 +499,7 @@ export function PrevizAuthoring({
   ) => {
     const document = ref.current.scene;
     if (source !== document) {
-      setSessionError("场景已变化，请重新拖动关键帧");
+      setSessionError(translate('components.previz.previz.editor.9030a5c7'));
       return;
     }
     const track = document.timeline.tracks.find((t) => t.id === trackId);
@@ -527,7 +530,7 @@ export function PrevizAuthoring({
     <>
       {children({
         primitives: <section className="director-tool-section">
-          <h3>场景组件</h3>
+          <h3>{translate('components.previz.previz.editor.ba9ff786')}</h3>
           <div className="director-choice-list">
             {Object.entries(PREVIZ_KINDS).filter(([kind]) => !["GLB", "ACTOR", "CAMERA", "BOX", "SPHERE", "CONE"].includes(kind))
               .map(([kind, label]) => <button key={kind} type="button" onClick={() => add(kind)}>
@@ -545,8 +548,8 @@ export function PrevizAuthoring({
           {cameraNodes.length ? <PrevizObjectList viewport="embedded" assets={scene.assets} nodes={cameraNodes} search={search} selectedId={selected}
             onSelect={(id) => { selectNode(id); onPreviewCamera(id) }} execute={safeExecute} onDelete={onDeleteObject} /> : null}
           {embeddedCameras.filter(camera=>!search||camera.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()))
-          .map(camera=><CanvasTooltip key={camera.id} title={`查看生成机位：${camera.name}`}>
-            <button type="button" className="director-tree-row is-camera is-generated-camera" aria-label={`查看生成机位 ${camera.name}`} onClick={()=>onPreviewCamera(camera.id)}>
+          .map(camera=><CanvasTooltip key={camera.id} title={translate('components.previz.previz.editor.25c16d40', { p0: (camera.name) ?? '' })}>
+            <button type="button" className="director-tree-row is-camera is-generated-camera" aria-label={translate('components.previz.previz.editor.84113287', { p0: (camera.name) ?? '' })} onClick={()=>onPreviewCamera(camera.id)}>
               <CameraOutlined aria-hidden/><span>{camera.name}</span>
             </button>
           </CanvasTooltip>)}
@@ -558,13 +561,12 @@ export function PrevizAuthoring({
                 >
                   <UploadOutlined />
                   <strong>
-                    {importing ? "正在读取并校验…" : "导入 GLB / 参考图片"}
+                    {importing ? translate('components.previz.previz.editor.dd0138bf') : translate('components.previz.previz.editor.18c6263f')}
                   </strong>
-                  <span>模型 32MB · 图片 5MB · 随工程保存</span>
+                  <span>{translate('components.previz.previz.editor.fb9804ad')}</span>
                 </button>
                 <p className="pv-help">
-                  模型保留层级、骨骼和动画。要按图片搭建，请在场景搭建对话中添加参考图。
-                </p>
+                  {translate('components.previz.previz.editor.77ace298')}</p>
                 <div className="pv-assets">
                   {scene.assets.map((asset) => (
                     <div key={asset.id} className="pv-asset">
@@ -575,11 +577,11 @@ export function PrevizAuthoring({
                       )}
                       <span>{asset.name}</span>
                       <Tool
-                        label={`移除资产 ${asset.name}`}
+                        label={translate('components.previz.previz.editor.e7617447', { p0: (asset.name) ?? '' })}
                         icon={<CloseOutlined />}
                         onClick={() => {
                           if (scene.nodes.some((n) => n.assetId === asset.id)) {
-                            session.setError("请先删除使用该资产的场景对象");
+                            session.setError(translate('components.previz.previz.editor.cb68c0c8'));
                             return;
                           }
                           safeExecute([
@@ -603,8 +605,8 @@ export function PrevizAuthoring({
                     const source = ref.current.scene, projectId = ref.current.id, identity = mainAssistantTransport.identityKey();
                     const assertCurrent = () => {
                       if (!alive.current || ref.current.id !== projectId || ref.current.scene !== source || mainAssistantTransport.identityKey() !== identity)
-                        throw new Error('工程或模型已变化，请重新添加跟随机位');
-                      if (ref.current.remoteRole === 'VIEWER') throw new Error('当前工程为只读，不能添加机位');
+                        throw new Error(translate('components.previz.previz.editor.bfe82530'));
+                      if (ref.current.remoteRole === 'VIEWER') throw new Error(translate('components.previz.previz.editor.7e5b78fa'));
                     };
                     setPlaying(false);
                     const result = await createFollowCamera(source, { subject, signal, onProgress, assertCurrent, shotId: selectedShot, view: getCameraSnapshot() });
@@ -646,14 +648,14 @@ export function PrevizAuthoring({
                 onEnterCamera={enterCamera}
               />,
         exposure: <div className="director-modeling-controls">
-          <NumberField label="曝光补偿（EV）" value={Math.log2(scene.environment.exposure)} min={-16} max={8} step={0.25}
+          <NumberField label={translate('components.previz.previz.editor.39887b67')} value={Math.log2(scene.environment.exposure)} min={-16} max={8} step={0.25}
             onChange={ev => safeExecute([{ type: "scene.settings", patch: { environment: { ...scene.environment, exposure: 2 ** ev } } }])} />
         </div>,
         assistant: toolbar => assistantAvailable ? <PrevizAgentDock expanded={agentOpen} mode={agentView}
           tools={toolbar} onOpen={openAgent} onCollapse={() => setAgentOpen(false)}>
             <div className="pv-agent-dock-heading">
-              <Choice label="助手模式" value={agentView}
-                items={[{key:"build",label:"场景搭建"},{key:"guidance",label:"空间方案"}]}
+              <Choice label={translate('components.previz.previz.editor.e4846903')} value={agentView}
+                items={[{key:"build",label:translate('components.previz.previz.editor.6548e813')},{key:"guidance",label:translate('components.previz.previz.editor.8c5a2dc5')}]}
                 onChange={value => {
                   setAgentView(value as typeof agentView);
                   if (value === "build") setBuildOpened(true);
@@ -664,22 +666,20 @@ export function PrevizAuthoring({
               <div
                 className="pv-guidance-shell"
                 role="region"
-                aria-label="空间方案助手"
+                aria-label={translate('components.previz.previz.editor.2b755f9b')}
                 hidden={agentView !== "guidance"}
                 inert={agentView !== "guidance"}
               >
                 <div className="pv-guidance-boundary" role="status">
-                  <strong>仅方案模式</strong>
+                  <strong>{translate('components.previz.previz.editor.4d3869df')}</strong>
                   <span>
-                    提供镜头布局、人物站位和运镜建议；暂不读取或修改当前 3D
-                    工程，不生成或导出场景。
-                  </span>
+                    {translate('components.previz.previz.editor.7ce05ec8')}</span>
                 </div>
                 <PrevizGuidanceSession open={agentOpen && agentView === "guidance"} />
               </div>
             ) : null}
             {buildOpened ? (
-              <div className="pv-guidance-shell" role="region" aria-label="场景搭建助手"
+              <div className="pv-guidance-shell" role="region" aria-label={translate('components.previz.previz.editor.cb655dc4')}
                 hidden={agentView !== "build"} inert={agentView !== "build"}>
                 <PrevizGuidanceSession open={agentOpen && agentView === "build"} saveFeedback={{ message: cloudSave.error, busy: cloudSave.busy, retry: () => void cloudSave.retry().catch(() => undefined), hasReportedFailure: cloudSave.hasReportedFailure }} localProjectId={project.id} projectTitle={project.title} workspaceProjectId={project.remoteWorkspaceId} initialTextModelCode={project.initialTextModelCode} initialReferenceImages={project.initialReferenceImages}
                   composerDraftStore={{
@@ -701,11 +701,11 @@ export function PrevizAuthoring({
                     }
                     if(ref.current.adoptedBuildSteps?.includes(receipt.runtimeStepId))return;
                     const identity=mainAssistantTransport.identityKey(),projectId=receipt.projectId;
-                    const guard=()=>{if(!alive.current||identity!==mainAssistantTransport.identityKey()||ref.current.remoteWorkspaceId!==projectId)throw new Error('账号或工程已变化，本机草稿保留');};
+                    const guard=()=>{if(!alive.current||identity!==mainAssistantTransport.identityKey()||ref.current.remoteWorkspaceId!==projectId)throw new Error(translate('components.previz.previz.editor.0fa2b4cb'));};
                     await cloudSave.duringRemoteUpdate(async()=>{
                       guard();const api=createPrevizWorkspaceApi();
                       const [base,published]=await Promise.all([api.documentRead(projectId,receipt.baseDocumentVersion),api.documentRead(projectId,receipt.documentVersion)]);guard();
-                      if(base.sourceVersion!==published.sourceVersion)throw new Error('源码已变化，请重新打开服务器工程核对；本机草稿保留');
+                      if(base.sourceVersion!==published.sourceVersion)throw new Error(translate('components.previz.previz.editor.dbf174f3'));
                       const reusable=ref.current.scene.assets;
                       const before=await unpackProjectDocument(base.document,projectId,api,guard,()=>{},reusable);
                       const remote=await unpackProjectDocument(published.document,projectId,api,guard,()=>{},reusable);guard();
@@ -721,7 +721,7 @@ export function PrevizAuthoring({
                     const api = createPrevizWorkspaceApi();
                     previzEditorSourceBinding(ref.current, projectId, sourceVersion);
                     const identity = mainAssistantTransport.identityKey(), localProject = ref.current.id;
-                    const assertCurrent = () => { if (!alive.current || ref.current.id !== localProject || mainAssistantTransport.identityKey() !== identity) throw new Error('账号或工程已变化，请重新打开当前项目对话'); previzEditorSourceBinding(ref.current,projectId,sourceVersion); };
+                    const assertCurrent = () => { if (!alive.current || ref.current.id !== localProject || mainAssistantTransport.identityKey() !== identity) throw new Error(translate('components.previz.previz.editor.e1b99d09')); previzEditorSourceBinding(ref.current,projectId,sourceVersion); };
                     const before = ref.current.scene;
                     const missing = before.assets.filter(asset => asset.kind === "GLB" && !asset.buildOrigin);
                     const adoptedSteps = new Set(ref.current.adoptedBuildSteps ?? []);
@@ -741,7 +741,7 @@ export function PrevizAuthoring({
                         }
                       }
                       assertCurrent();
-                      if (ref.current.scene !== before) throw new Error("读取来源期间场景已修改，请重新发送");
+                      if (ref.current.scene !== before) throw new Error(translate('components.previz.previz.editor.30cd7b82'));
                       execute([{ type: "assets.replace", assets: updated }]);
                       await flush();
                     }
@@ -754,16 +754,16 @@ export function PrevizAuthoring({
                   }}
                   onEditorSaved={async version => { mutate(current => ({ ...current, editorVersion: version })); await flush(); }}
                   onArtifact={async (artifact, expectedScene, recovered) => {
-                    if (expectedScene !== ref.current.scene) throw new Error("载入期间场景已修改，生成结果已保留；请确认当前场景后重新载入");
+                    if (expectedScene !== ref.current.scene) throw new Error(translate('components.previz.previz.editor.8e18fb42'));
                     const bytes = await previzBuildArtifactBytes(artifact);
                     const editor = artifact.editorVersion ? await createPrevizWorkspaceApi().readEditor(artifact.projectId, artifact.editorVersion) : undefined;
-                    if (expectedScene !== ref.current.scene) throw new Error("校验期间场景已修改，生成结果已保留；请确认当前场景后重新载入");
+                    if (expectedScene !== ref.current.scene) throw new Error(translate('components.previz.previz.editor.82c963e7'));
                     if(artifact.operation){
-                      if(!editor||artifact.operation.editorVersion!==artifact.editorVersion||artifact.operation.sceneDigest!==editor.sceneDigest)throw new Error("构建采用范围与编辑基线不一致，结果已保留");
+                      if(!editor||artifact.operation.editorVersion!==artifact.editorVersion||artifact.operation.sceneDigest!==editor.sceneDigest)throw new Error(translate('components.previz.previz.editor.61165787'));
                       if (artifact.operation.kind === 'REBUILD_SCENE' || recovered && artifact.operation.kind === 'ADD') {
                         const unchanged = await editorSceneDigest(expectedScene) === editor.sceneDigest;
                         if (!unchanged || expectedScene !== ref.current.scene) {
-                          throw new Error('生成期间工程已有编辑，本次构建未覆盖这些改动；产物已保留，请核对当前工程后明确采用范围');
+                          throw new Error(translate('components.previz.previz.editor.624d0f6a'));
                         }
                       }
                       return importAsset(new File([bytes],`${artifact.engine}-${artifact.sceneId}.glb`,{type:"model/gltf-binary"}),artifact.runtimeStepId,
@@ -778,7 +778,7 @@ export function PrevizAuthoring({
                         scopeDecision.current=resolve;setScopeSelection({objects:glbObjectsFromDocument(inspectGlb(bytes.buffer)),scene:choiceScene,editorVersion:artifact.editorVersion||"manual",targetNodeId:editor?.targetNodeId||undefined});
                       });
                       if(!operation||!alive.current)return false;
-                      if(ref.current.scene!==choiceScene)throw new Error("选择期间场景已变化，原场景未修改，请重新选择采用范围");
+                      if(ref.current.scene!==choiceScene)throw new Error(translate('components.previz.previz.editor.e5b672b4'));
                       return importAsset(new File([bytes],`${artifact.engine}-${artifact.sceneId}.glb`,{type:"model/gltf-binary"}),artifact.runtimeStepId,
                         artifact.previewSettings?.lightingUnits === "PHOTOMETRIC" ? artifact.previewSettings.exposure : undefined,
                         {projectId:artifact.projectId,stepId:artifact.runtimeStepId,sourceVersionId:artifact.sourceVersionId,engine:artifact.engine,sha256:artifact.artifact.sha256},undefined,false,operation,choiceScene.nodes);
@@ -791,18 +791,18 @@ export function PrevizAuthoring({
           onInteractionStart={() => setPlaying(false)}
           onFrame={value => { setPlaying(false); setFrame(value); }} onShot={setSelectedShot} onMoveKey={onMoveKey}
           onResizeShot={(id, edge, value, source) => {
-            if (ref.current.scene !== source) { setSessionError('场景已变化，请重新拖动镜头'); return; }
+            if (ref.current.scene !== source) { setSessionError(translate('components.previz.previz.editor.28897ffd')); return; }
             setPlaying(false);
             try { safeExecute([resizePrevizShot(source,id,edge,value,frameCount)]); setFrame(Math.min(currentFrame(),ref.current.scene.timeline.frameCount-1)); }
             catch (cause) { setSessionError(errorText(cause)); }
           }} />,
         status: <>
       {exposureHint ? <div className="pv-exposure-notice" role="status">
-        <span>模型带有物理灯光，可在环境属性中调整曝光。</span>
-        <button type="button" className="pv-secondary" onClick={() => { onSelect(""); onOpenInspector(); setExposureHint(false); }}>环境属性</button>
-        <button type="button" className="pv-secondary" onClick={() => setExposureHint(false)}>知道了</button>
+        <span>{translate('components.previz.previz.editor.29eae47c')}</span>
+        <button type="button" className="pv-secondary" onClick={() => { onSelect(""); onOpenInspector(); setExposureHint(false); }}>{translate('components.previz.previz.editor.2ca6c7af')}</button>
+        <button type="button" className="pv-secondary" onClick={() => setExposureHint(false)}>{translate('components.previz.previz.editor.2dd92c70')}</button>
       </div> : null}
-      {session.error ? <div className="pv-error-banner" role="alert"><span>{session.error}</span><Button type="text" aria-label="关闭提示" onClick={() => session.setError("")}><CloseOutlined /></Button></div> : null}
+      {session.error ? <div className="pv-error-banner" role="alert"><span>{session.error}</span><Button type="text" aria-label={translate('components.previz.previz.editor.a478e442')} onClick={() => session.setError("")}><CloseOutlined /></Button></div> : null}
         </>,
         openProjects: onOpenProjects,
         openHistory: () => setHistoryOpen(true),
@@ -814,7 +814,7 @@ export function PrevizAuthoring({
         type="file"
         accept=".glb,image/png,image/jpeg,image/webp"
         hidden
-        aria-label="导入模型或参考图"
+        aria-label={translate('components.previz.previz.editor.fc03bbe1')}
         disabled={importing}
         onChange={(e) => {
           const file = e.target.files?.[0];
@@ -823,22 +823,22 @@ export function PrevizAuthoring({
         }}
       />
       <Modal
-        title="确认采用生成结果"
+        title={translate('components.previz.previz.editor.12b2c72b')}
         open={Boolean(adoptionConflict)} onCancel={() => finishAdoptionDecision("cancel")}
         footer={null} centered rootClassName="pv-modal"
       >
-        <p>{adoptionConflict?.reason}生成结果已保存，请选择采用方式。</p>
+        <p>{translate('components.previz.previz.editor.8d410e09', { p0: (adoptionConflict?.reason) ?? '' })}</p>
         <div style={{display:"flex",flexDirection:"column",gap:10}}>
-          <Button block type="primary" disabled={!adoptionConflict?.canRetain} onClick={() => finishAdoptionDecision("retain")}>替换模型，保留当前手动编辑</Button>
-          <Button block danger style={{height:"auto",whiteSpace:"normal",padding:"8px 12px"}} disabled={!adoptionConflict?.canReplace} onClick={() => finishAdoptionDecision("reset")}>替换模型，清除内部对象编辑并重选首个动画</Button>
-          <Button block onClick={() => finishAdoptionDecision("separate")}>作为独立模型加入，保留原模型</Button>
-          <Button block onClick={() => finishAdoptionDecision("cancel")}>暂不采用</Button>
+          <Button block type="primary" disabled={!adoptionConflict?.canRetain} onClick={() => finishAdoptionDecision("retain")}>{translate('components.previz.previz.editor.2165208a')}</Button>
+          <Button block danger style={{height:"auto",whiteSpace:"normal",padding:"8px 12px"}} disabled={!adoptionConflict?.canReplace} onClick={() => finishAdoptionDecision("reset")}>{translate('components.previz.previz.editor.abb25fa5')}</Button>
+          <Button block onClick={() => finishAdoptionDecision("separate")}>{translate('components.previz.previz.editor.3f5ab604')}</Button>
+          <Button block onClick={() => finishAdoptionDecision("cancel")}>{translate('components.previz.previz.editor.d75a7216')}</Button>
         </div>
-        <p>替换保留模型根位置及工程镜头。无法匹配的镜头引用仍需先调整；不会静默丢弃。采用后可撤销。</p>
+        <p>{translate('components.previz.previz.editor.8f03546d')}</p>
       </Modal>
       {scopeSelection?<PrevizAdoptionScopeDialog {...scopeSelection} onChoose={chooseScope}/>:null}
       <Modal
-        title="历史版本 · 本机"
+        title={translate('components.previz.previz.editor.2442d82a')}
         open={historyOpen}
         onCancel={() => setHistoryOpen(false)}
         footer={null}
@@ -846,17 +846,14 @@ export function PrevizAuthoring({
         rootClassName="pv-modal"
       >
         <p className="pv-help">
-          保留最近 20 个场景版本。恢复产生新版本，可撤销；不会回退工程修订号。
-        </p>
+          {translate('components.previz.previz.editor.7bf033c5')}</p>
         {project.versions.length ? (
           [...project.versions].reverse().map((v) => (
             <div className="pv-version" key={v.id}>
               <span>
-                <strong>修订 {v.revision}</strong>
+                <strong>{translate('components.previz.previz.editor.6105332d', { p0: (v.revision) ?? '' })}</strong>
                 <small>
-                  {new Date(v.createdAt).toLocaleString("zh-CN")} ·{" "}
-                  {v.scene.nodes.length} 个对象
-                </small>
+                  {translate('components.previz.previz.editor.531db13c', { p0: new Date(v.createdAt).toLocaleString(locale), p1: (v.scene.nodes.length) ?? '' })}</small>
               </span>
               <button
                 className="pv-secondary"
@@ -865,16 +862,15 @@ export function PrevizAuthoring({
                   setHistoryOpen(false);
                 }}
               >
-                恢复为新版本
-              </button>
+                {translate('components.previz.previz.editor.80f1b9f0')}</button>
             </div>
           ))
         ) : (
-          <p>尚无已保存的场景历史。编辑并保存后会出现在这里。</p>
+          <p>{translate('components.previz.previz.editor.31a5e910')}</p>
         )}
       </Modal>
       <Modal
-        title="导出预演"
+        title={translate('components.previz.previz.editor.9e236f70')}
         destroyOnHidden
         open={exportOpen}
         onCancel={() => {
@@ -889,63 +885,58 @@ export function PrevizAuthoring({
         rootClassName="pv-modal pv-export-modal"
       >
         <p className="pv-help">
-          固定保存版本 · {scene.aspectRatio} · {scene.timeline.frameCount / 30}{" "}
-          秒 · 30fps · 无声
-        </p>
+          {translate('components.previz.previz.editor.250ff74e', { p0: (scene.aspectRatio) ?? '', p1: (scene.timeline.frameCount / 30) })}</p>
         <Choice
-          label="导出格式"
+          label={translate('components.previz.previz.editor.6e7367db')}
           value={exportKind}
           items={[
             {
               key: "MP4",
-              label: "MP4 · 本地精确逐帧 / H.264",
-              description: "720p，要求浏览器支持 WebCodecs",
+              label: translate('components.previz.previz.editor.7d66e9fe'),
+              description: translate('components.previz.previz.editor.60880dd4'),
             },
             {
               key: "GLB",
-              label: "GLB · 场景与烘焙动画",
-              description: "镜头区间等编辑语义请同时导出工程包",
+              label: translate('components.previz.previz.editor.cc6641fd'),
+              description: translate('components.previz.previz.editor.2aabac9d'),
             },
             {
               key: "PACKAGE",
-              label: "Right-Hand 工程包 · 完整可编辑",
-              description: "含对象、镜头、动画和内嵌资产",
+              label: translate('components.previz.previz.editor.ee226e05'),
+              description: translate('components.previz.previz.editor.eb0b73fd'),
             },
             {
               key: "PNG",
-              label: "PNG · 当前帧拍摄截图",
-              description: "使用当前镜头，不含辅助线",
+              label: translate('components.previz.previz.editor.f7df74fa'),
+              description: translate('components.previz.previz.editor.17734659'),
             },
           ]}
           disabled={exporting}
           onChange={setExportKind}
         />
         <p className="pv-help">
-          当前为 Web 本地导出。云端渲染、权威报价和资源登记等待后端接入。
+          {translate('components.previz.previz.editor.cb779473')}
           {exportKind === "MP4"
-            ? " 视频按时间轴机位切换；单机位预览不改变成片镜头。"
+            ? <>{' '}{translate('components.previz.previz.editor.8b20c9a0')}</>
             : exportKind === "PNG"
-              ? " 截图使用当前预览机位，场景模式下使用时间轴机位。"
-              : ""}
-        </p>
+              ? <>{' '}{translate('components.previz.previz.editor.1032b778')}</>
+              : null}</p>
         {exporting ? (
           <div className="pv-export-progress" role="status">
             <progress max={1} value={progress} />
-            <span>{Math.round(progress * 100)}% · 正在导出</span>
+            <span>{translate('components.previz.previz.editor.fd2e3f68', { p0: (Math.round(progress * 100)) ?? '' })}</span>
             <button
               className="pv-secondary"
               onClick={() => exportController.current?.abort()}
             >
-              取消导出
-            </button>
+              {translate('components.previz.previz.editor.4e495a4a')}</button>
           </div>
         ) : (
           <button
             className="pv-primary pv-wide"
             onClick={() => void beginExport()}
           >
-            <DownloadOutlined /> 生成导出文件
-          </button>
+            <DownloadOutlined /> {translate('components.previz.previz.editor.bd0e2e58')}</button>
         )}
         {exportError ? (
           <p className="pv-inline-error" role="alert">
@@ -955,30 +946,26 @@ export function PrevizAuthoring({
         {exportResult ? (
           <div className="pv-export-result">
             <strong>
-              <CheckOutlined /> 已生成 {exportResult.name}
-            </strong>
+              <CheckOutlined /> {translate('components.previz.previz.editor.5ed9e86c', { p0: (exportResult.name) ?? '' })}</strong>
             <p>
-              {(exportResult.blob.size / 1024 / 1024).toFixed(2)} MB · 固定版本{" "}
-              {exportResult.versionId.slice(0, 8)}
-            </p>
+              {translate('components.previz.previz.editor.89743752', { p0: ((exportResult.blob.size / 1024 / 1024).toFixed(2)) ?? '', p1: (exportResult.versionId.slice(0, 8)) ?? '' })}</p>
             <button
               className="pv-secondary"
               onClick={() =>
                 downloadPreviz(exportResult.blob, exportResult.name)
               }
             >
-              下载文件
-            </button>
+              {translate('components.previz.previz.editor.f5d76983')}</button>
             {exportPreviewUrl && exportResult.blob.type === "video/mp4" ? (
-              <video className="pv-export-preview" src={exportPreviewUrl} controls preload="metadata" playsInline aria-label="导出的无声预演视频" />
+              <video className="pv-export-preview" src={exportPreviewUrl} controls preload="metadata" playsInline aria-label={translate('components.previz.previz.editor.9a317a5c')} />
             ) : exportPreviewUrl && exportResult.blob.type === "image/png" ? (
-              <img className="pv-export-preview" src={exportPreviewUrl} alt="导出的场景截图" />
+              <img className="pv-export-preview" src={exportPreviewUrl} alt={translate('components.previz.previz.editor.0e4f1bb5')} />
             ) : null}
           </div>
         ) : null}
       </Modal>
       <Modal
-        title="标注当前画面"
+        title={translate('components.previz.previz.editor.c5fb19e3')}
         open={annotationOpen}
         onCancel={() => setAnnotationOpen(false)}
         onOk={() => {
@@ -989,16 +976,14 @@ export function PrevizAuthoring({
           setAnnotationOpen(false);
           openAgent();
         }}
-        okText="加入对话参考"
-        cancelText="取消"
+        okText={translate('components.previz.previz.editor.2336bfb8')}
+        cancelText={translate('components.previz.previz.editor.000894d0')}
         centered
         width={760}
         rootClassName="pv-modal"
       >
         <p className="pv-help">
-          标注绑定第 {annotationContext.frame}{" "}
-          帧和当时选中对象；作为下一轮上下文，不直接修改三维场景。
-        </p>
+          {translate('components.previz.previz.editor.6ed724e0', { p0: (annotationContext.frame) ?? '' })}</p>
         <div
           className="pv-annotation"
           onPointerDown={(e) => {
@@ -1027,7 +1012,7 @@ export function PrevizAuthoring({
             annotationDrawing.current = false;
           }}
         >
-          <img src={annotationImage} alt="当前帧标注参考" />
+          <img src={annotationImage} alt={translate('components.previz.previz.editor.4289620e')} />
           <svg
             viewBox="0 0 1000 1000"
             preserveAspectRatio="none"
@@ -1044,21 +1029,19 @@ export function PrevizAuthoring({
           </svg>
         </div>
         <label className="pv-field">
-          标注说明
-          <textarea
-            aria-label="标注说明"
+          {translate('components.previz.previz.editor.9feaa515')}<textarea
+            aria-label={translate('components.previz.previz.editor.9feaa515')}
             maxLength={1000}
             value={annotationNote}
             onChange={(e) => setAnnotationNote(e.target.value)}
-            placeholder="例如：人物沿箭头前进，镜头跟随…"
+            placeholder={translate('components.previz.previz.editor.3fe8bbbd')}
           />
         </label>
         <button
           className="pv-secondary"
           onClick={() => setAnnotationPoints([])}
         >
-          清除笔迹
-        </button>
+          {translate('components.previz.previz.editor.85f5e66d')}</button>
       </Modal>
     </>
   );
@@ -1086,6 +1069,7 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
   onSceneEdit?:(receipt:PrevizSceneEditReceipt)=>Promise<void>;
   composerDraftStore?: AssistantComposerDraftStore;
 }) {
+  const translate = useTranslation()
   const { message } = App.useApp();
   const identity = usePrevizAssistantIdentity();
   const workspaceApi = useMemo(() => createPrevizWorkspaceApi(), [identity.identity]);
@@ -1135,20 +1119,20 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
       if (scope !== adoptionScope.current || identity.identity !== mainAssistantTransport.identityKey()) return;
       if (latestAdopter.current.isAdopted?.(stepId) || recovered && latestAdopter.current.hasNewerAdoption?.(stepId)) return;
       if(kind==='edit'){
-        setAdoptionMessage('正在同步已保存的对象编辑…');const receipt=await workspaceApi.sceneEditReceipt(projectId,stepId);
+        setAdoptionMessage(translate('components.previz.previz.editor.4abd4da0'));const receipt=await workspaceApi.sceneEditReceipt(projectId,stepId);
         if(scope!==adoptionScope.current)return;
-        if(receipt.projectId!==projectId||receipt.runtimeStepId!==stepId||receipt.state!=='APPLIED')throw new Error('对象编辑回执与工程不一致');
-        await latestAdopter.current.onSceneEdit?.(receipt);if(scope===adoptionScope.current)setAdoptionMessage('对象编辑已同步到工作副本');return;
+        if(receipt.projectId!==projectId||receipt.runtimeStepId!==stepId||receipt.state!=='APPLIED')throw new Error(translate('components.previz.previz.editor.19944cbe'));
+        await latestAdopter.current.onSceneEdit?.(receipt);if(scope===adoptionScope.current)setAdoptionMessage(translate('components.previz.previz.editor.791f0919'));return;
       }
       const expectedScene = latestAdopter.current.captureScene?.();
-      setAdoptionMessage("正在校验并载入生成场景…");
+      setAdoptionMessage(translate('components.previz.previz.editor.0e9b7823'));
       const artifact = await workspaceApi.artifact(projectId, stepId);
       if (scope !== adoptionScope.current) return;
-      if (artifact.runtimeStepId !== stepId || artifact.projectId !== projectId) throw new Error("生成结果与工程不一致");
-      if (recovered && !artifact.operation) throw new Error("历史构建没有记录采用范围，请在生成结果中查看或下载");
-      if (!await latestAdopter.current.onArtifact?.(artifact, expectedScene, recovered)) throw new Error("模型已构建，本机导入未完成；产物仍保留");
+      if (artifact.runtimeStepId !== stepId || artifact.projectId !== projectId) throw new Error(translate('components.previz.previz.editor.1d996755'));
+      if (recovered && !artifact.operation) throw new Error(translate('components.previz.previz.editor.4eebf53c'));
+      if (!await latestAdopter.current.onArtifact?.(artifact, expectedScene, recovered)) throw new Error(translate('components.previz.previz.editor.a710d8dd'));
       if (scope !== adoptionScope.current || identity.identity !== mainAssistantTransport.identityKey()) return;
-      setAdoptionMessage(artifact.warnings.length ? `场景已载入工作副本，另有 ${artifact.warnings.length} 项导出兼容提示` : "生成场景已载入并保存在工作副本");
+      setAdoptionMessage(artifact.warnings.length ? translate('components.previz.previz.editor.cd522e12', { p0: (artifact.warnings.length) ?? '' }) : translate('components.previz.previz.editor.bd0afb05'));
       if (announce) {
         const notice = { kind: 'previz_scene' as const, nodeId: `${projectId}:${stepId}`, projectName: projectTitle };
         message.success(generationCompleteNotice(notice).toastTitle);
@@ -1167,7 +1151,7 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
     void (workspaceProjectId?workspaceApi.detail(workspaceProjectId):workspaceApi.create(`3D-HUB ${localProjectId}`, `previz-local-${localProjectId}`))
       .then((value) => {
         if (!active) return;
-        if (!value.id) throw new Error("助手工程响应缺少项目标识");
+        if (!value.id) throw new Error(translate('components.previz.previz.editor.778cd73a'));
         setRemote({ identity: identity.identity, localId: localProjectId, id: value.id, role: value.accessRole });
       })
       .catch((error) => { if (active) setRemoteError(assistantErrorMessage(error)); });
@@ -1179,24 +1163,24 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
     if (!remote || remote.identity !== identity.identity || remote.localId !== localProjectId) return;
     void workspaceApi.models(remote.id).then(options => {
       if (!active) return;
-      if (!Array.isArray(options.models)) throw new Error("助手暂未返回可用模型");
+      if (!Array.isArray(options.models)) throw new Error(translate('components.previz.previz.editor.37031b18'));
       setTextModels(options.models);
       const selected=initialTextModelCode || options.modelCode;
-      if(!options.models.some(model=>model.code===selected)){setModelError("首页所选模型已不可用，请重新选择");return;}
+      if(!options.models.some(model=>model.code===selected)){setModelError(translate('components.previz.previz.editor.b57281af'));return;}
       setTextModel(selected); textModelRef.current = selected;
     }).catch(error => { if (active) setModelError(assistantErrorMessage(error)); });
     return () => { active = false; };
   }, [remote, identity.identity, localProjectId, workspaceApi, retryProject, initialTextModelCode]);
-  const saveNotice = saveFeedback?.message ? <StudioCanvasAssistantTurn author="场景搭建" label="工程保存确认" className="pv-save-feedback">
-    <div role="alert"><strong>核对工程保存</strong><p>{saveFeedback.message}</p></div>
+  const saveNotice = saveFeedback?.message ? <StudioCanvasAssistantTurn author={translate('components.previz.previz.editor.6548e813')} label={translate('components.previz.previz.editor.1dd1fec4')} className="pv-save-feedback">
+    <div role="alert"><strong>{translate('components.previz.previz.editor.089759aa')}</strong><p>{saveFeedback.message}</p></div>
     <div className="canvas-assistant-actions">
       <StudioCanvasAssistantAction primary onClick={saveFeedback.retry} disabled={saveFeedback.busy}>
-        {saveFeedback.busy ? "正在核对…" : "重试保存"}
+        {saveFeedback.busy ? translate('components.previz.previz.editor.9d8d722f') : translate('components.previz.previz.editor.9c65a408')}
       </StudioCanvasAssistantAction>
     </div>
   </StudioCanvasAssistantTurn> : null;
   if (!identity.actorId) {
-    const message = identity.error || "正在读取账号…";
+    const message = identity.error || translate('components.previz.previz.editor.ecfc4ff8');
     return (
       <div className="pv-guidance-login">
         <p role={identity.error ? "alert" : "status"}>{message}</p>
@@ -1204,8 +1188,7 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
         {identity.error ? (
           <div className="pv-guidance-login-actions">
             <button className="pv-secondary" type="button" onClick={identity.retry}>
-              重新读取
-            </button>
+              {translate('components.previz.previz.editor.6da6187b')}</button>
           </div>
         ) : null}
       </div>
@@ -1214,21 +1197,21 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
   const remoteId = remote?.identity === identity.identity && remote.localId === localProjectId ? remote.id : undefined;
   const selectedModelBilling=textModels.find(model=>model.code===textModel)?.billing;
   if (localProjectId && !remoteId) return <div className="pv-guidance-login">
-    <p role={remoteError ? "alert" : "status"}>{remoteError || "正在打开项目助手…"}</p>
+    <p role={remoteError ? "alert" : "status"}>{remoteError || translate('components.previz.previz.editor.33b931e2')}</p>
     {saveNotice}
-    {remoteError ? <button type="button" className="pv-secondary" onClick={() => setRetryProject(value => value + 1)}>重试</button> : null}
+    {remoteError ? <button type="button" className="pv-secondary" onClick={() => setRetryProject(value => value + 1)}>{translate('components.previz.previz.editor.5894a012')}</button> : null}
   </div>;
   return (
     <div className="pv-guidance-session">
-      <Modal title="当前文本模型费用说明" open={pricingOpen} onCancel={()=>setPricingOpen(false)} footer={null}>
-        {selectedModelBilling?.rules?.length?<ModelBillingRules billing={selectedModelBilling} maxRules={selectedModelBilling.rules.length}/>:<p role="status">暂缺权威计费明细，请重新读取模型；不能据此视为免费。</p>}
-        <p>实际结算以真实用量为准；生成前的预算属于预估。</p>
+      <Modal title={translate('components.previz.previz.editor.729355c0')} open={pricingOpen} onCancel={()=>setPricingOpen(false)} footer={null}>
+        {selectedModelBilling?.rules?.length?<ModelBillingRules billing={selectedModelBilling} maxRules={selectedModelBilling.rules.length}/>:<p role="status">{translate('components.previz.previz.editor.f4c59d53')}</p>}
+        <p>{translate('components.previz.previz.editor.ccf54eba')}</p>
       </Modal>
       <AssistantSessionPanel
         modalRootClassName="canvas-workspace-modal pv-modal create-flow-modal"
         composerSendIcon={() => <PrevizAgentActionGlyph />}
         composerStopIcon={<PrevizAgentActionGlyph stop />}
-        composerPlaceholder={remoteId ? "描述想创建的模型、摆放位置或场景细节…" : "描述想讨论的站位、镜头或运镜…"}
+        composerPlaceholder={remoteId ? translate('components.previz.previz.editor.ac0c2061') : translate('components.previz.previz.editor.3b5d3427')}
         composerActionMode="exclusive"
         composerFeedbackPlacement="thread"
         isContextErrorHandled={saveFeedback?.hasReportedFailure}
@@ -1241,26 +1224,26 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
           ? <PrevizBuildResult projectId={remoteId} artifact={artifact} />
           : artifact.type === "PREVIZ_PREVIEW" ? artifact.producerStepId
             ? <PrevizPreviewResult projectId={remoteId} stepId={artifact.producerStepId} />
-            : <p>预览已归档，正在同步预览标识…</p> : undefined : undefined}
+            : <p>{translate('components.previz.previz.editor.474b0c23')}</p> : undefined : undefined}
         attachmentTools={remoteId ? ({ disabled, openDocuments }) => <PrevizComposerAttachments
           key={remoteId} projectId={remoteId} disabled={disabled} images={referenceImages}
           onChange={setReferenceImages} onBusyChange={setReferenceUploading} openDocuments={openDocuments} /> : undefined}
-        messageDisabledReason={remote?.role==='VIEWER'?"你拥有此项目的只读权限，不能提交生成或修改源码":referenceUploading ? "正在保存参考图，请稍候…" : remoteId && !textModel ? modelError || "正在读取可用文本模型…" : undefined}
+        messageDisabledReason={remote?.role==='VIEWER'?translate('components.previz.previz.editor.94f7b890'):referenceUploading ? translate('components.previz.previz.editor.a31098ff') : remoteId && !textModel ? modelError || translate('components.previz.previz.editor.3b7dddfd') : undefined}
         captureSelectedTextModelCode={remoteId ? () => textModelRef.current || undefined : undefined}
         composerTools={remoteId ? ({ disabled, skillLocked }) => <div className="pv-conversation-dock__sessions">
-          <Choice label="场景搭建文本模型" value={textModel || "unavailable"}
+          <Choice label={translate('components.previz.previz.editor.1c9aa9ee')} value={textModel || "unavailable"}
             disabled={disabled || skillLocked || !textModels.length}
-            items={textModels.length ? textModels.map(model=>({key:model.code,label:model.name})) : [{key:"unavailable",label:"暂无可用模型"}]}
+            items={textModels.length ? textModels.map(model=>({key:model.code,label:model.name})) : [{key:"unavailable",label:translate('components.previz.previz.editor.0e5c0f55')}]}
             onChange={value=>{textModelRef.current=value;setTextModel(value);setModelError("");}} />
-          <CanvasTooltip title="费用说明"><button type="button" className="pv-composer-pricing" aria-label="费用说明" disabled={!textModel} onClick={()=>setPricingOpen(true)}><InfoCircleOutlined /></button></CanvasTooltip>
+          <CanvasTooltip title={translate('components.previz.previz.editor.913cb5e8')}><button type="button" className="pv-composer-pricing" aria-label={translate('components.previz.previz.editor.913cb5e8')} disabled={!textModel} onClick={()=>setPricingOpen(true)}><InfoCircleOutlined /></button></CanvasTooltip>
         </div> : undefined}
         resolveContext={remoteId ? async () => {
           const current = await workspaceApi.currentSource(remoteId, true);
           const editorState = await captureEditor?.(remoteId,current.sourceVersionId??null,buildFileSteps);
           const editor = editorState ? await workspaceApi.saveEditor(remoteId, editorState.expectedVersion, editorState.state) : undefined;
           if (editor) await onEditorSaved?.(editor.editorVersion);
-          return [{ kind: "PREVIZ_PROJECT", previzProjectId: remoteId, sourceVersion: current.sourceVersionId, label: "当前三维项目" },
-            ...(editor ? [{ kind: "PREVIZ_EDITOR" as const, previzProjectId: remoteId, objectId: editor.editorVersion, contentHash: editor.editorVersion, label: "当前场景编辑状态" }] : []),
+          return [{ kind: "PREVIZ_PROJECT", previzProjectId: remoteId, sourceVersion: current.sourceVersionId, label: translate('components.previz.previz.editor.c8684b51') },
+            ...(editor ? [{ kind: "PREVIZ_EDITOR" as const, previzProjectId: remoteId, objectId: editor.editorVersion, contentHash: editor.editorVersion, label: translate('components.previz.previz.editor.cc67cca3') }] : []),
             ...referenceImages.filter(image => image.previzProjectId === remoteId)];
         } : undefined}
         actorId={identity.actorId}
@@ -1297,7 +1280,7 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
                   return;
                 }
                 if (!newest?.value.operation) {
-                  setAdoptionMessage("历史构建没有记录采用范围，请在生成结果中查看或下载");
+                  setAdoptionMessage(translate('components.previz.previz.editor.4eebf53c'));
                   return;
                 }
                 const candidates = receipts.flatMap(receipt => receipt.status === 'fulfilled' && receipt.value.operation ? [receipt.value] : []);
@@ -1330,7 +1313,7 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
             })).then(candidates=>{
               if(scope!==adoptionScope.current||signature!==automaticAdoptionSignature.current)return;
               const selected = previzAutomaticAdoptionSteps(candidates, settled);
-              if (!settled && selected.length < candidates.length) setAdoptionMessage('正在完成场景预览与校验，结束后自动载入最终结果…');
+              if (!settled && selected.length < candidates.length) setAdoptionMessage(translate('components.previz.previz.editor.fde51c39'));
               schedule(selected);
             }).catch(error=>{
               if(scope!==adoptionScope.current||signature!==automaticAdoptionSignature.current)return;
@@ -1346,31 +1329,31 @@ function PrevizGuidanceSession({ open, saveFeedback, localProjectId, projectTitl
         renderShell={({ snapshot, displaySnapshot, hasConversation, thread, composer, composerDisabled, insertComposerPrompt, loading, error, errorPresentation, retry, updateToken }) => {
           const feedback = previzRunFeedback(snapshot, !remoteId);
           const connectionError = errorPresentation?.kind === "CONNECTION";
-          const status = error ? connectionError ? "会话连接异常，可重试" : "本次操作未完成"
-            : (feedback.busy ? feedback.label : adoptionMessage || feedback.label) || (loading ? "正在同步会话…" : undefined);
+          const status = error ? connectionError ? translate('components.previz.previz.editor.e7e0ca1a') : translate('components.previz.previz.editor.afb57be7')
+            : (feedback.busy ? feedback.label : adoptionMessage || feedback.label) || (loading ? translate('components.previz.previz.editor.ff2f58be') : undefined);
           return <PrevizAssistantDock
             open={open}
             scopeKey={displaySnapshot?.sessionId || snapshot?.sessionId || "new"}
             updateToken={updateToken}
             initialLoading={loading && !hasConversation}
             onInsertModelingExample={open && remoteId && remote?.role !== 'VIEWER' && !hasConversation && !loading && !error && !composerDisabled
-              ? () => insertComposerPrompt("搭建一张浅木色圆桌和两把椅子，靠窗摆放，给人物留出活动空间。")
+              ? () => insertComposerPrompt(translate('components.previz.previz.editor.a35b60de'))
               : undefined}
             busy={loading || feedback.busy}
             status={status}
             thread={<>
-              {!hasConversation && !loading && !error ? <p className="pv-conversation-empty">{remoteId ? "想先搭建什么场景？描述你的想法，也可以添加参考素材。" : "想先讨论哪个镜头？告诉我场景和拍摄想法。"}</p> : null}
+              {!hasConversation && !loading && !error ? <p className="pv-conversation-empty">{remoteId ? translate('components.previz.previz.editor.57f4e55f') : translate('components.previz.previz.editor.22852142')}</p> : null}
               {thread}
               {remoteId ? <div className="pv-conversation-recovery">
-                {modelError ? <button type="button" disabled={loading} onClick={() => setRetryProject(value => value + 1)}>重新读取模型</button> : null}
+                {modelError ? <button type="button" disabled={loading} onClick={() => setRetryProject(value => value + 1)}>{translate('components.previz.previz.editor.42aa8937')}</button> : null}
                 {feedback.busy && adoptionMessage ? <p role="status">{adoptionMessage}</p> : null}
-                {failedAdoption ? <button type="button" onClick={() => queueAdoption(failedAdoption.projectId, failedAdoption.stepId, true, failedAdoption.kind, failedAdoption.recovered)}>{failedAdoption.kind==='edit'?'重新同步已保存编辑':'重新载入已生成场景'}</button> : null}
+                {failedAdoption ? <button type="button" onClick={() => queueAdoption(failedAdoption.projectId, failedAdoption.stepId, true, failedAdoption.kind, failedAdoption.recovered)}>{failedAdoption.kind==='edit'?translate('components.previz.previz.editor.18cff4b2'):translate('components.previz.previz.editor.ce22fd9e')}</button> : null}
                 <PrevizBuildFiles key={`${identity.identity}:${remoteId}`} projectId={remoteId} stepIds={buildFileSteps} />
               </div> : null}
               {remoteId ? previewSteps.map(stepId=><PrevizPreviewResult key={stepId} projectId={remoteId} stepId={stepId}/>) : null}
               {saveNotice}
-              {error && connectionError ? <button type="button" className="pv-secondary" onClick={retry}>重新连接</button> : null}
-              {error && errorPresentation?.kind === "UNKNOWN" ? <button type="button" className="pv-secondary" onClick={retry}>重新同步会话</button> : null}
+              {error && connectionError ? <button type="button" className="pv-secondary" onClick={retry}>{translate('components.previz.previz.editor.2853291e')}</button> : null}
+              {error && errorPresentation?.kind === "UNKNOWN" ? <button type="button" className="pv-secondary" onClick={retry}>{translate('components.previz.previz.editor.8f51f981')}</button> : null}
             </>}
             composer={composer}
           />

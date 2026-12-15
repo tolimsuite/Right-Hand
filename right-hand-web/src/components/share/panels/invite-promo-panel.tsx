@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { ArrowRightOutlined, CloseOutlined, GiftOutlined } from '@ant-design/icons'
 import { createPortal } from 'react-dom'
 import { getPortalRoot } from '@/utils/portal-root'
@@ -12,19 +13,20 @@ interface InvitePromoPanelProps {
 }
 
 export default function InvitePromoPanel({ rebateRatioText, onClose, onInvite }: InvitePromoPanelProps) {
+  const translate = useTranslation()
   const portalRoot = getPortalRoot()
   if (!portalRoot) return null
 
   return createPortal(
-    <aside className="invite-promo-panel" aria-label="邀请有礼推广">
-      <button type="button" className="invite-promo-panel__close" aria-label="关闭邀请卡片" onClick={onClose}>
+    <aside className="invite-promo-panel" aria-label={translate('components.share.panels.invite.promo.panel.840da0d4')}>
+      <button type="button" className="invite-promo-panel__close" aria-label={translate('components.share.panels.invite.promo.panel.9e417e42')} onClick={onClose}>
         <CloseOutlined aria-hidden />
       </button>
       <span className="invite-promo-panel__icon"><GiftOutlined aria-hidden /></span>
-      <h3>邀请有礼</h3>
-      <p>好友通过你的邀请注册并充值，你可获得 <strong>{rebateRatioText}%</strong> 的积分返利。</p>
+      <h3>{translate('components.share.panels.invite.promo.panel.4c8a9032')}</h3>
+      <p>{translate('components.share.panels.invite.promo.panel.38e8786a')}<strong>{rebateRatioText}%</strong> {translate('components.share.panels.invite.promo.panel.a66da079')}</p>
       <button type="button" className="invite-promo-panel__cta" onClick={onInvite}>
-        立即邀请 <ArrowRightOutlined aria-hidden />
+        {translate('components.share.panels.invite.promo.panel.015fe26a')}<ArrowRightOutlined aria-hidden />
       </button>
     </aside>,
     portalRoot

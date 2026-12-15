@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useRef, useState } from 'react'
 import type { PrevizScene, PrevizShot } from '@/types/previz'
 import { CanvasTooltip } from '@/components/canvas/chrome/canvas-tooltip'
@@ -12,6 +13,7 @@ export function PrevizShotClip({ scene, shot, index, scaleFrames, selected, onSe
   onResize: (id: string, edge: PrevizShotEdge, frame: number, source: PrevizScene) => void
   onInteractionStart?: () => void
 }) {
+  const translate = useTranslation()
   const [preview, setPreview] = useState<{ edge: PrevizShotEdge; frame: number } | null>(null)
   const drag = useRef<{ pointer: number; edge: PrevizShotEdge; x: number; initial: number; frame: number; pixels: number; min: number; max: number; commit: (frame: number) => void } | null>(null)
   const cancel = () => { drag.current = null; setPreview(null) }
@@ -22,8 +24,8 @@ export function PrevizShotClip({ scene, shot, index, scaleFrames, selected, onSe
   const handle = (edge: PrevizShotEdge) => {
     const value = edge === 'start' ? shot.startFrame : shot.endFrameExclusive
     const { min, max } = bounds(edge)
-    return <CanvasTooltip title={edge === 'start' && !index ? '首镜从第 0 帧开始' : '拖动调整镜头边界，方向键微调，Shift 十帧'}>
-      <button type="button" className={`pv-shot-handle is-${edge}`} role="slider" aria-label={`调整镜头 ${index + 1} ${edge === 'start' ? '开始' : '结束'}`}
+    return <CanvasTooltip title={edge === 'start' && !index ? translate('components.previz.previz.shot.clip.aa1dbad4') : translate('components.previz.previz.shot.clip.34505433')}>
+      <button type="button" className={`pv-shot-handle is-${edge}`} role="slider" aria-label={translate('components.previz.previz.shot.clip.78275688', { p0: (index + 1), p1: (edge === 'start' ? translate('components.previz.previz.shot.clip.3621f315') : translate('components.previz.previz.shot.clip.20f3bee5')) ?? '' })}
         aria-valuemin={min} aria-valuemax={max} aria-valuenow={preview?.edge === edge ? preview.frame : value} disabled={min === max}
         onPointerDown={event => {
           if (event.button !== 0 || min === max) return
@@ -59,7 +61,7 @@ export function PrevizShotClip({ scene, shot, index, scaleFrames, selected, onSe
   const start = preview?.edge === 'start' ? preview.frame : shot.startFrame
   const end = preview?.edge === 'end' ? preview.frame : shot.endFrameExclusive
   return <div className={`pv-shot-clip${selected ? ' is-selected' : ''}${preview ? ' is-dragging' : ''}`} style={{ left: start / scaleFrames * 100 + '%', right: (1 - end / scaleFrames) * 100 + '%' }}>
-    <button type="button" className="pv-shot-select" aria-label={`镜头 ${index + 1} ${shot.name}`} aria-pressed={selected} onClick={onSelect}>
+    <button type="button" className="pv-shot-select" aria-label={translate('components.previz.previz.shot.clip.05db3fac', { p0: (index + 1), p1: (shot.name) ?? '' })} aria-pressed={selected} onClick={onSelect}>
       <span>{String(index + 1).padStart(2, '0')}</span><strong>{shot.name}</strong>
     </button>{handle('start')}{handle('end')}
   </div>

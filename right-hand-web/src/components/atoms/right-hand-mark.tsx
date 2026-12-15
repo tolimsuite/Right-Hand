@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useState, type CSSProperties } from 'react'
 import './right-hand-mark-styles'
 
@@ -38,7 +39,8 @@ interface RightHandMarkProps {
   className?: string
 }
 
-export default function RightHandMark({ alt = 'Right-Hand', className }: RightHandMarkProps) {
+export default function RightHandMark({ alt, className }: RightHandMarkProps) {
+  const translate = useTranslation()
   const [hoverCycle, setHoverCycle] = useState(0)
   const [hasHovered, setHasHovered] = useState(false)
   const groupClassName = hasHovered
@@ -54,7 +56,7 @@ export default function RightHandMark({ alt = 'Right-Hand', className }: RightHa
     <span
       className={className ? `right-hand-mark ${className}` : 'right-hand-mark'}
       role="img"
-      aria-label={alt}
+      aria-label={alt ?? translate('app.title')}
       onMouseEnter={handleHover}
     >
       <svg

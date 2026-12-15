@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { CSSProperties,MouseEvent as ReactMouseEvent,ReactNode } from 'react'
 import { useEffect,useRef,useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -38,13 +39,20 @@ export function HistoryRecordWrap({
   showSetMain,
   isMain = false,
   setMainLabel,
-  selectedMainLabel = '已设置主图',
-  unsetMainLabel = '取消主图',
+  selectedMainLabel,
+  unsetMainLabel,
   setMainLoading,
   onSetMain,
   onUnsetMain,
   children
 }: HistoryRecordWrapProps) {
+  const translate = useTranslation()
+  const resolvedSelectedMainLabel =
+    selectedMainLabel ??
+    translate('components.share.feedback.history.record.wrap.3fff8d6e')
+  const resolvedUnsetMainLabel =
+    unsetMainLabel ??
+    translate('components.share.feedback.history.record.wrap.8ad1b396')
   const wrapRef = useRef<HTMLDivElement | null>(null)
   const [btnPhase, setBtnPhase] = useState<BtnPhase>('hidden')
   const [btnStyle, setBtnStyle] = useState<CSSProperties>({})
@@ -169,7 +177,7 @@ export function HistoryRecordWrap({
         <button
           type="button"
           className="history-main-toggle"
-          aria-label={isMain ? unsetMainLabel : setMainLabel || '设置主图'}
+          aria-label={isMain ? resolvedUnsetMainLabel : setMainLabel || translate('components.share.feedback.history.record.wrap.ea0cb038')}
           aria-pressed={isMain}
           disabled={setMainLoading}
           onClick={handleToggleMainClick}
@@ -191,7 +199,7 @@ export function HistoryRecordWrap({
                 onMouseEnter={showBtn}
                 onMouseLeave={scheduleHide}
               >
-                {selectedMainLabel}
+                {resolvedSelectedMainLabel}
               </span>
             ) : (
               <button

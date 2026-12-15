@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { ScissorOutlined } from '@ant-design/icons'
 import { CanvasTooltip } from '../chrome/canvas-tooltip'
@@ -47,6 +48,7 @@ function EnergyFlowOverlays({
   target?: { x: number; y: number }
   zoom?: number
 }) {
+  useTranslation()
   const [time] = useState(() => typeof performance === 'undefined' ? 0 : performance.now() / 1000)
   return (
     <g className="energy-edge__stream" style={{ color, '--edge-inverse-zoom': 1 / zoom } as CSSProperties}>
@@ -80,6 +82,7 @@ function EnergyFlowOverlays({
 function SavedEdgeMotion({ path, color, targetX, targetY }: {
   path: string; color: string; targetX: number; targetY: number
 }) {
+  useTranslation()
   const track = useEdgeAnimation(path, targetX, targetY, color)
   return track ? (
     <g className="energy-edge__stream" style={{ color }}>
@@ -163,6 +166,7 @@ export function EnergyEdge({
   data,
   deletable = true
 }: EdgeProps<FlowEdge>) {
+  const translate = useTranslation()
   const [path, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
@@ -222,11 +226,11 @@ export function EnergyEdge({
             onPointerEnter={onPointerEnter}
             onPointerLeave={onPointerLeave}
           >
-            <CanvasTooltip title="剪断连线">
+            <CanvasTooltip title={translate('components.canvas.edge.energy.edge.d686739d')}>
             <button
               type="button"
               className="edge-cut-button"
-              aria-label="剪断连线"
+              aria-label={translate('components.canvas.edge.energy.edge.d686739d')}
               onClick={(event) => {
                 event.stopPropagation()
                 deleteEdges([id])
@@ -251,6 +255,7 @@ export function EnergyConnectionLine({
   fromPosition,
   toPosition
 }: ConnectionLineComponentProps) {
+  useTranslation()
   const canvasMode = useUiStore((state) => state.canvasMode)
   const zoom = useViewportStore(state => state.transform[2])
   const baseColor = canvasMode === 'free' ? 'var(--ant-color-border)' : canvasEdgeColor('flow')

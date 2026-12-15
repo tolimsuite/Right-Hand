@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CanvasPopover } from '../../chrome/canvas-popover'
 import { useRef, useState, type ReactNode } from 'react'
 import { DEPTH_DEMO } from '@/utils/studio/video-depth'
@@ -7,6 +8,7 @@ import { inspectMediaUrl } from '@/utils/media-url-policy'
 import '@/components/studio/composer/studio-video-depth-styles'
 
 function DepthDemo({ sourceUrl }: { sourceUrl: string }) {
+  const translate = useTranslation()
   const afterRef = useRef<HTMLVideoElement>(null)
   const [beforeReady, setBeforeReady] = useState(false)
   const [afterReady, setAfterReady] = useState(false)
@@ -16,7 +18,7 @@ function DepthDemo({ sourceUrl }: { sourceUrl: string }) {
   const afterUrl = DEPTH_DEMO.after
   const comparing = hasPair && beforeReady && afterReady && !failed
   return (
-    <div className={`video-depth-demo${comparing ? ' is-comparing' : ''}`} aria-label="深度动作捕捉视频演示">
+    <div className={`video-depth-demo${comparing ? ' is-comparing' : ''}`} aria-label={translate('components.canvas.node.video.video.depth.intro.32e7d2b2')}>
       <video
         src={inspectMediaUrl(beforeUrl).allowed ? beforeUrl : ''}
         autoPlay muted loop playsInline preload="auto"
@@ -29,16 +31,16 @@ function DepthDemo({ sourceUrl }: { sourceUrl: string }) {
           }
         }}
       />
-      <span className="video-depth-demo__label">{hasPair ? '原视频' : '当前源视频'}</span>
+      <span className="video-depth-demo__label">{hasPair ? translate('components.canvas.node.video.video.depth.intro.675e9440') : translate('components.canvas.node.video.video.depth.intro.1104622b')}</span>
       {hasPair && !failed ? (
         <div className="video-depth-demo__after">
           <video ref={afterRef} src={inspectMediaUrl(afterUrl).allowed ? afterUrl : ''}
             autoPlay muted loop playsInline preload="auto"
             onCanPlay={() => setAfterReady(true)} onError={() => setFailed(true)} />
-          <span>深度动作捕捉</span>
+          <span>{translate('components.canvas.node.video.video.depth.intro.ec43c3ef')}</span>
         </div>
       ) : null}
-      {failed ? <p role="status">演示视频暂时无法播放</p> : !hasPair ? <p>前后对比演示素材待配置</p> : null}
+      {failed ? <p role="status">{translate('components.canvas.node.video.video.depth.intro.23eb9418')}</p> : !hasPair ? <p>{translate('components.canvas.node.video.video.depth.intro.32bfe86c')}</p> : null}
     </div>
   )
 }
@@ -50,24 +52,25 @@ export function VideoDepthIntro({ open, sourceUrl, onClose, onConfirm, children 
   onConfirm: () => void
   children: ReactNode
 }) {
+  const translate = useTranslation()
   const confirming = useRef(false)
   return (
     <CanvasPopover open={open} trigger={[]} placement="rightTop" arrow={false} destroyOnHidden
       getPopupContainer={(element) => element.closest('.canvas') ?? document.body}
       classNames={{ root: 'composer-popover composer-popover--canvas video-depth-popover' }}
       content={open ? (
-        <section className="video-depth-intro nodrag nowheel" role="dialog" aria-label="深度动作捕捉介绍"
+        <section className="video-depth-intro nodrag nowheel" role="dialog" aria-label={translate('components.canvas.node.video.video.depth.intro.04ef926e')}
           onPointerDown={(event) => event.stopPropagation()}
           onKeyDown={(event) => { event.stopPropagation(); if (event.key === 'Escape') onClose() }}>
           <DepthDemo sourceUrl={sourceUrl} />
           <div className="video-depth-intro__body">
-            <strong>深度动作捕捉</strong>
-            <p>提取视频深度信息，为镜头运动、人物动作和空间关系提供参考，减少原视频细节对生成结果的干扰。</p>
+            <strong>{translate('components.canvas.node.video.video.depth.intro.ec43c3ef')}</strong>
+            <p>{translate('components.canvas.node.video.video.depth.intro.df770b62')}</p>
             <button type="button" autoFocus className="video-depth__confirm" onClick={() => {
               if (confirming.current) return
               confirming.current = true
               onConfirm()
-            }}>知道了</button>
+            }}>{translate('components.canvas.node.video.video.depth.intro.2dd92c70')}</button>
           </div>
         </section>
       ) : null}>

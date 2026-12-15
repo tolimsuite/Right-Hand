@@ -1,20 +1,23 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import './case-media-loading-styles'
 
-export function CaseMediaLoading({ label = '正在加载画面', variant = 'status', compact = false, placement = 'corner', error = false, onRetry }: {
+export function CaseMediaLoading({ label, variant = 'status', compact = false, placement = 'corner', error = false, onRetry }: {
   label?: string; variant?: 'cover' | 'status'; compact?: boolean; placement?: 'center' | 'corner'; error?: boolean; onRetry?: () => void
 }) {
+  const translate = useTranslation()
+  const resolvedLabel = label ?? translate('components.case.case.media.loading.1c4acbb0')
   const coverSkeleton = variant === 'cover' && !error
   return <div className={`case-media-loading${variant === 'cover' ? ' is-cover' : ''}${compact ? ' is-compact' : ''}${placement === 'center' ? ' is-centered' : ''}${error ? ' is-error' : ''}`} role={error ? 'alert' : 'status'}>
-    {coverSkeleton ? <span className="case-media-loading__sr-only">{label}</span> : (
+    {coverSkeleton ? <span className="case-media-loading__sr-only">{resolvedLabel}</span> : (
       <div className="case-media-loading__content">
         <span className="case-media-loading__message">
           {!error ? <i className="case-media-loading__spinner" aria-hidden="true" /> : null}
-          <span>{label}</span>
+          <span>{resolvedLabel}</span>
         </span>
-        {onRetry ? <button type="button" onClick={onRetry}>重新加载</button> : null}
+        {onRetry ? <button type="button" onClick={onRetry}>{translate('components.case.case.media.loading.ca03b1cf')}</button> : null}
       </div>
     )}
   </div>
@@ -23,6 +26,7 @@ export function CaseMediaLoading({ label = '正在加载画面', variant = 'stat
 function DecodedImage({ src, alt, className, onReady }: {
   src: string; alt: string; className?: string; onReady?: (width: number, height: number) => void
 }) {
+  const translate = useTranslation()
   const ref = useRef<HTMLImageElement>(null)
   const callback = useRef(onReady)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -48,9 +52,8 @@ function DecodedImage({ src, alt, className, onReady }: {
     return () => { active = false; image.removeEventListener('load', ready); image.removeEventListener('error', failed) }
   }, [])
   return <>
-    undefined
     <img ref={ref} src={src} alt={alt} className={`${className ?? ''} case-decoded-image`} data-ready={status === 'ready'} loading="lazy" decoding="async" />
-    {status !== 'ready' ? <CaseMediaLoading variant="cover" label={status === 'error' ? '图片暂时无法加载' : '正在加载画面'} error={status === 'error'} /> : null}
+    {status !== 'ready' ? <CaseMediaLoading variant="cover" label={status === 'error' ? translate('components.case.case.media.loading.7a4b352a') : translate('components.case.case.media.loading.1c4acbb0')} error={status === 'error'} /> : null}
   </>
 }
 

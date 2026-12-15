@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import {
   forwardRef,
   useEffect,
@@ -144,6 +145,12 @@ export interface RichTextEditorHandle {
 
 export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorProps>(
   function RichTextEditor(rawProps, ref) {
+    const translate = useTranslation()
+    const locale = useLocale()
+    const translateRef = useRef(translate)
+    const localeRef = useRef(locale)
+    translateRef.current = translate
+    localeRef.current = locale
     const props = {
       ...rawProps,
       placeholder: rawProps.placeholder ?? '',
@@ -251,8 +258,13 @@ export const RichTextEditor = forwardRef<RichTextEditorHandle, RichTextEditorPro
       const p = propsRef.current
       if (maxLengthWarnCooldownRef.current || p.maxLength == null) return
       maxLengthWarnCooldownRef.current = true
-      const limit = p.maxLength.toLocaleString('zh-CN')
-      message.warning(p.maxLengthWarning ?? `剧本字数已达上限（${limit}字），无法继续输入`)
+      const limit = new Intl.NumberFormat(localeRef.current).format(p.maxLength)
+      message.warning(
+        p.maxLengthWarning ??
+          translateRef.current('components.share.editor.rich.text.editor.9b549cff', {
+            p0: limit
+          })
+      )
       window.setTimeout(() => {
         maxLengthWarnCooldownRef.current = false
       }, 1500)

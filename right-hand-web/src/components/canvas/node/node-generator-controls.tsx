@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useState } from 'react'
 import { Input, Select } from 'antd'
 import { useModels } from '@/hooks/studio/use-catalog'
@@ -20,6 +21,7 @@ export function NodeGeneratorControls({
 }
 
 function NodeGeneratorControlsInner({ nodeId, compact }: { nodeId: string; compact: boolean }) {
+  const translate = useTranslation()
   const node = useUiStore((state) => state.nodes.find((item) => item.id === nodeId))
   const task = useUiStore((state) => state.tasks.find(
     (item) => item.nodeId === nodeId && (item.status === 'running' || item.status === 'queued')
@@ -60,17 +62,17 @@ function NodeGeneratorControlsInner({ nodeId, compact }: { nodeId: string; compa
   return (
     <div className={`generator nodrag nowheel${compact ? ' generator--compact' : ''}`}>
       <TextArea
-        aria-label={`${node.data.title}生成描述`}
+        aria-label={translate('components.canvas.node.node.generator.controls.75a33954', { p0: (node.data.title) ?? '' })}
         value={promptDraft}
         autoSize={{ minRows: compact ? 2 : 3, maxRows: compact ? 4 : 6 }}
-        placeholder="描述希望得到的内容、构图和氛围"
+        placeholder={translate('components.canvas.node.node.generator.controls.64ed91cd')}
         onPointerDown={(event) => event.stopPropagation()}
         onChange={(event) => setPromptDraft(event.target.value)}
         onBlur={commitPrompt}
       />
       <div className="generator__options">
         <Select
-          aria-label="生成模型"
+          aria-label={translate('components.canvas.node.node.generator.controls.24665b03')}
           size="small"
           value={node.data.model}
           loading={modelsLoading}
@@ -87,7 +89,7 @@ function NodeGeneratorControlsInner({ nodeId, compact }: { nodeId: string; compa
         />
         {!isText && !isAudio ? (
           <Select
-            aria-label="画面比例"
+            aria-label={translate('components.canvas.node.node.generator.controls.565038f3')}
             size="small"
             value={options.aspectRatio ?? '16:9'}
             options={['16:9', '9:16', '1:1', '4:3'].map((value) => ({ value, label: value }))}
@@ -100,10 +102,10 @@ function NodeGeneratorControlsInner({ nodeId, compact }: { nodeId: string; compa
         ) : null}
         {isVideo ? (
           <Select
-            aria-label="视频时长"
+            aria-label={translate('components.canvas.node.node.generator.controls.5e7894f6')}
             size="small"
             value={options.duration ?? 5}
-            options={[3, 5, 8].map((value) => ({ value, label: `${value} 秒` }))}
+            options={[3, 5, 8].map((value) => ({ value, label: translate('components.canvas.node.node.generator.controls.276bfdc0', { p0: (value) ?? '' }) }))}
             onChange={(duration) =>
               updateNodeData(nodeId, {
                 generationOptions: { ...options, duration }
@@ -113,10 +115,10 @@ function NodeGeneratorControlsInner({ nodeId, compact }: { nodeId: string; compa
         ) : null}
         {isAudio ? (
           <Select
-            aria-label="声音风格"
+            aria-label={translate('components.canvas.node.node.generator.controls.ef082895')}
             size="small"
-            value={options.voice ?? '自然叙事'}
-            options={['自然叙事', '克制电影感', '轻快对白'].map((value) => ({ value, label: value }))}
+            value={options.voice ?? translate('components.canvas.node.node.generator.controls.5939ab35')}
+            options={[translate('components.canvas.node.node.generator.controls.5939ab35'), translate('components.canvas.node.node.generator.controls.cabd12cb'), translate('components.canvas.node.node.generator.controls.5dd996af')].map((value) => ({ value, label: value }))}
             onChange={(voice) =>
               updateNodeData(nodeId, {
                 generationOptions: { ...options, voice }
@@ -126,9 +128,9 @@ function NodeGeneratorControlsInner({ nodeId, compact }: { nodeId: string; compa
         ) : null}
       </div>
       <div className="generator__actions">
-        <span>{task ? task.stage : isFree ? '免费' : `本地预计约 ${credits} 积分`}</span>
+        <span>{task ? task.stage : isFree ? translate('components.canvas.node.node.generator.controls.1cbbbe94') : translate('components.canvas.node.node.generator.controls.92d79778', { p0: (credits) ?? '' })}</span>
         {task ? (
-          <span>请在任务区使用后端取消</span>
+          <span>{translate('components.canvas.node.node.generator.controls.6a4d599a')}</span>
         ) : (
           <StudioCreditSendButton
             credits={credits}
@@ -137,7 +139,7 @@ function NodeGeneratorControlsInner({ nodeId, compact }: { nodeId: string; compa
             mode="agent"
             className="generator__send"
             disabled
-            disabledReason="此旧生成面板没有真实业务绑定，请使用节点 Composer 中的图片/视频工具"
+            disabledReason={translate('components.canvas.node.node.generator.controls.8cace62d')}
             onSend={commitPrompt}
           />
         )}

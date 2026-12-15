@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CanvasPopover } from '../../chrome/canvas-popover'
 import { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import {
@@ -43,6 +44,7 @@ export interface GridStoryboardToolbarHandle {
 
 export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle>(
   function GridStoryboardToolbar(_, ref) {
+  const translate = useTranslation()
     const elementRef = useRef<HTMLDivElement>(null)
     const selectedNodeIds = useUiStore((state) => state.selectedNodeIds)
     const canvasRuntime = useCanvasProjectRuntime()
@@ -88,13 +90,13 @@ export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle
 
     const patchStoryboard = useCallback((patch: Partial<NonNullable<CanvasNode['data']['gridStoryboard']>>) => {
       if (!node || !storyboard) return
-      if (canvasRuntime && !canvasRuntime.canMutate) { message.warning('画布协作连接尚未就绪'); return }
+      if (canvasRuntime && !canvasRuntime.canMutate) { message.warning(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.e82418fd')); return }
       const next = { ...storyboard, ...patch }
       updateNodeData(node.id, {
         gridStoryboard: next,
         canvasResourceIds: next.cells.flatMap((cell) => cell.resourceId ? [cell.resourceId] : [])
       })
-    }, [canvasRuntime, node, storyboard, updateNodeData])
+    }, [canvasRuntime, node, storyboard, updateNodeData, translate])
 
     const resizeGrid = useCallback((rows: number, columns: number) => {
       if (!node || !storyboard) return
@@ -110,14 +112,14 @@ export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle
     const clearCells = useCallback(() => {
       if (!storyboard) return
       patchStoryboard(clearGridStoryboardMedia(storyboard))
-      message.success('已清空格槽')
-    }, [patchStoryboard, storyboard])
+      message.success(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.e5d49be2'))
+    }, [patchStoryboard, storyboard, translate])
 
     const stitch = useCallback(async () => {
       if (!node || !storyboard || stitchBusyRef.current) return
-      if (canvasRuntime && !canvasRuntime.canMutate) { message.warning('画布协作连接尚未就绪'); return }
+      if (canvasRuntime && !canvasRuntime.canMutate) { message.warning(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.e82418fd')); return }
       if (!filledGridStoryboardCells(storyboard).length) {
-        message.warning('请先填充至少一个格槽')
+        message.warning(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.eb234847'))
         return
       }
       stitchBusyRef.current = true
@@ -128,8 +130,8 @@ export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle
       const desired = { x: node.position.x + size.width + 48, y: node.position.y }
       const position = placeNodeWithoutOverlap(desired, { width: 240, height: 180 }, nodes.map(toNodeRect))
       const targetId = addNode('image', position, {
-        title: `${node.data.title} · 拼接(2K)`,
-        subtitle: `由 ${node.data.title} 拼接`,
+        title: translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.1844c0b1', { p0: (node.data.title) ?? '' }),
+        subtitle: translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.123a664b', { p0: (node.data.title) ?? '' }),
         zoneId: node.data.zoneId,
         status: 'generating',
         mediaKind: 'image',
@@ -138,7 +140,7 @@ export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle
         storyboardId: node.data.storyboardId,
         composerHidden: true,
         canvasTransient: true,
-        resultSummary: '正在拼接并上传图片'
+        resultSummary: translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.76a9c406')
       }, { nodeId: node.id, role: 'source', kind: 'reference' })
       let resultReady = false
       try {
@@ -146,46 +148,46 @@ export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle
         const beforeUpload = useUiStore.getState()
         if (beforeUpload.scopeKey !== scopeKey || !beforeUpload.nodes.some((item) => item.id === targetId)) return
         if (JSON.stringify(beforeUpload.nodes.find((item) => item.id === node.id)?.data.gridStoryboard) !== sourceGrid) {
-          throw new Error('宫格内容已变化，请重新拼接')
+          throw new Error(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.238b0084'))
         }
         const resource = canvasRuntime ? await canvasRuntime.uploadResource(file, 'IMAGE') : null
         const mediaUrl = resource?.resourceUrl || (canvasRuntime ? null : await uploadImageToOssWithToast(file, () => undefined))
-        if (!mediaUrl) throw new Error('拼接图片上传失败')
+        if (!mediaUrl) throw new Error(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.53ce3c10'))
         const store = useUiStore.getState()
         if (store.scopeKey !== scopeKey || !store.nodes.some((item) => item.id === targetId)) return
         const source = store.nodes.find((item) => item.id === node.id)
-        if (!source || JSON.stringify(source.data.gridStoryboard) !== sourceGrid) throw new Error('宫格内容已变化，请重新拼接')
+        if (!source || JSON.stringify(source.data.gridStoryboard) !== sourceGrid) throw new Error(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.238b0084'))
         store.updateNodeData(targetId, {
           status: 'success',
           mediaUrl,
           canvasTransient: false,
           errorMessage: undefined,
           ...(resource ? { canvasResourceIds: [String(resource.resourceId)], canvasPrimaryResourceId: String(resource.resourceId) } : {}),
-          resultSummary: `${storyboard.rows}×${storyboard.columns} 宫格拼接`
+          resultSummary: translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.6368f7a5', { p0: (storyboard.rows) ?? '', p1: (storyboard.columns) ?? '' })
         })
         resultReady = true
         if (canvasRuntime) await canvasRuntime.saveNow()
-        message.success('已生成拼接图片节点')
+        message.success(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.fd8bcd4f'))
       } catch (error: unknown) {
-        const errorMessage = (error as Error)?.message || '拼接失败，请重试'
+        const errorMessage = (error as Error)?.message || translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.905d1cf2')
         const store = useUiStore.getState()
         if (store.scopeKey !== scopeKey) return
         if (!resultReady && store.nodes.some((item) => item.id === targetId)) {
           store.updateNodeData(targetId, { status: 'failed', errorMessage, resultSummary: errorMessage })
         }
-        message.error(resultReady ? `拼接已完成，但画布保存失败：${errorMessage}` : errorMessage)
+        message.error(resultReady ? translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.20278edc', { p0: (errorMessage) ?? '' }) : errorMessage)
       } finally {
         stitchBusyRef.current = false
         setBusy(false)
       }
-    }, [addNode, canvasRuntime, node, nodes, storyboard])
+    }, [addNode, canvasRuntime, node, nodes, storyboard, translate])
 
     const ungroup = useCallback(() => {
       if (!node || !storyboard) return
-      if (canvasRuntime && !canvasRuntime.canMutate) { message.warning('画布协作连接尚未就绪'); return }
+      if (canvasRuntime && !canvasRuntime.canMutate) { message.warning(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.e82418fd')); return }
       const spawns = spawnGridStoryboardChildNodes(node, nodes.filter((item) => item.id !== node.id))
       if (!spawns.length) {
-        message.warning('没有可解组的媒体格')
+        message.warning(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.91830c90'))
         return
       }
       const childIds: string[] = []
@@ -194,16 +196,16 @@ export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle
         childIds.push(addNode(spawn.kind, spawn.position, spawn.data, source.id === node.id ? undefined : { nodeId: source.id, role: 'source', kind: 'reference' }))
       }
       deleteNodes([node.id])
-      if (canvasRuntime) void canvasRuntime.saveNow().catch((error: unknown) => message.error((error as Error)?.message || '解组保存失败，请重试'))
-      message.success(`已解组为 ${childIds.length} 个媒体节点`)
-    }, [addNode, canvasRuntime, deleteNodes, node, nodes, storyboard])
+      if (canvasRuntime) void canvasRuntime.saveNow().catch((error: unknown) => message.error((error as Error)?.message || translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.d8c2fedc')))
+      message.success(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.e1f91045', { p0: (childIds.length) ?? '' }))
+    }, [addNode, canvasRuntime, deleteNodes, node, nodes, storyboard, translate])
 
     const convertToGroup = useCallback(() => {
       if (!node || !storyboard) return
-      if (canvasRuntime && !canvasRuntime.canMutate) { message.warning('画布协作连接尚未就绪'); return }
+      if (canvasRuntime && !canvasRuntime.canMutate) { message.warning(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.e82418fd')); return }
       const spawns = spawnGridStoryboardChildNodes(node, nodes.filter((item) => item.id !== node.id))
       if (spawns.length < 2) {
-        message.warning('至少需要 2 个有内容格槽才能转普通组')
+        message.warning(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.28a116aa'))
         return
       }
       const childIds: string[] = []
@@ -212,9 +214,9 @@ export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle
       }
       deleteNodes([node.id])
       groupNodes(childIds)
-      if (canvasRuntime) void canvasRuntime.saveNow().catch((error: unknown) => message.error((error as Error)?.message || '转组保存失败，请重试'))
-      message.success('已转为普通组合')
-    }, [addNode, canvasRuntime, deleteNodes, groupNodes, node, nodes, storyboard])
+      if (canvasRuntime) void canvasRuntime.saveNow().catch((error: unknown) => message.error((error as Error)?.message || translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.ef6780e1')))
+      message.success(translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.113e6c5b'))
+    }, [addNode, canvasRuntime, deleteNodes, groupNodes, node, nodes, storyboard, translate])
 
     if (!node || !storyboard) return null
 
@@ -223,7 +225,7 @@ export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle
         ref={elementRef}
         className="grid-storyboard-toolbar canvas-glass-toolbar nodrag nowheel"
         role="toolbar"
-        aria-label={`${node.data.title}分镜组工具栏`}
+        aria-label={translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.8571ff8d', { p0: (node.data.title) ?? '' })}
         style={{ left: -9999, top: 0 }}
         onPointerDown={(event) => event.stopPropagation()}
       >
@@ -231,7 +233,7 @@ export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle
           open={ratioOpen}
           onOpenChange={setRatioOpen}
           placement="bottom"
-          ariaLabel="宽高比"
+          ariaLabel={translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.1f5ddb3c')}
           activeKey={ratio}
           items={ratioItems}
           onSelect={(key) => patchStoryboard({ aspectRatio: key })}
@@ -258,7 +260,7 @@ export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle
               showLabel
               caret
               expanded={gridMenuOpen}
-              label={`宫格 ${storyboard.rows}x${storyboard.columns}`}
+              label={translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.d7cbdf61', { p0: (storyboard.rows) ?? '', p1: (storyboard.columns) ?? '' })}
               icon={<AppstoreOutlined aria-hidden />}
               onClick={() => setGridMenuOpen(true)}
             />
@@ -266,34 +268,34 @@ export const GridStoryboardToolbar = memo(forwardRef<GridStoryboardToolbarHandle
         </CanvasPopover>
         <CanvasToolbarButton
           showLabel
-          label="拼接(2K)"
+          label={translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.d40f34ae')}
           icon={<ScissorOutlined aria-hidden />}
           disabled={busy}
           onClick={() => { void stitch() }}
         />
         <CanvasToolbarButton
           showLabel
-          label={storyboard.showSerial ? '隐藏序号' : '序号'}
+          label={storyboard.showSerial ? translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.84f88e3c') : translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.2dc89384')}
           icon={<NumberOutlined aria-hidden />}
           active={storyboard.showSerial}
           onClick={toggleSerial}
         />
         <CanvasToolbarButton
           showLabel
-          label="清空"
+          label={translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.289268fd')}
           icon={<DeleteOutlined aria-hidden />}
           onClick={clearCells}
         />
         <CanvasToolbarButton
           showLabel
-          label="转普通组"
+          label={translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.d9967805')}
           icon={<GroupOutlined aria-hidden />}
           onClick={convertToGroup}
         />
         <span className="canvas-glass-toolbar__divider" aria-hidden />
         <CanvasToolbarButton
           showLabel
-          label="解组"
+          label={translate('components.canvas.node.grid.storyboard.grid.storyboard.toolbar.da2f0090')}
           icon={<UngroupOutlined aria-hidden />}
           onClick={ungroup}
         />

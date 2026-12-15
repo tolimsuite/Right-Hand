@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useMemo, useState } from 'react'
 import { AppstoreOutlined } from '@ant-design/icons'
 import { message } from 'antd'
@@ -14,6 +15,7 @@ import { CanvasDropdownPopover } from '../../chrome/canvas-dropdown-menu'
 import { CanvasToolbarButton } from '../../chrome/canvas-toolbar-button'
 
 export function StoryboardCompositionMenu({ node }: { node: CanvasNode }) {
+  const translate = useTranslation()
   const deriveImageNode = useUiStore((state) => state.deriveImageNode)
   const selectNodes = useUiStore((state) => state.selectNodes)
   const updateNodeData = useUiStore((state) => state.updateNodeData)
@@ -33,7 +35,7 @@ export function StoryboardCompositionMenu({ node }: { node: CanvasNode }) {
     const item = getStoryboardComposition(id)
     if (!item) return
     if (disabled) {
-      message.warning('请先生成/上传图片')
+      message.warning(translate('components.canvas.node.grid.storyboard.storyboard.composition.menu.33e5291d'))
       return
     }
     const derivedUpdate = buildStoryboardCompositionDerivedUpdate(item)
@@ -49,7 +51,7 @@ export function StoryboardCompositionMenu({ node }: { node: CanvasNode }) {
       ''
     )
     if (!targetId) {
-      message.warning('无法派生图片节点')
+      message.warning(translate('components.canvas.node.grid.storyboard.storyboard.composition.menu.f5d07239'))
       return
     }
     updateNodeData(targetId, {
@@ -74,13 +76,13 @@ export function StoryboardCompositionMenu({ node }: { node: CanvasNode }) {
       items={items}
       onSelect={onSelect}
       placement="bottom"
-      ariaLabel="分镜构图"
+      ariaLabel={translate('components.canvas.node.grid.storyboard.storyboard.composition.menu.9716ad94')}
       trigger={
         <CanvasToolbarButton
           showLabel
           caret
           expanded={open}
-          label="分镜构图"
+          label={translate('components.canvas.node.grid.storyboard.storyboard.composition.menu.9716ad94')}
           icon={<AppstoreOutlined aria-hidden />}
           disabled={disabled}
         />

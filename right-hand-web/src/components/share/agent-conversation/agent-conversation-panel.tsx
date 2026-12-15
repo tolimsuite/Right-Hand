@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { HTMLAttributes, ReactNode, Ref } from 'react'
 import { Tooltip } from 'antd'
 import foldIconRaw from '@/assets/img/icon/icon-fold.svg'
@@ -46,9 +47,9 @@ export interface AgentConversationPanelProps {
 
 export function AgentConversationPanel({
   open = true,
-  title = '新对话',
+  title,
   onClose,
-  closeAriaLabel = '收起对话',
+  closeAriaLabel,
   className = '',
   surfaceClassName = 'agent-conversation-panel__surface',
   headerClassName = 'agent-conversation-panel__header',
@@ -75,6 +76,12 @@ export function AgentConversationPanel({
   brandIcon,
   followContentResize = false
 }: AgentConversationPanelProps) {
+  const translate = useTranslation()
+  const resolvedTitle =
+    title ?? translate('components.share.agent.conversation.agent.conversation.panel.15410133')
+  const resolvedCloseAriaLabel =
+    closeAriaLabel ??
+    translate('components.share.agent.conversation.agent.conversation.panel.d066f206')
   return (
     <div className={`agent-conversation-panel ${className}`.trim()}>
       <div className={surfaceClassName}>
@@ -91,13 +98,13 @@ export function AgentConversationPanel({
                 ariaHidden
               />
             ) : null)}
-            <strong>{title}</strong>
+            <strong>{resolvedTitle}</strong>
           </div>
           <div className="agent-conversation-panel__header-actions">
             {headerActions}
             {onClose ? (
-              <Tooltip title={closeAriaLabel} placement="bottom">
-                <button type="button" aria-label={closeAriaLabel} onClick={onClose}>
+              <Tooltip title={resolvedCloseAriaLabel} placement="bottom">
+                <button type="button" aria-label={resolvedCloseAriaLabel} onClick={onClose}>
                   {closeIcon ?? <img src={foldIconUrl} alt="" width={20} height={20} />}
                 </button>
               </Tooltip>

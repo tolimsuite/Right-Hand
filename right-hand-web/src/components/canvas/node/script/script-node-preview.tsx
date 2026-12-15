@@ -1,11 +1,12 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { message } from 'antd'
 
 export function ScriptNodePreview({
   content,
   badge,
-  viewLabel = '查看 →',
+  viewLabel: viewLabelProp,
   onView
 }: {
   content: string
@@ -13,6 +14,8 @@ export function ScriptNodePreview({
   viewLabel?: string
   onView: () => void
 }) {
+  const translate = useTranslation()
+  const viewLabel = viewLabelProp ?? translate('components.canvas.node.script.script.node.preview.4908ca45')
   return (
     <div className="script-node-preview">
       {badge ? <span className="script-node-preview__badge">{badge}</span> : null}
@@ -34,15 +37,16 @@ export function ScriptNodePreview({
   )
 }
 
-export async function copyScriptText(content: string, label = '剧本'): Promise<void> {
+export async function copyScriptText(content: string, label?: string): Promise<void> {
+  const resolvedLabel = label ?? translateGlobal('components.canvas.node.script.script.node.preview.39fb1497')
   if (!content.trim()) {
-    message.warning(`${label}内容为空`)
+    message.warning(translateGlobal('components.canvas.node.script.script.node.preview.e5f06bc7', { p0: resolvedLabel }))
     return
   }
   try {
     await navigator.clipboard.writeText(content)
-    message.success(`${label}已复制`)
+    message.success(translateGlobal('components.canvas.node.script.script.node.preview.2043a7f1', { p0: resolvedLabel }))
   } catch {
-    message.error('复制失败，请手动选择文本复制')
+    message.error(translateGlobal('components.canvas.node.script.script.node.preview.5d842f6e'))
   }
 }

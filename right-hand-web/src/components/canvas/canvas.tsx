@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { nodeVisualElement } from '@/utils/studio/node-visual-bounds'
 
 import { usePanelReplacement } from '@/hooks/studio/use-panel-presence'
@@ -182,6 +183,7 @@ function CanvasInner({
   onSave?: () => void | Promise<void> | undefined
   readOnly?: boolean
 }) {
+  const translate = useTranslation()
   const { isDarkMode } = useTheme()
   const canvasRuntime = useCanvasProjectRuntime()
   const nodes = useUiStore((state) => state.nodes)
@@ -1029,7 +1031,7 @@ function CanvasInner({
       return
     }
     if (!allowedConnectionKinds(from.data.kind, fromTarget ? 'target' : 'source', canvasMode).length) {
-      message.info('音频节点不接收连线')
+      message.info(translate('components.canvas.canvas.75b87ba4'))
       return
     }
     const canvasRect = canvasRef.current?.getBoundingClientRect()
@@ -1044,7 +1046,7 @@ function CanvasInner({
       mode: 'add-only'
     })
     setContextMenu(null)
-  }, [groups, handleConnect, nodes, readOnly, screenToFlowPosition, canvasMode])
+  }, [groups, handleConnect, nodes, readOnly, screenToFlowPosition, canvasMode, translate])
 
   const importCanvasFile = useCallback((file: File, position: XYPosition) => {
     const scopeKey = useUiStore.getState().scopeKey
@@ -1080,12 +1082,12 @@ function CanvasInner({
         } catch (error: unknown) {
           if (!isOperationRunCurrent(scopeKey, runId, [nodeId]) && !resultReady) return
           if (useUiStore.getState().scopeKey !== scopeKey) return
-          const detail = apiErrorMessage(error, '素材导入失败，请重新选择文件')
+          const detail = apiErrorMessage(error, translate('components.canvas.canvas.7a53b930'))
           if (!resultReady && current()) useUiStore.getState().updateNodeData(nodeId, {
             status: 'failed', mediaUrl: undefined, operationRunId: undefined,
             errorMessage: detail, resultSummary: detail
           })
-          message.error(resultReady ? `素材已导入，但画布保存失败：${detail}` : detail)
+          message.error(resultReady ? translate('components.canvas.canvas.0e5ccce7', { p0: (detail) ?? '' }) : detail)
         } finally {
           const store = useUiStore.getState()
           const target = store.scopeKey === scopeKey ? store.nodes.find(node => node.id === nodeId) : undefined
@@ -1095,7 +1097,7 @@ function CanvasInner({
             store.updateNodeData(nodeId, {
               operationRunId: undefined, status: hasReplacement ? 'success' : 'failed',
               ...(hasReplacement ? { canvasTransient: false, errorMessage: undefined }
-                : { mediaUrl: undefined, errorMessage: '导入期间节点内容已变化，请重新选择文件' })
+                : { mediaUrl: undefined, errorMessage: translate('components.canvas.canvas.daedde09') })
             })
           }
           fileImportsRef.current.delete(key)
@@ -1103,9 +1105,9 @@ function CanvasInner({
         }
       })()
     } catch (error: unknown) {
-      message.error(apiErrorMessage(error, `${file.name} 导入失败`))
+      message.error(apiErrorMessage(error, translate('components.canvas.canvas.e71f5159', { p0: (file.name) ?? '' })))
     }
-  }, [addNode, canvasRuntime, readOnly, canvasMode])
+  }, [addNode, canvasRuntime, readOnly, canvasMode, translate])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -1124,7 +1126,7 @@ function CanvasInner({
       if (!canImport) return
       const files = [...(event.dataTransfer?.files ?? [])].filter((file) => resolveCanvasDropFileKind(file))
       if (!files.length) {
-        message.info('请拖入图片、视频、音频或文本文件')
+        message.info(translate('components.canvas.canvas.d48d89ae'))
         return
       }
       const blocked = canvasFileImportBlockedReason(canvasRuntime)
@@ -1150,7 +1152,7 @@ function CanvasInner({
     if (!floatingMenu) return
     if (!isPaneAddableKind(kind)) return
     if (canvasMode === 'flow') {
-      message.info('流程画布不支持手动添加节点')
+      message.info(translate('components.canvas.canvas.80b526ae'))
       return
     }
     const state = useUiStore.getState()
@@ -1184,7 +1186,7 @@ function CanvasInner({
     if (readOnly) return
     const anchor = useUiStore.getState().nodes.find(node => node.id === sourceId)
     if (sourceId && (!anchor || !allowedConnectionKinds(anchor.data.kind, connectionRole, canvasMode).length)) {
-      if (anchor?.data.kind === 'voice') message.info('音频节点不接收连线')
+      if (anchor?.data.kind === 'voice') message.info(translate('components.canvas.canvas.75b87ba4'))
       return
     }
     const rect = canvasRef.current?.getBoundingClientRect()
@@ -1199,7 +1201,7 @@ function CanvasInner({
       mode
     })
     setContextMenu(null)
-  }, [readOnly, screenToFlowPosition, canvasMode])
+  }, [readOnly, screenToFlowPosition, canvasMode, translate])
 
   useEffect(() => {
     const openConnectedMenu = (event: Event) => {
@@ -1246,12 +1248,12 @@ function CanvasInner({
   const handleUploadRequest = useCallback(() => {
     if (readOnly) return
     if (canvasMode === 'flow') {
-      message.info('流程素材请在素材准备编辑器中导入')
+      message.info(translate('components.canvas.canvas.c9c17608'))
       return
     }
     if (floatingMenu) uploadFlowRef.current = floatingMenu.flow
     fileInputRef.current?.click()
-  }, [floatingMenu, readOnly, canvasMode])
+  }, [floatingMenu, readOnly, canvasMode, translate])
 
   const handleUpload = useCallback((file: File | undefined) => {
     if (!file) return
@@ -1269,12 +1271,12 @@ function CanvasInner({
       await onSave?.()
     } catch (error: unknown) {
       const failed = useUiStore.getState()
-      message.error(failed.saveError || apiErrorMessage(error, '画布保存失败，请稍后重试'))
+      message.error(failed.saveError || apiErrorMessage(error, translate('components.canvas.canvas.2c46efe3')))
       return
     }
     const saved = useUiStore.getState()
-    message.open({ type: saved.saveStatus === 'error' ? 'error' : 'success', content: saved.saveStatus === 'error' ? saved.saveError || '保存失败' : '已保存' })
-  }, [onSave, readOnly])
+    message.open({ type: saved.saveStatus === 'error' ? 'error' : 'success', content: saved.saveStatus === 'error' ? saved.saveError || translate('components.canvas.canvas.bf2ff699') : translate('components.canvas.canvas.3301b8f9') })
+  }, [onSave, readOnly, translate])
 
   const handleOpenChatPanel = useCallback(() => {
     if (readOnly) return
@@ -1337,16 +1339,16 @@ function CanvasInner({
       if (canvasRuntime) await canvasRuntime.deleteNodes(ids)
       else deleteNodes(ids)
     } catch (error: unknown) {
-      message.error(apiErrorMessage(error, '删除节点失败'))
+      message.error(apiErrorMessage(error, translate('components.canvas.canvas.bf68deef')))
       throw error
     }
-  }, [canvasRuntime, deleteNodes])
+  }, [canvasRuntime, deleteNodes, translate])
 
   const confirmDelete = useCallback((ids: string[]) => {
     if (readOnly) return
     const removableIds = ids.filter((id) => !useUiStore.getState().nodes.find((node) => node.id === id)?.data.flowBinding)
     if (!removableIds.length) {
-      message.info('流程业务节点请在原流程编辑器中操作')
+      message.info(translate('components.canvas.canvas.067ffa71'))
       return
     }
     const snapshot = useUiStore.getState()
@@ -1356,31 +1358,31 @@ function CanvasInner({
       return
     }
     Modal.confirm({
-      title: `删除 ${removableIds.length} 个节点？`,
-      content: `${reason ?? ''}关联连线会一并移除，可通过撤销恢复节点结构。`,
-      okText: '删除',
-      cancelText: '取消',
+      title: translate('components.canvas.canvas.870a71c1', { p0: (removableIds.length) ?? '' }),
+      content: translate('components.canvas.canvas.553478af', { p0: (reason ?? '') ?? '' }),
+      okText: translate('components.canvas.canvas.274c0925'),
+      cancelText: translate('components.canvas.canvas.000894d0'),
       okButtonProps: { danger: true },
       className: 'create-flow-modal',
       onOk: () => deleteUserNodes(removableIds)
     })
-  }, [deleteUserNodes, readOnly])
+  }, [deleteUserNodes, readOnly, translate])
 
   const duplicateCanvasNodes = useCallback((ids: string[]) => {
     if (canvasRuntime) {
-      void canvasRuntime.copyNodes(ids).catch((error: unknown) => message.error(apiErrorMessage(error, '复制节点失败')))
+      void canvasRuntime.copyNodes(ids).catch((error: unknown) => message.error(apiErrorMessage(error, translate('components.canvas.canvas.75827e4f'))))
     } else {
       duplicateNodes(ids)
     }
-  }, [canvasRuntime, duplicateNodes])
+  }, [canvasRuntime, duplicateNodes, translate])
 
   const undoCanvas = useCallback(() => {
     if (canvasRuntime) {
-      void canvasRuntime.undoLast().catch((error: unknown) => message.error(apiErrorMessage(error, '撤销失败')))
+      void canvasRuntime.undoLast().catch((error: unknown) => message.error(apiErrorMessage(error, translate('components.canvas.canvas.b3b3bbf6'))))
     } else {
       undo()
     }
-  }, [canvasRuntime, undo])
+  }, [canvasRuntime, undo, translate])
 
   const handleKeyDown = useCallback((event: React.KeyboardEvent<HTMLDivElement>) => {
     if (isEditableTarget(event.target)) return
@@ -1435,7 +1437,7 @@ function CanvasInner({
         return
       }
       if (canvasRuntime) {
-        if (wantRedo) message.info('共享画布暂不支持重做已提交操作')
+        if (wantRedo) message.info(translate('components.canvas.canvas.98935d1b'))
         else undoCanvas()
       } else if (wantRedo) redo()
       else undo()
@@ -1474,7 +1476,7 @@ function CanvasInner({
     if (action === 'edge-flow' || action === 'edge-reference' || action === 'edge-sequence') {
       setEdgeKind(action === 'edge-flow' ? 'flow' : action === 'edge-reference' ? 'reference' : 'sequence')
     }
-  }, [cancelReferencePick, canvasRuntime, clearSelection, closeMenus, confirmDelete, duplicateCanvasNodes, expandZoomLocked, nodes, readOnly, redo, referencePicker, selectedNodeIds, setEdgeKind, undo, undoCanvas, zoomIn, zoomOut])
+  }, [cancelReferencePick, canvasRuntime, clearSelection, closeMenus, confirmDelete, duplicateCanvasNodes, expandZoomLocked, nodes, readOnly, redo, referencePicker, selectedNodeIds, setEdgeKind, undo, undoCanvas, zoomIn, zoomOut, translate])
 
   const contextNode = contextMenu ? nodes.find((node) => node.id === contextMenu.nodeId) : undefined
   const handleNodesChange = useCallback((changeset: NodeChangeset<FlowNode>) => {
@@ -1696,12 +1698,12 @@ function CanvasInner({
         commitGraphTransaction()
         setVisibleNodes(preparedNodes)
         scheduleOverlayUpdate()
-        message.warning('该格槽已有图片或视频，请拖到空格槽')
+        message.warning(translate('components.canvas.canvas.2dec88a3'))
         return
       }
       if (insertNodeIntoGridStoryboard(returningNode.id, returnTarget)) {
         scheduleOverlayUpdate()
-        message.success('已放回分镜组')
+        message.success(translate('components.canvas.canvas.672e5cfb'))
         return
       }
     }
@@ -1710,7 +1712,7 @@ function CanvasInner({
       commitGraphTransaction()
       setVisibleNodes(preparedNodes)
       scheduleOverlayUpdate()
-      message.warning('请将节点放入明确的格槽位置')
+      message.warning(translate('components.canvas.canvas.78859069'))
       return
     }
     if (node.type === 'group') {
@@ -1722,7 +1724,7 @@ function CanvasInner({
     commitNodePositions(snappedWorldPositionsRef.current ?? toWorldPositions(finalDraggedNodes, groups))
     snappedWorldPositionsRef.current = null
     scheduleOverlayUpdate()
-  }, [clearAlignmentGuides, commitGraphTransaction, commitNodePositions, groups, insertNodeIntoGridStoryboard, moveGroup, nodes, preparedNodes, scheduleOverlayUpdate, screenToFlowPosition])
+  }, [clearAlignmentGuides, commitGraphTransaction, commitNodePositions, groups, insertNodeIntoGridStoryboard, moveGroup, nodes, preparedNodes, scheduleOverlayUpdate, screenToFlowPosition, translate])
   const handleSelectionDragStart: SelectionDragHandler<FlowNode> = useCallback((_, draggedNodes) => {
     draggingRef.current = true
     prepareAlignmentCandidates(draggedNodes)
@@ -1747,14 +1749,14 @@ function CanvasInner({
     event.preventDefault()
     if (readOnly) return
     Modal.confirm({
-      title: '删除这条连线？',
-      content: '只解除节点关系，不删除节点内容。',
-      okText: '删除',
-      cancelText: '取消',
+      title: translate('components.canvas.canvas.7d7dae10'),
+      content: translate('components.canvas.canvas.fa6e33fc'),
+      okText: translate('components.canvas.canvas.274c0925'),
+      cancelText: translate('components.canvas.canvas.000894d0'),
       className: 'create-flow-modal',
       onOk: () => deleteEdges([edge.id])
     })
-  }, [deleteEdges, readOnly])
+  }, [deleteEdges, readOnly, translate])
   const handlePaneClick = useCallback(() => {
     closeMenus()
     setRevealedEmptyActionNodeId(null)
@@ -1939,18 +1941,18 @@ function CanvasInner({
   const copyNodeForPaste = useCallback((nodeId: string) => {
     const node = useUiStore.getState().nodes.find((item) => item.id === nodeId)
     if (node?.data.flowBinding) {
-      message.info('流程实体不支持画布伪复制')
+      message.info(translate('components.canvas.canvas.44b30347'))
       closeMenus()
       return
     }
     copiedNodeIdsRef.current = [nodeId]
     setCanPaste(true)
     closeMenus()
-    message.success('节点已复制，可在画布中粘贴')
-  }, [closeMenus])
+    message.success(translate('components.canvas.canvas.e549e739'))
+  }, [closeMenus, translate])
   const copyNodeToSystemClipboard = useCallback(async (node: CanvasNode) => {
     if (node.data.flowBinding) {
-      message.info('流程业务数据不复制到系统剪切板')
+      message.info(translate('components.canvas.canvas.0dd4dc08'))
       closeMenus()
       return
     }
@@ -1964,13 +1966,13 @@ function CanvasInner({
         documentContent: node.data.documentContent,
         mediaUrl: node.data.mediaUrl
       }, null, 2))
-      message.success('节点内容已复制到系统剪切板')
+      message.success(translate('components.canvas.canvas.8ebdf98b'))
     } catch {
-      message.error('浏览器未允许访问系统剪切板')
+      message.error(translate('components.canvas.canvas.17fa1cfe'))
     } finally {
       closeMenus()
     }
-  }, [closeMenus])
+  }, [closeMenus, translate])
   const currentViewport = getViewport()
   const showOverview = canvasMode === 'flow' && lodActive && !referencePicker && !imageEditSession && !videoEditSession && !videoClipSession
     && !touchEditSession && !layerSplitSession && !layerComposeActive
@@ -1980,7 +1982,7 @@ function CanvasInner({
       data-guide="canvas"
       className={`canvas${canvasMode === 'free' ? ' canvas--free' : ''}${expandZoomLocked ? ' is-zoom-locked' : ''}`}
       role="region"
-      aria-label={canvasMode === 'flow' ? 'Right-Hand 流程画布' : 'Right-Hand 无限画布'}
+      aria-label={canvasMode === 'flow' ? translate('components.canvas.canvas.6e415cce') : translate('components.canvas.canvas.59de1f2a')}
       tabIndex={0}
       onKeyDown={handleKeyDown}
       onKeyUp={(event) => { if (event.code === 'Space') setSpacePanning(false) }}
@@ -1994,10 +1996,10 @@ function CanvasInner({
         <div className="reference-picker-banner" role="status">
           <span>
             <StudioChromeIcon name="reference" fallback={<SelectOutlined />} />
-            {referencePicker.targetKind === 'frame_breakdown' ? '从画布选择拉片视频' : '从画布选择参考'}
+            {referencePicker.targetKind === 'frame_breakdown' ? translate('components.canvas.canvas.6c195e9e') : translate('components.canvas.canvas.7bccfeca')}
           </span>
-          <button type="button" onClick={cancelReferencePick}>返回节点</button>
-          <button type="button" aria-label={referencePicker.targetKind === 'frame_breakdown' ? '关闭拉片视频选择' : '关闭参考选择'} onClick={cancelReferencePick}><CloseOutlined /></button>
+          <button type="button" onClick={cancelReferencePick}>{translate('components.canvas.canvas.9ea53084')}</button>
+          <button type="button" aria-label={referencePicker.targetKind === 'frame_breakdown' ? translate('components.canvas.canvas.d220a41b') : translate('components.canvas.canvas.054f4236')} onClick={cancelReferencePick}><CloseOutlined /></button>
         </div>
       ) : null}
       <ReactFlow<FlowNode, FlowEdge>
@@ -2270,6 +2272,7 @@ export function Canvas({
   onSave?: () => void | Promise<void> | undefined
   readOnly?: boolean
 }) {
+  useTranslation()
   return (
     <ReactFlowProvider>
       <EdgeAnimationProvider>

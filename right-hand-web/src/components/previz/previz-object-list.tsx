@@ -1,4 +1,5 @@
 "use client";
+import { useTranslation } from '@/locales'
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   CameraOutlined,
@@ -34,6 +35,7 @@ export const PrevizObjectList = memo(function PrevizObjectList({
   search?: string;
   viewport?: 'panel' | 'embedded';
 }) {
+  const translate = useTranslation()
   const scroller = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [localQuery, setQuery] = useState(""),
@@ -96,8 +98,8 @@ export const PrevizObjectList = memo(function PrevizObjectList({
       {search === undefined && (nodes.some(n => n.kind === "GLB") || nodes.length > 30 || query) ? (
         <div className="pv-object-search">
           <input
-            aria-label="搜索场景对象"
-            placeholder="搜索场景对象…"
+            aria-label={translate('components.previz.previz.object.list.e180fb8e')}
+            placeholder={translate('components.previz.previz.object.list.d7ff25f4')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -106,7 +108,7 @@ export const PrevizObjectList = memo(function PrevizObjectList({
       <div
         className={`pv-object-list${viewport === 'embedded' ? ' pv-object-list--embedded' : ''}`}
         style={viewport === 'embedded' ? { '--pv-object-list-content-height': `${filtered.length ? filtered.length * 40 : 64}px` } as CSSProperties : undefined}
-        aria-label="场景对象列表"
+        aria-label={translate('components.previz.previz.object.list.f09db6d6')}
         tabIndex={0}
         ref={scroller}
         onScroll={(e) => setTop(e.currentTarget.scrollTop)}
@@ -138,8 +140,8 @@ export const PrevizObjectList = memo(function PrevizObjectList({
                 className={`pv-object${selectedId === node.id && selectedObjectId === objectId ? " is-selected" : ""}${node.visible && (!objectId || node.assetOverrides?.[objectId]?.visible !== false) ? "" : " is-hidden"}`}
                 style={{ paddingLeft: 8 + Math.min(depth,12)*14 }}
               >
-                {children ? <button type="button" className="pv-object-expand" aria-label={`${expanded.has(key) ? "收起" : "展开"} ${name}`} aria-expanded={expanded.has(key)} onClick={() => setExpanded(current => { const next = new Set(current); if(next.has(key))next.delete(key);else next.add(key); return next; })}>{expanded.has(key) ? "▾" : "▸"}</button> : <span className="pv-object-indent" />}
-                <CanvasTooltip title={name || "未命名对象"}>
+                {children ? <button type="button" className="pv-object-expand" aria-label={translate(expanded.has(key) ? 'components.previz.previz.object.list.ca6af83f' : 'components.previz.previz.object.list.33193a16', { p0: name })} aria-expanded={expanded.has(key)} onClick={() => setExpanded(current => { const next = new Set(current); if(next.has(key))next.delete(key);else next.add(key); return next; })}>{expanded.has(key) ? "▾" : "▸"}</button> : <span className="pv-object-indent" />}
+                <CanvasTooltip title={name || translate('components.previz.previz.object.list.2dbf45e0')}>
                   <button
                     className="pv-object-main"
                     aria-pressed={selectedId === node.id && selectedObjectId === objectId}
@@ -154,11 +156,11 @@ export const PrevizObjectList = memo(function PrevizObjectList({
                         <BoxMark small />
                       )}
                     </span>
-                    <span>{name || "未命名对象"}</span>
+                    <span>{name || translate('components.previz.previz.object.list.2dbf45e0')}</span>
                   </button>
                 </CanvasTooltip>
                 {!objectId ? <><Tool
-                  label={`${node.visible ? "隐藏" : "显示"} ${node.name}`}
+                  label={translate(node.visible ? 'components.previz.previz.object.list.4c88c1ac' : 'components.previz.previz.object.list.f140a119', { p0: node.name })}
                   icon={
                     node.visible ? <EyeOutlined /> : <EyeInvisibleOutlined />
                   }
@@ -173,7 +175,7 @@ export const PrevizObjectList = memo(function PrevizObjectList({
                   }
                 />
                 <Tool
-                  label={`${node.locked ? "解锁" : "锁定"} ${node.name}`}
+                  label={translate(node.locked ? 'components.previz.previz.object.list.ab67ace8' : 'components.previz.previz.object.list.59f11a9e', { p0: node.name })}
                   icon={node.locked ? <LockOutlined /> : <UnlockOutlined />}
                   onClick={() =>
                     execute([
@@ -186,18 +188,18 @@ export const PrevizObjectList = memo(function PrevizObjectList({
                   }
                 />
                 {onDelete && <Tool
-                  label={node.locked ? "请先解锁 " + name : "删除 " + name}
+                  label={translate(node.locked ? 'components.previz.previz.object.list.279c46b2' : 'components.previz.previz.object.list.9c0eaf75', { p0: name })}
                   icon={<DeleteOutlined />}
                   disabled={node.locked}
                   onClick={() => onDelete(node.id)}
                 />}
-                </> : <Tool label={`${node.assetOverrides?.[objectId]?.visible === false ? "显示" : "隐藏"} ${name}`} icon={node.assetOverrides?.[objectId]?.visible === false ? <EyeInvisibleOutlined/> : <EyeOutlined/>} disabled={node.locked} onClick={() => execute([{type:"node.update",id:node.id,patch:{assetOverrides:{...node.assetOverrides,[objectId]:{...node.assetOverrides?.[objectId],visible:node.assetOverrides?.[objectId]?.visible === false}}}}])}/>}
+                </> : <Tool label={translate(node.assetOverrides?.[objectId]?.visible === false ? 'components.previz.previz.object.list.f140a119' : 'components.previz.previz.object.list.4c88c1ac', { p0: name })} icon={node.assetOverrides?.[objectId]?.visible === false ? <EyeInvisibleOutlined/> : <EyeOutlined/>} disabled={node.locked} onClick={() => execute([{type:"node.update",id:node.id,patch:{assetOverrides:{...node.assetOverrides,[objectId]:{...node.assetOverrides?.[objectId],visible:node.assetOverrides?.[objectId]?.visible === false}}}}])}/>}
               </div>
             ))}
           </div>
         </div>
         {!filtered.length ? (
-          <p className="pv-object-empty">没有匹配的对象</p>
+          <p className="pv-object-empty">{translate('components.previz.previz.object.list.0aa39f2d')}</p>
         ) : null}
       </div>
     </>

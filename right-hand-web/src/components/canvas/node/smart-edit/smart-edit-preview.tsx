@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { LoadingOutlined } from '@ant-design/icons'
 import type { SmartEditAudioClip, SmartEditState } from '@/types'
@@ -13,6 +14,7 @@ function Media({ clip, time, playing, running = playing, video, style, silent, o
   clip: SmartEditAudioClip; time: number; playing: boolean; running?: boolean; video?: boolean; style?: CSSProperties; silent?: boolean
   onReady?: (key: string, ready: boolean) => void
 }) {
+  const translate = useTranslation()
   const ref = useRef<HTMLVideoElement & HTMLAudioElement>(null)
   const url = resolveMediaPlaybackUrl(clip.sourceUrl)
   const key = `${clip.id}:${url}`
@@ -65,18 +67,20 @@ function Media({ clip, time, playing, running = playing, video, style, silent, o
   if (!video) return <audio ref={ref} src={url || undefined} preload="auto" {...events} />
   return <div className="smart-edit-preview__layer" style={style}>
     <video ref={ref} src={url || undefined} muted={silent} playsInline preload="auto" {...events} />
-    {status === 'loading' && showWait ? <div className={`smart-edit-preview__loading${hasFrame ? ' is-buffering' : ''}`} role="status"><LoadingOutlined spin /><span>视频加载中…</span></div> : null}
-    {status === 'error' ? <div className="smart-edit-preview__error" role="alert">素材读取失败<button type="button" onClick={retry}>重新加载</button></div> : null}
+    {status === 'loading' && showWait ? <div className={`smart-edit-preview__loading${hasFrame ? ' is-buffering' : ''}`} role="status"><LoadingOutlined spin /><span>{translate('components.canvas.node.smart.edit.smart.edit.preview.d8a58681')}</span></div> : null}
+    {status === 'error' ? <div className="smart-edit-preview__error" role="alert">{translate('components.canvas.node.smart.edit.smart.edit.preview.99bf78a0')}<button type="button" onClick={retry}>{translate('components.canvas.node.smart.edit.smart.edit.preview.ca03b1cf')}</button></div> : null}
   </div>
 }
 
 export function SmartEditSourcePreview({ url }: { url: string }) {
-  return <div className="smart-edit-preview smart-edit-preview--source" aria-label="视频首帧">
+  const translate = useTranslation()
+  return <div className="smart-edit-preview smart-edit-preview--source" aria-label={translate('components.canvas.node.smart.edit.smart.edit.preview.d50dd5bd')}>
     <Media key={url} clip={{ id: 'source-preview', sourceNodeId: '', sourceUrl: url, sourceDurationSeconds: 1, timelineStartSeconds: 0, range: { startSeconds: 0, endSeconds: 1 }, volume: 0 }} time={0} playing={false} video silent />
   </div>
 }
 
 export function SmartEditPreview({ nodeId, edit, aspectRatio = '16/9', active = true }: { nodeId: string; edit: SmartEditState; aspectRatio?: string; active?: boolean }) {
+  const translate = useTranslation()
   const time = useSmartEdit((state) => active && state.nodeId === nodeId ? state.playheadSeconds : 0)
   const playing = useSmartEdit((state) => active && state.nodeId === nodeId && state.playing)
   const scene = smartEditScene(edit.timeline, time, edit.hiddenTracks)
@@ -101,8 +105,8 @@ export function SmartEditPreview({ nodeId, edit, aspectRatio = '16/9', active = 
   const [w, h] = aspectRatio.split(/[:/]/).map(Number)
   const ratio = w > 0 && h > 0 ? w / h : 16 / 9
   return <div className="smart-edit-viewport" style={{ '--smart-edit-ratio': ratio } as CSSProperties}>
-    <div className="smart-edit-preview" aria-label="剪辑实时预览">
-      {Object.values(edit.timeline).every((items) => !Array.isArray(items) || items.length === 0) ? <div className="smart-edit-preview__loading">时间轴为空，请连接视频或添加轨道内容</div> : null}
+    <div className="smart-edit-preview" aria-label={translate('components.canvas.node.smart.edit.smart.edit.preview.93f9fb7d')}>
+      {Object.values(edit.timeline).every((items) => !Array.isArray(items) || items.length === 0) ? <div className="smart-edit-preview__loading">{translate('components.canvas.node.smart.edit.smart.edit.preview.f263c31a')}</div> : null}
       {(warmLayer ? [...scene.layers, warmLayer] : scene.layers).map((layer) => <Media key={`${layer.clip.id}:${layer.clip.sourceUrl}`} clip={layer.clip} time={layer.sourceTime} playing={playing && !layer.frozen} running={running && !layer.frozen} video silent={!active || layer.frozen} onReady={ready} style={{ left: `${layer.rect.x * 100}%`, top: `${layer.rect.y * 100}%`, width: `${layer.rect.w * 100}%`, height: `${layer.rect.h * 100}%`, opacity: layer.opacity, clipPath: `inset(0 ${(1 - layer.reveal) * 100}% 0 0)`, visibility: layer === warmLayer ? 'hidden' : undefined }} />)}
       {audio.map((clip) => <Media key={`${clip.id}:${clip.sourceUrl}`} clip={clip} time={clip.range.startSeconds + time - clip.timelineStartSeconds} playing={playing} running={running} onReady={ready} />)}
       <div className="smart-edit-preview__subtitles">{scene.subtitles.map((cue) => <span key={cue.id}>{cue.text}</span>)}</div>

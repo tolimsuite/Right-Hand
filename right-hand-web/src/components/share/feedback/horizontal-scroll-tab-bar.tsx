@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useHorizontalScrollTabs } from '@/hooks/use-horizontal-scroll-tabs'
 import { LeftOutlined,RightOutlined } from '@ant-design/icons'
 import { forwardRef,useImperativeHandle,type ReactNode } from 'react'
@@ -22,6 +23,7 @@ export const HorizontalScrollTabBar = forwardRef<
   HorizontalScrollTabBarHandle,
   HorizontalScrollTabBarProps
 >(function HorizontalScrollTabBar({ rootClass = '', trackClass = '', children, suffix }, ref) {
+  const translate = useTranslation()
   const {
     scrollerRef,
     showLeftArrow,
@@ -44,7 +46,7 @@ export const HorizontalScrollTabBar = forwardRef<
       <button
         type="button"
         className="h-scroll-tab-bar__arrow h-scroll-tab-bar__arrow--left"
-        aria-label="向左滚动"
+        aria-label={translate('components.share.feedback.horizontal.scroll.tab.bar.fd6dfdf1')}
         style={showLeftArrow ? undefined : { display: 'none' }}
         onClick={() => scrollByPage(-1)}
       >
@@ -64,7 +66,7 @@ export const HorizontalScrollTabBar = forwardRef<
       <button
         type="button"
         className="h-scroll-tab-bar__arrow h-scroll-tab-bar__arrow--right"
-        aria-label="向右滚动"
+        aria-label={translate('components.share.feedback.horizontal.scroll.tab.bar.65b8705a')}
         style={showRightArrow ? undefined : { display: 'none' }}
         onClick={() => scrollByPage(1)}
       >

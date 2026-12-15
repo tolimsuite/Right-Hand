@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { requestNodeToolFocus } from '@/utils/studio/canvas-focus'
 
 import { revealCanvasChrome } from '../chrome/canvas-chrome-motion'
@@ -40,6 +41,9 @@ import {
 } from '@/utils/studio/node-media'
 import {
   dispatchCaptureVideoFrame,
+  VIDEO_CAPTURE_FRAME_CURRENT,
+  VIDEO_CAPTURE_FRAME_FIRST,
+  VIDEO_CAPTURE_FRAME_LAST,
   type VideoCaptureFrame
 } from '@/utils/studio/node-media-events'
 import { isStoryboardImageNode } from '@/utils/studio/image-node'
@@ -73,6 +77,7 @@ interface NodeMediaToolbarProps {
 
 export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMediaToolbarProps>(
   function NodeMediaToolbar({ nodeId, exiting, onBoundsChange }, ref) {
+  const translate = useTranslation()
     const canvasRuntime = useCanvasProjectRuntime()
     const elementRef = useRef<HTMLDivElement>(null)
     const lastRectsRef = useRef<{
@@ -213,9 +218,9 @@ export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMedi
     const saveToAssets = useCallback(() => {
       if (!node) return
       const count = saveNodesToAssets([node.id])
-      if (count) message.success(`已保存 ${count} 项到资产`)
-      else message.info('没有可保存的媒体')
-    }, [node, saveNodesToAssets])
+      if (count) message.success(translate('components.canvas.node.node.media.toolbar.4e811092', { p0: (count) ?? '' }))
+      else message.info(translate('components.canvas.node.node.media.toolbar.daa12979'))
+    }, [node, saveNodesToAssets, translate])
 
     const duplicateNode = useCallback(() => {
       if (!node) return
@@ -233,7 +238,7 @@ export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMedi
           if (canvasRuntime) await canvasRuntime.deleteNodes([node.id])
           else deleteNodes([node.id])
         } catch (error: unknown) {
-          message.error(apiErrorMessage(error, '删除节点失败'))
+          message.error(apiErrorMessage(error, translate('components.canvas.node.node.media.toolbar.bf68deef')))
           throw error
         }
       }
@@ -242,15 +247,15 @@ export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMedi
         return
       }
       Modal.confirm({
-        title: `删除「${node.data.title}」？`,
-        content: `${reason ?? ''}关联连线会一并移除，可通过撤销恢复节点结构。`,
-        okText: '删除',
-        cancelText: '取消',
+        title: translate('components.canvas.node.node.media.toolbar.fbd3d3fb', { p0: (node.data.title) ?? '' }),
+        content: translate('components.canvas.node.node.media.toolbar.553478af', { p0: (reason ?? '') ?? '' }),
+        okText: translate('components.canvas.node.node.media.toolbar.274c0925'),
+        cancelText: translate('components.canvas.node.node.media.toolbar.000894d0'),
         okButtonProps: { danger: true },
         className: 'create-flow-modal',
         onOk: remove
       })
-    }, [canvasRuntime, deleteNodes, node])
+    }, [canvasRuntime, deleteNodes, node, translate])
 
     const captureFrame = useCallback((frame: VideoCaptureFrame) => {
       if (!node || !videoPlayable) return
@@ -261,27 +266,27 @@ export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMedi
       className: 'toolbar-more-menu toolbar-more-menu--canvas',
       selectable: false,
       items: [
-        { key: 'first', label: '截取首帧', disabled: !videoPlayable },
-        { key: 'current', label: '截取当前帧', disabled: !videoPlayable },
-        { key: 'last', label: '截取尾帧', disabled: !videoPlayable }
+        { key: 'first', label: translate('components.canvas.node.node.media.toolbar.cb541a84'), disabled: !videoPlayable },
+        { key: 'current', label: translate('components.canvas.node.node.media.toolbar.83474218'), disabled: !videoPlayable },
+        { key: 'last', label: translate('components.canvas.node.node.media.toolbar.6bf0fda3'), disabled: !videoPlayable }
       ],
       onClick: ({ key }) => {
         if (exiting) return
         setOpenMenu(null)
-        if (key === 'first') captureFrame('首帧')
-        if (key === 'current') captureFrame('当前帧')
-        if (key === 'last') captureFrame('尾帧')
+        if (key === 'first') captureFrame(VIDEO_CAPTURE_FRAME_FIRST)
+        if (key === 'current') captureFrame(VIDEO_CAPTURE_FRAME_CURRENT)
+        if (key === 'last') captureFrame(VIDEO_CAPTURE_FRAME_LAST)
       }
-    }), [captureFrame, exiting, videoPlayable])
+    }), [captureFrame, exiting, videoPlayable, translate])
 
     const moreMenu: MenuProps = useMemo(() => ({
       className: 'toolbar-more-menu toolbar-more-menu--canvas',
       selectable: false,
       items: [
-        { key: 'duplicate', label: '创建副本', icon: <CopyOutlined /> },
-        { key: 'assets', label: '保存到资产', icon: <FolderOutlined /> },
+        { key: 'duplicate', label: translate('components.canvas.node.node.media.toolbar.eb62bb5a'), icon: <CopyOutlined /> },
+        { key: 'assets', label: translate('components.canvas.node.node.media.toolbar.97bbfe2d'), icon: <FolderOutlined /> },
         { type: 'divider' },
-        { key: 'delete', label: '删除节点', icon: <DeleteOutlined />, danger: true }
+        { key: 'delete', label: translate('components.canvas.node.node.media.toolbar.656ebbd0'), icon: <DeleteOutlined />, danger: true }
       ],
       onClick: ({ key }) => {
         if (exiting) return
@@ -290,12 +295,12 @@ export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMedi
         if (key === 'assets') saveToAssets()
         if (key === 'delete') removeNode()
       }
-    }), [duplicateNode, exiting, removeNode, saveToAssets])
+    }), [duplicateNode, exiting, removeNode, saveToAssets, translate])
 
     const startGridSplit = useCallback((rows: number, columns: number, region = false) => {
       if (exiting) return
       if (!node?.data.mediaUrl) {
-        message.warning('请先上传或生成源图片')
+        message.warning(translate('components.canvas.node.node.media.toolbar.9657b90a'))
         return
       }
       setOpenMenu(null)
@@ -313,29 +318,29 @@ export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMedi
         hdScale: 2
       })
       requestNodeToolFocus(node.id)
-    }, [exiting, node, openImageEditSession, selectNodes])
+    }, [exiting, node, openImageEditSession, selectNodes, translate])
 
     if (!visible || !node) return null
     if (emotionSession?.nodeId === node.id && emotionSession.phase === 'picking') {
       const status = emotionSession.detectionStatus
       const label = emotionSession.manualMode
-        ? status === 'empty' ? '未检测到人脸，请框选面部' : status === 'failed' ? '识别不可用，请框选面部' : '拖拽框选面部区域'
-        : status === 'pending' && !emotionSession.faces.length ? '正在识别人脸…' : '请选择人物进行操作'
+        ? status === 'empty' ? translate('components.canvas.node.node.media.toolbar.0a03b796') : status === 'failed' ? translate('components.canvas.node.node.media.toolbar.2b889422') : translate('components.canvas.node.node.media.toolbar.82c81a30')
+        : status === 'pending' && !emotionSession.faces.length ? translate('components.canvas.node.node.media.toolbar.074c9c16') : translate('components.canvas.node.node.media.toolbar.27a649fd')
       return (
         <div
           ref={elementRef}
           className="node-media-toolbar canvas-glass-toolbar nodrag nowheel"
           role="toolbar"
-          aria-label="情绪调节选人"
+          aria-label={translate('components.canvas.node.node.media.toolbar.63248dff')}
           aria-hidden={exiting || undefined}
           inert={exiting}
           data-canvas-exiting={exiting ? '' : undefined}
           onPointerDown={(event) => event.stopPropagation()}
         >
-          <CanvasToolbarButton label="关闭情绪调节" icon={<CloseOutlined />} onClick={() => closeEmotionSession(emotionSession.id)} />
+          <CanvasToolbarButton label={translate('components.canvas.node.node.media.toolbar.f2dd82f6')} icon={<CloseOutlined />} onClick={() => closeEmotionSession(emotionSession.id)} />
           <span className="canvas-glass-toolbar__divider" aria-hidden />
           <span className="canvas-glass-toolbar__label" role="status">{label}</span>
-          <CanvasToolbarButton showLabel label="手动框选" icon={<ScanOutlined />}
+          <CanvasToolbarButton showLabel label={translate('components.canvas.node.node.media.toolbar.299d6e5f')} icon={<ScanOutlined />}
             active={emotionSession.manualMode}
             onClick={() => patchEmotionSession(emotionSession.id, { manualMode: !emotionSession.manualMode || !emotionSession.faces.length })} />
         </div>
@@ -348,7 +353,7 @@ export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMedi
         ref={elementRef}
         className="node-media-toolbar canvas-glass-toolbar nodrag nowheel"
         role="toolbar"
-        aria-label={`${node.data.title}操作栏`}
+        aria-label={translate('components.canvas.node.node.media.toolbar.82bbaa8e', { p0: (node.data.title) ?? '' })}
         aria-hidden={exiting || undefined}
         inert={exiting}
         data-canvas-exiting={exiting ? '' : undefined}
@@ -362,7 +367,7 @@ export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMedi
         ) : null}
         {isImageToolbar && <CanvasToolbarButton
           showLabel
-          label={canvasMode === 'free' && node.data.kind === 'image' ? '情绪调节' : pickingRef ? '取消参考' : '添加参考'}
+          label={canvasMode === 'free' && node.data.kind === 'image' ? translate('components.canvas.node.node.media.toolbar.2010ca6f') : pickingRef ? translate('components.canvas.node.node.media.toolbar.8ca29f54') : translate('components.canvas.node.node.media.toolbar.6fd12a75')}
           icon={canvasMode === 'free' && node.data.kind === 'image' ? <SmileOutlined aria-hidden /> : <SelectOutlined aria-hidden />}
           iconName={canvasMode === 'free' && node.data.kind === 'image' ? undefined : 'reference'}
           active={pickingRef}
@@ -383,7 +388,7 @@ export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMedi
             <span className="node-media-toolbar__popover-anchor">
               <CanvasToolbarButton
                 showLabel
-                label="宫格切分"
+                label={translate('components.canvas.node.node.media.toolbar.6ab9a5ef')}
                 icon={<StudioChromeIcon name="gridSplit" fallback={<AppstoreOutlined aria-hidden />} />}
                 disabled={!node.data.mediaUrl || node.data.imagePurpose === 'grid_storyboard'}
                 onClick={() => setOpenMenu('grid')}
@@ -398,17 +403,17 @@ export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMedi
             <button
               type="button"
               className="canvas-glass-toolbar__btn canvas-glass-toolbar__btn--labeled"
-              aria-label="截取画面"
+              aria-label={translate('components.canvas.node.node.media.toolbar.95247f85')}
               disabled={!videoPlayable}
             >
               <CameraOutlined aria-hidden />
-              <span className="canvas-glass-toolbar__label">截帧</span>
+              <span className="canvas-glass-toolbar__label">{translate('components.canvas.node.node.media.toolbar.5d6ad6d2')}</span>
             </button>
           </Dropdown>
         ) : null}
         {node.data.mediaUrl ? (
           <CanvasToolbarButton
-            label="下载"
+            label={translate('components.canvas.node.node.media.toolbar.8bc55578')}
             icon={<DownloadOutlined aria-hidden />}
             iconName="download"
             onClick={downloadMedia}
@@ -416,18 +421,18 @@ export const NodeMediaToolbar = memo(forwardRef<NodeMediaToolbarHandle, NodeMedi
         ) : null}
         {node.data.mediaUrl && mediaKind !== 'audio' ? (
           <CanvasToolbarButton
-            label="全屏预览"
+            label={translate('components.canvas.node.node.media.toolbar.ca25f1d1')}
             icon={<ExpandAltOutlined aria-hidden />}
             iconName="expand"
             onClick={openPreview}
           />
         ) : null}
-        <CanvasTooltip title="更多">
+        <CanvasTooltip title={translate('components.canvas.node.node.media.toolbar.98a1dacf')}>
           <span className="canvas-glass-toolbar__tooltip-trigger">
             <Dropdown menu={moreMenu} trigger={['click']} placement="bottom" classNames={dropdownClassNames}
               open={!exiting && openMenu === 'more'}
               onOpenChange={(open) => changeOpenMenu('more', open)}>
-              <button type="button" className="canvas-glass-toolbar__btn" aria-label="更多">
+              <button type="button" className="canvas-glass-toolbar__btn" aria-label={translate('components.canvas.node.node.media.toolbar.98a1dacf')}>
                 <EllipsisOutlined aria-hidden />
               </button>
             </Dropdown>

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/locales'
 import './infinite-scroll-load-footer-styles'
 
 export interface InfiniteScrollLoadFooterProps {
@@ -12,9 +13,16 @@ export function InfiniteScrollLoadFooter({
   loading = false,
   hasMore = true,
   hasItems = false,
-  loadingText = '加载中…',
-  endText = '已加载全部'
+  loadingText,
+  endText
 }: InfiniteScrollLoadFooterProps) {
+  const translate = useTranslation()
+  const resolvedLoadingText =
+    loadingText ??
+    translate('components.share.feedback.infinite.scroll.load.footer.f54539fd')
+  const resolvedEndText =
+    endText ??
+    translate('components.share.feedback.infinite.scroll.load.footer.3f79c315')
   if (loading) {
     return (
       <div
@@ -30,7 +38,7 @@ export function InfiniteScrollLoadFooter({
           <span className="infinite-scroll-load-footer__dot" />
         </span>
         <span className="infinite-scroll-load-footer__text text-[12px] text-[var(--ant-color-text-secondary)]">
-          {loadingText}
+          {resolvedLoadingText}
         </span>
       </div>
     )
@@ -39,7 +47,7 @@ export function InfiniteScrollLoadFooter({
   if (!hasMore && hasItems) {
     return (
       <div className="infinite-scroll-load-footer infinite-scroll-load-footer--end flex items-center justify-center pt-[14px] pb-[18px] text-[12px] text-[var(--ant-color-text-secondary)]">
-        {endText}
+        {resolvedEndText}
       </div>
     )
   }

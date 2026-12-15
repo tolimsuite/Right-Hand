@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { revealCanvasChrome } from '../../chrome/canvas-chrome-motion'
 
 import { forwardRef, memo, useCallback, useImperativeHandle, useLayoutEffect, useRef } from 'react'
@@ -24,16 +25,17 @@ export interface TextEditingToolbarHandle {
   reposition: (selectionRect: MediaToolbarRect, viewportRect: MediaToolbarRect) => void
 }
 
-const BACKGROUNDS: Array<{ key: TextBackgroundId; label: string; color: string }> = [
-  { key: 'neutral', label: '默认', color: 'var(--ant-color-bg-container)' },
-  { key: 'paper', label: '纸白', color: 'var(--ant-orange-1)' },
-  { key: 'mist', label: '雾蓝', color: 'var(--ant-cyan-1)' },
-  { key: 'lavender', label: '淡紫', color: 'var(--ant-purple-1)' },
-  { key: 'sage', label: '鼠尾草', color: 'var(--ant-green-1)' }
+const BACKGROUNDS: Array<{ key: TextBackgroundId; labelKey: string; color: string }> = [
+  { key: 'neutral', labelKey: 'components.canvas.node.text.text.editing.toolbar.1e87c839', color: 'var(--ant-color-bg-container)' },
+  { key: 'paper', labelKey: 'components.canvas.node.text.text.editing.toolbar.36d8f515', color: 'var(--ant-orange-1)' },
+  { key: 'mist', labelKey: 'components.canvas.node.text.text.editing.toolbar.42b791d8', color: 'var(--ant-cyan-1)' },
+  { key: 'lavender', labelKey: 'components.canvas.node.text.text.editing.toolbar.73ec1e4d', color: 'var(--ant-purple-1)' },
+  { key: 'sage', labelKey: 'components.canvas.node.text.text.editing.toolbar.a1e5c930', color: 'var(--ant-green-1)' }
 ]
 
 export const TextEditingToolbar = memo(forwardRef<TextEditingToolbarHandle, { nodeId: string; exiting: boolean }>(
   function TextEditingToolbar({ nodeId, exiting }, ref) {
+  const translate = useTranslation()
     const elementRef = useRef<HTMLDivElement>(null)
     const canvasMode = useUiStore((state) => state.canvasMode)
     const node = useUiStore((state) => state.nodes.find((item) => item.id === nodeId))
@@ -85,44 +87,44 @@ export const TextEditingToolbar = memo(forwardRef<TextEditingToolbarHandle, { no
         aria-hidden={exiting || undefined}
         inert={exiting}
         data-canvas-exiting={exiting ? '' : undefined}
-        aria-label={`${node.data.title}文本编辑工具栏`}
+        aria-label={translate('components.canvas.node.text.text.editing.toolbar.3015d7a5', { p0: (node.data.title) ?? '' })}
         style={{ left: -9999, top: 0 }}
         onPointerDown={(event) => event.preventDefault()}
       >
         <CanvasDropdownPopover
-          ariaLabel="段落格式"
+          ariaLabel={translate('components.canvas.node.text.text.editing.toolbar.aada0829')}
           activeKey={undefined}
           items={[
-            { key: 'p', label: '段落' },
-            { key: 'h1', label: '标题 1' },
-            { key: 'h2', label: '标题 2' },
-            { key: 'h3', label: '标题 3' }
+            { key: 'p', label: translate('components.canvas.node.text.text.editing.toolbar.03e0de55') },
+            { key: 'h1', label: translate('components.canvas.node.text.text.editing.toolbar.da367063') },
+            { key: 'h2', label: translate('components.canvas.node.text.text.editing.toolbar.7ae24b49') },
+            { key: 'h3', label: translate('components.canvas.node.text.text.editing.toolbar.714e23bd') }
           ]}
           onSelect={(key) => command({ type: 'format-block', value: key as 'p' | 'h1' | 'h2' | 'h3' })}
-          trigger={<CanvasToolbarButton label="段落格式" showLabel caret icon={<MenuOutlined />} />}
+          trigger={<CanvasToolbarButton label={translate('components.canvas.node.text.text.editing.toolbar.aada0829')} showLabel caret icon={<MenuOutlined />} />}
         />
         <CanvasDropdownPopover
-          ariaLabel="文本背景色"
+          ariaLabel={translate('components.canvas.node.text.text.editing.toolbar.55e442a8')}
           activeKey={background}
           items={BACKGROUNDS.map((item) => ({
             key: item.key,
-            label: item.label,
+            label: translate(item.labelKey),
             icon: <span className="h-3 w-3 rounded-sm border border-[var(--ant-color-border-secondary)]" style={{ background: item.color }} />
           }))}
           onSelect={(key) => {
             updateNodeData(node.id, { textBackground: key as TextBackgroundId }, true)
             selectNodes([node.id])
           }}
-          trigger={<CanvasToolbarButton label="背景色" showLabel caret icon={<BgColorsOutlined />} />}
+          trigger={<CanvasToolbarButton label={translate('components.canvas.node.text.text.editing.toolbar.f2e81dfb')} showLabel caret icon={<BgColorsOutlined />} />}
         />
         <span className="canvas-glass-toolbar__divider" aria-hidden />
-        <CanvasToolbarButton label="粗体" icon={<BoldOutlined />} onClick={() => command({ type: 'bold' })} />
-        <CanvasToolbarButton label="斜体" icon={<ItalicOutlined />} onClick={() => command({ type: 'italic' })} />
-        <CanvasToolbarButton label="无序列表" icon={<UnorderedListOutlined />} onClick={() => command({ type: 'unordered-list' })} />
-        <CanvasToolbarButton label="有序列表" icon={<OrderedListOutlined />} onClick={() => command({ type: 'ordered-list' })} />
-        <CanvasToolbarButton label="分割线" icon={<span aria-hidden>—</span>} onClick={() => command({ type: 'divider' })} />
-        <CanvasToolbarButton label="复制" icon={<CopyOutlined />} onClick={() => command({ type: 'copy' })} />
-        <CanvasToolbarButton label="展开" icon={<ExpandAltOutlined />} onClick={() => command({ type: 'expand' })} />
+        <CanvasToolbarButton label={translate('components.canvas.node.text.text.editing.toolbar.c9bba9f0')} icon={<BoldOutlined />} onClick={() => command({ type: 'bold' })} />
+        <CanvasToolbarButton label={translate('components.canvas.node.text.text.editing.toolbar.df911520')} icon={<ItalicOutlined />} onClick={() => command({ type: 'italic' })} />
+        <CanvasToolbarButton label={translate('components.canvas.node.text.text.editing.toolbar.dffe8774')} icon={<UnorderedListOutlined />} onClick={() => command({ type: 'unordered-list' })} />
+        <CanvasToolbarButton label={translate('components.canvas.node.text.text.editing.toolbar.3ec93ee7')} icon={<OrderedListOutlined />} onClick={() => command({ type: 'ordered-list' })} />
+        <CanvasToolbarButton label={translate('components.canvas.node.text.text.editing.toolbar.1e627431')} icon={<span aria-hidden>—</span>} onClick={() => command({ type: 'divider' })} />
+        <CanvasToolbarButton label={translate('components.canvas.node.text.text.editing.toolbar.16fafb4f')} icon={<CopyOutlined />} onClick={() => command({ type: 'copy' })} />
+        <CanvasToolbarButton label={translate('components.canvas.node.text.text.editing.toolbar.33193a16')} icon={<ExpandAltOutlined />} onClick={() => command({ type: 'expand' })} />
       </div>
     )
   }

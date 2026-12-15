@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Modal } from 'antd'
 import type { AssistantArtifactChunk, AssistantArtifactSummary, AssistantSourceManifest, AssistantSourceRevision } from '@/types/assistant-artifact'
@@ -10,11 +11,20 @@ import { assistantErrorMessage } from '@/utils/assistant/assistant-request-coord
 import { AssistantArtifactReader } from './assistant-artifact-reader'
 import { AssistantSourceCoverage } from './assistant-source-coverage'
 
-function sourceTitle(source: AssistantSourceRevision): string {
-  return ({ SCRIPT: '剧本原文', DOCUMENT: '参考文档原文', FREE_CANVAS: '画布原文', FLOW_ENTITY: '创作素材原文' } as Record<string, string>)[source.sourceKind] || '引用原文'
+const SOURCE_TITLE_KEYS: Record<string, string> = {
+  SCRIPT: 'components.assistant.assistant.sources.panel.9b2f5aaa',
+  DOCUMENT: 'components.assistant.assistant.sources.panel.549d47c8',
+  FREE_CANVAS: 'components.assistant.assistant.sources.panel.b9d5b6d5',
+  FLOW_ENTITY: 'components.assistant.assistant.sources.panel.8bc1ba7b'
+}
+
+function sourceTitle(source: AssistantSourceRevision, translate: ReturnType<typeof useTranslation>): string {
+  return translate(SOURCE_TITLE_KEYS[source.sourceKind] || 'components.assistant.assistant.sources.panel.457c1c75')
 }
 
 export function AssistantSourcesPanel({ store, runIds, eventSeq }: { store: AssistantSessionStore; runIds: string[]; eventSeq: number }) {
+  const translate = useTranslation()
+  const locale = useLocale()
   const [selected, setSelected] = useState('')
   const runId = runIds.includes(selected) ? selected : runIds[0] || ''
   const [result, setResult] = useState<{ runId: string; items: AssistantSourceRevision[]; cursor: string | null } | null>(null)
@@ -48,7 +58,7 @@ export function AssistantSourcesPanel({ store, runIds, eventSeq }: { store: Assi
     try {
       const page = await store.api.sourcePage(runId, result.cursor)
       if (generation.current !== current) return
-      if (page.nextCursor === result.cursor) throw new Error('原文列表分页未前进')
+      if (page.nextCursor === result.cursor) throw new Error(translate('components.assistant.assistant.sources.panel.b4975749'))
       setResult({ runId, items: [...new Map([...result.items, ...page.items].map((item) => [item.sourceRevisionId, item])).values()], cursor: page.nextCursor }); setError(null)
     } catch (cause) { if (generation.current === current) setError(assistantErrorMessage(cause)) }
     finally { if (generation.current === current) { morePending.current = false; setBusy(false) } }
@@ -64,26 +74,26 @@ export function AssistantSourcesPanel({ store, runIds, eventSeq }: { store: Assi
   const items = result?.runId === runId ? result.items : []
   const references = manifest?.runId === runId ? manifest : null
   if (!items.length && !references?.items.length && !error && !manifestError && runIds.length < 2) return null
-  return <section aria-label="引用原文" className="flex min-w-0 flex-col gap-3">
-    <div className="flex flex-wrap items-center gap-2"><strong className="text-sm">引用原文</strong><Button size="small" onClick={() => setReload((value) => value + 1)}>刷新原文列表</Button></div>
-    {runIds.length > 1 ? <details><summary className="cursor-pointer text-xs">选择原文所属轮次</summary><div className="flex flex-wrap gap-2">{runIds.map((id, index) => <Button key={id} size="small" type={id === runId ? 'primary' : 'default'} onClick={() => { setSelected(id); setOpened(null); setEvidence(null) }}>{index === 0 ? '最近轮次' : '历史轮次 ' + index}</Button>)}</div></details> : null}
-    {manifestError ? <p role="alert" className="text-xs">原文引用暂未恢复：{manifestError}</p> : null}
-    {references?.items.length ? <section aria-label="固定原文版本" className="flex flex-col gap-2">
-      <p className="text-xs">本轮使用以下固定版本。编辑器后续修改不会自动替换本轮引用。</p>
+  return <section aria-label={translate('components.assistant.assistant.sources.panel.457c1c75')} className="flex min-w-0 flex-col gap-3">
+    <div className="flex flex-wrap items-center gap-2"><strong className="text-sm">{translate('components.assistant.assistant.sources.panel.457c1c75')}</strong><Button size="small" onClick={() => setReload((value) => value + 1)}>{translate('components.assistant.assistant.sources.panel.23d7c71f')}</Button></div>
+    {runIds.length > 1 ? <details><summary className="cursor-pointer text-xs">{translate('components.assistant.assistant.sources.panel.b6d7da7e')}</summary><div className="flex flex-wrap gap-2">{runIds.map((id, index) => <Button key={id} size="small" type={id === runId ? 'primary' : 'default'} onClick={() => { setSelected(id); setOpened(null); setEvidence(null) }}>{index === 0 ? translate('components.assistant.assistant.sources.panel.677b9201') : translate('components.assistant.assistant.sources.panel.historyRound', { p0: index })}</Button>)}</div></details> : null}
+    {manifestError ? <p role="alert" className="text-xs">{translate('components.assistant.assistant.sources.panel.4d9745ad', { p0: (manifestError) ?? '' })}</p> : null}
+    {references?.items.length ? <section aria-label={translate('components.assistant.assistant.sources.panel.94050b2a')} className="flex flex-col gap-2">
+      <p className="text-xs">{translate('components.assistant.assistant.sources.panel.f84cb78f')}</p>
       {references.items.map((item, index) => <div key={(item.documentId || item.scriptId) + ':' + item.version + ':' + index} className="rounded-lg border border-[var(--ant-color-border-secondary)] p-3">
-        <strong className="text-sm">{item.kind === 'DOCUMENT' ? '参考文档原文' : '剧本原文'} · 版本 {item.version}{item.selection ? ' · 含引用选段' : ''}</strong>
-        <p role="status" className="text-xs">{item.snapshotStatus === 'ACTIVE' ? '已保存原文快照，可在下方阅读正文及覆盖进度。' : '已固定引用，等待主助手导入原文。尚不能阅读快照，不表示主助手已读完。'}</p>
+        <strong className="text-sm">{translate(item.selection ? 'components.assistant.assistant.sources.panel.versionWithSelection' : 'components.assistant.assistant.sources.panel.version', { p0: item.kind === 'DOCUMENT' ? translate('components.assistant.assistant.sources.panel.549d47c8') : translate('components.assistant.assistant.sources.panel.9b2f5aaa'), p1: item.version })}</strong>
+        <p role="status" className="text-xs">{item.snapshotStatus === 'ACTIVE' ? translate('components.assistant.assistant.sources.panel.6e461590') : translate('components.assistant.assistant.sources.panel.3e701d07')}</p>
       </div>)}
-      {references.allowedActions.includes('REFRESH_CONTEXT') && store.getSnapshot().snapshot?.activeRun?.runId === runId ? <p className="text-xs">需要改用当前编辑内容时，请使用上方“更新引用内容”，保存草稿并重新核对预算后再继续。</p> : null}
+      {references.allowedActions.includes('REFRESH_CONTEXT') && store.getSnapshot().snapshot?.activeRun?.runId === runId ? <p className="text-xs">{translate('components.assistant.assistant.sources.panel.3ccf13cc')}</p> : null}
     </section> : null}
     {error ? <p role="alert" className="text-xs">{error}</p> : null}
     {items.map((source) => <article key={source.sourceRevisionId} className="assistant-card assistant-card-compact flex flex-col gap-2 rounded-xl border border-[var(--ant-color-border-secondary)]">
-      <strong className="text-sm">{sourceTitle(source)}</strong><p className="text-xs">固定版本 · {Number.isSafeInteger(source.charCount) ? source.charCount.toLocaleString() + ' 字符' : '长度待核验'} · {source.chunkCount} 个片段</p>
-      <Button size="small" onClick={() => setOpened({ runId, source })}>阅读原文与覆盖进度</Button>
+      <strong className="text-sm">{sourceTitle(source, translate)}</strong><p className="text-xs">{translate('components.assistant.assistant.sources.panel.56ae3a9f', { p0: Number.isSafeInteger(source.charCount) ? translate('components.assistant.assistant.sources.panel.charCount', { p0: source.charCount.toLocaleString(locale) }) : translate('components.assistant.assistant.sources.panel.3dc3c026'), p1: source.chunkCount })}</p>
+      <Button size="small" onClick={() => setOpened({ runId, source })}>{translate('components.assistant.assistant.sources.panel.500bd19d')}</Button>
     </article>)}
-    {!items.length && !references?.items.length && !error && !manifestError ? <p className="text-xs">此轮尚无已导入的授权原文。</p> : null}
-    {result?.runId === runId && result.cursor ? <Button loading={busy} onClick={() => void more()}>更多原文</Button> : null}
-    {opened ? <Modal open title={sourceTitle(opened.source)} width={960} footer={null} onCancel={() => setOpened(null)} destroyOnHidden className="assistant-artifact-dialog" styles={{ body: { maxHeight: '78dvh', overflow: 'auto' } }}>
+    {!items.length && !references?.items.length && !error && !manifestError ? <p className="text-xs">{translate('components.assistant.assistant.sources.panel.81e7856b')}</p> : null}
+    {result?.runId === runId && result.cursor ? <Button loading={busy} onClick={() => void more()}>{translate('components.assistant.assistant.sources.panel.58f8d123')}</Button> : null}
+    {opened ? <Modal open title={sourceTitle(opened.source, translate)} width={960} footer={null} onCancel={() => setOpened(null)} destroyOnHidden className="assistant-artifact-dialog" styles={{ body: { maxHeight: '78dvh', overflow: 'auto' } }}>
       <SourceDocument key={opened.runId + ':' + opened.source.sourceRevisionId} runId={opened.runId} source={opened.source} api={store.api} onReadEvidence={(id) => void readEvidence(id)} />
     </Modal> : null}
     {evidence ? <AssistantArtifactReader key={evidence.artifactId} artifact={evidence} api={store.api} store={store} onClose={() => setEvidence(null)} /> : null}
@@ -91,6 +101,7 @@ export function AssistantSourcesPanel({ store, runIds, eventSeq }: { store: Assi
 }
 
 function SourceDocument({ runId, source, api, onReadEvidence }: { runId: string; source: AssistantSourceRevision; api: AssistantApi; onReadEvidence: (id: string) => void }) {
+  const translate = useTranslation()
   const [content, setContent] = useState<{ chunks: AssistantArtifactChunk[]; nextAfterChunkIndex: number; complete: boolean }>({ chunks: [], nextAfterChunkIndex: -1, complete: false })
   const [busy, setBusy] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -112,19 +123,19 @@ function SourceDocument({ runId, source, api, onReadEvidence }: { runId: string;
       const page = await api.sourceContent(runId, source.sourceRevisionId, content.nextAfterChunkIndex)
       const value = await mergeAssistantSourceContent(source, content.chunks, page)
       if (!alive.current) return
-      if (!value.complete && value.nextAfterChunkIndex <= content.nextAfterChunkIndex) throw new Error('尚无新的完整原文分片，请稍后重试')
+      if (!value.complete && value.nextAfterChunkIndex <= content.nextAfterChunkIndex) throw new Error(translate('components.assistant.assistant.sources.panel.dcfb7b6e'))
       setContent(value)
     } catch (cause) { if (alive.current) setError(assistantErrorMessage(cause)) }
     finally { pending.current = false; if (alive.current) setBusy(false) }
   }
   return <div className="assistant-panel assistant-artifact-reader flex min-w-0 flex-col gap-3">
-    <p role="status" className="text-sm">{content.complete ? '原文全文已读取并校验通过' : '已读取 ' + content.chunks.length + ' / ' + source.chunkCount + ' 个原文片段'}</p>
-    <p className="text-xs">在此阅读原文不会计入主智能体的阅读或采用进度。</p>
+    <p role="status" className="text-sm">{content.complete ? translate('components.assistant.assistant.sources.panel.8211530c') : translate('components.assistant.assistant.sources.panel.readProgress', { p0: content.chunks.length, p1: source.chunkCount })}</p>
+    <p className="text-xs">{translate('components.assistant.assistant.sources.panel.44c3e1f0')}</p>
     {error ? <p role="alert" className="text-xs">{error}</p> : null}
-    <section aria-label="原文正文" tabIndex={0} className="assistant-artifact-body rounded-xl border border-[var(--ant-color-border-secondary)]">
+    <section aria-label={translate('components.assistant.assistant.sources.panel.ebd14134')} tabIndex={0} className="assistant-artifact-body rounded-xl border border-[var(--ant-color-border-secondary)]">
       {content.chunks.map((chunk) => <pre key={chunk.chunkIndex} className="whitespace-pre-wrap break-words font-sans text-sm leading-6">{chunk.content}</pre>)}
     </section>
-    {!content.complete ? <Button loading={busy} onClick={() => void more()}>{error ? '重试读取原文' : '继续读取原文'}</Button> : null}
+    {!content.complete ? <Button loading={busy} onClick={() => void more()}>{error ? translate('components.assistant.assistant.sources.panel.8ca54b11') : translate('components.assistant.assistant.sources.panel.0fd52d5d')}</Button> : null}
     <AssistantSourceCoverage source={source} runId={runId} api={api} onReadEvidence={onReadEvidence} />
   </div>
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuthPublicConfig } from '@/hooks/use-auth-public-config'
@@ -8,12 +9,15 @@ import { AppLoadingIndicator } from './app-loading-indicator'
 import './page-loading-overlay-styles'
 
 export function PageLoadingOverlay({
-  label = '页面加载中…',
+  label,
   detail
 }: {
   label?: string
   detail?: string
 }) {
+  const translate = useTranslation()
+  const resolvedLabel =
+    label ?? translate('components.share.feedback.page.loading.overlay.c0618a1b')
   const { siteName } = useAuthPublicConfig()
   const [mounted, setMounted] = useState(false)
 
@@ -26,7 +30,10 @@ export function PageLoadingOverlay({
   const portalRoot = getPortalRoot()
   if (!portalRoot) return null
 
-  return createPortal(<RouteLoadingScreen label={label} detail={detail} brand={siteName} />, portalRoot)
+  return createPortal(
+    <RouteLoadingScreen label={resolvedLabel} detail={detail} brand={siteName} />,
+    portalRoot
+  )
 }
 
 export function RouteLoadingScreen({
@@ -38,7 +45,10 @@ export function RouteLoadingScreen({
   brand?: string
   detail?: string
 }) {
-  const accessibleLabel = detail ? `${label}，${detail}` : label
+  const translate = useTranslation()
+  const accessibleLabel = detail
+    ? translate('common.accessible_with_detail', { p0: label, p1: detail })
+    : label
   return (
     <div
       className="route-overlay app-loading-screen"
@@ -46,7 +56,11 @@ export function RouteLoadingScreen({
       aria-live="polite"
       aria-label={accessibleLabel}
     >
-      <AppLoadingIndicator label={label} brand={brand || 'Right-Hand'} detail={detail} />
+      <AppLoadingIndicator
+        label={label}
+        brand={brand || translate('app.title')}
+        detail={detail}
+      />
     </div>
   )
 }

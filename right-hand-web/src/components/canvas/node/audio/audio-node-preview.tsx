@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { CaretRightOutlined, PauseOutlined } from '@ant-design/icons'
 import { useUiStore } from '@/stores/canvas/ui'
@@ -11,6 +12,7 @@ import { CanvasTooltip } from '../../chrome/canvas-tooltip'
 import './audio-tools-styles'
 
 export function AudioNodePreview({ nodeId, url }: { nodeId: string; url: string }) {
+  const translate = useTranslation()
   const audioRef = useRef<HTMLAudioElement>(null), trackRef = useRef<HTMLDivElement>(null)
   const drag = useRef<{ mode: 'start' | 'end' | 'move'; origin: number; start: number; end: number } | null>(null)
   const [duration, setDuration] = useState(0), [time, setTime] = useState(0), [playing, setPlaying] = useState(false)
@@ -78,7 +80,7 @@ export function AudioNodePreview({ nodeId, url }: { nodeId: string; url: string 
       if (edit?.operation === 'TRIM' || !duration || !audioRef.current) return
       audioRef.current.currentTime = seconds(event.clientX)
     }}>
-      <svg viewBox="0 0 288 64" preserveAspectRatio="none" aria-label={peaks.length ? '音频波形' : '音频时间轴'}>
+      <svg viewBox="0 0 288 64" preserveAspectRatio="none" aria-label={peaks.length ? translate('components.canvas.node.audio.audio.node.preview.8f94bd51') : translate('components.canvas.node.audio.audio.node.preview.466f51ac')}>
         {peaks.length ? peaks.map((peak, i) => <line key={i} x1={i * 3 + 1} x2={i * 3 + 1} y1={32 - Math.max(1, peak * 28)} y2={32 + Math.max(1, peak * 28)} />) : <line x1="0" x2="288" y1="32" y2="32" />}
       </svg>
       <i className="audio-preview__playhead" style={{ left: `${duration ? time / duration * 100 : 0}%` }} />
@@ -86,13 +88,13 @@ export function AudioNodePreview({ nodeId, url }: { nodeId: string; url: string 
         onPointerDown={(event) => start(event, 'move')} onPointerMove={move}
         onPointerUp={(event) => { move(event); drag.current = null; setDragMode(null); if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId) }}
         onPointerCancel={() => { drag.current = null; setDragMode(null) }}>
-        <button type="button" aria-label="调整音频裁剪开始" title="拖动调整裁剪起点" className="is-start nodrag nopan" onPointerDown={(event) => start(event, 'start')} />
+        <button type="button" aria-label={translate('components.canvas.node.audio.audio.node.preview.23c9a855')} title={translate('components.canvas.node.audio.audio.node.preview.6498c228')} className="is-start nodrag nopan" onPointerDown={(event) => start(event, 'start')} />
         <span>{(edit.endSeconds - edit.startSeconds).toFixed(2)}s</span>
-        <button type="button" aria-label="调整音频裁剪结束" title="拖动调整裁剪终点" className="is-end nodrag nopan" onPointerDown={(event) => start(event, 'end')} />
+        <button type="button" aria-label={translate('components.canvas.node.audio.audio.node.preview.d61c09f1')} title={translate('components.canvas.node.audio.audio.node.preview.8fd521a5')} className="is-end nodrag nopan" onPointerDown={(event) => start(event, 'end')} />
       </div>}
     </div>
-    <div className="audio-preview__transport"><span>{failed ? '音频加载失败，请检查源文件' : `${audioTime(time)} / ${audioTime(duration)}`}</span>
-      <CanvasTooltip title={playing ? '暂停' : '播放音频'}><button type="button" className="nodrag nopan" aria-label={playing ? '暂停音频' : '播放音频'} disabled={!duration} onPointerDown={(event) => event.stopPropagation()} onClick={() => {
+    <div className="audio-preview__transport"><span>{failed ? translate('components.canvas.node.audio.audio.node.preview.f03bd21d') : `${audioTime(time)} / ${audioTime(duration)}`}</span>
+      <CanvasTooltip title={playing ? translate('components.canvas.node.audio.audio.node.preview.706a8603') : translate('components.canvas.node.audio.audio.node.preview.d92aeafe')}><button type="button" className="nodrag nopan" aria-label={playing ? translate('components.canvas.node.audio.audio.node.preview.bed35b9a') : translate('components.canvas.node.audio.audio.node.preview.d92aeafe')} disabled={!duration} onPointerDown={(event) => event.stopPropagation()} onClick={() => {
         const audio = audioRef.current; if (!audio) return
         if (playing) audio.pause(); else {
           if (edit?.operation === 'TRIM' && (audio.currentTime < edit.startSeconds || audio.currentTime >= edit.endSeconds)) audio.currentTime = edit.startSeconds

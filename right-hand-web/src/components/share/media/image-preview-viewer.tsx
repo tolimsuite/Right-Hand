@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   forwardRef,
   useCallback,
@@ -51,7 +52,7 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
   function ImagePreviewViewer(
     {
       url,
-      alt = '预览',
+      alt,
       maxHeight = '66vh',
       fillStage = false,
       stageFitRatio = 1,
@@ -59,6 +60,9 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
     },
     ref
   ) {
+    const translate = useTranslation()
+    const resolvedAlt =
+      alt ?? translate('components.share.media.image.preview.viewer.16a0a9b0')
     const stageRef = useRef<HTMLDivElement | null>(null)
     const imgRef = useRef<HTMLImageElement | null>(null)
     const [scale, setScale] = useState(1)
@@ -271,12 +275,12 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
               {headerTitle}
             </div>
           ) : null}
-          <div className="image-preview-viewer__toolbar" role="toolbar" aria-label="图片预览工具">
+          <div className="image-preview-viewer__toolbar" role="toolbar" aria-label={translate('components.share.media.image.preview.viewer.5dba225a')}>
             <button
               type="button"
               className="image-preview-viewer__tool-btn"
-              aria-label="放大"
-              title="放大"
+              aria-label={translate('components.share.media.image.preview.viewer.cba98657')}
+              title={translate('components.share.media.image.preview.viewer.cba98657')}
               onClick={zoomIn}
             >
               <ZoomInOutlined />
@@ -284,8 +288,8 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
             <button
               type="button"
               className="image-preview-viewer__tool-btn"
-              aria-label="缩小"
-              title="缩小"
+              aria-label={translate('components.share.media.image.preview.viewer.e808632c')}
+              title={translate('components.share.media.image.preview.viewer.e808632c')}
               onClick={zoomOut}
             >
               <ZoomOutOutlined />
@@ -293,8 +297,8 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
             <button
               type="button"
               className="image-preview-viewer__tool-btn"
-              aria-label="旋转"
-              title="旋转"
+              aria-label={translate('components.share.media.image.preview.viewer.574513bc')}
+              title={translate('components.share.media.image.preview.viewer.574513bc')}
               onClick={rotate}
             >
               <RotateRightOutlined />
@@ -302,8 +306,8 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
             <button
               type="button"
               className="image-preview-viewer__tool-btn image-preview-viewer__tool-btn--reset"
-              aria-label="还原"
-              title="还原"
+              aria-label={translate('components.share.media.image.preview.viewer.f2486f0b')}
+              title={translate('components.share.media.image.preview.viewer.f2486f0b')}
               onClick={reset}
             >
               <ReloadOutlined />
@@ -324,12 +328,11 @@ export const ImagePreviewViewer = forwardRef<ImagePreviewViewerHandle, ImagePrev
           onLostPointerCapture={onPointerUp}
         >
           <div className="image-preview-viewer__canvas" style={canvasStyle}>
-            undefined
             <img
               ref={imgRef}
               className="image-preview-viewer__img"
               src={resolvedUrl}
-              alt={alt}
+              alt={resolvedAlt}
               style={imgStyle}
               draggable={false}
               onLoad={onImgLoad}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { requestNodeToolFocus } from '@/utils/studio/canvas-focus'
 
 import { useCallback, useState, type ReactNode } from 'react'
@@ -50,6 +51,7 @@ const SUBJECT_ICONS: Record<VideoSubjectMode, StudioChromeIconName> = {
 const audioSubmissionKeys = new Set<string>()
 
 export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
+  const translate = useTranslation()
   const addNode = useUiStore((state) => state.addNode)
   const addConnection = useUiStore((state) => state.addConnection)
   const selectNodes = useUiStore((state) => state.selectNodes)
@@ -86,12 +88,12 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
 
   const startHd = useCallback(() => {
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源视频')
+      message.warning(translate('components.canvas.node.video.node.media.video.tools.bf5fd8f3'))
       return
     }
     createDerivedNode({
-      title: '高清',
-      subtitle: `由 ${node.data.title} 发起`,
+      title: translate('components.canvas.node.video.node.media.video.tools.f5e34021'),
+      subtitle: translate('components.canvas.node.video.node.media.video.tools.9ff1ba15', { p0: (node.data.title) ?? '' }),
       zoneId: node.data.zoneId,
       status: 'empty',
       mediaKind: 'video',
@@ -105,31 +107,31 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
         frameRate: 60,
         slowMotionFactor: 1
       },
-      resultSummary: '配置参数生成高清视频'
+      resultSummary: translate('components.canvas.node.video.node.media.video.tools.344fda82')
     })
-  }, [createDerivedNode, node])
+  }, [createDerivedNode, node, translate])
 
   const startSubtitleRemoval = useCallback((mode: VideoSubtitleMode) => {
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源视频')
+      message.warning(translate('components.canvas.node.video.node.media.video.tools.bf5fd8f3'))
       return
     }
     setMenuOpen(null)
     selectNodes([node.id])
     openVideoEditSession({ nodeId: node.id, mode })
     focusNode(node.id)
-  }, [focusNode, node, openVideoEditSession, selectNodes])
+  }, [focusNode, node, openVideoEditSession, selectNodes, translate])
 
   const startReshoot = useCallback(() => {
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源视频')
+      message.warning(translate('components.canvas.node.video.node.media.video.tools.bf5fd8f3'))
       return
     }
     setMenuOpen(null)
     const promptContext = videoOperationPromptLead('reshoot', node.data.title)
     createDerivedNode({
-      title: `${node.data.title}-片段重拍`,
-      subtitle: `由 ${node.data.title} 发起`,
+      title: translate('components.canvas.node.video.node.media.video.tools.381184c0', { p0: (node.data.title) ?? '' }),
+      subtitle: translate('components.canvas.node.video.node.media.video.tools.9ff1ba15', { p0: (node.data.title) ?? '' }),
       zoneId: node.data.zoneId,
       status: 'empty',
       mediaKind: 'video',
@@ -143,13 +145,13 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
         sourceNodeId: node.id,
         promptContext
       },
-      resultSummary: '选择片段并描述需要重拍的内容'
+      resultSummary: translate('components.canvas.node.video.node.media.video.tools.5b9d1a83')
     })
-  }, [createDerivedNode, node])
+  }, [createDerivedNode, node, translate])
 
   const startContinuation = useCallback(() => {
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源视频')
+      message.warning(translate('components.canvas.node.video.node.media.video.tools.bf5fd8f3'))
       return
     }
     setMenuOpen(null)
@@ -162,12 +164,12 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
       loopSelection: false
     })
     focusNode(node.id)
-  }, [focusNode, node, openVideoClipSession, selectNodes])
+  }, [focusNode, node, openVideoClipSession, selectNodes, translate])
 
   const startVideoAudioTool = useCallback((operation: VideoAudioTool) => {
     const current = useUiStore.getState().nodes.find((item) => item.id === node.id)
     if (!current?.data.mediaUrl) {
-      message.warning('请先上传或生成源视频')
+      message.warning(translate('components.canvas.node.video.node.media.video.tools.bf5fd8f3'))
       return
     }
     const label = videoAudioToolDefinition(operation).label
@@ -179,7 +181,7 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
       audioSubmissionKeys.add(requestKey)
       if (operation === 'separate') {
         void runCanvasVideoAudioSeparation(current, canvasRuntime)
-          .catch((error) => { message.error(error instanceof Error ? error.message : '音视频分离失败') })
+          .catch((error) => { message.error(error instanceof Error ? error.message : translate('components.canvas.node.video.node.media.video.tools.afdb3db6')) })
           .finally(() => { audioSubmissionKeys.delete(requestKey) })
         return
       }
@@ -193,12 +195,12 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
         const position = placeNodeWithoutOverlap(
           { x: current.position.x + 350, y: current.position.y }, { width: 320, height: 180 }, occupied)
         const targetNodeId = addNode('voice', position, {
-          title: `${current.data.title}-${operation === 'extract_vocals' ? '人声' : '背景音'}`,
-          subtitle: `由 ${current.data.title} 派生`, zoneId: current.data.zoneId,
+          title: `${current.data.title}-${operation === 'extract_vocals' ? translate('components.canvas.node.video.node.media.video.tools.89e2af4b') : translate('components.canvas.node.video.node.media.video.tools.85b7c65b')}`,
+          subtitle: translate('components.canvas.node.video.node.media.video.tools.d417a96d', { p0: (current.data.title) ?? '' }), zoneId: current.data.zoneId,
           status: 'queued', mediaKind: 'audio', composerHidden: true,
           storyboardId: current.data.storyboardId,
           videoToolOptions: { sourceNodeId: current.id },
-          resultSummary: `${label}处理中`
+          resultSummary: translate('components.canvas.node.video.node.media.video.tools.5dcc4131', { p0: (label) ?? '' })
         })
         addConnection({ source: current.id, target: targetNodeId, sourceHandle: null, targetHandle: null }, 'reference')
         selectNodes([targetNodeId])
@@ -206,7 +208,7 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
         await videoOperation.run({ source: current, targetNodeId,
           operation: toolOperation, label, modelCode })
       } catch (error) {
-        message.error(error instanceof Error ? error.message : '音频提取报价失败')
+        message.error(error instanceof Error ? error.message : translate('components.canvas.node.video.node.media.video.tools.e1ac3a92'))
       } finally {
         audioSubmissionKeys.delete(requestKey)
       }
@@ -215,7 +217,7 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
     }
     const targets = deriveVideoAudioPair(current.id, operation)
     if (!targets) {
-      message.error('无法创建媒体处理节点，请刷新后重试')
+      message.error(translate('components.canvas.node.video.node.media.video.tools.de9aba94'))
       return
     }
     focusNode(targets.videoNodeId)
@@ -225,7 +227,7 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
       operation,
       label
     })
-  }, [addConnection, addNode, canvasRuntime, deriveVideoAudioPair, focusNode, node.id, selectNodes, videoOperation])
+  }, [addConnection, addNode, canvasRuntime, deriveVideoAudioPair, focusNode, node.id, selectNodes, videoOperation, translate])
 
   const confirmSubjects = async (edit: VideoSubjectEdit): Promise<boolean> => {
     const immediate = edit.mode === 'remove' || edit.mode === 'matting'
@@ -242,13 +244,13 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
         if (!selected) return false
         modelCode = selected
       } catch (error) {
-        message.error(error instanceof Error ? error.message : '主体处理报价失败')
+        message.error(error instanceof Error ? error.message : translate('components.canvas.node.video.node.media.video.tools.5170c04a'))
         return false
       }
     }
     const state = useUiStore.getState()
     if (state.scopeKey !== scopeKey || state.nodes.find((item) => item.id === source.id)?.data.mediaUrl !== edit.sourceVideoUrl) {
-      message.warning('源视频已变化，请重新标记主体')
+      message.warning(translate('components.canvas.node.video.node.media.video.tools.eab38deb'))
       return false
     }
     const sourceResource = canvasRuntime?.nodeResources(source.id).find(resource =>
@@ -265,7 +267,7 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
         sourceNodeId: source.id, sourceVideoUrl: edit.sourceVideoUrl, clipRange: edit.range,
         ...(sourceResource ? { sourceResourceId: String(sourceResource.resourceId) } : {})
       },
-      resultSummary: immediate ? `${definition.label}处理中` : '确认主体编辑内容后生成视频'
+      resultSummary: immediate ? translate('components.canvas.node.video.node.media.video.tools.5dcc4131', { p0: (definition.label) ?? '' }) : translate('components.canvas.node.video.node.media.video.tools.ca09076c')
     })
     if (immediate) return videoOperation.run({ source, targetNodeId, operation: definition.operation,
       label: definition.label, modelCode, clipRange: edit.range, subjectEdits: edit.marks, prompt: subjectEditPrompt(edit) })
@@ -297,35 +299,35 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
         onClose={() => setSubjectSession(null)} onConfirm={confirmSubjects} />}
       <CanvasToolbarButton
         showLabel
-        label="高清"
+        label={translate('components.canvas.node.video.node.media.video.tools.f5e34021')}
         icon={<StudioChromeIcon name="videoUpscale" fallback={<ThunderboltOutlined aria-hidden />} />}
         disabled={!node.data.mediaUrl}
         onClick={startHd}
       />
       {toolPopover(
         'remove',
-        '智能消除',
+        translate('components.canvas.node.video.node.media.video.tools.140548c1'),
         <StudioChromeIcon name="subtitleRemove" fallback={<ClearOutlined aria-hidden />} />,
         [
-          { key: 'auto', label: '智能去字幕', icon: <StudioChromeIcon name="subtitleRemove" fallback={<ClearOutlined />} /> },
-          { key: 'region', label: '框选去字幕', icon: <StudioChromeIcon name="subtitleRegion" fallback={<BorderOutlined />} /> }
+          { key: 'auto', label: translate('components.canvas.node.video.node.media.video.tools.cdcd0e3e'), icon: <StudioChromeIcon name="subtitleRemove" fallback={<ClearOutlined />} /> },
+          { key: 'region', label: translate('components.canvas.node.video.node.media.video.tools.638d6986'), icon: <StudioChromeIcon name="subtitleRegion" fallback={<BorderOutlined />} /> }
         ],
         (key) => startSubtitleRemoval(key as VideoSubtitleMode)
       )}
       {toolPopover(
         'motion',
-        '动作捕捉',
+        translate('components.canvas.node.video.node.media.video.tools.b9554126'),
         <StudioChromeIcon name="videoDepth" fallback={<BorderOutlined aria-hidden />} />,
         [
           {
-            key: 'deep', label: '深度动作捕捉', icon: <StudioChromeIcon name="videoDepth" fallback={<BorderOutlined />} />, disabled: !node.data.mediaUrl, keepOpenOnSelect: true,
+            key: 'deep', label: translate('components.canvas.node.video.node.media.video.tools.ec43c3ef'), icon: <StudioChromeIcon name="videoDepth" fallback={<BorderOutlined />} />, disabled: !node.data.mediaUrl, keepOpenOnSelect: true,
             renderTrigger: (button) => (
               <VideoDepthIntro key={`${userId ?? 'anonymous'}:${node.id}:${introOpen}`} open={introOpen}
                 sourceUrl={node.data.mediaUrl || ''}
                 onClose={() => { setIntroFor(null); setMenuOpen(null) }}
                 onConfirm={() => {
                   const current = useUiStore.getState().nodes.find((item) => item.id === node.id)
-                  if (!current?.data.mediaUrl) { message.warning('源视频已失效'); return }
+                  if (!current?.data.mediaUrl) { message.warning(translate('components.canvas.node.video.node.media.video.tools.c57ac56d')); return }
                   acknowledgeDepthIntro(userId)
                   setIntroFor(null)
                   setMenuOpen(null)
@@ -333,8 +335,8 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
                 }}>{button}</VideoDepthIntro>
             )
           },
-          { key: 'trim', label: '视频截取', icon: <StudioChromeIcon name="videoTrim" fallback={<ScissorOutlined />} /> },
-          { key: 'crop', label: '画面裁剪', icon: <StudioChromeIcon name="videoCrop" fallback={<BorderOutlined />} /> }
+          { key: 'trim', label: translate('components.canvas.node.video.node.media.video.tools.4dfe79b9'), icon: <StudioChromeIcon name="videoTrim" fallback={<ScissorOutlined />} /> },
+          { key: 'crop', label: translate('components.canvas.node.video.node.media.video.tools.a3b0a88a'), icon: <StudioChromeIcon name="videoCrop" fallback={<BorderOutlined />} /> }
         ],
         (key) => {
           if (key === 'deep') {
@@ -361,26 +363,26 @@ export function NodeMediaVideoTools({ node }: { node: CanvasNode }) {
       )}
       {toolPopover(
         'edit',
-        '工具',
+        translate('components.canvas.node.video.node.media.video.tools.ecef2650'),
         <StudioChromeIcon name="audioVideoSeparate" fallback={<ToolOutlined aria-hidden />} />,
         [
-          { key: 'separate', label: '音视频分离', icon: <StudioChromeIcon name="audioVideoSeparate" fallback={<ToolOutlined />} /> },
-          { key: 'extract_vocals', label: '人声提取', icon: <StudioChromeIcon name="vocals" fallback={<AudioOutlined />} /> },
-          { key: 'extract_background_audio', label: '背景音提取', icon: <StudioChromeIcon name="backgroundAudio" fallback={<SoundOutlined />} /> }
+          { key: 'separate', label: translate('components.canvas.node.video.node.media.video.tools.d9486f8a'), icon: <StudioChromeIcon name="audioVideoSeparate" fallback={<ToolOutlined />} /> },
+          { key: 'extract_vocals', label: translate('components.canvas.node.video.node.media.video.tools.58105263'), icon: <StudioChromeIcon name="vocals" fallback={<AudioOutlined />} /> },
+          { key: 'extract_background_audio', label: translate('components.canvas.node.video.node.media.video.tools.1040e91c'), icon: <StudioChromeIcon name="backgroundAudio" fallback={<SoundOutlined />} /> }
         ],
         (key) => startVideoAudioTool(key as VideoAudioTool)
       )}
       {toolPopover(
         'reshoot',
-        '片段重拍',
+        translate('components.canvas.node.video.node.media.video.tools.1e8b6b9d'),
         <StudioChromeIcon name="reshoot" fallback={<ScissorOutlined aria-hidden />} />,
         [
-          { key: 'reshoot', label: '片段重拍', icon: <StudioChromeIcon name="reshoot" fallback={<ScissorOutlined />} /> },
-          { key: 'continuation', label: '智能续写', icon: <StudioChromeIcon name="continuation" fallback={<ScissorOutlined />} /> }
+          { key: 'reshoot', label: translate('components.canvas.node.video.node.media.video.tools.1e8b6b9d'), icon: <StudioChromeIcon name="reshoot" fallback={<ScissorOutlined />} /> },
+          { key: 'continuation', label: translate('components.canvas.node.video.node.media.video.tools.bea74b17'), icon: <StudioChromeIcon name="continuation" fallback={<ScissorOutlined />} /> }
         ],
         (key) => key === 'continuation' ? startContinuation() : startReshoot()
       )}
-      {toolPopover('subject', '主体编辑', <StudioChromeIcon name="subjectEdit" fallback={<HighlightOutlined />} />, Object.entries(SUBJECT_MODES).map(([key, value]) => ({ key, label: value.label, icon: <StudioChromeIcon name={SUBJECT_ICONS[key as VideoSubjectMode]} fallback={<HighlightOutlined />} />, disabled: !node.data.mediaUrl })), (key) => {
+      {toolPopover('subject', translate('components.canvas.node.video.node.media.video.tools.d558ec3b'), <StudioChromeIcon name="subjectEdit" fallback={<HighlightOutlined />} />, Object.entries(SUBJECT_MODES).map(([key, value]) => ({ key, label: value.label, icon: <StudioChromeIcon name={SUBJECT_ICONS[key as VideoSubjectMode]} fallback={<HighlightOutlined />} />, disabled: !node.data.mediaUrl })), (key) => {
         const current = useUiStore.getState().nodes.find((item) => item.id === node.id)
         if (!current?.data.mediaUrl) return
         setMenuOpen(null)

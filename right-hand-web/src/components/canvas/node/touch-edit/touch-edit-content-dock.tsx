@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { UnorderedListOutlined } from '@ant-design/icons'
 import { useUiStore } from '@/stores/canvas/ui'
 import { canSubmitTouchEdit } from '@/utils/studio/touch-edit-session-model'
@@ -17,6 +18,7 @@ import { message } from 'antd'
 import { canvasQuoteCredits } from '@/utils/studio/canvas-quote-display'
 
 export function TouchEditContentDock({ nodeId }: { nodeId: string }) {
+  const translate = useTranslation()
   const session = useUiStore((state) => state.touchEditSession)
   const patchTouchEditSession = useUiStore((state) => state.patchTouchEditSession)
   const closeTouchEditSession = useUiStore((state) => state.closeTouchEditSession)
@@ -30,13 +32,12 @@ export function TouchEditContentDock({ nodeId }: { nodeId: string }) {
   const canSubmit = canSubmitTouchEdit(edits) && !busy
 
   return (
-    <div className="touch-edit-content" role="region" aria-label="编辑内容">
+    <div className="touch-edit-content" role="region" aria-label={translate('components.canvas.node.touch.edit.touch.edit.content.dock.e4a86379')}>
       <div className="touch-edit-content__head">
         <span>
           <UnorderedListOutlined style={{ marginRight: 6 }} />
-          编辑内容
-        </span>
-        <span>{edits.length > 0 ? `${edits.length} 处` : '待添加'}</span>
+          {translate('components.canvas.node.touch.edit.touch.edit.content.dock.e4a86379')}</span>
+        <span>{edits.length > 0 ? translate('components.canvas.node.touch.edit.touch.edit.content.dock.0aa8ee92', { p0: (edits.length) ?? '' }) : translate('components.canvas.node.touch.edit.touch.edit.content.dock.a4f8c7a2')}</span>
       </div>
       {edits.length > 0 ? (
         <div className="touch-edit-content__list">
@@ -52,7 +53,7 @@ export function TouchEditContentDock({ nodeId }: { nodeId: string }) {
                 style={regionThumbStyle(mediaUrl, item.rect, 28)}
               />
               <span className="touch-edit-content__tag">
-                {item.detectLabel?.trim() || '选区'}
+                {item.detectLabel?.trim() || translate('components.canvas.node.touch.edit.touch.edit.content.dock.acc9a9cd')}
               </span>
               <span className="touch-edit-content__text">{item.instruction}</span>
             </button>
@@ -65,8 +66,7 @@ export function TouchEditContentDock({ nodeId }: { nodeId: string }) {
           className="touch-edit-content__cancel"
           onClick={() => closeTouchEditSession()}
         >
-          取消
-        </button>
+          {translate('components.canvas.node.touch.edit.touch.edit.content.dock.000894d0')}</button>
         {node ? <TouchEditGenerate node={node} edits={edits} canSubmit={canSubmit} busy={busy} onDemoGenerate={generate} /> : null}
       </div>
     </div>
@@ -80,6 +80,7 @@ function TouchEditGenerate({ node, edits, canSubmit, busy, onDemoGenerate }: {
   busy: boolean
   onDemoGenerate: () => Promise<boolean>
 }) {
+  const translate = useTranslation()
   const canvasEdit = useCanvasImageEdit(node)
   const ensureSourceResource = canvasEdit.ensureSourceResource
   const runtime = useCanvasProjectRuntime()
@@ -115,8 +116,8 @@ function TouchEditGenerate({ node, edits, canSubmit, busy, onDemoGenerate }: {
   const quotedCredits = canvasQuoteCredits(quote.quote)
   const reason = canvasEdit.active
     ? canvasEdit.disabledReason || (edits.some((item) => item.kind === 'move')
-      ? '当前画布图片接口仅支持区域修改，暂不支持移动元素'
-      : edits.length > 8 ? '一次最多编辑 8 个区域' : !model ? canvasEdit.error || '暂无可用的元素编辑模型' : !sourceResourceId || !sourceVersion ? '正在保存原图素材' : !edits.length ? '请先添加编辑内容' : quote.error || (quote.quote?.matched === false ? '当前参数没有可用计费规则' : !quote.quote ? '正在获取报价' : ''))
+      ? translate('components.canvas.node.touch.edit.touch.edit.content.dock.a2f2739d')
+      : edits.length > 8 ? translate('components.canvas.node.touch.edit.touch.edit.content.dock.bcb93d9e') : !model ? canvasEdit.error || translate('components.canvas.node.touch.edit.touch.edit.content.dock.bca08862') : !sourceResourceId || !sourceVersion ? translate('components.canvas.node.touch.edit.touch.edit.content.dock.cb6fe575') : !edits.length ? translate('components.canvas.node.touch.edit.touch.edit.content.dock.8afb1e5c') : quote.error || (quote.quote?.matched === false ? translate('components.canvas.node.touch.edit.touch.edit.content.dock.33e56812') : !quote.quote ? translate('components.canvas.node.touch.edit.touch.edit.content.dock.2df3a1a3') : ''))
     : ''
   const submit = async () => {
     if (!canSubmit || submitting || reason) return
@@ -127,26 +128,26 @@ function TouchEditGenerate({ node, edits, canSubmit, busy, onDemoGenerate }: {
         ? await canvasEdit.submit({ modelCode: model.modelCode, funcCode: 'canvas.image.touch_edit', capabilityCode: 'image_edit',
           imageEdit: { operation: 'TOUCH_EDIT', sourceObjectId: node.id,
             sourceExpectedVersion: sourceVersion, selections },
-          expectedImageCount: 1, label: '元素编辑', purpose: node.data.imagePurpose ?? 'generic', prompt: '' })
+          expectedImageCount: 1, label: translate('components.canvas.node.touch.edit.touch.edit.content.dock.629e5cac'), purpose: node.data.imagePurpose ?? 'generic', prompt: '' })
         : await onDemoGenerate()
       if (ok && canvasEdit.active) useUiStore.getState().closeTouchEditSession(submittedSession)
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '元素编辑提交失败')
+      message.error(error instanceof Error ? error.message : translate('components.canvas.node.touch.edit.touch.edit.content.dock.8fbc08e8'))
     } finally { setSubmitting(false) }
   }
   return <>
     {canvasEdit.active && <CanvasDropdownPopover open={modelOpen} onOpenChange={setModelOpen} placement="top"
-      ariaLabel={'\u5143\u7d20\u7f16\u8f91\u6a21\u578b'} activeKey={model?.modelCode || ''}
+      ariaLabel={translate('components.canvas.node.touch.edit.touch.edit.content.dock.6c282879')} activeKey={model?.modelCode || ''}
       items={selection.models.map((item) => ({ key: item.modelCode, label: item.modelName }))}
       onSelect={setModelCode}
-      trigger={<StudioComposerChip label={model?.modelName || '\u9009\u62e9\u6a21\u578b'} active={modelOpen} />} />}
+      trigger={<StudioComposerChip label={model?.modelName || translate('components.canvas.node.touch.edit.touch.edit.content.dock.47eb1006')} active={modelOpen} />} />}
     <StudioCreditSendButton
       credits={canvasEdit.active ? quotedCredits ?? 0 : 16}
       isFree={canvasEdit.active && quote.quote?.isFree === true}
       authoritative={canvasEdit.active && quotedCredits != null}
       pendingQuote={canvasEdit.active && quotedCredits == null}
       estimateLoading={canvasEdit.active && quote.loading}
-      estimateError={quote.error || (canvasEdit.active && quote.quote?.matched === false ? '当前参数没有可用计费规则' : '')}
+      estimateError={quote.error || (canvasEdit.active && quote.quote?.matched === false ? translate('components.canvas.node.touch.edit.touch.edit.content.dock.33e56812') : '')}
       quoteStatus={canvasEdit.active ? quote.status : undefined}
 
       hasContent={canSubmit}

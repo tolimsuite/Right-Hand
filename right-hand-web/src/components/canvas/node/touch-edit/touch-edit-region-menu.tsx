@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { EditOutlined, DragOutlined } from '@ant-design/icons'
 import { useUiStore } from '@/stores/canvas/ui'
 import { commitDraftToEdits, pushTouchEditHistory } from '@/utils/studio/touch-edit-session-model'
@@ -12,6 +13,7 @@ export function TouchEditRegionMenu({
   nodeId: string
   imageUrl?: string
 }) {
+  const translate = useTranslation()
   const session = useUiStore((state) => state.touchEditSession)
   const patchTouchEditSession = useUiStore((state) => state.patchTouchEditSession)
   const mediaUrl = useUiStore((state) => (
@@ -23,7 +25,7 @@ export function TouchEditRegionMenu({
   if (!session || session.nodeId !== nodeId || !session.draft) return null
 
   const draft = session.draft
-  const label = draft.detectLabel?.trim() || '选区'
+  const label = draft.detectLabel?.trim() || translate('components.canvas.node.touch.edit.touch.edit.region.menu.acc9a9cd')
   const thumbStyle = regionThumbStyle(mediaUrl, draft.rect, 28)
 
   const applyCommit = (instruction: string, kind: 'modify' | 'move') => {
@@ -47,13 +49,13 @@ export function TouchEditRegionMenu({
 
   if (session.menuPhase === 'modifyInput') {
     return (
-      <div className="touch-edit-region-menu" role="dialog" aria-label="修改选区">
+      <div className="touch-edit-region-menu" role="dialog" aria-label={translate('components.canvas.node.touch.edit.touch.edit.region.menu.4cca7f8a')}>
         <div className="touch-edit-region-menu__thumb" style={thumbStyle} />
         <span className="touch-edit-region-menu__label">{label}</span>
         <input
           className="touch-edit-region-menu__input"
           value={session.draftInstruction}
-          placeholder="描述想修改的内容"
+          placeholder={translate('components.canvas.node.touch.edit.touch.edit.region.menu.115053e6')}
           onChange={(event) => patchTouchEditSession({ draftInstruction: event.target.value })}
           onKeyDown={(event) => {
             if (event.key === 'Enter') applyCommit(session.draftInstruction, 'modify')
@@ -64,38 +66,36 @@ export function TouchEditRegionMenu({
           className="touch-edit-region-menu__add"
           onClick={() => applyCommit(session.draftInstruction, 'modify')}
         >
-          添加
-        </button>
+          {translate('components.canvas.node.touch.edit.touch.edit.region.menu.d6596101')}</button>
       </div>
     )
   }
 
   if (session.menuPhase === 'moveConfirm') {
     return (
-      <div className="touch-edit-region-menu" role="dialog" aria-label="移动说明">
+      <div className="touch-edit-region-menu" role="dialog" aria-label={translate('components.canvas.node.touch.edit.touch.edit.region.menu.8b6c174b')}>
         <input
           className="touch-edit-region-menu__input"
           style={{ width: 180 }}
           value={session.draftInstruction}
-          placeholder="补充移动说明"
+          placeholder={translate('components.canvas.node.touch.edit.touch.edit.region.menu.1e999e00')}
           onChange={(event) => patchTouchEditSession({ draftInstruction: event.target.value })}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') applyCommit(session.draftInstruction || '移动选区', 'move')
+            if (event.key === 'Enter') applyCommit(session.draftInstruction || translate('components.canvas.node.touch.edit.touch.edit.region.menu.ff290f96'), 'move')
           }}
         />
         <button
           type="button"
           className="touch-edit-region-menu__add"
-          onClick={() => applyCommit(session.draftInstruction || '移动选区', 'move')}
+          onClick={() => applyCommit(session.draftInstruction || translate('components.canvas.node.touch.edit.touch.edit.region.menu.ff290f96'), 'move')}
         >
-          添加
-        </button>
+          {translate('components.canvas.node.touch.edit.touch.edit.region.menu.d6596101')}</button>
       </div>
     )
   }
 
   return (
-    <div className="touch-edit-region-menu" role="toolbar" aria-label="选区操作">
+    <div className="touch-edit-region-menu" role="toolbar" aria-label={translate('components.canvas.node.touch.edit.touch.edit.region.menu.39932a46')}>
       <div className="touch-edit-region-menu__thumb" style={thumbStyle} />
       <span className="touch-edit-region-menu__label">{label}</span>
       <button
@@ -104,8 +104,7 @@ export function TouchEditRegionMenu({
         onClick={() => patchTouchEditSession({ menuPhase: 'modifyInput', draftInstruction: '' })}
       >
         <EditOutlined />
-        修改
-      </button>
+        {translate('components.canvas.node.touch.edit.touch.edit.region.menu.bf08d45b')}</button>
       <button
         type="button"
         className="touch-edit-bar__text-btn"
@@ -119,8 +118,7 @@ export function TouchEditRegionMenu({
         }}
       >
         <DragOutlined />
-        移动
-      </button>
+        {translate('components.canvas.node.touch.edit.touch.edit.region.menu.1d51f6f2')}</button>
     </div>
   )
 }

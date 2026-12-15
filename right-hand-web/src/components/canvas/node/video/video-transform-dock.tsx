@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CanvasPopover } from '../../chrome/canvas-popover'
 import { CheckOutlined, CloseOutlined, DisconnectOutlined, LinkOutlined, LoadingOutlined, RetweetOutlined } from '@ant-design/icons'
 import { Tooltip } from 'antd'
@@ -17,16 +18,17 @@ import './video-transform-styles'
 
 const HANDLES: CropHandle[] = ['nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se']
 const SHORTCUTS = [
-  ['移动选区', '←', '→'], ['精确模式', '按住 Shift'],
-  ['扩展/收缩选区', '↑', '↓'], ['快速调整', '⌘/Ctrl + ↑/↓'],
-  ['设置入点/出点', 'I', 'O'], ['播放/暂停', 'Space'],
-  ['退出', 'Esc'], ['确认剪辑', 'Enter']
+  ['components.canvas.node.video.video.transform.dock.ff290f96', '←', '→'], ['components.canvas.node.video.video.transform.dock.d02ca1a3', 'components.canvas.node.video.video.transform.dock.364c3811'],
+  ['components.canvas.node.video.video.transform.dock.11eb50b4', '↑', '↓'], ['components.canvas.node.video.video.transform.dock.ef115f44', '⌘/Ctrl + ↑/↓'],
+  ['components.canvas.node.video.video.transform.dock.8b580d60', 'I', 'O'], ['components.canvas.node.video.video.transform.dock.631bad3b', 'Space'],
+  ['components.canvas.node.video.video.transform.dock.d0b5a93e', 'Esc'], ['components.canvas.node.video.video.transform.dock.d53d3024', 'Enter']
 ]
 
 export const VideoTransformDock = forwardRef<VideoClipDockHandle, {
   node: CanvasNode
   session: VideoClipSession
 }>(function VideoTransformDock({ node, session }, ref) {
+  const translate = useTranslation()
   const rootRef = useRef<HTMLDivElement>(null)
   const cropSurfaceRef = useRef<HTMLDivElement>(null)
   const videoRef = useRef<HTMLVideoElement | null>(null)
@@ -191,8 +193,8 @@ export const VideoTransformDock = forwardRef<VideoClipDockHandle, {
     }
   }
   const help = <div className="video-shortcuts">
-    <div className="video-shortcuts__heading"><strong>快捷键</strong><button aria-label="关闭快捷键" onClick={() => setHelpOpen(false)}><CloseOutlined /></button></div>
-    <div className="video-shortcuts__grid">{SHORTCUTS.map(([label, ...keys]) => <div key={label}><span>{label}</span><span>{keys.map((key) => <kbd key={key}>{key}</kbd>)}</span></div>)}</div>
+    <div className="video-shortcuts__heading"><strong>{translate('components.canvas.node.video.video.transform.dock.6cc4fb75')}</strong><button aria-label={translate('components.canvas.node.video.video.transform.dock.3e560906')} onClick={() => setHelpOpen(false)}><CloseOutlined /></button></div>
+    <div className="video-shortcuts__grid">{SHORTCUTS.map(([labelKey, ...keys]) => <div key={labelKey}><span>{translate(labelKey)}</span><span>{keys.map((key) => <kbd key={key}>{translate(key)}</kbd>)}</span></div>)}</div>
   </div>
 
   return <>
@@ -201,26 +203,26 @@ export const VideoTransformDock = forwardRef<VideoClipDockHandle, {
       <div className="video-crop-frame" style={{ left: `${crop.x * 100}%`, top: `${crop.y * 100}%`, width: `${crop.w * 100}%`, height: `${crop.h * 100}%` }}
         onPointerDown={(event) => beginCrop(event, 'move')} onPointerMove={moveCrop}
         onPointerUp={(event) => { moveCrop(event); drag.current = null }} onPointerCancel={() => { drag.current = null }}>
-        <span className="video-crop-frame__size">{ready ? `${pixels.width} × ${pixels.height}` : '读取视频中…'}</span>
+        <span className="video-crop-frame__size">{ready ? `${pixels.width} × ${pixels.height}` : translate('components.canvas.node.video.video.transform.dock.e4207d9d')}</span>
         <div className="video-crop-frame__grid" />
-        {HANDLES.map((handle) => <button key={handle} type="button" disabled={busy || !ready} className={`video-crop-handle is-${handle}`} aria-label={`调整裁剪框 ${handle}`} onPointerDown={(event) => beginCrop(event, handle)} />)}
+        {HANDLES.map((handle) => <button key={handle} type="button" disabled={busy || !ready} className={`video-crop-handle is-${handle}`} aria-label={translate('components.canvas.node.video.video.transform.dock.b446ab6e', { p0: (handle) ?? '' })} onPointerDown={(event) => beginCrop(event, handle)} />)}
       </div>
     </div> : null}
-    <div ref={rootRef} className={`video-transform-dock nodrag nopan nowheel${cropMode ? ' is-crop' : ''}`} role="toolbar" aria-label={cropMode ? '画面裁剪' : '视频截取'} aria-busy={busy} style={{ left: -9999, top: 0 }}
+    <div ref={rootRef} className={`video-transform-dock nodrag nopan nowheel${cropMode ? ' is-crop' : ''}`} role="toolbar" aria-label={cropMode ? translate('components.canvas.node.video.video.transform.dock.a3b0a88a') : translate('components.canvas.node.video.video.transform.dock.4dfe79b9')} aria-busy={busy} style={{ left: -9999, top: 0 }}
       onPointerDown={(event) => event.stopPropagation()} onWheel={(event) => event.stopPropagation()}>
-      <Tooltip title="退出（Esc）"><button type="button" disabled={busy} aria-label="退出编辑" onClick={() => close()}><CloseOutlined /></button></Tooltip>
-      {cropMode ? <span className="video-transform-dock__size">{ready ? `${pixels.width} × ${pixels.height}` : '读取视频中…'}</span> : <>
+      <Tooltip title={translate('components.canvas.node.video.video.transform.dock.42fff6f6')}><button type="button" disabled={busy} aria-label={translate('components.canvas.node.video.video.transform.dock.87d4519c')} onClick={() => close()}><CloseOutlined /></button></Tooltip>
+      {cropMode ? <span className="video-transform-dock__size">{ready ? `${pixels.width} × ${pixels.height}` : translate('components.canvas.node.video.video.transform.dock.e4207d9d')}</span> : <>
         <CanvasPopover content={help} open={helpOpen} onOpenChange={setHelpOpen} trigger="click" placement="topLeft" classNames={{ root: 'video-shortcuts-popover' }}>
-          <Tooltip title="快捷键"><button type="button" aria-label="快捷键" aria-expanded={helpOpen}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" /><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M7 15h10" /></svg></button></Tooltip>
+          <Tooltip title={translate('components.canvas.node.video.video.transform.dock.6cc4fb75')}><button type="button" aria-label={translate('components.canvas.node.video.video.transform.dock.6cc4fb75')} aria-expanded={helpOpen}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3" /><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M7 15h10" /></svg></button></Tooltip>
         </CanvasPopover>
         <div className="video-transform-dock__timeline" inert={busy || !ready}>
           <StudioVideoClipTimeline videoUrl={node.data.mediaUrl!} value={session.range} onChange={changeRange} showCount={false} snapToSeconds={session.snapToSeconds} playheadSeconds={playhead} />
         </div>
-        <Tooltip title={`${session.snapToSeconds ? '关闭' : '开启'}整数秒吸附（Shift 临时精细调整）`}><button type="button" disabled={busy} aria-label={`${session.snapToSeconds ? '关闭' : '开启'}整数秒吸附`} aria-pressed={Boolean(session.snapToSeconds)} onClick={() => patch({ snapToSeconds: !session.snapToSeconds })}>{session.snapToSeconds ? <LinkOutlined /> : <DisconnectOutlined />}</button></Tooltip>
-        <Tooltip title={`${session.loopSelection ? '关闭' : '开启'}选取循环播放`}><button type="button" disabled={busy || !ready} aria-label={`${session.loopSelection ? '关闭' : '开启'}选取循环播放`} aria-pressed={Boolean(session.loopSelection)} onClick={toggleLoop}><RetweetOutlined /></button></Tooltip>
+        <Tooltip title={translate('components.canvas.node.video.video.transform.dock.16e40aea', { p0: (session.snapToSeconds ? translate('components.canvas.node.video.video.transform.dock.5d549bfd') : translate('components.canvas.node.video.video.transform.dock.2f4bc44b')) ?? '' })}><button type="button" disabled={busy} aria-label={translate('components.canvas.node.video.video.transform.dock.96f5d391', { p0: (session.snapToSeconds ? translate('components.canvas.node.video.video.transform.dock.5d549bfd') : translate('components.canvas.node.video.video.transform.dock.2f4bc44b')) ?? '' })} aria-pressed={Boolean(session.snapToSeconds)} onClick={() => patch({ snapToSeconds: !session.snapToSeconds })}>{session.snapToSeconds ? <LinkOutlined /> : <DisconnectOutlined />}</button></Tooltip>
+        <Tooltip title={translate('components.canvas.node.video.video.transform.dock.46554d98', { p0: (session.loopSelection ? translate('components.canvas.node.video.video.transform.dock.5d549bfd') : translate('components.canvas.node.video.video.transform.dock.2f4bc44b')) ?? '' })}><button type="button" disabled={busy || !ready} aria-label={translate('components.canvas.node.video.video.transform.dock.46554d98', { p0: (session.loopSelection ? translate('components.canvas.node.video.video.transform.dock.5d549bfd') : translate('components.canvas.node.video.video.transform.dock.2f4bc44b')) ?? '' })} aria-pressed={Boolean(session.loopSelection)} onClick={toggleLoop}><RetweetOutlined /></button></Tooltip>
       </>}
-      <Tooltip title={busy ? `处理中 ${progress}%` : '确认（Enter）'}><button type="button" className="video-transform-dock__submit" disabled={busy || !ready} aria-label={busy ? `处理中 ${progress}%` : '确认编辑'} onClick={() => void confirm()}>{busy ? <LoadingOutlined /> : <CheckOutlined />}</button></Tooltip>
-      {busy ? <div className="video-transform-dock__progress" role="progressbar" aria-label="视频处理进度" aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${progress}%` }} /><output>{progress}%</output></div> : null}
+      <Tooltip title={busy ? translate('components.canvas.node.video.video.transform.dock.7ca3d374', { p0: (progress) ?? '' }) : translate('components.canvas.node.video.video.transform.dock.f076eee5')}><button type="button" className="video-transform-dock__submit" disabled={busy || !ready} aria-label={busy ? translate('components.canvas.node.video.video.transform.dock.7ca3d374', { p0: (progress) ?? '' }) : translate('components.canvas.node.video.video.transform.dock.3468e03d')} onClick={() => void confirm()}>{busy ? <LoadingOutlined /> : <CheckOutlined />}</button></Tooltip>
+      {busy ? <div className="video-transform-dock__progress" role="progressbar" aria-label={translate('components.canvas.node.video.video.transform.dock.1363fc01')} aria-valuenow={progress} aria-valuemin={0} aria-valuemax={100}><span style={{ width: `${progress}%` }} /><output>{progress}%</output></div> : null}
     </div>
   </>
 })

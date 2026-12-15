@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { memo, useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { LiquidOrb } from '@/components/share/liquid-orb/liquid-orb'
 import {
@@ -20,6 +21,7 @@ import { useTheme } from '@/styles/antd-style'
 import { useUiStore } from '@/stores/canvas/ui'
 
 export const CanvasLiquidOrb = memo(function CanvasLiquidOrb({ scopeKey, panelPresent = false }: { scopeKey: string; panelPresent?: boolean }) {
+  const translate = useTranslation()
   const collapsed = useUiStore((state) => state.rightCollapsed)
   const visible = collapsed && !panelPresent
   const setCollapsed = useUiStore((state) => state.setRightCollapsed)
@@ -229,7 +231,7 @@ export const CanvasLiquidOrb = memo(function CanvasLiquidOrb({ scopeKey, panelPr
       hidden={parked}
       tabIndex={parked ? -1 : 0}
       aria-hidden={parked || undefined}
-      aria-label="打开 AI 助手；可拖动或使用方向键移动"
+      aria-label={translate('components.canvas.chrome.canvas.liquid.orb.68b02105')}
       className={`canvas-liquid-orb${point ? ' is-ready' : ''}${dragging ? ' is-dragging' : ''}`}
       data-guide="liquid-orb"
       style={{

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   CameraOutlined,
   DownloadOutlined,
@@ -47,8 +48,9 @@ export function NodeContentHeader({
   onCaptureCurrent,
   onCaptureLast
 }: NodeContentHeaderProps) {
+  const translate = useTranslation()
   const action = (label: string, icon: React.ReactNode, onClick?: () => void, disabled = false) => (
-    <CanvasTooltip title={disabled ? `${label}暂不可用` : label}>
+    <CanvasTooltip title={disabled ? translate('components.canvas.node.node.content.header.d4adabd6', { p0: (label) ?? '' }) : label}>
       <span className="node-content-header__action-tooltip nodrag">
         <button
           type="button"
@@ -80,19 +82,19 @@ export function NodeContentHeader({
         <StatusBadge status={status} />
       </div>
       <div className="node-content-header__actions nodrag">
-        {onOpenImageTools ? action('图片编辑工具', <StudioChromeIcon name="sparkle" fallback={<EditOutlined />} />, onOpenImageTools) : null}
-        {onPreview ? action('全屏预览', <StudioChromeIcon name="expand" fallback={<ExpandAltOutlined />} />, onPreview) : null}
-        {onDownload ? action('下载', <StudioChromeIcon name="download" fallback={<DownloadOutlined />} />, onDownload) : null}
+        {onOpenImageTools ? action(translate('components.canvas.node.node.content.header.bf37b9da'), <StudioChromeIcon name="sparkle" fallback={<EditOutlined />} />, onOpenImageTools) : null}
+        {onPreview ? action(translate('components.canvas.node.node.content.header.ca25f1d1'), <StudioChromeIcon name="expand" fallback={<ExpandAltOutlined />} />, onPreview) : null}
+        {onDownload ? action(translate('components.canvas.node.node.content.header.8bc55578'), <StudioChromeIcon name="download" fallback={<DownloadOutlined />} />, onDownload) : null}
         {mediaKind === 'video' && (onCaptureFirst || onCaptureCurrent || onCaptureLast) ? (
           <>
             {onCaptureFirst
-              ? action('截取首帧', <FastBackwardOutlined />, onCaptureFirst, !videoPlayable || captureBusy)
+              ? action(translate('components.canvas.node.node.content.header.cb541a84'), <FastBackwardOutlined />, onCaptureFirst, !videoPlayable || captureBusy)
               : null}
             {onCaptureCurrent
-              ? action('截取当前帧', <CameraOutlined />, onCaptureCurrent, !videoPlayable || captureBusy)
+              ? action(translate('components.canvas.node.node.content.header.83474218'), <CameraOutlined />, onCaptureCurrent, !videoPlayable || captureBusy)
               : null}
             {onCaptureLast
-              ? action('截取尾帧', <FastForwardOutlined />, onCaptureLast, !videoPlayable || captureBusy)
+              ? action(translate('components.canvas.node.node.content.header.6bf0fda3'), <FastForwardOutlined />, onCaptureLast, !videoPlayable || captureBusy)
               : null}
           </>
         ) : null}

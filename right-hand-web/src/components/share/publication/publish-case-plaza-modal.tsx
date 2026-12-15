@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Button, Input, Modal, Switch, message } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -39,10 +40,13 @@ export function PublishCasePlazaModal({
   canvasProjectId = '',
   initialCoverUrl = '',
   initialProjectDesc = '',
-  okText = '确认发布',
+  okText,
   onOpenChange,
   onSuccess
 }: PublishCasePlazaModalProps) {
+  const translate = useTranslation()
+  const resolvedOkText =
+    okText ?? translate('components.share.publication.publish.case.plaza.modal.3938bb14')
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const hydrateSeqRef = useRef(0)
   const [coverUrl, setCoverUrl] = useState('')
@@ -84,7 +88,7 @@ export function PublishCasePlazaModal({
     const canvasId = String(canvasProjectId || '').trim()
     const pid = Number(projectId)
     if (!canvasId && (!Number.isFinite(pid) || pid <= 0)) {
-      message.error('缺少项目信息')
+      message.error(translate('components.share.publication.publish.case.plaza.modal.404f67c8'))
       onOpenChange(false)
       return
     }
@@ -136,7 +140,7 @@ export function PublishCasePlazaModal({
     } catch (e: unknown) {
       if (hydrateSeq !== hydrateSeqRef.current) return
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '加载项目信息失败')
+      message.error(err?.msg || err?.message || translate('components.share.publication.publish.case.plaza.modal.91dbc313'))
       onOpenChange(false)
     } finally {
       if (hydrateSeq === hydrateSeqRef.current) setHydrating(false)
@@ -169,7 +173,7 @@ export function PublishCasePlazaModal({
     if (!file || busyRef.current) return
 
     if (!file.type.startsWith('image/')) {
-      message.error('只能上传图片文件')
+      message.error(translate('components.share.publication.publish.case.plaza.modal.6d143080'))
       return
     }
 
@@ -195,22 +199,22 @@ export function PublishCasePlazaModal({
     const canvasId = String(canvasProjectId || '').trim()
     const pid = Number(projectId)
     if (!canvasId && (!Number.isFinite(pid) || pid <= 0)) {
-      message.error('缺少项目信息')
+      message.error(translate('components.share.publication.publish.case.plaza.modal.404f67c8'))
       return
     }
 
     const nextCover = coverUrlRef.current.trim()
     const nextDesc = projectDescRef.current.trim()
     if (!nextCover) {
-      message.warning('请上传作品封面')
+      message.warning(translate('components.share.publication.publish.case.plaza.modal.e2328e23'))
       return
     }
     if (!nextDesc) {
-      message.warning('请填写作品描述')
+      message.warning(translate('components.share.publication.publish.case.plaza.modal.c4f7a8ca'))
       return
     }
     if (nextDesc.length > DESC_MAX) {
-      message.warning(`作品描述最多 ${DESC_MAX} 字`)
+      message.warning(translate('components.share.publication.publish.case.plaza.modal.eb794881', { p0: (DESC_MAX) ?? '' }))
       return
     }
 
@@ -225,7 +229,7 @@ export function PublishCasePlazaModal({
           publicCanvas
         })
         onOpenChange(false)
-        message.success(publicCanvas ? '画布已公开' : '发布信息已保存，画布未公开')
+        message.success(publicCanvas ? translate('components.share.publication.publish.case.plaza.modal.799dbd1f') : translate('components.share.publication.publish.case.plaza.modal.922df82d'))
         onSuccess?.({ projectId: Number(canvasId) || 0, coverUrl: nextCover, projectDesc: nextDesc, publicCanvas })
         return
       }
@@ -245,7 +249,7 @@ export function PublishCasePlazaModal({
         return
       }
       const e2 = err as { msg?: string; message?: string }
-      message.error(e2?.msg || e2?.message || '更新项目失败')
+      message.error(e2?.msg || e2?.message || translate('components.share.publication.publish.case.plaza.modal.635f24a0'))
     } finally {
       busyRef.current = false
       setSubmitting(false)
@@ -255,7 +259,7 @@ export function PublishCasePlazaModal({
   return (
     <Modal
       open={open}
-      title="发布至案例广场"
+      title={translate('components.share.publication.publish.case.plaza.modal.9808817b')}
       width={MODAL_WIDTH}
       centered
       destroyOnHidden
@@ -267,7 +271,7 @@ export function PublishCasePlazaModal({
       footer={
         <div className="publish-case-plaza__footer">
           <Button className="publish-case-plaza__btn-cancel" disabled={busy} onClick={handleCancel}>
-            <span className="text-gradient">取消</span>
+            <span className="text-gradient">{translate('components.share.publication.publish.case.plaza.modal.000894d0')}</span>
           </Button>
           <Button
             type="primary"
@@ -276,39 +280,37 @@ export function PublishCasePlazaModal({
             disabled={busy && !submitting}
             onClick={(e) => void handleConfirm(e)}
           >
-            {okText}
+            {resolvedOkText}
           </Button>
         </div>
       }
     >
       {hydrating ? (
-        <div className="publish-case-plaza__loading">加载中…</div>
+        <div className="publish-case-plaza__loading">{translate('components.share.publication.publish.case.plaza.modal.f54539fd')}</div>
       ) : (
         <div className="publish-case-plaza">
           <p className="publish-case-plaza__tip">
-            请上传作品封面并填写介绍，发布后将在案例广场展示。
-          </p>
+            {translate('components.share.publication.publish.case.plaza.modal.910871ac')}</p>
 
           <div className="publish-case-plaza__field">
             <label className="publish-case-plaza__label">
-              作品封面<span className="publish-case-plaza__required">*</span>
+              {translate('components.share.publication.publish.case.plaza.modal.686f9893')}<span className="publish-case-plaza__required">*</span>
             </label>
             <div className="publish-case-plaza__cover">
-              undefined
               {coverUrl ? (
                 <div className="publish-case-plaza__cover-preview">
                   <PreviewableImageThumb
                     src={coverUrl}
-                    alt="作品封面"
-                    title="作品封面"
+                    alt={translate('components.share.publication.publish.case.plaza.modal.686f9893')}
+                    title={translate('components.share.publication.publish.case.plaza.modal.686f9893')}
                     objectFit="cover"
                   />
                   <button
                     type="button"
                     className="publish-case-plaza__cover-delete"
                     disabled={busy}
-                    aria-label="删除封面"
-                    title="删除封面"
+                    aria-label={translate('components.share.publication.publish.case.plaza.modal.2a089837')}
+                    title={translate('components.share.publication.publish.case.plaza.modal.2a089837')}
                     onClick={(e) => {
                       e.stopPropagation()
                       clearCover()
@@ -322,12 +324,12 @@ export function PublishCasePlazaModal({
                   type="button"
                   className="publish-case-plaza__cover-btn"
                   disabled={busy}
-                  aria-label="上传封面"
+                  aria-label={translate('components.share.publication.publish.case.plaza.modal.34bfd127')}
                   onClick={triggerPickCover}
                 >
                   <span className="publish-case-plaza__cover-empty">
                     <PlusOutlined />
-                    <span>{uploading ? '上传中…' : '上传封面'}</span>
+                    <span>{uploading ? translate('components.share.publication.publish.case.plaza.modal.76759768') : translate('components.share.publication.publish.case.plaza.modal.34bfd127')}</span>
                   </span>
                 </button>
               )}
@@ -345,7 +347,7 @@ export function PublishCasePlazaModal({
 
           <div className="publish-case-plaza__field">
             <label className="publish-case-plaza__label" htmlFor="publish-case-plaza-desc">
-              作品描述<span className="publish-case-plaza__required">*</span>
+              {translate('components.share.publication.publish.case.plaza.modal.67e74afc')}<span className="publish-case-plaza__required">*</span>
             </label>
             <Input.TextArea
               id="publish-case-plaza-desc"
@@ -355,7 +357,7 @@ export function PublishCasePlazaModal({
               maxLength={500}
               showCount
               disabled={busy}
-              placeholder="介绍一下你的作品（最多 500 字）"
+              placeholder={translate('components.share.publication.publish.case.plaza.modal.f674ea0d')}
             />
           </div>
 
@@ -363,13 +365,13 @@ export function PublishCasePlazaModal({
             {canvasProjectId ? (
               <div className="publish-case-plaza__permission-row">
                 <div>
-                  <div className="publish-case-plaza__permission-title">公开画布</div>
-                  <div className="publish-case-plaza__permission-desc">打开后，其他创作者可以查看这个画布。</div>
+                  <div className="publish-case-plaza__permission-title">{translate('components.share.publication.publish.case.plaza.modal.66205332')}</div>
+                  <div className="publish-case-plaza__permission-desc">{translate('components.share.publication.publish.case.plaza.modal.bb89ff0e')}</div>
                 </div>
                 <Switch
                   checked={publicCanvas}
                   disabled={busy}
-                  aria-label="公开画布"
+                  aria-label={translate('components.share.publication.publish.case.plaza.modal.66205332')}
                   onChange={setPublicCanvas}
                 />
               </div>
@@ -377,8 +379,8 @@ export function PublishCasePlazaModal({
               <>
                 <div className="publish-case-plaza__permission-row">
                   <div>
-                    <div className="publish-case-plaza__permission-title">允许预览项目流程</div>
-                    <div className="publish-case-plaza__permission-desc">访客可读取审核通过的流程快照；之后编辑草稿不会改变该版本。</div>
+                    <div className="publish-case-plaza__permission-title">{translate('components.share.publication.publish.case.plaza.modal.d9f3476c')}</div>
+                    <div className="publish-case-plaza__permission-desc">{translate('components.share.publication.publish.case.plaza.modal.5105a322')}</div>
                   </div>
                   <Switch
                     checked={allowPreview}
@@ -391,11 +393,11 @@ export function PublishCasePlazaModal({
                 </div>
                 <div className="publish-case-plaza__permission-row">
                   <div>
-                    <div className="publish-case-plaza__permission-title">允许复制电影工程</div>
+                    <div className="publish-case-plaza__permission-title">{translate('components.share.publication.publish.case.plaza.modal.2b60a838')}</div>
                     <div className="publish-case-plaza__permission-desc">
                       {isMovieProject
-                        ? '只复制到预览时间线，不包含最终成片；复制者需自行合成导出。'
-                        : '剧集项目不支持复制。'}
+                        ? translate('components.share.publication.publish.case.plaza.modal.8f0951b6')
+                        : translate('components.share.publication.publish.case.plaza.modal.1a3439bd')}
                     </div>
                   </div>
                   <Switch

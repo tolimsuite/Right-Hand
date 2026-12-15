@@ -1,9 +1,9 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Tooltip } from 'antd'
 import type { ReactNode } from 'react'
 import {
-  COMPOSER_SEND_EMPTY_TOOLTIP,
   isComposerSendClickDisabled,
   resolveComposerSendVisualState,
   type ComposerSendMode
@@ -51,18 +51,36 @@ export function ComposerSendButton({
   pauseDisabled = false,
   showResume = false,
   disabled = false,
-  emptyTooltip = COMPOSER_SEND_EMPTY_TOOLTIP,
+  emptyTooltip,
   className = '',
   leadingContent,
-  pauseTooltip = '暂停生成',
-  pauseBusyTooltip = '正在暂停…',
-  pauseAriaLabel = '暂停生成',
-  resumeTooltip = '继续接收生成内容',
-  resumeAriaLabel = '继续生成',
+  pauseTooltip,
+  pauseBusyTooltip,
+  pauseAriaLabel,
+  resumeTooltip,
+  resumeAriaLabel,
   onSend,
   onPause,
   onResume
 }: ComposerSendButtonProps) {
+  const translate = useTranslation()
+  const resolvedEmptyTooltip =
+    emptyTooltip ?? translate('common.placeholder.enter_content')
+  const resolvedPauseTooltip =
+    pauseTooltip ??
+    translate('components.share.composer.send.composer.send.button.2bf34964')
+  const resolvedPauseBusyTooltip =
+    pauseBusyTooltip ??
+    translate('components.share.composer.send.composer.send.button.1b8ec9e3')
+  const resolvedPauseAriaLabel =
+    pauseAriaLabel ??
+    translate('components.share.composer.send.composer.send.button.2bf34964')
+  const resolvedResumeTooltip =
+    resumeTooltip ??
+    translate('components.share.composer.send.composer.send.button.b1d176dc')
+  const resolvedResumeAriaLabel =
+    resumeAriaLabel ??
+    translate('components.share.composer.send.composer.send.button.c465634d')
   const visualState = resolveComposerSendVisualState({
     mode,
     hasContent,
@@ -78,16 +96,16 @@ export function ComposerSendButton({
 
   const ariaLabel =
     visualState === 'loading'
-      ? mode === 'generation' ? '正在生成' : '正在创建项目'
+      ? mode === 'generation' ? translate('components.share.composer.send.composer.send.button.4b97f3c8') : translate('components.share.composer.send.composer.send.button.04d4ff22')
       : visualState === 'pause'
         ? pauseDisabled
-          ? '正在暂停生成'
-          : pauseAriaLabel
+          ? translate('components.share.composer.send.composer.send.button.65bdcb27')
+          : resolvedPauseAriaLabel
         : visualState === 'resume'
-          ? resumeAriaLabel
+          ? resolvedResumeAriaLabel
           : visualState === 'empty'
-            ? '发送'
-            : '发送'
+            ? translate('components.share.composer.send.composer.send.button.b5b2542d')
+            : translate('components.share.composer.send.composer.send.button.b5b2542d')
 
   const buttonClassName = [
     'composer-send-button',
@@ -152,18 +170,22 @@ export function ComposerSendButton({
     </button>
   )
 
-  if (visualState === 'empty' && emptyTooltip) {
+  if (visualState === 'empty' && resolvedEmptyTooltip) {
     return (
-      <Tooltip title={emptyTooltip}>
+      <Tooltip title={resolvedEmptyTooltip}>
         <span className="composer-send-button__tooltip-wrap">{button}</span>
       </Tooltip>
     )
   }
   if (visualState === 'pause') {
-    return <Tooltip title={pauseDisabled ? pauseBusyTooltip : pauseTooltip}>{button}</Tooltip>
+    return (
+      <Tooltip title={pauseDisabled ? resolvedPauseBusyTooltip : resolvedPauseTooltip}>
+        {button}
+      </Tooltip>
+    )
   }
   if (visualState === 'resume') {
-    return <Tooltip title={resumeTooltip}>{button}</Tooltip>
+    return <Tooltip title={resolvedResumeTooltip}>{button}</Tooltip>
   }
   return button
 }

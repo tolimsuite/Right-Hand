@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { useUiStore } from '@/stores/canvas/ui'
 import type { EmotionFaceRect, EmotionSession } from '@/types'
@@ -15,6 +16,7 @@ const rectStyle = (r: EmotionFaceRect) => ({
 })
 
 export function EmotionFaceOverlay({ session }: { session: EmotionSession }) {
+  const translate = useTranslation()
   const root = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; y: number; pointerId: number } | null>(null)
   const [draft, setDraft] = useState<EmotionFaceRect | null>(null)
@@ -157,7 +159,7 @@ export function EmotionFaceOverlay({ session }: { session: EmotionSession }) {
         if (!rect) return
         const face = {
           id: createId('face'),
-          label: `角色${session.faces.filter((f) => f.source !== 'default').length + 1}`,
+          label: translate('components.canvas.node.emotion.emotion.face.overlay.457d1a09', { p0: session.faces.filter((f) => f.source !== 'default').length + 1 }),
           rect,
           source: 'manual' as const,
           affinity: 0,
@@ -180,23 +182,29 @@ export function EmotionFaceOverlay({ session }: { session: EmotionSession }) {
       }}
     >
       {!session.manualMode &&
-        session.faces.map((face) => (
+        session.faces.map((face) => {
+          const defaultFace = face.source === 'default'
+          return (
           <button
             type="button"
             key={face.id}
             className={`emotion-face${session.selectedFaceId === face.id ? ' is-selected' : ''}`}
             style={rectStyle(face.rect)}
-            aria-label={`选择${face.label}${face.source === 'default' ? '（默认框，可手动调整）' : ''}`}
+            aria-label={defaultFace
+              ? translate('components.canvas.node.emotion.emotion.face.overlay.selectDefaultFace', { p0: face.label })
+              : translate('components.canvas.node.emotion.emotion.face.overlay.selectFace', { p0: face.label })}
             aria-pressed={session.selectedFaceId === face.id}
             onPointerDown={(e) => e.stopPropagation()}
             onClick={() => patch(session.id, { selectedFaceId: face.id, phase: 'editing' })}
           >
             <span>
-              {face.label}
-              {face.source === 'default' ? ' · 默认框' : ''}
+              {defaultFace
+                ? translate('components.canvas.node.emotion.emotion.face.overlay.defaultFaceLabel', { p0: face.label })
+                : face.label}
             </span>
           </button>
-        ))}
+          )
+        })}
       {draft && <div className="emotion-face is-draft" style={rectStyle(draft)} />}
     </div>
   )

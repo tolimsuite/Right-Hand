@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type Ref } from 'react'
 import {
   Mesh,
@@ -48,10 +49,13 @@ export function LiquidOrb({
   webgl = true,
   autoCycle = true,
   ariaHidden,
-  ariaLabel = 'AI 助手',
+  ariaLabel,
   activationFeedback = true,
   onActivate
 }: LiquidOrbProps) {
+  const translate = useTranslation()
+  const resolvedAriaLabel =
+    ariaLabel ?? translate('components.share.liquid.orb.liquid.orb.7d869c4b')
   const hostRef = useRef<HTMLElement>(null)
   const runtimeRef = useRef<{
     goThinking: () => void
@@ -301,7 +305,7 @@ export function LiquidOrb({
         data-theme={resolvedTheme}
         data-mode={mode}
         style={style}
-        aria-label={ariaLabel}
+        aria-label={resolvedAriaLabel}
         onPointerDown={handlePointerDown}
         onPointerUp={releasePress}
         onPointerCancel={releasePress}

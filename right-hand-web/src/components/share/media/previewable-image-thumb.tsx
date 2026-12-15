@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { ShimmerImage } from '@/components/share/media/shimmer-image'
 import { ZoomInOutlined } from '@ant-design/icons'
 import { openImagePreviewModal } from '@/utils/open-image-preview-modal'
@@ -18,6 +19,7 @@ export function PreviewableImageThumb({
   title = '',
   objectFit = 'contain'
 }: PreviewableImageThumbProps) {
+  const translate = useTranslation()
   const resolvedSrc = String(src || '').trim()
 
   function handlePreview(event: React.MouseEvent) {
@@ -25,7 +27,7 @@ export function PreviewableImageThumb({
     if (!resolvedSrc) return
     openImagePreviewModal({
       url: resolvedSrc,
-      title: title || alt || '预览'
+      title: title || alt || translate('components.share.media.previewable.image.thumb.16a0a9b0')
     })
   }
 

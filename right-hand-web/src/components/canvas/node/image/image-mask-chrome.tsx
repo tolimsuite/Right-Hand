@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   BorderOutlined,
@@ -68,6 +69,7 @@ function MaskToolButton({
   onClick: () => void
   children: ReactNode
 }) {
+  useTranslation()
   return (
     <CanvasTooltip title={label} placement="bottom">
       <button
@@ -84,6 +86,7 @@ function MaskToolButton({
 }
 
 export function ImageMaskTopToolbar({ nodeId }: { nodeId: string }) {
+  const translate = useTranslation()
   const session = useUiStore((state) => state.imageEditSession)
   const patchImageEditSession = useUiStore((state) => state.patchImageEditSession)
   const closeImageEditSession = useUiStore((state) => state.closeImageEditSession)
@@ -95,7 +98,7 @@ export function ImageMaskTopToolbar({ nodeId }: { nodeId: string }) {
 
   const tool = session.maskTool ?? 'brush'
   const brushSize = session.brushSize ?? MASK_BRUSH_DEFAULT
-  const title = session.mode === 'erase' ? '擦除' : '重绘'
+  const title = session.mode === 'erase' ? translate('components.canvas.node.image.image.mask.chrome.60688bfb') : translate('components.canvas.node.image.image.mask.chrome.e8580977')
 
   const setTool = (next: ImageMaskTool) => {
     patchImageEditSession({ maskTool: next })
@@ -103,22 +106,22 @@ export function ImageMaskTopToolbar({ nodeId }: { nodeId: string }) {
 
   return (
     <div className="image-tool-bar image-tool-bar--mask-top image-tool-bar--chrome">
-      <button type="button" aria-label={`关闭${title}`} onClick={() => closeImageEditSession()}>
+      <button type="button" aria-label={translate('components.canvas.node.image.image.mask.chrome.329a817a', { p0: (title) ?? '' })} onClick={() => closeImageEditSession()}>
         <CloseOutlined />
         <span>{title}</span>
       </button>
       <span className="image-tool-bar__divider" />
-      <MaskToolButton label="画笔" active={tool === 'brush'} onClick={() => setTool('brush')}>
+      <MaskToolButton label={translate('components.canvas.node.image.image.mask.chrome.e5ddb044')} active={tool === 'brush'} onClick={() => setTool('brush')}>
         <HighlightOutlined />
       </MaskToolButton>
-      <MaskToolButton label="矩形选区" active={tool === 'rect'} onClick={() => setTool('rect')}>
+      <MaskToolButton label={translate('components.canvas.node.image.image.mask.chrome.f2764029')} active={tool === 'rect'} onClick={() => setTool('rect')}>
         <BorderOutlined />
       </MaskToolButton>
-      <MaskToolButton label="橡皮擦" active={tool === 'eraser'} onClick={() => setTool('eraser')}>
+      <MaskToolButton label={translate('components.canvas.node.image.image.mask.chrome.a5b362c6')} active={tool === 'eraser'} onClick={() => setTool('eraser')}>
         <ClearOutlined />
       </MaskToolButton>
       <span className="image-tool-bar__divider" />
-      <CanvasTooltip title="笔刷粗细" placement="bottom">
+      <CanvasTooltip title={translate('components.canvas.node.image.image.mask.chrome.b6b25eeb')} placement="bottom">
         <div className="image-tool-bar__brush image-lighting-slider">
           <ColumnWidthOutlined aria-hidden />
           <div className="image-lighting-slider__row">
@@ -135,14 +138,14 @@ export function ImageMaskTopToolbar({ nodeId }: { nodeId: string }) {
       </CanvasTooltip>
       <span className="image-tool-bar__divider" />
       <MaskToolButton
-        label="撤销"
+        label={translate('components.canvas.node.image.image.mask.chrome.041da4d4')}
         disabled={!mask?.canUndo()}
         onClick={() => { mask?.undo() }}
       >
         <UndoOutlined />
       </MaskToolButton>
       <MaskToolButton
-        label="重做"
+        label={translate('components.canvas.node.image.image.mask.chrome.57d02f90')}
         disabled={!mask?.canRedo()}
         onClick={() => { mask?.redo() }}
       >
@@ -168,6 +171,7 @@ function ImageMaskBottomToolbarInner({
   node: CanvasNode
   session: ImageEditSession
 }) {
+  const translate = useTranslation()
   const patchImageEditSession = useUiStore((state) => state.patchImageEditSession)
   const closeImageEditSession = useUiStore((state) => state.closeImageEditSession)
   const updateNodeData = useUiStore((state) => state.updateNodeData)
@@ -318,8 +322,8 @@ function ImageMaskBottomToolbarInner({
 
   const countItems = useMemo(() => EXPAND_COUNTS.map((item) => ({
     key: String(item),
-    label: `${item}张`
-  })), [])
+    label: translate('components.canvas.node.image.image.mask.chrome.b74d2b6a', { p0: (item) ?? '' })
+  })), [translate])
 
   const ratioLabel = CROP_ASPECT_RATIOS.find((item) => item.value === aspectRatio)?.label
     ?? aspectRatio
@@ -327,20 +331,20 @@ function ImageMaskBottomToolbarInner({
   const submit = async () => {
     if (busyRef.current) return
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源图片')
+      message.warning(translate('components.canvas.node.image.image.mask.chrome.9657b90a'))
       return
     }
     if (!(canvasEdit.active && wholeImage && isRepaint) && !mask?.hasPaint()) {
-      message.warning(isRepaint ? '请先涂抹需要重绘的区域' : '请先涂抹需要擦除的区域')
+      message.warning(isRepaint ? translate('components.canvas.node.image.image.mask.chrome.d3d418ef') : translate('components.canvas.node.image.image.mask.chrome.5096c272'))
       return
     }
     if (isRepaint && !prompt.trim()) {
-      message.warning('请填写重绘描述')
+      message.warning(translate('components.canvas.node.image.image.mask.chrome.d01449bf'))
       return
     }
     const maskCanvas = mask?.getMaskCanvas()
     if (!(canvasEdit.active && wholeImage && isRepaint) && !maskCanvas) {
-      message.warning('蒙版尚未就绪，请稍后再试')
+      message.warning(translate('components.canvas.node.image.image.mask.chrome.bf3cb500'))
       return
     }
     busyRef.current = true
@@ -348,11 +352,11 @@ function ImageMaskBottomToolbarInner({
     let pendingNodeId = ''
     try {
       if (canvasEdit.active) {
-        if (canvasEdit.disabledReason || !canvasModel || !canvasEdit.project || !canvasEdit.uploadResource) throw new Error(canvasEdit.disabledReason || canvasEdit.error || '当前工具没有可用的图片编辑模型')
+        if (canvasEdit.disabledReason || !canvasModel || !canvasEdit.project || !canvasEdit.uploadResource) throw new Error(canvasEdit.disabledReason || canvasEdit.error || translate('components.canvas.node.image.image.mask.chrome.8d5995a4'))
         pendingNodeId = canvasEdit.reserve({
           modelCode: canvasModel.modelCode, funcCode, capabilityCode,
           expectedImageCount: canvasRequestSettings.expectedImageCount,
-          label: isRepaint ? '重绘' : '擦除', purpose: isRepaint ? 'repaint' : 'erase',
+          label: isRepaint ? translate('components.canvas.node.image.image.mask.chrome.e8580977') : translate('components.canvas.node.image.image.mask.chrome.60688bfb'), purpose: isRepaint ? 'repaint' : 'erase',
           prompt: canvasRequestSettings.prompt
         })
         closeImageEditSession(session)
@@ -383,12 +387,12 @@ function ImageMaskBottomToolbarInner({
           },
           expectedImageCount: canvasRequestSettings.expectedImageCount,
           ...(canvasRequestSettings.size ? { size: canvasRequestSettings.size } : {}),
-          label: isRepaint ? '重绘' : '擦除',
+          label: isRepaint ? translate('components.canvas.node.image.image.mask.chrome.e8580977') : translate('components.canvas.node.image.image.mask.chrome.60688bfb'),
           purpose: isRepaint ? 'repaint' : 'erase',
           prompt: canvasRequestSettings.prompt,
           targetId: pendingNodeId
         })
-        if (!ok) useUiStore.getState().updateNodeData(pendingNodeId, { status: 'failed', errorMessage: '图片编辑提交失败' })
+        if (!ok) useUiStore.getState().updateNodeData(pendingNodeId, { status: 'failed', errorMessage: translate('components.canvas.node.image.image.mask.chrome.38c3a04c') })
         return
       }
       const file = await buildMaskedEditReferenceFile(
@@ -410,11 +414,11 @@ function ImageMaskBottomToolbarInner({
       })
 
       const editPrompt = isRepaint
-        ? `请仅重绘图中品红色半透明标记区域：${prompt.trim()}。保持未标记区域完全不变，风格与光影连贯。清晰度 ${quality}，比例 ${ratioLabel}。`
-        : `请擦除图中品红色半透明标记区域的内容，自然修补背景与周围纹理，不要改变未标记区域。清晰度 ${quality}，比例 ${ratioLabel}。`
+        ? translate('components.canvas.node.image.image.mask.chrome.20468be6', { p0: (prompt.trim()) ?? '', p1: (quality) ?? '', p2: (ratioLabel) ?? '' })
+        : translate('components.canvas.node.image.image.mask.chrome.b32b269a', { p0: (quality) ?? '', p1: (ratioLabel) ?? '' })
       const ok = await actions.edit(
         editPrompt,
-        isRepaint ? '重绘' : '擦除',
+        isRepaint ? translate('components.canvas.node.image.image.mask.chrome.e8580977') : translate('components.canvas.node.image.image.mask.chrome.60688bfb'),
         isRepaint ? 'repaint' : 'erase',
         { referenceImage: markedUrl }
       )
@@ -437,9 +441,9 @@ function ImageMaskBottomToolbarInner({
     } catch (error: unknown) {
       if (pendingNodeId) {
         canvasEdit.release(pendingNodeId)
-        useUiStore.getState().updateNodeData(pendingNodeId, { status: 'failed', errorMessage: (error as Error)?.message || '图片编辑提交失败' })
+        useUiStore.getState().updateNodeData(pendingNodeId, { status: 'failed', errorMessage: (error as Error)?.message || translate('components.canvas.node.image.image.mask.chrome.38c3a04c') })
       }
-      message.error((error as Error)?.message || (isRepaint ? '重绘失败' : '擦除失败'))
+      message.error((error as Error)?.message || (isRepaint ? translate('components.canvas.node.image.image.mask.chrome.d39e9890') : translate('components.canvas.node.image.image.mask.chrome.89aedce3')))
     } finally {
       busyRef.current = false
       setBusy(false)
@@ -453,17 +457,17 @@ function ImageMaskBottomToolbarInner({
           open={modelOpen}
           onOpenChange={setModelOpen}
           placement="top"
-          ariaLabel="图片编辑模型"
+          ariaLabel={translate('components.canvas.node.image.image.mask.chrome.93e7ce2d')}
           activeKey={canvasModel?.modelCode}
           items={compatibleModels.map((item) => ({ key: item.modelCode, label: `${item.modelName}${item.providerName ? ` · ${item.providerName}` : ''}` }))}
           onSelect={(key) => patchOptions({ modelCode: key })}
-          trigger={<StudioComposerChip label={canvasModel?.modelName ?? (canvasEdit.loading || !sourceSize ? '读取模型中' : '当前原图尺寸没有兼容模型')} active={modelOpen} />}
+          trigger={<StudioComposerChip label={canvasModel?.modelName ?? (canvasEdit.loading || !sourceSize ? translate('components.canvas.node.image.image.mask.chrome.f82d4cf8') : translate('components.canvas.node.image.image.mask.chrome.78d53c64'))} active={modelOpen} />}
         />
         {wholeImage && isRepaint && canvasQualityOptions.length ? <CanvasDropdownPopover
           open={qualityOpen}
           onOpenChange={setQualityOpen}
           placement="top"
-          ariaLabel="清晰度"
+          ariaLabel={translate('components.canvas.node.image.image.mask.chrome.fc11012b')}
           activeKey={canvasQuality}
           items={canvasQualityOptions.map((item) => ({ key: item.value, label: item.label }))}
           onSelect={(key) => patchOptions({ quality: key })}
@@ -473,11 +477,11 @@ function ImageMaskBottomToolbarInner({
           open={countOpen}
           onOpenChange={setCountOpen}
           placement="top"
-          ariaLabel="生成数量"
+          ariaLabel={translate('components.canvas.node.image.image.mask.chrome.41e9ed8a')}
           activeKey={String(canvasCount)}
           items={canvasCountOptions.map((item) => ({ key: String(item.value), label: item.label }))}
           onSelect={(key) => patchOptions({ count: Number(key) })}
-          trigger={<StudioComposerChip label={`${canvasCount}张`} active={countOpen} />}
+          trigger={<StudioComposerChip label={translate('components.canvas.node.image.image.mask.chrome.b74d2b6a', { p0: (canvasCount) ?? '' })} active={countOpen} />}
         />
         <StudioCreditSendButton
           credits={displayedCredits}
@@ -486,14 +490,14 @@ function ImageMaskBottomToolbarInner({
           pendingQuote={quotedCredits == null}
           estimateLoading={canvasQuote.loading}
           showCredits={Boolean(canvasModel)}
-          estimateError={canvasQuote.error || (canvasQuote.quote?.matched === false ? '当前参数没有可用计费规则' : '')}
+          estimateError={canvasQuote.error || (canvasQuote.quote?.matched === false ? translate('components.canvas.node.image.image.mask.chrome.33e56812') : '')}
           quoteStatus={canvasQuote.status}
 
           hasContent={isRepaint ? Boolean(prompt.trim()) : true}
           mode="agent"
           loading={busy}
           disabled={Boolean(canvasEdit.disabledReason) || !canvasModel || canvasQuote.quote?.matched === false || (!(wholeImage && isRepaint) && !mask?.hasPaint())}
-          disabledReason={canvasEdit.disabledReason || (!canvasModel ? (canvasEdit.error || (!sourceSize ? '正在读取原图尺寸' : '当前原图尺寸没有兼容模型')) : canvasQuote.quote?.matched === false ? '当前参数没有可用计费规则' : !(wholeImage && isRepaint) && !mask?.hasPaint() ? '请先涂抹编辑区域' : undefined)}
+          disabledReason={canvasEdit.disabledReason || (!canvasModel ? (canvasEdit.error || (!sourceSize ? translate('components.canvas.node.image.image.mask.chrome.20f136e4') : translate('components.canvas.node.image.image.mask.chrome.78d53c64'))) : canvasQuote.quote?.matched === false ? translate('components.canvas.node.image.image.mask.chrome.33e56812') : !(wholeImage && isRepaint) && !mask?.hasPaint() ? translate('components.canvas.node.image.image.mask.chrome.22a57a0a') : undefined)}
           className="composer__send"
           onSend={() => { void submit() }}
         />
@@ -502,7 +506,7 @@ function ImageMaskBottomToolbarInner({
         open={modelOpen}
         onOpenChange={setModelOpen}
         placement="top"
-        ariaLabel="模型"
+        ariaLabel={translate('components.canvas.node.image.image.mask.chrome.17775bee')}
         activeKey={model}
         items={modelItems}
         onSelect={(key) => patchOptions({ provider: key })}
@@ -512,7 +516,7 @@ function ImageMaskBottomToolbarInner({
         open={ratioOpen}
         onOpenChange={setRatioOpen}
         placement="top"
-        ariaLabel="宽高比"
+        ariaLabel={translate('components.canvas.node.image.image.mask.chrome.1f5ddb3c')}
         activeKey={aspectRatio}
         items={ratioItems}
         onSelect={(key) => {
@@ -531,7 +535,7 @@ function ImageMaskBottomToolbarInner({
         open={qualityOpen}
         onOpenChange={setQualityOpen}
         placement="top"
-        ariaLabel="清晰度"
+        ariaLabel={translate('components.canvas.node.image.image.mask.chrome.fc11012b')}
         activeKey={quality}
         items={qualityItems}
         onSelect={(key) => patchOptions({ quality: key })}
@@ -541,11 +545,11 @@ function ImageMaskBottomToolbarInner({
         open={countOpen}
         onOpenChange={setCountOpen}
         placement="top"
-        ariaLabel="生成数量"
+        ariaLabel={translate('components.canvas.node.image.image.mask.chrome.41e9ed8a')}
         activeKey={String(count)}
         items={countItems}
         onSelect={(key) => patchOptions({ count: Number(key) })}
-        trigger={<StudioComposerChip label={`${count}张`} active={countOpen} />}
+        trigger={<StudioComposerChip label={translate('components.canvas.node.image.image.mask.chrome.b74d2b6a', { p0: (count) ?? '' })} active={countOpen} />}
       />
       <StudioCreditSendButton
         credits={credits}
@@ -573,12 +577,12 @@ function ImageMaskBottomToolbarInner({
 
   return (
     <div className="image-mask-bottom image-mask-bottom--repaint image-tool-bar--chrome nodrag nowheel">
-      {canvasEdit.active ? <button type="button" aria-pressed={wholeImage} onClick={() => setWholeImage((current) => !current)}>{wholeImage ? '整图重绘' : '区域重绘'}</button> : null}
+      {canvasEdit.active ? <button type="button" aria-pressed={wholeImage} onClick={() => setWholeImage((current) => !current)}>{wholeImage ? translate('components.canvas.node.image.image.mask.chrome.ca06efc0') : translate('components.canvas.node.image.image.mask.chrome.17c76657')}</button> : null}
       <textarea
         className="image-mask-bottom__prompt"
         rows={2}
         maxLength={1200}
-        placeholder="开始你的设计"
+        placeholder={translate('components.canvas.node.image.image.mask.chrome.74b56694')}
         value={prompt}
         onChange={(event) => patchImageEditSession({ repaintPrompt: event.target.value })}
       />

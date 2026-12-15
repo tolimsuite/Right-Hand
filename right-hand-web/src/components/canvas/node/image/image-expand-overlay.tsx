@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { message } from 'antd'
 import {
@@ -53,6 +54,7 @@ function ImageExpandOverlayInner({
   node: CanvasNode
   session: ImageEditSession
 }) {
+  const translate = useTranslation()
   const patchImageEditSession = useUiStore((state) => state.patchImageEditSession)
   const dragRef = useRef<{
     handle: CropHandle
@@ -103,7 +105,7 @@ function ImageExpandOverlayInner({
   }, [patchImageEditSession, session.rect])
 
   return (
-    <div className={`image-expand-overlay nodrag nopan${showGrid ? ' is-dragging' : ''}`} aria-label="扩图框">
+    <div className={`image-expand-overlay nodrag nopan${showGrid ? ' is-dragging' : ''}`} aria-label={translate('components.canvas.node.image.image.expand.overlay.a02750a3')}>
       <div
         className="image-expand-overlay__frame"
         style={{
@@ -130,7 +132,7 @@ function ImageExpandOverlayInner({
             key={handle}
             type="button"
             className={`image-expand-overlay__handle is-${handle}`}
-            aria-label={`拖拽扩图${handle}`}
+            aria-label={translate('components.canvas.node.image.image.expand.overlay.e130e87b', { p0: (handle) ?? '' })}
             onPointerDown={(event) => beginDrag(handle, event)}
           />
         ))}
@@ -153,6 +155,7 @@ function ImageExpandToolbarInner({
   node: CanvasNode
   session: ImageEditSession
 }) {
+  const translate = useTranslation()
   const patchImageEditSession = useUiStore((state) => state.patchImageEditSession)
   const closeImageEditSession = useUiStore((state) => state.closeImageEditSession)
   const actions = useImageActions(node)
@@ -202,12 +205,12 @@ function ImageExpandToolbarInner({
   const canvasCount = canvasCountOptions.some((item) => item.value === count)
     ? count
     : canvasCountOptions.find((item) => item.value === canvasCapability.defaultOutputCount)?.value ?? canvasCountOptions[0]?.value ?? 1
-  const targetError = !target ? '正在读取原图尺寸'
+  const targetError = !target ? translate('components.canvas.node.image.image.expand.overlay.20f136e4')
     : target.targetWidth < 1 || target.targetHeight < 1 || target.sourceX < 0 || target.sourceY < 0
       || target.sourceX + sourceSize!.width > target.targetWidth || target.sourceY + sourceSize!.height > target.targetHeight
       || (target.targetWidth === sourceSize!.width && target.targetHeight === sourceSize!.height)
       || target.targetWidth > 32000 || target.targetHeight > 32000 || target.targetWidth * target.targetHeight > 20_000_000
-      ? '扩图边界必须包含原图、至少扩展一边，且不超过 2000 万像素' : ''
+      ? translate('components.canvas.node.image.image.expand.overlay.49c7ff9d') : ''
   const canvasRequestSettings = buildCanvasImageEditOutputSettings({
     operation: 'EXPAND',
     count: canvasCount,
@@ -268,8 +271,8 @@ function ImageExpandToolbarInner({
     []
   )
   const countOptions = useMemo(
-    () => EXPAND_COUNTS.map((item) => ({ value: String(item), label: `${item}张` })),
-    []
+    () => EXPAND_COUNTS.map((item) => ({ value: String(item), label: translate('components.canvas.node.image.image.expand.overlay.b74d2b6a', { p0: (item) ?? '' }) })),
+    [translate]
   )
 
   const submit = async () => {
@@ -279,11 +282,11 @@ function ImageExpandToolbarInner({
     let pendingNodeId = ''
     try {
       if (canvasEdit.active) {
-        if (canvasEdit.disabledReason || !canvasModel || !canvasEdit.project || !target || targetError) throw new Error(canvasEdit.disabledReason || targetError || canvasEdit.error || '暂无可用的扩图模型')
+        if (canvasEdit.disabledReason || !canvasModel || !canvasEdit.project || !target || targetError) throw new Error(canvasEdit.disabledReason || targetError || canvasEdit.error || translate('components.canvas.node.image.image.expand.overlay.8470263b'))
         pendingNodeId = canvasEdit.reserve({
           modelCode: canvasModel.modelCode, funcCode: 'canvas.image.expand', capabilityCode: 'image_outpainting',
           expectedImageCount: canvasRequestSettings.expectedImageCount,
-          label: '扩图', purpose: 'outpaint', prompt: canvasRequestSettings.prompt
+          label: translate('components.canvas.node.image.image.expand.overlay.ffe5ce19'), purpose: 'outpaint', prompt: canvasRequestSettings.prompt
         })
         closeImageEditSession()
         const source = sourceResourceId || String((await canvasEdit.ensureSourceResource()).resourceId)
@@ -297,25 +300,25 @@ function ImageExpandToolbarInner({
         const ok = await canvasEdit.submit({
           modelCode: canvasModel.modelCode, funcCode: 'canvas.image.expand', capabilityCode: 'image_outpainting',
           imageEdit: { operation: 'EXPAND', expand: target }, expectedImageCount: canvasRequestSettings.expectedImageCount,
-          label: '扩图', purpose: 'outpaint', prompt: canvasRequestSettings.prompt, targetId: pendingNodeId
+          label: translate('components.canvas.node.image.image.expand.overlay.ffe5ce19'), purpose: 'outpaint', prompt: canvasRequestSettings.prompt, targetId: pendingNodeId
         })
-        if (!ok) useUiStore.getState().updateNodeData(pendingNodeId, { status: 'failed', errorMessage: '扩图提交失败' })
+        if (!ok) useUiStore.getState().updateNodeData(pendingNodeId, { status: 'failed', errorMessage: translate('components.canvas.node.image.image.expand.overlay.d381d87e') })
         return
       }
-      const finenessLabel = EXPAND_FINENESS.find((item) => item.value === fineness)?.label ?? '中'
-      const ratioLabel = CROP_ASPECT_RATIOS.find((item) => item.value === aspectRatio)?.label ?? '原图比例'
+      const finenessLabel = EXPAND_FINENESS.find((item) => item.value === fineness)?.label ?? translate('components.canvas.node.image.image.expand.overlay.c8eeaaf9')
+      const ratioLabel = CROP_ASPECT_RATIOS.find((item) => item.value === aspectRatio)?.label ?? translate('components.canvas.node.image.image.expand.overlay.9926bf3c')
       const ok = await actions.edit(
-        `对图片进行扩图，目标比例 ${ratioLabel}，清晰度 ${quality}，精细度${finenessLabel}，自然延展背景与边缘，保持主体一致。`,
-        '扩图',
+        translate('components.canvas.node.image.image.expand.overlay.8090e67d', { p0: (ratioLabel) ?? '', p1: (quality) ?? '', p2: (finenessLabel) ?? '' }),
+        translate('components.canvas.node.image.image.expand.overlay.ffe5ce19'),
         'outpaint'
       )
       if (ok) closeImageEditSession(session)
     } catch (reason: unknown) {
       if (pendingNodeId) {
         canvasEdit.release(pendingNodeId)
-        useUiStore.getState().updateNodeData(pendingNodeId, { status: 'failed', errorMessage: reason instanceof Error ? reason.message : '扩图提交失败' })
+        useUiStore.getState().updateNodeData(pendingNodeId, { status: 'failed', errorMessage: reason instanceof Error ? reason.message : translate('components.canvas.node.image.image.expand.overlay.d381d87e') })
       }
-      message.error(reason instanceof Error ? reason.message : '扩图提交失败')
+      message.error(reason instanceof Error ? reason.message : translate('components.canvas.node.image.image.expand.overlay.d381d87e'))
     } finally {
       busyRef.current = false
       setBusy(false)
@@ -327,8 +330,8 @@ function ImageExpandToolbarInner({
     { key: 'PRO', label: 'PRO' }
   ]
 
-  const ratioLabel = CROP_ASPECT_RATIOS.find((item) => item.value === aspectRatio)?.label ?? '原图比例'
-  const finenessLabel = EXPAND_FINENESS.find((item) => item.value === fineness)?.label ?? '中'
+  const ratioLabel = CROP_ASPECT_RATIOS.find((item) => item.value === aspectRatio)?.label ?? translate('components.canvas.node.image.image.expand.overlay.9926bf3c')
+  const finenessLabel = EXPAND_FINENESS.find((item) => item.value === fineness)?.label ?? translate('components.canvas.node.image.image.expand.overlay.c8eeaaf9')
 
   const closeOthers = (keep: 'model' | 'ratio' | 'quality' | 'count' | 'fineness') => {
     if (keep !== 'model') setModelOpen(false)
@@ -340,26 +343,26 @@ function ImageExpandToolbarInner({
 
   return (
     <div className="image-tool-bar image-tool-bar--expand image-tool-bar--chrome">
-      <button type="button" aria-label="取消扩图" onClick={() => closeImageEditSession()}>
+      <button type="button" aria-label={translate('components.canvas.node.image.image.expand.overlay.a2377f7b')} onClick={() => closeImageEditSession()}>
         <CloseOutlined />
       </button>
       <span className="image-tool-bar__divider" />
       {canvasEdit.active ? <>
         <CanvasDropdownPopover
-          open={modelOpen} onOpenChange={setModelOpen} placement="top" ariaLabel="扩图模型"
+          open={modelOpen} onOpenChange={setModelOpen} placement="top" ariaLabel={translate('components.canvas.node.image.image.expand.overlay.11334aba')}
           activeKey={canvasModel?.modelCode ?? ''}
           items={compatibleModels.map((item) => ({ key: item.modelCode, label: `${item.modelName}${item.providerName ? ` · ${item.providerName}` : ''}` }))}
           onSelect={(key) => patchOptions({ modelCode: key })}
-          trigger={<StudioComposerChip label={canvasModel?.modelName ?? (canvasEdit.loading || !target ? '读取模型中' : '当前目标尺寸没有兼容模型')} active={modelOpen} />}
+          trigger={<StudioComposerChip label={canvasModel?.modelName ?? (canvasEdit.loading || !target ? translate('components.canvas.node.image.image.expand.overlay.f82d4cf8') : translate('components.canvas.node.image.image.expand.overlay.1c374e99'))} active={modelOpen} />}
         />
         <CanvasDropdownPopover
-          open={countOpen} onOpenChange={setCountOpen} placement="top" ariaLabel="扩图张数"
+          open={countOpen} onOpenChange={setCountOpen} placement="top" ariaLabel={translate('components.canvas.node.image.image.expand.overlay.514576e8')}
           activeKey={String(canvasCount)}
           items={canvasCountOptions.map((item) => ({ key: String(item.value), label: item.label }))}
           onSelect={(key) => patchOptions({ count: Number(key) })}
-          trigger={<StudioComposerChip label={`${canvasCount}张`} active={countOpen} />}
+          trigger={<StudioComposerChip label={translate('components.canvas.node.image.image.expand.overlay.b74d2b6a', { p0: (canvasCount) ?? '' })} active={countOpen} />}
         />
-        <span role="status">{target ? `${target.targetWidth} × ${target.targetHeight}` : '读取原图中'}</span>
+        <span role="status">{target ? `${target.targetWidth} × ${target.targetHeight}` : translate('components.canvas.node.image.image.expand.overlay.eec59a6f')}</span>
         {targetError && target ? <span role="alert">{targetError}</span> : null}
         <StudioCreditSendButton
           credits={displayedCredits}
@@ -368,12 +371,12 @@ function ImageExpandToolbarInner({
           pendingQuote={quotedCredits == null}
           estimateLoading={canvasQuote.loading}
           showCredits={Boolean(canvasModel)}
-          estimateError={canvasQuote.error || (canvasQuote.quote?.matched === false ? '当前参数没有可用计费规则' : '')}
+          estimateError={canvasQuote.error || (canvasQuote.quote?.matched === false ? translate('components.canvas.node.image.image.expand.overlay.33e56812') : '')}
           quoteStatus={canvasQuote.status}
 
           hasContent mode="agent" loading={busy} className="composer__send"
           disabled={Boolean(canvasEdit.disabledReason) || !canvasModel || Boolean(targetError) || canvasQuote.quote?.matched === false}
-          disabledReason={canvasEdit.disabledReason || (!canvasModel ? (canvasEdit.error || (!target ? '正在读取原图尺寸' : '当前目标尺寸没有兼容模型')) : targetError || (canvasQuote.quote?.matched === false ? '当前参数没有可用计费规则' : undefined))}
+          disabledReason={canvasEdit.disabledReason || (!canvasModel ? (canvasEdit.error || (!target ? translate('components.canvas.node.image.image.expand.overlay.20f136e4') : translate('components.canvas.node.image.image.expand.overlay.1c374e99'))) : targetError || (canvasQuote.quote?.matched === false ? translate('components.canvas.node.image.image.expand.overlay.33e56812') : undefined))}
           onSend={() => { void submit() }}
         />
       </> : <>
@@ -384,14 +387,14 @@ function ImageExpandToolbarInner({
           setModelOpen(open)
         }}
         placement="top"
-        ariaLabel="模型"
+        ariaLabel={translate('components.canvas.node.image.image.expand.overlay.17775bee')}
         activeKey={model}
         items={modelItems}
         onSelect={(key) => patchOptions({ provider: key })}
         trigger={<StudioComposerChip label={model} active={modelOpen} />}
       />
       <ImageToolParamPopover
-        label="比例"
+        label={translate('components.canvas.node.image.image.expand.overlay.e0b9174a')}
         open={ratioOpen}
         onOpenChange={(open) => {
           closeOthers('ratio')
@@ -406,7 +409,7 @@ function ImageExpandToolbarInner({
         )}
       >
         <ImageExpandParamSelect
-          ariaLabel="扩图比例"
+          ariaLabel={translate('components.canvas.node.image.image.expand.overlay.5fbe3be9')}
           value={aspectRatio}
           options={ratioOptions}
           onChange={(value) => {
@@ -419,7 +422,7 @@ function ImageExpandToolbarInner({
         />
       </ImageToolParamPopover>
       <ImageToolParamPopover
-        label="清晰度"
+        label={translate('components.canvas.node.image.image.expand.overlay.fc11012b')}
         open={qualityOpen}
         onOpenChange={(open) => {
           closeOthers('quality')
@@ -428,30 +431,30 @@ function ImageExpandToolbarInner({
         trigger={<StudioComposerChip label={quality} active={qualityOpen} />}
       >
         <ImageExpandParamSelect
-          ariaLabel="扩图清晰度"
+          ariaLabel={translate('components.canvas.node.image.image.expand.overlay.41a52a43')}
           value={quality}
           options={qualityOptions}
           onChange={(value) => patchOptions({ quality: value })}
         />
       </ImageToolParamPopover>
       <ImageToolParamPopover
-        label="张数"
+        label={translate('components.canvas.node.image.image.expand.overlay.b1e59a99')}
         open={countOpen}
         onOpenChange={(open) => {
           closeOthers('count')
           setCountOpen(open)
         }}
-        trigger={<StudioComposerChip label={`${count}张`} active={countOpen} />}
+        trigger={<StudioComposerChip label={translate('components.canvas.node.image.image.expand.overlay.b74d2b6a', { p0: (count) ?? '' })} active={countOpen} />}
       >
         <ImageExpandParamSelect
-          ariaLabel="扩图张数"
+          ariaLabel={translate('components.canvas.node.image.image.expand.overlay.514576e8')}
           value={String(count)}
           options={countOptions}
           onChange={(value) => patchOptions({ count: Number(value) })}
         />
       </ImageToolParamPopover>
       <ImageToolParamPopover
-        label="精细度"
+        label={translate('components.canvas.node.image.image.expand.overlay.f902a793')}
         open={finenessOpen}
         onOpenChange={(open) => {
           closeOthers('fineness')
@@ -459,7 +462,7 @@ function ImageExpandToolbarInner({
         }}
         trigger={<StudioComposerChip label={finenessLabel} active={finenessOpen} />}
       >
-        <div className="image-tool-param-panel__segmented" role="group" aria-label="扩图精细度">
+        <div className="image-tool-param-panel__segmented" role="group" aria-label={translate('components.canvas.node.image.image.expand.overlay.7a7e456e')}>
           {EXPAND_FINENESS.map((item) => (
             <button
               key={item.value}

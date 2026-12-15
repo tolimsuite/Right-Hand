@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Button } from 'antd'
 import type { AssistantSessionSnapshot } from '@/types/assistant-api'
@@ -10,42 +11,43 @@ import type { AssistantEffectHandler } from '@/types/assistant-effects'
 import { AssistantEffectAction } from './assistant-effect-action'
 
 export function AssistantStepHistory({ snapshot, store, onLocateTarget }: { snapshot: AssistantSessionSnapshot; store: AssistantSessionStore; onLocateTarget?: AssistantEffectHandler }) {
+  const translate = useTranslation()
   const runIds = [...new Set([snapshot.activeRun?.runId, ...[...snapshot.messages].reverse().map((item) => item.runId)].filter((id): id is string => !!id))]
   const [selected, setSelected] = useState('')
   const runId = runIds.includes(selected) ? selected : runIds[0]
   if (!runId) return null
-  return <section aria-label="运行步骤历史" className="flex flex-col gap-2">
-    {runIds.length > 1 ? <details><summary className="cursor-pointer text-xs">选择步骤所属轮次</summary><div className="flex flex-wrap gap-2">{runIds.map((id, index) => <Button key={id} size="small" type={id === runId ? 'primary' : 'default'} onClick={() => setSelected(id)}>{index === 0 ? '最近轮次' : '历史轮次 ' + index}</Button>)}</div></details> : null}
+  return <section aria-label={translate('components.assistant.assistant.step.history.8522d18b')} className="flex flex-col gap-2">
+    {runIds.length > 1 ? <details><summary className="cursor-pointer text-xs">{translate('components.assistant.assistant.step.history.4224c232')}</summary><div className="flex flex-wrap gap-2">{runIds.map((id, index) => <Button key={id} size="small" type={id === runId ? 'primary' : 'default'} onClick={() => setSelected(id)}>{index === 0 ? translate('components.assistant.assistant.step.history.677b9201') : translate('components.assistant.assistant.step.history.historyRound', { p0: index })}</Button>)}</div></details> : null}
     <StepList key={snapshot.sessionId + ':' + runId} snapshot={snapshot} store={store} runId={runId} onLocateTarget={onLocateTarget} />
   </section>
 }
 
 function StepList({ snapshot, store, runId, onLocateTarget }: { snapshot: AssistantSessionSnapshot; store: AssistantSessionStore; runId: string; onLocateTarget?: AssistantEffectHandler }) {
+  const translate = useTranslation()
   const history = useMemo(() => new AssistantStepHistoryStore(store.api, snapshot.sessionId, runId), [store, snapshot.sessionId, runId])
   const state = useSyncExternalStore(history.subscribe, history.getSnapshot, history.getSnapshot)
   useEffect(() => { history.activate(); return history.dispose }, [history])
   useEffect(() => { history.observe(snapshot) }, [history, snapshot])
   return <details onToggle={(event) => { if (event.currentTarget.open && !history.getSnapshot().loaded) void history.refresh() }}>
-    <summary className="cursor-pointer text-xs">运行步骤与恢复状态{state.items.length ? ' · 已读取 ' + state.items.length + ' 项' : ''}</summary>
+    <summary className="cursor-pointer text-xs">{state.items.length ? translate('components.assistant.assistant.step.history.summaryWithCount', { p0: state.items.length }) : translate('components.assistant.assistant.step.history.summary')}</summary>
     <div className="mt-2 flex flex-col gap-2">
-      <p className="text-xs">按最近步骤在前显示。历史页分别读取当时状态，刷新会核对最新一页；不会重试或执行步骤。</p>
-      {state.runStatus ? <p role="status" className="text-xs">本轮状态：{assistantExecutionStatus(state.runStatus)}</p> : null}
-      <p className="text-xs">步骤完成仅表示该步已执行。生成成功请以实际产物和画布节点为准。</p>
-      <Button size="small" loading={state.loading} onClick={() => void history.refresh()}>刷新步骤</Button>
+      <p className="text-xs">{translate('components.assistant.assistant.step.history.17c94a24')}</p>
+      {state.runStatus ? <p role="status" className="text-xs">{translate('components.assistant.assistant.step.history.67598fe9', { p0: (assistantExecutionStatus(state.runStatus)) ?? '' })}</p> : null}
+      <p className="text-xs">{translate('components.assistant.assistant.step.history.9a1aba40')}</p>
+      <Button size="small" loading={state.loading} onClick={() => void history.refresh()}>{translate('components.assistant.assistant.step.history.e571671d')}</Button>
       {state.error ? <p role="alert" className="text-xs">{state.error}</p> : null}
       <ol className="list-inside list-decimal space-y-3 text-xs leading-6">{state.items.map((step) => {
         const savedArtifactCount = assistantSavedArtifactCount(step.outputArtifactRefs)
         return <li key={step.stepId}>
-        {assistantOperationTitle(step.operationKind || step.stepKind)} · {assistantExecutionStatus(step.status)} · 第 {step.attemptNo} 次尝试
-        {step.toolCode ? <span className="block">工具：{step.toolCode}</span> : null}
-        {state.runStatus === 'STOPPED' && step.status === 'PREPARING' && step.providerAcceptanceState === 'NOT_SUBMITTED' && !step.mediaTaskId && !step.approvalId ? <p role="status">此轮已停止。以上为停止前的准备记录，未提交生成任务。</p> : null}
-        {step.providerAcceptanceState === 'UNKNOWN' ? <p role="status">上游是否受理尚待核实，请勿重复生成。</p> : null}
+        {translate('components.assistant.assistant.step.history.1ad14661', { p0: (assistantOperationTitle(step.operationKind || step.stepKind)) ?? '', p1: (assistantExecutionStatus(step.status)) ?? '', p2: (step.attemptNo) ?? '' })}{step.toolCode ? <span className="block">{translate('components.assistant.assistant.step.history.ea0c2824', { p0: (step.toolCode) ?? '' })}</span> : null}
+        {state.runStatus === 'STOPPED' && step.status === 'PREPARING' && step.providerAcceptanceState === 'NOT_SUBMITTED' && !step.mediaTaskId && !step.approvalId ? <p role="status">{translate('components.assistant.assistant.step.history.a0e3355f')}</p> : null}
+        {step.providerAcceptanceState === 'UNKNOWN' ? <p role="status">{translate('components.assistant.assistant.step.history.4edac630')}</p> : null}
         {step.safeMessage ? <p role="alert">{step.safeMessage}</p> : null}
-        {savedArtifactCount ? <span className="block">已保存 {savedArtifactCount} 项产物，可在产物列表打开。</span> : null}
+        {savedArtifactCount ? <span className="block">{translate('components.assistant.assistant.step.history.57991aaa', { p0: (savedArtifactCount) ?? '' })}</span> : null}
         {step.effects?.map((effect) => <AssistantEffectAction key={effect.effectId} effect={effect} onLocateTarget={onLocateTarget} />)}
       </li>})}</ol>
-      {state.loaded && !state.items.length ? <p className="text-xs">此轮尚无步骤记录。</p> : null}
-      {state.nextCursor ? <Button size="small" loading={state.loading} onClick={() => void history.more()}>加载更早步骤</Button> : null}
+      {state.loaded && !state.items.length ? <p className="text-xs">{translate('components.assistant.assistant.step.history.ceb4b5c9')}</p> : null}
+      {state.nextCursor ? <Button size="small" loading={state.loading} onClick={() => void history.more()}>{translate('components.assistant.assistant.step.history.3aca72ac')}</Button> : null}
     </div>
   </details>
 }

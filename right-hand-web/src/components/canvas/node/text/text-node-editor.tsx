@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { message } from 'antd'
 import { useUiStore } from '@/stores/canvas/ui'
@@ -36,6 +37,7 @@ export function TextNodeEditor({
   selected: boolean
   onExpand: () => void
 }) {
+  const translate = useTranslation()
   const editorRef = useRef<HTMLDivElement>(null)
   const draftRef = useRef(text)
   const timerRef = useRef<number | null>(null)
@@ -101,8 +103,8 @@ export function TextNodeEditor({
       if (!editor) return
       if (detail.command.type === 'copy') {
         void navigator.clipboard.writeText(draftRef.current).then(
-          () => message.success('文本已复制'),
-          () => message.error('复制失败，请检查浏览器剪贴板权限')
+          () => message.success(translate('components.canvas.node.text.text.node.editor.061a96cd')),
+          () => message.error(translate('components.canvas.node.text.text.node.editor.c6b6c69f'))
         )
         return
       }
@@ -157,11 +159,11 @@ export function TextNodeEditor({
       <div
         ref={editorRef}
         role="textbox"
-        aria-label="文本正文"
+        aria-label={translate('components.canvas.node.text.text.node.editor.e4659f88')}
         aria-multiline="true"
         contentEditable={editing}
         suppressContentEditableWarning
-        className={`text-node-editor__content h-full min-h-0 w-full overflow-y-auto whitespace-pre-wrap break-words rounded-md text-sm leading-6 text-[var(--ant-color-text)] outline-none empty:before:pointer-events-none empty:before:text-[var(--ant-color-text-secondary)] empty:before:content-['输入正文…'] [&_h1]:my-1 [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:my-1 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:my-1 [&_h3]:text-base [&_h3]:font-semibold [&_hr]:my-2 [&_hr]:border-0 [&_hr]:border-t [&_hr]:border-[var(--ant-color-border-secondary)] [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:my-1 [&_ul]:list-disc [&_ul]:pl-5${editing ? ' nodrag nowheel is-editing' : ''}`}
+        className={translate('components.canvas.node.text.text.node.editor.de3bfbce', { p0: editing ? ' nodrag nowheel is-editing' : '' })}
         onFocus={() => {
           if (transactionOpenRef.current) return
           useUiStore.getState().beginGraphTransaction()
@@ -186,12 +188,11 @@ export function TextNodeEditor({
         }}
       />
       <button type="button" className="script-node-preview__view nodrag"
-        aria-label="查看文本正文"
+        aria-label={translate('components.canvas.node.text.text.node.editor.f30888bc')}
         onPointerDown={(event) => event.stopPropagation()}
         onDoubleClick={(event) => event.stopPropagation()}
         onClick={(event) => { event.stopPropagation(); expand() }}>
-        查看 →
-      </button>
+        {translate('components.canvas.node.text.text.node.editor.4908ca45')}</button>
     </div>
   )
 }

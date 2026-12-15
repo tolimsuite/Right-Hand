@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useI18n, useTranslation } from '@/locales'
 import {
   AppstoreOutlined,
   CheckOutlined,
@@ -45,34 +46,20 @@ import './canvas-project-panel-styles'
 
 type PanelTab = 'members' | 'node' | 'history' | 'limits' | 'access' | 'shares' | 'settings'
 
-const CAPACITY_LABELS: Record<string, string> = {
-  maxProjectsPerOwner: '可创建画布数',
-  maxNodesPerWorkspace: '单画布节点数',
-  maxMembersPerProject: '项目成员数',
-  maxOnlineEditors: '同时在线编辑人数'
+const CAPACITY_LABEL_KEYS: Record<string, string> = {
+  maxProjectsPerOwner: 'components.canvas.canvas.project.panel.f7e68c78',
+  maxNodesPerWorkspace: 'components.canvas.canvas.project.panel.70034ca2',
+  maxMembersPerProject: 'components.canvas.canvas.project.panel.9b6721eb',
+  maxOnlineEditors: 'components.canvas.canvas.project.panel.ba445a3b'
 }
 
-const ACCESS_STATUS_LABELS: Record<CanvasInvite['status'] | CanvasShare['status'], string> = {
-  ACTIVE: '生效中',
-  REVOKED: '已撤销',
-  EXPIRED: '已过期'
+const ACCESS_STATUS_LABEL_KEYS: Record<CanvasInvite['status'] | CanvasShare['status'], string> = {
+  ACTIVE: 'components.canvas.canvas.project.panel.6b6413f8',
+  REVOKED: 'components.canvas.canvas.project.panel.d8153db4',
+  EXPIRED: 'components.canvas.canvas.project.panel.3669ceee'
 }
 
-function dateText(value?: string | null): string {
-  if (!value) return '--'
-  const date = new Date(value.replace(/-/g, '/'))
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('zh-CN', { hour12: false })
-}
-
-function collaborationStatusText(runtime: CanvasProjectWorkspaceRuntime): string {
-  if (runtime.collaborationStatus === 'connected') return '实时协作已连接'
-  if (runtime.collaborationStatus === 'reconnecting') return '实时协作重连中'
-  if (runtime.collaborationStatus === 'paused') return '实时协作已暂停'
-  if (runtime.collaborationStatus === 'connecting') return '实时协作连接中'
-  return '协作通道待连接'
-}
-
-async function writeClipboardText(value: string) {
+async function writeClipboardText(value: string, translate: ReturnType<typeof useTranslation>) {
   try {
     await navigator.clipboard.writeText(value)
   } catch {
@@ -85,18 +72,23 @@ async function writeClipboardText(value: string) {
     input.select()
     const copied = document.execCommand('copy')
     input.remove()
-    if (!copied) throw new Error('复制失败')
+    if (!copied) throw new Error(translate('components.canvas.canvas.project.panel.d84a4a0c'))
   }
 }
 
-async function copySecretLink(kind: 'invite' | 'share', token: string, feedback: { success: (text: string) => unknown; error: (text: string) => unknown }) {
+async function copySecretLink(
+  kind: 'invite' | 'share',
+  token: string,
+  feedback: { success: (text: string) => unknown; error: (text: string) => unknown },
+  translate: ReturnType<typeof useTranslation>
+) {
   const path = kind === 'invite' ? '/canvas/invite' : '/canvas/share'
   const link = `${window.location.origin}${withAppBasePath(path)}#token=${encodeURIComponent(token)}`
   try {
-    await writeClipboardText(link)
-    feedback.success(kind === 'invite' ? '邀请链接已复制' : '分享链接已复制')
+    await writeClipboardText(link, translate)
+    feedback.success(kind === 'invite' ? translate('components.canvas.canvas.project.panel.a3a1d6b4') : translate('components.canvas.canvas.project.panel.69bd5911'))
   } catch {
-    feedback.error('复制失败，请稍后重试')
+    feedback.error(translate('components.canvas.canvas.project.panel.106b14d5'))
   }
 }
 
@@ -113,6 +105,7 @@ function NumberWithUnit({
   unit: string
   onChange: (value: number) => void
 }) {
+  useTranslation()
   return (
     <Space.Compact>
       <InputNumber min={min} max={max} value={value} onChange={(next) => onChange(Number(next) || min)} />
@@ -134,6 +127,8 @@ export function CanvasProjectPanel({
   onOpenChange?: (open: boolean) => void
   returnFocusRef?: RefObject<HTMLElement | null>
 }) {
+  const translate = useTranslation()
+  const i18n = useI18n()
   const router = useRouter()
   const projectId = runtime.project ? String(runtime.project.projectId) : ''
   const dialogRef = useRef<HTMLDialogElement>(null)
@@ -193,6 +188,20 @@ export function CanvasProjectPanel({
   const refreshCollaboration = runtime.refreshCollaboration
   const loadNodeHistory = runtime.loadNodeHistory
   const runtimeLoadDrafts = runtime.loadDrafts
+
+  const dateText = (value?: string | null): string => {
+    if (!value) return '--'
+    const date = new Date(value.replace(/-/g, '/'))
+    return Number.isNaN(date.getTime()) ? value : i18n.formatDate(date, { hour12: false })
+  }
+
+  const collaborationStatusText = (targetRuntime: CanvasProjectWorkspaceRuntime): string => {
+    if (targetRuntime.collaborationStatus === 'connected') return translate('components.canvas.canvas.project.panel.1d91b8da')
+    if (targetRuntime.collaborationStatus === 'reconnecting') return translate('components.canvas.canvas.project.panel.da162218')
+    if (targetRuntime.collaborationStatus === 'paused') return translate('components.canvas.canvas.project.panel.0a6e48f5')
+    if (targetRuntime.collaborationStatus === 'connecting') return translate('components.canvas.canvas.project.panel.72b3898e')
+    return translate('components.canvas.canvas.project.panel.751b76a3')
+  }
 
   const setPanelOpen = (nextOpen: boolean) => {
     if (controlledOpen === undefined) setInternalOpen(nextOpen)
@@ -256,11 +265,11 @@ export function CanvasProjectPanel({
     try {
       await Promise.all([loadMembers(), loadOwnerData(), refreshCollaboration()])
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '项目协作信息加载失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.a0023a5f')))
     } finally {
       setLoading(false)
     }
-  }, [loadMembers, loadOwnerData, panelMessage, projectId, refreshCollaboration])
+  }, [loadMembers, loadOwnerData, panelMessage, projectId, refreshCollaboration, translate])
 
   const previousOpenRef = useRef(false)
   useEffect(() => {
@@ -280,22 +289,22 @@ export function CanvasProjectPanel({
       setHistory(await loadNodeHistory(activeNodeId, pageNum))
       setHistoryPage(pageNum)
     } catch (error: unknown) {
-      panelMessageRef.current.error(apiErrorMessage(error, '节点生成历史加载失败'))
+      panelMessageRef.current.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.94eb28eb')))
     } finally {
       setHistoryLoading(false)
     }
-  }, [activeNodeId, loadNodeHistory])
+  }, [activeNodeId, loadNodeHistory, translate])
 
   const loadDrafts = useCallback(async () => {
     setDraftLoading(true)
     try {
       setDrafts(await runtimeLoadDrafts())
     } catch (error: unknown) {
-      panelMessageRef.current.error(apiErrorMessage(error, '个人草稿加载失败'))
+      panelMessageRef.current.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.c5ca46f2')))
     } finally {
       setDraftLoading(false)
     }
-  }, [runtimeLoadDrafts])
+  }, [runtimeLoadDrafts, translate])
 
   useEffect(() => {
     if (!open || tab !== 'node') return
@@ -331,9 +340,9 @@ export function CanvasProjectPanel({
     try {
       await canvasMemberRole({ projectId, userId: String(member.userId), roleCode })
       await loadMembers()
-      panelMessage.success('成员角色已更新')
+      panelMessage.success(translate('components.canvas.canvas.project.panel.512e2c84'))
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '修改成员角色失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.d94667f9')))
     }
     })
   }
@@ -341,19 +350,19 @@ export function CanvasProjectPanel({
   function removeMember(member: CanvasMember) {
     Modal.confirm({
       getContainer: () => dialogRef.current || document.body,
-      title: '移除成员',
-      content: `确认将 ${member.nickName || member.userName || '该成员'} 移出画布吗？`,
-      okText: '移除',
-      cancelText: '取消',
+      title: translate('components.canvas.canvas.project.panel.7ca0d63c'),
+      content: translate('components.canvas.canvas.project.panel.bb310b49', { p0: (member.nickName || member.userName || translate('components.canvas.canvas.project.panel.e02ea0bf')) ?? '' }),
+      okText: translate('components.canvas.canvas.project.panel.cde7cc12'),
+      cancelText: translate('components.canvas.canvas.project.panel.000894d0'),
       okType: 'danger',
       className: 'create-flow-modal',
       async onOk() {
         try {
           await canvasMemberRemove(projectId, String(member.userId))
           await Promise.all([loadMembers(), refreshCollaboration()])
-          panelMessage.success('成员已移除')
+          panelMessage.success(translate('components.canvas.canvas.project.panel.f96ce00b'))
         } catch (error: unknown) {
-          panelMessage.error(apiErrorMessage(error, '移除成员失败'))
+          panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.9977066f')))
         }
       }
     })
@@ -374,13 +383,13 @@ export function CanvasProjectPanel({
       if (result.status === 'created') {
         setNewInviteToken(result.value.inviteToken || '')
         await canvasInviteList(projectId).then((data) => setInvites(data.items || [])).catch(() => undefined)
-        panelMessage.success('邀请已创建，请立即复制链接')
+        panelMessage.success(translate('components.canvas.canvas.project.panel.0a52bde7'))
       } else if (result.status === 'uncertain') {
         if (result.rows) setInvites(result.rows)
         setUncertainInvite({ beforeIds: result.beforeIds, newActiveIds: result.newActiveIds })
-        panelMessage.warning('邀请创建结果不确定，请核对新增记录；撤销无法找回链接的记录后再重试')
+        panelMessage.warning(translate('components.canvas.canvas.project.panel.fc2da99a'))
       } else {
-        panelMessage.error(apiErrorMessage(result.error, '创建邀请失败'))
+        panelMessage.error(apiErrorMessage(result.error, translate('components.canvas.canvas.project.panel.df86a515')))
       }
     })
   }
@@ -395,13 +404,13 @@ export function CanvasProjectPanel({
         .map((item) => String(item.id))
       if (newActiveIds.length) {
         setUncertainInvite({ ...uncertainInvite, newActiveIds })
-        panelMessage.warning('发现新建但无法找回令牌的邀请，请先撤销该记录')
+        panelMessage.warning(translate('components.canvas.canvas.project.panel.e955b42c'))
       } else {
         setUncertainInvite(null)
-        panelMessage.success('已核对邀请记录，可以重新创建')
+        panelMessage.success(translate('components.canvas.canvas.project.panel.3475a35b'))
       }
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '邀请记录核对失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.761d9235')))
     }
   }
 
@@ -417,9 +426,9 @@ export function CanvasProjectPanel({
       setApplications(applicationData.items || [])
       setMembers(memberData.items || [])
       setInvites(inviteData.items || [])
-      panelMessage.success(decision === 'APPROVE' ? '已同意申请' : '已拒绝申请')
+      panelMessage.success(decision === 'APPROVE' ? translate('components.canvas.canvas.project.panel.3dbe35e2') : translate('components.canvas.canvas.project.panel.cd209c24'))
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '审批申请失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.6d63deb7')))
     }
     })
   }
@@ -433,9 +442,9 @@ export function CanvasProjectPanel({
       if (uncertainInvite && !rows.some((item) => item.status === 'ACTIVE' && !uncertainInvite.beforeIds.includes(String(item.id)))) {
         setUncertainInvite(null)
       }
-      panelMessage.success('邀请已撤销')
+      panelMessage.success(translate('components.canvas.canvas.project.panel.bdf5d3c5'))
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '撤销邀请失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.7ca35fd5')))
     }
     })
   }
@@ -450,13 +459,13 @@ export function CanvasProjectPanel({
       if (result.status === 'created') {
         setNewShareToken(result.value.shareToken || '')
         await canvasShareList(projectId).then((data) => setShares(data.items || [])).catch(() => undefined)
-        panelMessage.success('快照分享已创建，请立即复制链接')
+        panelMessage.success(translate('components.canvas.canvas.project.panel.cdd11bfb'))
       } else if (result.status === 'uncertain') {
         if (result.rows) setShares(result.rows)
         setUncertainShare({ beforeIds: result.beforeIds, newActiveIds: result.newActiveIds })
-        panelMessage.warning('分享创建结果不确定，请核对新增记录；撤销无法找回链接的记录后再重试')
+        panelMessage.warning(translate('components.canvas.canvas.project.panel.2d1bdc86'))
       } else {
-        panelMessage.error(apiErrorMessage(result.error, '创建分享失败'))
+        panelMessage.error(apiErrorMessage(result.error, translate('components.canvas.canvas.project.panel.0996b991')))
       }
     })
   }
@@ -471,13 +480,13 @@ export function CanvasProjectPanel({
         .map((item) => String(item.id))
       if (newActiveIds.length) {
         setUncertainShare({ ...uncertainShare, newActiveIds })
-        panelMessage.warning('发现新建但无法找回令牌的分享，请先撤销该记录')
+        panelMessage.warning(translate('components.canvas.canvas.project.panel.c506f519'))
       } else {
         setUncertainShare(null)
-        panelMessage.success('已核对分享记录，可以重新创建')
+        panelMessage.success(translate('components.canvas.canvas.project.panel.193288ca'))
       }
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '分享记录核对失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.dbe011ce')))
     }
   }
 
@@ -486,9 +495,9 @@ export function CanvasProjectPanel({
     try {
       await canvasShareUpdate(projectId, id)
       setShares((await canvasShareList(projectId)).items || [])
-      panelMessage.success('分享快照已刷新')
+      panelMessage.success(translate('components.canvas.canvas.project.panel.1d0d0cb7'))
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '刷新分享失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.72596205')))
     }
     })
   }
@@ -502,9 +511,9 @@ export function CanvasProjectPanel({
       if (uncertainShare && !rows.some((item) => item.status === 'ACTIVE' && !uncertainShare.beforeIds.includes(String(item.id)))) {
         setUncertainShare(null)
       }
-      panelMessage.success('分享已撤销')
+      panelMessage.success(translate('components.canvas.canvas.project.panel.810ba4b3'))
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '撤销分享失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.0dea6fb1')))
     }
     })
   }
@@ -522,9 +531,9 @@ export function CanvasProjectPanel({
         value: enabled
       })
       setSettings((current) => current.map((item) => item.settingKey === updated.settingKey ? updated : item))
-      panelMessage.success('项目设置已保存')
+      panelMessage.success(translate('components.canvas.canvas.project.panel.b91b84e6'))
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '保存项目设置失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.c43c2d33')))
       try {
         setSettings((await canvasProjectSettingList(projectId)).items || [])
       } catch {
@@ -536,19 +545,19 @@ export function CanvasProjectPanel({
   async function exitProject() {
     try {
       await canvasMemberExit(projectId)
-      panelMessage.success('已退出画布')
+      panelMessage.success(translate('components.canvas.canvas.project.panel.52ba6540'))
       router.push('/works?tab=canvas')
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '退出画布失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.48e9636d')))
     }
   }
 
   async function copyProjectId() {
     try {
-      await writeClipboardText(projectId)
-      panelMessage.success('画布 ID 已复制')
+      await writeClipboardText(projectId, translate)
+      panelMessage.success(translate('components.canvas.canvas.project.panel.23ac4290'))
     } catch {
-      panelMessage.error('复制画布 ID 失败')
+      panelMessage.error(translate('components.canvas.canvas.project.panel.eb590114'))
     }
   }
 
@@ -558,9 +567,9 @@ export function CanvasProjectPanel({
     try {
       await runtime.selectNodeResult(activeNodeId, resultId)
       await loadHistory()
-      panelMessage.success('已切换节点结果')
+      panelMessage.success(translate('components.canvas.canvas.project.panel.2145ae8c'))
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '切换节点结果失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.3db3168f')))
     } finally {
       setHistoryLoading(false)
     }
@@ -572,9 +581,9 @@ export function CanvasProjectPanel({
     try {
       await runtime.applyNodeTextResult(activeNodeId, taskId, inputObjectVersion, textContent)
       await loadHistory(historyPage)
-      panelMessage.success('文本结果已应用到节点')
+      panelMessage.success(translate('components.canvas.canvas.project.panel.c06d162e'))
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '应用文本结果失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.ab5138a0')))
     } finally {
       setHistoryLoading(false)
     }
@@ -587,10 +596,10 @@ export function CanvasProjectPanel({
       const existing = drafts.find((draft) => String(draft.objectId) === activeNodeId)
       await runtime.saveNodeDraft(activeNodeId, existing?.draftVersion || 0)
       await loadDrafts()
-      panelMessage.success('个人草稿已保存')
+      panelMessage.success(translate('components.canvas.canvas.project.panel.da7a348d'))
     } catch (error: unknown) {
       await loadDrafts()
-      panelMessage.error(apiErrorMessage(error, '保存草稿失败，请核对版本'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.22c55261')))
     } finally {
       setDraftLoading(false)
     }
@@ -601,10 +610,10 @@ export function CanvasProjectPanel({
     try {
       await runtime.deleteNodeDraft(String(draft.objectId), draft.draftVersion)
       await loadDrafts()
-      panelMessage.success('草稿已删除')
+      panelMessage.success(translate('components.canvas.canvas.project.panel.c8150f2f'))
     } catch (error: unknown) {
       await loadDrafts()
-      panelMessage.error(apiErrorMessage(error, '删除草稿失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.7b5d2a26')))
     } finally {
       setDraftLoading(false)
     }
@@ -616,20 +625,20 @@ export function CanvasProjectPanel({
     const apply = (acceptStale: boolean) => {
       try {
         runtime.applyNodeDraft(draft, acceptStale)
-        panelMessage.success('草稿已载入编辑器，请检查后保存')
+        panelMessage.success(translate('components.canvas.canvas.project.panel.8db79dd9'))
       } catch (error: unknown) {
-        panelMessage.error(apiErrorMessage(error, '载入草稿失败'))
+        panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.113d4989')))
       }
     }
     if (!draft.stale) { apply(false); return }
     const sharedPrompt = useStudioUiStore.getState().nodes.find((node) => node.id === String(draft.objectId))?.data.prompt || ''
     Modal.confirm({
       getContainer: () => dialogRef.current || document.body,
-      title: '共享节点已更新',
+      title: translate('components.canvas.canvas.project.panel.2798a15c'),
       className: 'canvas-project-panel-confirm create-flow-modal',
-      okText: '采用个人草稿',
-      cancelText: '保留共享内容',
-      content: <div className="canvas-draft-compare"><strong>当前共享提示词</strong><pre>{sharedPrompt}</pre><strong>个人草稿提示词</strong><pre>{prompt}</pre><small>采用草稿会先放入本地编辑器，保存时仍由服务端校验最新节点版本。</small></div>,
+      okText: translate('components.canvas.canvas.project.panel.91a495d9'),
+      cancelText: translate('components.canvas.canvas.project.panel.5df1dbe9'),
+      content: <div className="canvas-draft-compare"><strong>{translate('components.canvas.canvas.project.panel.c317ae87')}</strong><pre>{sharedPrompt}</pre><strong>{translate('components.canvas.canvas.project.panel.786b996d')}</strong><pre>{prompt}</pre><small>{translate('components.canvas.canvas.project.panel.bdfa989c')}</small></div>,
       onOk: () => apply(true)
     })
   }
@@ -640,9 +649,9 @@ export function CanvasProjectPanel({
     try {
       await runtime.transferResource(resourceId, assetName)
       setTransferredIds((items) => items.includes(resourceId) ? items : [...items, resourceId])
-      panelMessage.success('素材已转存到个人资产库')
+      panelMessage.success(translate('components.canvas.canvas.project.panel.5948fa97'))
     } catch (error: unknown) {
-      panelMessage.error(apiErrorMessage(error, '转存素材失败'))
+      panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.e95d3852')))
     } finally {
       setTransferBusyId('')
     }
@@ -652,9 +661,9 @@ export function CanvasProjectPanel({
     await runMutation('node:copy', async () => {
       try {
         await runtime.copyNodes(selectedNodeIds.length ? selectedNodeIds : activeNodeId ? [activeNodeId] : [])
-        panelMessage.success('节点已复制')
+        panelMessage.success(translate('components.canvas.canvas.project.panel.3bf414cd'))
       } catch (error: unknown) {
-        panelMessage.error(apiErrorMessage(error, '复制节点失败'))
+        panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.75827e4f')))
       }
     })
   }
@@ -663,21 +672,21 @@ export function CanvasProjectPanel({
     await runMutation('node:undo', async () => {
       try {
         await runtime.undoLast()
-        panelMessage.success('上一次已保存操作已撤销')
+        panelMessage.success(translate('components.canvas.canvas.project.panel.34751d61'))
       } catch (error: unknown) {
-        panelMessage.error(apiErrorMessage(error, '撤销失败，可能有其他成员更新了对象'))
+        panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.cd2a1ad7')))
       }
     })
   }
 
   const tabs: Array<{ key: PanelTab; label: string; icon: React.ReactNode; ownerOnly?: boolean }> = [
-    { key: 'members', label: '成员管理', icon: <TeamOutlined /> },
-    { key: 'node', label: '节点工具', icon: <AppstoreOutlined /> },
-    { key: 'history', label: '节点历史', icon: <HistoryOutlined /> },
-    { key: 'limits', label: '有效权益', icon: <ThunderboltOutlined /> },
-    { key: 'access', label: '邀请与审批', icon: <UserAddOutlined />, ownerOnly: true },
-    { key: 'shares', label: '分享管理', icon: <LinkOutlined />, ownerOnly: true },
-    { key: 'settings', label: '权限设置', icon: <SettingOutlined />, ownerOnly: true }
+    { key: 'members', label: translate('components.canvas.canvas.project.panel.86eada61'), icon: <TeamOutlined /> },
+    { key: 'node', label: translate('components.canvas.canvas.project.panel.daccf9c0'), icon: <AppstoreOutlined /> },
+    { key: 'history', label: translate('components.canvas.canvas.project.panel.82354d3e'), icon: <HistoryOutlined /> },
+    { key: 'limits', label: translate('components.canvas.canvas.project.panel.ff70e9e9'), icon: <ThunderboltOutlined /> },
+    { key: 'access', label: translate('components.canvas.canvas.project.panel.fd35c354'), icon: <UserAddOutlined />, ownerOnly: true },
+    { key: 'shares', label: translate('components.canvas.canvas.project.panel.ddbaa6b4'), icon: <LinkOutlined />, ownerOnly: true },
+    { key: 'settings', label: translate('components.canvas.canvas.project.panel.1f2cedf5'), icon: <SettingOutlined />, ownerOnly: true }
   ]
   const visibleTabs = tabs.filter((item) => owner || !item.ownerOnly)
   const pendingApplications = applications.filter((item) => item.status === 'PENDING').length
@@ -700,8 +709,7 @@ export function CanvasProjectPanel({
         className="canvas-project-panel-trigger"
         onClick={openPanel}
       >
-        协作
-        {runtime.collaboration?.onlineUsers?.length ? <em>{runtime.collaboration.onlineUsers.length}</em> : null}
+        {translate('components.canvas.canvas.project.panel.535a8777')}{runtime.collaboration?.onlineUsers?.length ? <em>{runtime.collaboration.onlineUsers.length}</em> : null}
       </Button> : null}
       <dialog
         ref={dialogRef}
@@ -713,7 +721,7 @@ export function CanvasProjectPanel({
           {messageContextHolder}
           <div className="canvas-project-panel__layout">
             <aside className="canvas-project-panel__sidebar">
-              <nav className="canvas-project-panel__tabs" role="tablist" aria-label="画布项目管理">
+              <nav className="canvas-project-panel__tabs" role="tablist" aria-label={translate('components.canvas.canvas.project.panel.152b3e26')}>
                 {visibleTabs.map((item, index) => (
                   <button
                     key={item.key}
@@ -742,31 +750,31 @@ export function CanvasProjectPanel({
             </aside>
             <div className="canvas-project-panel__content">
               <header className="canvas-project-panel__header">
-                <span className="canvas-project-panel__brand" aria-hidden="true">{(project?.projectName || '画').slice(0, 1)}</span>
+                <span className="canvas-project-panel__brand" aria-hidden="true">{(project?.projectName || translate('components.canvas.canvas.project.panel.3458873b')).slice(0, 1)}</span>
                 <div className="canvas-project-panel__title">
-                  <h2 id="canvas-project-panel-title">{project?.projectName || '画布项目'} <Tag>{owner ? '所有者' : runtime.role === 'EDITOR' ? '可编辑' : '仅查看'}</Tag></h2>
-                  <small>画布 ID：{projectId} <button type="button" className="canvas-project-panel__copy-id" aria-label="复制画布 ID" onClick={() => void copyProjectId()}><CopyOutlined /></button> · {collaborationStatusText(runtime)}{runtime.collaborationError ? ` · ${runtime.collaborationError}` : ''}</small>
+                  <h2 id="canvas-project-panel-title">{project?.projectName || translate('components.canvas.canvas.project.panel.d4418a27')} <Tag>{owner ? translate('components.canvas.canvas.project.panel.c730ca24') : runtime.role === 'EDITOR' ? translate('components.canvas.canvas.project.panel.1e55c9e7') : translate('components.canvas.canvas.project.panel.dcb54c3f')}</Tag></h2>
+                  <small>{translate('components.canvas.canvas.project.panel.0e89b15c', { p0: projectId })}<button type="button" className="canvas-project-panel__copy-id" aria-label={translate('components.canvas.canvas.project.panel.4ae6bc93')} onClick={() => void copyProjectId()}><CopyOutlined /></button> · {runtime.collaborationError ? translate('components.canvas.canvas.project.panel.collaborationWithError', { p0: collaborationStatusText(runtime), p1: runtime.collaborationError }) : collaborationStatusText(runtime)}</small>
                 </div>
                 {runtime.collaborationStatus === 'paused' ? (
-                  <Button size="small" type="text" icon={<LinkOutlined />} onClick={runtime.retryCollaboration}>重连协作</Button>
+                  <Button size="small" type="text" icon={<LinkOutlined />} onClick={runtime.retryCollaboration}>{translate('components.canvas.canvas.project.panel.b0525c6d')}</Button>
                 ) : null}
-                <Button type="text" icon={<ReloadOutlined />} loading={loading} onClick={() => void reload()} aria-label="刷新协作信息" />
-                <button type="button" className="canvas-project-panel__close" aria-label="关闭协作管理" onClick={closePanel}><CloseOutlined /></button>
+                <Button type="text" icon={<ReloadOutlined />} loading={loading} onClick={() => void reload()} aria-label={translate('components.canvas.canvas.project.panel.adb04e47')} />
+                <button type="button" className="canvas-project-panel__close" aria-label={translate('components.canvas.canvas.project.panel.75db43ef')} onClick={closePanel}><CloseOutlined /></button>
               </header>
               <div id="canvas-project-panel-view" className="canvas-project-panel__scroll" role="tabpanel" aria-labelledby={`canvas-project-panel-tab-${activeTab}`}>
-                <div className="canvas-project-panel__overview" aria-label="协作概览">
-                  <div><span>项目成员</span><strong>{membersLoaded ? members.length : '—'}</strong><small>{runtime.entitlements?.effectiveLimits?.maxMembersPerProject == null ? '当前有效成员' : `成员名额上限 ${runtime.entitlements.effectiveLimits.maxMembersPerProject}`}</small></div>
-                  <div><span>在线协作</span><strong>{runtime.collaboration?.onlineUsers?.length ?? '—'}</strong><small>{runtime.connected ? '已连接' : '未连接'}</small></div>
-                  <div><span>待审批申请</span><strong>{owner && applicationsLoaded ? pendingApplications : '—'}</strong><small>{owner ? '需要处理的申请' : '仅所有者可查看'}</small></div>
-                  <div><span>有效分享</span><strong>{owner && sharesLoaded ? activeShares : '—'}</strong><small>{owner ? '可访问的快照' : '仅所有者可查看'}</small></div>
+                <div className="canvas-project-panel__overview" aria-label={translate('components.canvas.canvas.project.panel.c2c5ac99')}>
+                  <div><span>{translate('components.canvas.canvas.project.panel.1c6860b6')}</span><strong>{membersLoaded ? members.length : '—'}</strong><small>{runtime.entitlements?.effectiveLimits?.maxMembersPerProject == null ? translate('components.canvas.canvas.project.panel.4773647a') : translate('components.canvas.canvas.project.panel.8a4c9cd2', { p0: (runtime.entitlements.effectiveLimits.maxMembersPerProject) ?? '' })}</small></div>
+                  <div><span>{translate('components.canvas.canvas.project.panel.3e2e69f6')}</span><strong>{runtime.collaboration?.onlineUsers?.length ?? '—'}</strong><small>{runtime.connected ? translate('components.canvas.canvas.project.panel.1c4b83b8') : translate('components.canvas.canvas.project.panel.ba1357eb')}</small></div>
+                  <div><span>{translate('components.canvas.canvas.project.panel.fa283c73')}</span><strong>{owner && applicationsLoaded ? pendingApplications : '—'}</strong><small>{owner ? translate('components.canvas.canvas.project.panel.c86ae74e') : translate('components.canvas.canvas.project.panel.cd87a307')}</small></div>
+                  <div><span>{translate('components.canvas.canvas.project.panel.87982b60')}</span><strong>{owner && sharesLoaded ? activeShares : '—'}</strong><small>{owner ? translate('components.canvas.canvas.project.panel.08126939') : translate('components.canvas.canvas.project.panel.cd87a307')}</small></div>
                 </div>
                 <Spin spinning={loading}>
           {activeTab === 'members' ? (
             <section className="canvas-project-panel__section">
-              <div className="canvas-project-panel__section-head"><h3>全部成员</h3><span>{membersLoaded ? `${members.length} 人` : '未加载'}</span></div>
-              <div className="canvas-project-panel__member-table" role="table" aria-label="画布成员">
+              <div className="canvas-project-panel__section-head"><h3>{translate('components.canvas.canvas.project.panel.882f10db')}</h3><span>{membersLoaded ? translate('components.canvas.canvas.project.panel.7cf46141', { p0: (members.length) ?? '' }) : translate('components.canvas.canvas.project.panel.4d3cbdae')}</span></div>
+              <div className="canvas-project-panel__member-table" role="table" aria-label={translate('components.canvas.canvas.project.panel.6463f071')}>
                 <div className="canvas-project-panel__member-table-head" role="row">
-                  <span role="columnheader">成员</span><span role="columnheader">用户 ID</span><span role="columnheader">账号</span><span role="columnheader">加入时间</span><span role="columnheader">角色</span><span role="columnheader">状态</span><span role="columnheader">操作</span>
+                  <span role="columnheader">{translate('components.canvas.canvas.project.panel.cf6e27f8')}</span><span role="columnheader">{translate('components.canvas.canvas.project.panel.154c18ba')}</span><span role="columnheader">{translate('components.canvas.canvas.project.panel.4b144f0e')}</span><span role="columnheader">{translate('components.canvas.canvas.project.panel.4467eb98')}</span><span role="columnheader">{translate('components.canvas.canvas.project.panel.f07d3c17')}</span><span role="columnheader">{translate('components.canvas.canvas.project.panel.eded7668')}</span><span role="columnheader">{translate('components.canvas.canvas.project.panel.a96c09ca')}</span>
                 </div>
                 {members.map((member) => (
                   <div className="canvas-member-row" role="row" key={String(member.id)}>
@@ -774,57 +782,57 @@ export function CanvasProjectPanel({
                       <span className={`canvas-member-row__avatar${onlineIds.has(String(member.userId)) ? ' is-online' : ''}`}>
                         {member.avatarUrl ? <img src={member.avatarUrl} alt="" /> : (member.nickName || member.userName || '?').slice(0, 1)}
                       </span>
-                      <strong>{member.nickName || member.userName || '未命名成员'}</strong>
+                      <strong>{member.nickName || member.userName || translate('components.canvas.canvas.project.panel.ec5bda7f')}</strong>
                     </span>
                     <span role="cell" title={String(member.userId)}>{String(member.userId)}</span>
                     <span role="cell" title={member.userName || ''}>{member.userName || '—'}</span>
                     <span role="cell">{dateText(member.joinedTime)}</span>
-                    <span role="cell">{member.roleCode === 'OWNER' ? <Tag color="blue">所有者</Tag> : owner ? (
-                        <Select value={member.roleCode} disabled={Boolean(pendingMutation)} aria-label={`修改 ${member.nickName || member.userName || '成员'} 的角色`} options={[{ label: '可编辑', value: 'EDITOR' }, { label: '仅查看', value: 'VIEWER' }]} onChange={(value) => void changeRole(member, value)} />
-                      ) : <Tag>{member.roleCode === 'EDITOR' ? '可编辑' : '仅查看'}</Tag>}</span>
-                    <span role="cell">{onlineIds.has(String(member.userId)) ? '在线' : '离线'}</span>
-                    <span role="cell">{owner && member.roleCode !== 'OWNER' ? <Button type="text" danger icon={<DeleteOutlined />} onClick={() => removeMember(member)} aria-label={`移除 ${member.nickName || member.userName || '成员'}`} /> : '—'}</span>
+                    <span role="cell">{member.roleCode === 'OWNER' ? <Tag color="blue">{translate('components.canvas.canvas.project.panel.c730ca24')}</Tag> : owner ? (
+                        <Select value={member.roleCode} disabled={Boolean(pendingMutation)} aria-label={translate('components.canvas.canvas.project.panel.ecdaaa2e', { p0: (member.nickName || member.userName || translate('components.canvas.canvas.project.panel.cf6e27f8')) ?? '' })} options={[{ label: translate('components.canvas.canvas.project.panel.1e55c9e7'), value: 'EDITOR' }, { label: translate('components.canvas.canvas.project.panel.dcb54c3f'), value: 'VIEWER' }]} onChange={(value) => void changeRole(member, value)} />
+                      ) : <Tag>{member.roleCode === 'EDITOR' ? translate('components.canvas.canvas.project.panel.1e55c9e7') : translate('components.canvas.canvas.project.panel.dcb54c3f')}</Tag>}</span>
+                    <span role="cell">{onlineIds.has(String(member.userId)) ? translate('components.canvas.canvas.project.panel.4e911e85') : translate('components.canvas.canvas.project.panel.fb902fd3')}</span>
+                    <span role="cell">{owner && member.roleCode !== 'OWNER' ? <Button type="text" danger icon={<DeleteOutlined />} onClick={() => removeMember(member)} aria-label={translate('components.canvas.canvas.project.panel.7d4459d5', { p0: (member.nickName || member.userName || translate('components.canvas.canvas.project.panel.cf6e27f8')) ?? '' })} /> : '—'}</span>
                   </div>
                 ))}
-                {membersLoaded && !members.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无成员" /> : null}
-                {!membersLoaded && !loading ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="成员信息未加载，请刷新" /> : null}
+                {membersLoaded && !members.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={translate('components.canvas.canvas.project.panel.4bed350f')} /> : null}
+                {!membersLoaded && !loading ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={translate('components.canvas.canvas.project.panel.563b57db')} /> : null}
               </div>
-              {!owner ? <Button danger className="canvas-project-panel__exit" onClick={() => void exitProject()}>退出该画布</Button> : null}
+              {!owner ? <Button danger className="canvas-project-panel__exit" onClick={() => void exitProject()}>{translate('components.canvas.canvas.project.panel.bcd2fb8d')}</Button> : null}
             </section>
           ) : null}
 
           {activeTab === 'node' ? (
             <section className="canvas-project-panel__section">
-              <div className="canvas-project-panel__section-head"><h3>节点操作</h3><span>{activeNode?.data.title || '未选中节点'}</span></div>
+              <div className="canvas-project-panel__section-head"><h3>{translate('components.canvas.canvas.project.panel.73c0c2f2')}</h3><span>{activeNode?.data.title || translate('components.canvas.canvas.project.panel.04a9617d')}</span></div>
               <div className="canvas-node-actions">
-                <Button disabled={!runtime.canMutate || !activeNodeId || Boolean(pendingMutation)} loading={pendingMutation === 'node:copy'} onClick={() => void copySelection()}>复制选中节点</Button>
-                <Button disabled={!runtime.canMutate || !runtime.undoAvailable || Boolean(pendingMutation)} loading={pendingMutation === 'node:undo'} onClick={() => void undoCanvas()}>撤销上次已保存操作</Button>
+                <Button disabled={!runtime.canMutate || !activeNodeId || Boolean(pendingMutation)} loading={pendingMutation === 'node:copy'} onClick={() => void copySelection()}>{translate('components.canvas.canvas.project.panel.a97e6cf8')}</Button>
+                <Button disabled={!runtime.canMutate || !runtime.undoAvailable || Boolean(pendingMutation)} loading={pendingMutation === 'node:undo'} onClick={() => void undoCanvas()}>{translate('components.canvas.canvas.project.panel.597f3add')}</Button>
               </div>
-              <div className="canvas-project-panel__section-head"><h3>个人草稿</h3><Button size="small" type="text" icon={<ReloadOutlined />} loading={draftLoading} onClick={() => void loadDrafts()}>刷新</Button></div>
-              {runtime.role !== 'VIEWER' && activeNodeId ? <Button className="canvas-draft-save" loading={draftLoading} onClick={() => void saveCurrentDraft()}>保存当前节点为个人草稿</Button> : null}
+              <div className="canvas-project-panel__section-head"><h3>{translate('components.canvas.canvas.project.panel.3f16d20b')}</h3><Button size="small" type="text" icon={<ReloadOutlined />} loading={draftLoading} onClick={() => void loadDrafts()}>{translate('components.canvas.canvas.project.panel.67a83e50')}</Button></div>
+              {runtime.role !== 'VIEWER' && activeNodeId ? <Button className="canvas-draft-save" loading={draftLoading} onClick={() => void saveCurrentDraft()}>{translate('components.canvas.canvas.project.panel.a5d4a947')}</Button> : null}
               <div className="canvas-project-panel__list">
                 {drafts.map((draft) => {
                   const payload = draft.payload && typeof draft.payload === 'object' && !Array.isArray(draft.payload) ? draft.payload as Record<string, unknown> : {}
                   const title = useStudioUiStore.getState().nodes.find((node) => node.id === String(draft.objectId))?.data.title || String(draft.objectId)
                   return <div className="canvas-draft-row" key={String(draft.objectId)}>
-                    <div className="canvas-draft-row__heading"><strong>{title}</strong>{draft.stale ? <Tag color="orange">共享内容已变化</Tag> : <Tag>个人草稿</Tag>}</div>
-                    <pre>{String(payload.prompt || payload.documentContent || '空草稿')}</pre>
+                    <div className="canvas-draft-row__heading"><strong>{title}</strong>{draft.stale ? <Tag color="orange">{translate('components.canvas.canvas.project.panel.803c3679')}</Tag> : <Tag>{translate('components.canvas.canvas.project.panel.3f16d20b')}</Tag>}</div>
+                    <pre>{String(payload.prompt || payload.documentContent || translate('components.canvas.canvas.project.panel.b83bc93a'))}</pre>
                     <div className="canvas-draft-row__actions">
-                      <Button size="small" disabled={runtime.role === 'VIEWER' || draftLoading} onClick={() => applyDraft(draft)}>{draft.stale ? '比较并载入' : '载入编辑器'}</Button>
-                      <Button size="small" danger disabled={draftLoading} onClick={() => void removeDraft(draft)}>删除</Button>
+                      <Button size="small" disabled={runtime.role === 'VIEWER' || draftLoading} onClick={() => applyDraft(draft)}>{draft.stale ? translate('components.canvas.canvas.project.panel.79d02dcc') : translate('components.canvas.canvas.project.panel.9a870fcf')}</Button>
+                      <Button size="small" danger disabled={draftLoading} onClick={() => void removeDraft(draft)}>{translate('components.canvas.canvas.project.panel.274c0925')}</Button>
                     </div>
                   </div>
                 })}
-                {!drafts.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无个人草稿" /> : null}
+                {!drafts.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={translate('components.canvas.canvas.project.panel.a8ae1c92')} /> : null}
               </div>
               {activeNodeId ? <>
-                <div className="canvas-project-panel__section-head"><h3>节点素材</h3><span>{selectedResources.length} 项</span></div>
+                <div className="canvas-project-panel__section-head"><h3>{translate('components.canvas.canvas.project.panel.948a3afb')}</h3><span>{translate('components.canvas.canvas.project.panel.e05bb665', { p0: (selectedResources.length) ?? '' })}</span></div>
                 <div className="canvas-project-panel__list">
                   {selectedResources.map((resource) => <div className="canvas-setting-row" key={String(resource.resourceId)}>
-                    <span className="canvas-project-panel__row-copy"><strong>{resource.fileName || `${resource.mediaType} 素材`}</strong><small>素材编号 {resource.resourceId}</small></span>
-                    {transferredIds.includes(String(resource.resourceId)) ? <Tag color="green">已转存</Tag> : <Button size="small" disabled={runtime.role === 'VIEWER' || resource.mediaType === 'AUDIO' || resource.mediaType === 'DOCUMENT' || Boolean(transferBusyId)} loading={transferBusyId === String(resource.resourceId)} onClick={() => void transfer(String(resource.resourceId), resource.fileName || activeNode?.data.title || '画布素材')}>转存</Button>}
+                    <span className="canvas-project-panel__row-copy"><strong>{resource.fileName || translate('components.canvas.canvas.project.panel.10259c5e', { p0: (resource.mediaType) ?? '' })}</strong><small>{translate('components.canvas.canvas.project.panel.bfb9a8a9', { p0: (resource.resourceId) ?? '' })}</small></span>
+                    {transferredIds.includes(String(resource.resourceId)) ? <Tag color="green">{translate('components.canvas.canvas.project.panel.a6d360f6')}</Tag> : <Button size="small" disabled={runtime.role === 'VIEWER' || resource.mediaType === 'AUDIO' || resource.mediaType === 'DOCUMENT' || Boolean(transferBusyId)} loading={transferBusyId === String(resource.resourceId)} onClick={() => void transfer(String(resource.resourceId), resource.fileName || activeNode?.data.title || translate('components.canvas.canvas.project.panel.4d14d58f'))}>{translate('components.canvas.canvas.project.panel.3a187177')}</Button>}
                   </div>)}
-                  {!selectedResources.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="节点暂无已登记素材" /> : null}
+                  {!selectedResources.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={translate('components.canvas.canvas.project.panel.163cbd89')} /> : null}
                 </div>
               </> : null}
             </section>
@@ -833,10 +841,10 @@ export function CanvasProjectPanel({
           {activeTab === 'history' ? (
             <section className="canvas-project-panel__section">
               <div className="canvas-project-panel__section-head">
-                <h3>{activeNode ? `${activeNode.data.title} · 生成历史` : '节点生成历史'}</h3>
-                {activeNodeId ? <Button size="small" type="text" icon={<ReloadOutlined />} loading={historyLoading} onClick={() => void loadHistory(historyPage)}>刷新</Button> : null}
+                <h3>{activeNode ? translate('components.canvas.canvas.project.panel.783e47da', { p0: (activeNode.data.title) ?? '' }) : translate('components.canvas.canvas.project.panel.d83cb92e')}</h3>
+                {activeNodeId ? <Button size="small" type="text" icon={<ReloadOutlined />} loading={historyLoading} onClick={() => void loadHistory(historyPage)}>{translate('components.canvas.canvas.project.panel.67a83e50')}</Button> : null}
               </div>
-              {!activeNodeId ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="请先在画布中选中一个节点" /> : (
+              {!activeNodeId ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={translate('components.canvas.canvas.project.panel.eda9c25a')} /> : (
                 <Spin spinning={historyLoading}>
                   <div className="canvas-history-list">
                     {historyRows.map(({ task, result }, index) => {
@@ -856,36 +864,36 @@ export function CanvasProjectPanel({
                               : result?.resultUrl ? (mediaType === 'VIDEO'
                                   ? <video src={result.resultUrl} muted playsInline preload="metadata" />
                                   : mediaType === 'AUDIO' ? <audio src={result.resultUrl} controls preload="none" />
-                                  : mediaType === 'FILE' || mediaType === 'DOCUMENT' ? <a href={result.resultUrl} download rel="noreferrer">下载附属文件</a>
-                                  : <img src={result.resultUrl} alt="生成结果" />)
-                                : <span>{failed ? (task.userMessage || task.errorMessage || '生成失败') : '结果处理中'}</span>}
+                                  : mediaType === 'FILE' || mediaType === 'DOCUMENT' ? <a href={result.resultUrl} download rel="noreferrer">{translate('components.canvas.canvas.project.panel.24f5f320')}</a>
+                                  : <img src={result.resultUrl} alt={translate('components.canvas.canvas.project.panel.5ba3132c')} />)
+                                : <span>{failed ? (task.userMessage || task.errorMessage || translate('components.canvas.canvas.project.panel.f133f05a')) : translate('components.canvas.canvas.project.panel.7d78df9a')}</span>}
                           </div>
                           <div className="canvas-history-result__meta">
-                            <strong>{mediaType === 'TEXT' ? '文本结果' : mediaType === 'VIDEO' ? '视频结果' : mediaType === 'AUDIO' ? '音频结果' : mediaType === 'FILE' || mediaType === 'DOCUMENT' ? '附属文件' : '图片结果'}</strong>
+                            <strong>{mediaType === 'TEXT' ? translate('components.canvas.canvas.project.panel.9dade8a8') : mediaType === 'VIDEO' ? translate('components.canvas.canvas.project.panel.59098404') : mediaType === 'AUDIO' ? translate('components.canvas.canvas.project.panel.2a2c6021') : mediaType === 'FILE' || mediaType === 'DOCUMENT' ? translate('components.canvas.canvas.project.panel.98d02921') : translate('components.canvas.canvas.project.panel.988900c0')}</strong>
                             <small>{dateText(task.updateTime || task.createTime)}</small>
                             {failed && (task.userMessage || task.errorMessage) ? <small className="is-error">{task.userMessage || task.errorMessage}</small> : null}
                           </div>
                           {mediaType === 'TEXT' && textContent ? (currentText
-                            ? <Tag color="blue">已应用</Tag>
+                            ? <Tag color="blue">{translate('components.canvas.canvas.project.panel.47106df5')}</Tag>
                             : <Button
                                 size="small"
                                 disabled={!runtime.canMutate || task.inputObjectVersion == null}
                                 onClick={() => void applyHistoryText(String(result?.taskId || task.taskId), Number(task.inputObjectVersion), textContent)}
-                              >应用到节点</Button>)
-                            : result?.selected ? <Tag color="blue">当前结果</Tag> : result?.resultId && (activeNode?.data.kind !== 'voice' || mediaType === 'AUDIO') ? (
-                              <Button size="small" disabled={!runtime.canMutate} onClick={() => void selectHistoryResult(String(result.resultId))}>设为当前</Button>
-                            ) : failed ? <Tag color="red">失败</Tag> : null}
+                              >{translate('components.canvas.canvas.project.panel.4e26d244')}</Button>)
+                            : result?.selected ? <Tag color="blue">{translate('components.canvas.canvas.project.panel.9af40f5a')}</Tag> : result?.resultId && (activeNode?.data.kind !== 'voice' || mediaType === 'AUDIO') ? (
+                              <Button size="small" disabled={!runtime.canMutate} onClick={() => void selectHistoryResult(String(result.resultId))}>{translate('components.canvas.canvas.project.panel.2b584aa2')}</Button>
+                            ) : failed ? <Tag color="red">{translate('components.canvas.canvas.project.panel.eb208cd0')}</Tag> : null}
                         </article>
                       )
                     })}
                     {(history?.runtimeRuns || []).map((run) => <article className={`canvas-history-result is-text${run.status === 'FAILED' ? ' is-error' : ''}`} key={`run-${run.runId}`}>
                       <div className="canvas-history-result__preview">
-                        {run.resultPreview?.textContent ? <pre>{run.resultPreview.textContent}</pre> : <span>{run.status === 'FAILED' ? '运行失败，请查看节点能力面板' : `Agent / Skill 运行 ${run.status}`}</span>}
+                        {run.resultPreview?.textContent ? <pre>{run.resultPreview.textContent}</pre> : <span>{run.status === 'FAILED' ? translate('components.canvas.canvas.project.panel.c52e3dbf') : translate('components.canvas.canvas.project.panel.b1b6fa8d', { p0: (run.status) ?? '' })}</span>}
                       </div>
-                      <div className="canvas-history-result__meta"><strong>{run.memberType} 运行</strong><small>{dateText(run.updateTime || run.createTime)}</small><small>运行 ID {run.runId}</small></div>
-                      {run.status === 'SUCCEEDED' && String(run.mediaType).toUpperCase() === 'TEXT' ? <Button size="small" disabled={!runtime.canEdit} onClick={() => void runtime.adoptRun(activeNodeId, String(run.runId), 'APPEND').then(() => panelMessage.success('已追加到正文')).catch((error) => panelMessage.error(apiErrorMessage(error, '采纳失败')))}>追加正文</Button> : <Tag>{run.status}</Tag>}
+                      <div className="canvas-history-result__meta"><strong>{translate('components.canvas.canvas.project.panel.8e7222c3', { p0: (run.memberType) ?? '' })}</strong><small>{dateText(run.updateTime || run.createTime)}</small><small>{translate('components.canvas.canvas.project.panel.ce3257a0', { p0: (run.runId) ?? '' })}</small></div>
+                      {run.status === 'SUCCEEDED' && String(run.mediaType).toUpperCase() === 'TEXT' ? <Button size="small" disabled={!runtime.canEdit} onClick={() => void runtime.adoptRun(activeNodeId, String(run.runId), 'APPEND').then(() => panelMessage.success(translate('components.canvas.canvas.project.panel.27327438'))).catch((error) => panelMessage.error(apiErrorMessage(error, translate('components.canvas.canvas.project.panel.89fbcd64'))))}>{translate('components.canvas.canvas.project.panel.6e429416')}</Button> : <Tag>{run.status}</Tag>}
                     </article>)}
-                    {!historyRows.length && !history?.runtimeRuns?.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无生成记录" /> : null}
+                    {!historyRows.length && !history?.runtimeRuns?.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={translate('components.canvas.canvas.project.panel.97703ac3')} /> : null}
                   </div>
                   {(history?.total || 0) > 20 ? (
                     <Pagination
@@ -905,49 +913,52 @@ export function CanvasProjectPanel({
 
           {activeTab === 'limits' ? (
             <section className="canvas-project-panel__section">
-              <h3>当前用户能力</h3>
+              <h3>{translate('components.canvas.canvas.project.panel.b63db603')}</h3>
               <div className="canvas-project-panel__list">
-                {(runtime.entitlements?.items || []).map((item) => <div className="canvas-setting-row" key={item.entitlementCode}><span className="canvas-project-panel__row-copy"><strong>{item.name || item.entitlementCode}</strong></span><Tag color={item.enabled ? 'green' : 'default'}>{item.enabled ? '可用' : '不可用'}</Tag></div>)}
+                {(runtime.entitlements?.items || []).map((item) => <div className="canvas-setting-row" key={item.entitlementCode}><span className="canvas-project-panel__row-copy"><strong>{item.name || item.entitlementCode}</strong></span><Tag color={item.enabled ? 'green' : 'default'}>{item.enabled ? translate('components.canvas.canvas.project.panel.0021e8a5') : translate('components.canvas.canvas.project.panel.169757c8')}</Tag></div>)}
               </div>
-              <h3>项目有效容量</h3>
+              <h3>{translate('components.canvas.canvas.project.panel.ad41db63')}</h3>
               <div className="canvas-project-panel__list">
-                {Object.entries(runtime.entitlements?.effectiveLimits || {}).map(([name, limit]) => <div className="canvas-setting-row" key={name}><span className="canvas-project-panel__row-copy"><strong>{CAPACITY_LABELS[name] || name}</strong><small>当前画布生效的容量上限</small></span><Tag>{limit}</Tag></div>)}
+                {Object.entries(runtime.entitlements?.effectiveLimits || {}).map(([name, limit]) => {
+                  const labelKey = CAPACITY_LABEL_KEYS[name]
+                  return <div className="canvas-setting-row" key={name}><span className="canvas-project-panel__row-copy"><strong>{labelKey ? translate(labelKey) : name}</strong><small>{translate('components.canvas.canvas.project.panel.44b10398')}</small></span><Tag>{limit}</Tag></div>
+                })}
               </div>
-              {!runtime.entitlements ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="权益暂时不可用，请稍后刷新画布" /> : null}
+              {!runtime.entitlements ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={translate('components.canvas.canvas.project.panel.53f3e00c')} /> : null}
             </section>
           ) : null}
 
           {owner && activeTab === 'access' ? (
             <section className="canvas-project-panel__section">
-              <h3>创建邀请</h3>
+              <h3>{translate('components.canvas.canvas.project.panel.4becf80a')}</h3>
               <div className="canvas-project-panel__form-row">
-                <Select value={inviteRole} onChange={setInviteRole} options={[{ label: '可编辑', value: 'EDITOR' }, { label: '仅查看', value: 'VIEWER' }]} />
-                <NumberWithUnit min={1} max={365} value={inviteDays} unit="天" onChange={setInviteDays} />
-                <NumberWithUnit min={1} max={1000} value={inviteUses} unit="次" onChange={setInviteUses} />
-                <Button type="primary" loading={pendingMutation === 'invite:create'} disabled={Boolean(pendingMutation) || Boolean(uncertainInvite)} onClick={() => void createInvite()}>生成邀请</Button>
+                <Select value={inviteRole} onChange={setInviteRole} options={[{ label: translate('components.canvas.canvas.project.panel.1e55c9e7'), value: 'EDITOR' }, { label: translate('components.canvas.canvas.project.panel.dcb54c3f'), value: 'VIEWER' }]} />
+                <NumberWithUnit min={1} max={365} value={inviteDays} unit={translate('components.canvas.canvas.project.panel.4ec10f0e')} onChange={setInviteDays} />
+                <NumberWithUnit min={1} max={1000} value={inviteUses} unit={translate('components.canvas.canvas.project.panel.9cf071e5')} onChange={setInviteUses} />
+                <Button type="primary" loading={pendingMutation === 'invite:create'} disabled={Boolean(pendingMutation) || Boolean(uncertainInvite)} onClick={() => void createInvite()}>{translate('components.canvas.canvas.project.panel.3b6ba8b3')}</Button>
               </div>
-              {uncertainInvite ? <div className="canvas-project-panel__uncertain" role="alert">上次邀请可能已创建，列表无法找回邀请令牌。请重新核对；若发现“待核对”的记录，先撤销后再创建。<Button size="small" onClick={() => void reconcileUncertainInvite()}>重新核对</Button></div> : null}
-              {newInviteToken ? <Button block icon={<CopyOutlined />} onClick={() => void copySecretLink('invite', newInviteToken, panelMessage)}>复制本次邀请链接（关闭后不可找回）</Button> : null}
-              <h3>待审批申请</h3>
+              {uncertainInvite ? <div className="canvas-project-panel__uncertain" role="alert">{translate('components.canvas.canvas.project.panel.8a6918cf')}<Button size="small" onClick={() => void reconcileUncertainInvite()}>{translate('components.canvas.canvas.project.panel.c06bf530')}</Button></div> : null}
+              {newInviteToken ? <Button block icon={<CopyOutlined />} onClick={() => void copySecretLink('invite', newInviteToken, panelMessage, translate)}>{translate('components.canvas.canvas.project.panel.96911b83')}</Button> : null}
+              <h3>{translate('components.canvas.canvas.project.panel.fa283c73')}</h3>
               <div className="canvas-project-panel__list">
                 {applications.filter((item) => item.status === 'PENDING').map((application) => (
                   <div className="canvas-access-row" key={String(application.id)}>
-                    <span className="canvas-project-panel__row-copy"><strong>{application.nickName || application.userName || '申请人'}</strong><small>{application.applyMessage || '未填写申请说明'}</small></span>
-                    <Tag>{application.requestedRole === 'EDITOR' ? '可编辑' : '仅查看'}</Tag>
-                    <Button size="small" type="primary" icon={<CheckOutlined />} loading={pendingMutation === `application:${application.id}`} disabled={Boolean(pendingMutation)} onClick={() => void review(application, 'APPROVE')}>同意</Button>
-                    <Button size="small" icon={<CloseOutlined />} disabled={Boolean(pendingMutation)} onClick={() => void review(application, 'REJECT')}>拒绝</Button>
+                    <span className="canvas-project-panel__row-copy"><strong>{application.nickName || application.userName || translate('components.canvas.canvas.project.panel.62d52b3b')}</strong><small>{application.applyMessage || translate('components.canvas.canvas.project.panel.49b8d303')}</small></span>
+                    <Tag>{application.requestedRole === 'EDITOR' ? translate('components.canvas.canvas.project.panel.1e55c9e7') : translate('components.canvas.canvas.project.panel.dcb54c3f')}</Tag>
+                    <Button size="small" type="primary" icon={<CheckOutlined />} loading={pendingMutation === `application:${application.id}`} disabled={Boolean(pendingMutation)} onClick={() => void review(application, 'APPROVE')}>{translate('components.canvas.canvas.project.panel.d8580ea7')}</Button>
+                    <Button size="small" icon={<CloseOutlined />} disabled={Boolean(pendingMutation)} onClick={() => void review(application, 'REJECT')}>{translate('components.canvas.canvas.project.panel.0c57c18e')}</Button>
                   </div>
                 ))}
-                {!applications.some((item) => item.status === 'PENDING') ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无待审批申请" /> : null}
+                {!applications.some((item) => item.status === 'PENDING') ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={translate('components.canvas.canvas.project.panel.c8153888')} /> : null}
               </div>
-              <h3>邀请记录</h3>
+              <h3>{translate('components.canvas.canvas.project.panel.2307235a')}</h3>
               <div className="canvas-project-panel__list">
                 {invites.map((invite) => (
                   <div className="canvas-access-row" key={String(invite.id)}>
-                    <span className="canvas-project-panel__row-copy"><strong>{invite.roleCode === 'EDITOR' ? '可编辑邀请' : '仅查看邀请'}</strong><small>{dateText(invite.expireTime)} 到期 · 剩余 {invite.remainingUses} 次</small></span>
-                    {uncertainInvite?.newActiveIds.includes(String(invite.id)) ? <Tag color="warning">待核对</Tag> : null}
-                    <Tag color={invite.status === 'ACTIVE' ? 'green' : 'default'}>{ACCESS_STATUS_LABELS[invite.status] ?? invite.status}</Tag>
-                    {invite.status === 'ACTIVE' ? <Button size="small" danger loading={pendingMutation === `invite:revoke:${invite.id}`} disabled={Boolean(pendingMutation)} onClick={() => void revokeInvite(String(invite.id))}>撤销</Button> : null}
+                    <span className="canvas-project-panel__row-copy"><strong>{invite.roleCode === 'EDITOR' ? translate('components.canvas.canvas.project.panel.2b1f2309') : translate('components.canvas.canvas.project.panel.52ec379b')}</strong><small>{translate('components.canvas.canvas.project.panel.1fa7fed0', { p0: (dateText(invite.expireTime)) ?? '', p1: (invite.remainingUses) ?? '' })}</small></span>
+                    {uncertainInvite?.newActiveIds.includes(String(invite.id)) ? <Tag color="warning">{translate('components.canvas.canvas.project.panel.6817075e')}</Tag> : null}
+                    <Tag color={invite.status === 'ACTIVE' ? 'green' : 'default'}>{translate(ACCESS_STATUS_LABEL_KEYS[invite.status])}</Tag>
+                    {invite.status === 'ACTIVE' ? <Button size="small" danger loading={pendingMutation === `invite:revoke:${invite.id}`} disabled={Boolean(pendingMutation)} onClick={() => void revokeInvite(String(invite.id))}>{translate('components.canvas.canvas.project.panel.041da4d4')}</Button> : null}
                   </div>
                 ))}
               </div>
@@ -956,33 +967,33 @@ export function CanvasProjectPanel({
 
           {owner && activeTab === 'shares' ? (
             <section className="canvas-project-panel__section">
-              <h3>创建只读快照</h3>
+              <h3>{translate('components.canvas.canvas.project.panel.02ce3faa')}</h3>
               <div className="canvas-project-panel__form-row">
-                <NumberWithUnit min={1} max={365} value={shareDays} unit="天" onChange={setShareDays} />
-                <Button type="primary" icon={<LinkOutlined />} loading={pendingMutation === 'share:create'} disabled={Boolean(pendingMutation) || Boolean(uncertainShare)} onClick={() => void createShare()}>创建分享</Button>
+                <NumberWithUnit min={1} max={365} value={shareDays} unit={translate('components.canvas.canvas.project.panel.4ec10f0e')} onChange={setShareDays} />
+                <Button type="primary" icon={<LinkOutlined />} loading={pendingMutation === 'share:create'} disabled={Boolean(pendingMutation) || Boolean(uncertainShare)} onClick={() => void createShare()}>{translate('components.canvas.canvas.project.panel.82d11e34')}</Button>
               </div>
-              {uncertainShare ? <div className="canvas-project-panel__uncertain" role="alert">上次分享可能已创建，列表无法找回分享令牌。请重新核对；若发现“待核对”的记录，先撤销后再创建。<Button size="small" onClick={() => void reconcileUncertainShare()}>重新核对</Button></div> : null}
-              {newShareToken ? <Button block icon={<CopyOutlined />} onClick={() => void copySecretLink('share', newShareToken, panelMessage)}>复制本次分享链接（关闭后不可找回）</Button> : null}
-              <h3>分享记录</h3>
+              {uncertainShare ? <div className="canvas-project-panel__uncertain" role="alert">{translate('components.canvas.canvas.project.panel.90a2a1d2')}<Button size="small" onClick={() => void reconcileUncertainShare()}>{translate('components.canvas.canvas.project.panel.c06bf530')}</Button></div> : null}
+              {newShareToken ? <Button block icon={<CopyOutlined />} onClick={() => void copySecretLink('share', newShareToken, panelMessage, translate)}>{translate('components.canvas.canvas.project.panel.5330b078')}</Button> : null}
+              <h3>{translate('components.canvas.canvas.project.panel.9c7b1e51')}</h3>
               <div className="canvas-project-panel__list">
                 {shares.map((share) => (
                   <div className="canvas-access-row" key={String(share.id)}>
-                    <span className="canvas-project-panel__row-copy"><strong>版本 {share.snapshotRevision}</strong><small>{dateText(share.expireTime)} 到期</small></span>
-                    {uncertainShare?.newActiveIds.includes(String(share.id)) ? <Tag color="warning">待核对</Tag> : null}
-                    <Tag color={share.status === 'ACTIVE' ? 'green' : 'default'}>{ACCESS_STATUS_LABELS[share.status] ?? share.status}</Tag>
-                    {share.status === 'ACTIVE' ? <><Button size="small" loading={pendingMutation === `share:update:${share.id}`} disabled={Boolean(pendingMutation)} onClick={() => void updateShare(String(share.id))}>刷新快照</Button><Button size="small" danger loading={pendingMutation === `share:revoke:${share.id}`} disabled={Boolean(pendingMutation)} onClick={() => void revokeShare(String(share.id))}>撤销</Button></> : null}
+                    <span className="canvas-project-panel__row-copy"><strong>{translate('components.canvas.canvas.project.panel.9c54b4a5', { p0: (share.snapshotRevision) ?? '' })}</strong><small>{translate('components.canvas.canvas.project.panel.fa62281c', { p0: (dateText(share.expireTime)) ?? '' })}</small></span>
+                    {uncertainShare?.newActiveIds.includes(String(share.id)) ? <Tag color="warning">{translate('components.canvas.canvas.project.panel.6817075e')}</Tag> : null}
+                    <Tag color={share.status === 'ACTIVE' ? 'green' : 'default'}>{translate(ACCESS_STATUS_LABEL_KEYS[share.status])}</Tag>
+                    {share.status === 'ACTIVE' ? <><Button size="small" loading={pendingMutation === `share:update:${share.id}`} disabled={Boolean(pendingMutation)} onClick={() => void updateShare(String(share.id))}>{translate('components.canvas.canvas.project.panel.df3dbd92')}</Button><Button size="small" danger loading={pendingMutation === `share:revoke:${share.id}`} disabled={Boolean(pendingMutation)} onClick={() => void revokeShare(String(share.id))}>{translate('components.canvas.canvas.project.panel.041da4d4')}</Button></> : null}
                   </div>
                 ))}
-                {!shares.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无分享记录" /> : null}
+                {!shares.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={translate('components.canvas.canvas.project.panel.85cf3efe')} /> : null}
               </div>
             </section>
           ) : null}
 
           {owner && activeTab === 'settings' ? (
             <section className="canvas-project-panel__section">
-              <h3>素材转存权限</h3>
+              <h3>{translate('components.canvas.canvas.project.panel.45608780')}</h3>
               <div className="canvas-setting-row">
-                <span className="canvas-project-panel__row-copy"><strong>允许项目成员转存素材</strong><small>开启后，编辑成员可将画布素材转存到自己的素材库。</small></span>
+                <span className="canvas-project-panel__row-copy"><strong>{translate('components.canvas.canvas.project.panel.fa50bdcf')}</strong><small>{translate('components.canvas.canvas.project.panel.84d06d84')}</small></span>
                 <Switch checked={Boolean(transferSetting?.value)} loading={pendingMutation === 'setting:transfer'} disabled={!transferSetting || Boolean(pendingMutation)} onChange={(value) => void toggleTransfer(value)} />
               </div>
             </section>

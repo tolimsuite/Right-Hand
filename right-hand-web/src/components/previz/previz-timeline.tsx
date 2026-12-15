@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/locales'
 import type { PrevizScene, PrevizTrack } from '@/types/previz';
 import { useRef, useState } from "react";
 import { CanvasTooltip } from '@/components/canvas/chrome/canvas-tooltip';
@@ -8,11 +9,11 @@ import { glbObjectsForNode } from '@/utils/previz/glb-objects';
 import { PrevizShotClip } from './previz-shot-clip';
 import type { PrevizShotEdge } from '@/utils/previz/shot-editing';
 
-const channelNames = {
-  position: "位置",
-  rotation: "旋转",
-  scale: "缩放",
-  target: "瞄准点",
+const channelNameKeys = {
+  position: 'components.previz.previz.timeline.5df35eaf',
+  rotation: 'components.previz.previz.timeline.574513bc',
+  scale: 'components.previz.previz.timeline.36701c52',
+  target: 'components.previz.previz.timeline.45a7aaaf',
 };
 
 function Keyframe({
@@ -32,7 +33,10 @@ function Keyframe({
   onFrame: (frame: number) => void;
   onMove: (to: number) => void;
 }) {
+  const translate = useTranslation()
   const [preview, setPreview] = useState<number | null>(null);
+  const channelNameKey = channelNameKeys[track.channel as keyof typeof channelNameKeys];
+  const channelName = channelNameKey ? translate(channelNameKey) : track.channel;
   const suppressClick = useRef(false);
   const drag = useRef<{
     pointer: number;
@@ -49,7 +53,7 @@ function Keyframe({
   };
   return (
     <CanvasTooltip
-      title={`${channelNames[track.channel]} · 第 ${preview ?? keyFrame} 帧${locked ? " · 对象已锁定" : " · 拖动调整时间，方向键微调，Shift 十帧"}`}
+      title={translate('components.previz.previz.timeline.58055a84', { p0: channelName, p1: preview ?? keyFrame, p2: locked ? translate('components.previz.previz.timeline.5e4c3c32') : translate('components.previz.previz.timeline.257f2e00') })}
     >
       <span
         className="pv-keyframe-anchor"
@@ -59,7 +63,7 @@ function Keyframe({
       >
         <button
           className={`pv-keyframe${preview !== null ? " is-dragging" : ""}`}
-          aria-label={`定位 ${track.channel} 第 ${keyFrame} 帧`}
+          aria-label={translate('components.previz.previz.timeline.87d6bba8', { p0: (track.channel) ?? '', p1: (keyFrame) ?? '' })}
           data-frame={keyFrame}
           aria-disabled={locked || undefined}
           onPointerDown={(e) => {
@@ -165,10 +169,11 @@ export function PrevizTimelineRows({
   onResizeShot: (shotId: string, edge: PrevizShotEdge, frame: number, source: PrevizScene) => void;
   onInteractionStart?: () => void;
 }) {
+  const translate = useTranslation()
   const scaleFrames = Math.max(frameCount, scene.timeline.frameCount);
   return <>
     <div className="director-timeline__row">
-      <div className="director-timeline__label">拍摄镜头</div>
+      <div className="director-timeline__label">{translate('components.previz.previz.timeline.945b441d')}</div>
       <div className="director-timeline__lane pv-shot-lane">
         {scene.shots.map((shot, index) => (
           <PrevizShotClip key={shot.id} scene={scene} shot={shot} index={index} scaleFrames={scaleFrames} selected={selectedShot === shot.id}
@@ -178,14 +183,16 @@ export function PrevizTimelineRows({
     </div>
     {scene.timeline.tracks.map(track => {
       const node = scene.nodes.find(item => item.id === track.nodeId);
-      let name = node?.name ?? "对象";
+      const channelNameKey = channelNameKeys[track.channel as keyof typeof channelNameKeys];
+      const channelName = channelNameKey ? translate(channelNameKey) : track.channel;
+      let name = node?.name ?? translate('components.previz.previz.timeline.048bb0ea');
       if (node && track.objectId) {
         try {
           name = glbObjectsForNode(node, scene.assets.find(asset => asset.id === node.assetId)).find(part => part.id === track.objectId)?.name ?? name;
         } catch {   }
       }
       return <div className="director-timeline__row" key={track.id}>
-        <div className="director-timeline__label"><span className="director-timeline__lane-name">{name} · {channelNames[track.channel]}</span></div>
+        <div className="director-timeline__label"><span className="director-timeline__lane-name">{name} · {channelName}</span></div>
         <div className="director-timeline__lane pv-keyframes">
           {track.keys.map(key => <Keyframe key={key.frame} track={track} keyFrame={key.frame} frameCount={scene.timeline.frameCount}
             scaleFrames={scaleFrames} locked={!!node?.locked} onFrame={onFrame} onMove={to => onMoveKey(track.id, key.frame, to, scene)} />)}

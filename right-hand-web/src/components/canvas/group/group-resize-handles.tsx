@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import { useReactFlow } from '@xyflow/react'
 import { useUiStore } from '@/stores/canvas/ui'
@@ -17,6 +18,7 @@ function GroupCornerHandle({
   corner: GroupResizeCorner
   label: string
 }) {
+  const translate = useTranslation()
   const { getViewport } = useReactFlow()
 
   const onPointerDown = useCallback((event: ReactPointerEvent<HTMLButtonElement>) => {
@@ -113,7 +115,10 @@ function GroupCornerHandle({
     <button
       type="button"
       className={`group-resize-handle group-resize-handle--${corner} nodrag nopan`}
-      aria-label={`${label}（${corner === 'top-left' ? '左上' : '右上'}）`}
+      aria-label={translate('components.canvas.group.group.resize.handles.cornerLabel', {
+        p0: label,
+        p1: corner === 'top-left' ? translate('components.canvas.group.group.resize.handles.fd952300') : translate('components.canvas.group.group.resize.handles.37a0de24')
+      })}
       onPointerDown={onPointerDown}
       onClick={(event) => {
         event.preventDefault()
@@ -128,11 +133,13 @@ function GroupCornerHandle({
 
 export function GroupResizeHandles({
   groupId,
-  label = '调整分组大小'
+  label: labelProp
 }: {
   groupId: string
   label?: string
 }) {
+  const translate = useTranslation()
+  const label = labelProp ?? translate('components.canvas.group.group.resize.handles.91e8d806')
   return (
     <>
       <GroupCornerHandle groupId={groupId} corner="top-left" label={label} />

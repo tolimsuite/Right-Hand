@@ -1,10 +1,12 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Modal } from 'antd'
 import { useUiStore } from '@/stores/canvas/ui'
 import { editorSourceChanged } from '@/utils/studio/editor-source'
 
 export function EditorSourceGuard() {
+  const translate = useTranslation()
   const session = useUiStore(state => state.imageEditSession ?? state.videoEditSession
     ?? state.videoClipSession ?? state.touchEditSession ?? state.layerSplitSession)
   const node = useUiStore(state => state.nodes.find(item => item.id === session?.nodeId))
@@ -27,9 +29,9 @@ export function EditorSourceGuard() {
     else if (state.touchEditSession === session) state.closeTouchEditSession()
     else if (state.layerSplitSession === session) state.closeLayerSplitSession()
   }
-  return <Modal open={changed} title="当前编辑的素材已更新" getContainer={false} closable={false}
-    keyboard={false} mask={{ closable: false }} okText="在新素材上重新编辑" cancelText="关闭当前编辑" onOk={restart} onCancel={close}>
-    <p>任务结果或素材选择发生了变化。当前编辑草稿仍保留，尚未提交。</p>
-    <p>重新编辑会清除旧素材上的蒙版、选区或裁切范围，重绘文字会保留。</p>
+  return <Modal open={changed} title={translate('components.canvas.editor.source.guard.37e6c25d')} getContainer={false} closable={false}
+    keyboard={false} mask={{ closable: false }} okText={translate('components.canvas.editor.source.guard.06fe3730')} cancelText={translate('components.canvas.editor.source.guard.8b6eb892')} onOk={restart} onCancel={close}>
+    <p>{translate('components.canvas.editor.source.guard.76507372')}</p>
+    <p>{translate('components.canvas.editor.source.guard.88e61326')}</p>
   </Modal>
 }

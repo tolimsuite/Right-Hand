@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { useUnreadStudioNotifications } from '@/hooks/studio/use-notifications'
 import { NotificationBadge } from "@/components/share/feedback/notification-badge"
 import {
@@ -27,6 +28,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -62,16 +64,6 @@ import './home-new-sidebar-styles'
 const INVITE_PROMO_SHOW_DELAY_MS = 800
 const SIDEBAR_COLLAPSED_KEY = 'right_hand:home_sidebar_collapsed:v1'
 const HISTORY_PAGE_SIZE = 5
-const compactCreditAmount = new Intl.NumberFormat('zh-CN', {
-  notation: 'compact',
-  maximumFractionDigits: 0
-})
-const DEFAULT_LOCAL_CANVAS: HomeSidebarCanvas = {
-  id: 'local_free',
-  title: 'Right-Hand 自由画布',
-  updatedAt: '',
-  nodeCount: 0
-}
 
 function readSidebarCollapsed(): boolean {
   if (typeof window === 'undefined') return false
@@ -144,6 +136,25 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
     },
     ref
   ) {
+    const translate = useTranslation()
+    const locale = useLocale()
+    const compactCreditAmount = useMemo(
+      () =>
+        new Intl.NumberFormat(locale, {
+          notation: 'compact',
+          maximumFractionDigits: 0
+        }),
+      [locale]
+    )
+    const defaultLocalCanvas = useMemo<HomeSidebarCanvas>(
+      () => ({
+        id: 'local_free',
+        title: translate('components.layout.home.new.sidebar.73c886a9'),
+        updatedAt: '',
+        nodeCount: 0
+      }),
+      [translate]
+    )
     const theme = useV10Theme()
     const pathname = usePathname() ?? ''
     const user = useUserStore((s) => s.user)
@@ -159,8 +170,8 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
     const isLoggedIn = Boolean(user)
     const unreadCount = useUnreadStudioNotifications()
     const userId = String(user?.id ?? '').trim()
-    const userName = String(user?.username || '').trim() || '本地创作者'
-    const userSubtitle = String(user?.email || '').trim() || '本地工作区'
+    const userName = String(user?.username || '').trim() || translate('components.layout.home.new.sidebar.a78101fd')
+    const userSubtitle = String(user?.email || '').trim() || translate('components.layout.home.new.sidebar.1a84034b')
     const userAvatarUrl =
       (isLoggedIn ? user?.avatar?.trim() : '') || assetUrl(groupAvtorUrl)
     const balance = Number(user?.balance ?? 0)
@@ -394,8 +405,10 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
 
     const brandChildren = (
       <>
-        <RightHandMark className="app-home-sidebar__mark" alt="Right-Hand" />
-        {!collapsed ? <span className="app-home-sidebar__wordmark">Right-Hand</span> : null}
+        <RightHandMark className="app-home-sidebar__mark" alt={translate('app.title')} />
+        {!collapsed ? (
+          <span className="app-home-sidebar__wordmark">{translate('app.title')}</span>
+        ) : null}
       </>
     )
 
@@ -403,7 +416,7 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
       '--home-new-sidebar-w': collapsed ? '64px' : '224px'
     } as CSSProperties
 
-    const canvases = history.canvases.length ? history.canvases : [DEFAULT_LOCAL_CANVAS]
+    const canvases = history.canvases.length ? history.canvases : [defaultLocalCanvas]
     const visibleConversations = history.conversations.slice(0, conversationLimit)
     const visibleCanvases = canvases.slice(0, canvasLimit)
     const hasMoreConversations = history.conversations.length > conversationLimit
@@ -418,7 +431,7 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
         }
         data-home-theme={theme}
         style={asideStyle}
-        aria-label={skeleton ? undefined : '主导航'}
+        aria-label={skeleton ? undefined : translate('components.layout.home.new.sidebar.0648e24d')}
         aria-hidden={skeleton ? true : undefined}
       >
         {skeleton ? (
@@ -434,20 +447,20 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
           <>
             <div className="app-home-sidebar__brand-row">
               {useRouterLinks ? (
-                <Link href="/" prefetch={false} className="app-home-sidebar__brand" aria-label="首页" onClick={onBrandClick}>
+                <Link href="/" prefetch={false} className="app-home-sidebar__brand" aria-label={translate('components.layout.home.new.sidebar.8f489289')} onClick={onBrandClick}>
                   {brandChildren}
                 </Link>
               ) : (
-                <button type="button" className="app-home-sidebar__brand" aria-label="首页" onClick={onBrandClick}>
+                <button type="button" className="app-home-sidebar__brand" aria-label={translate('components.layout.home.new.sidebar.8f489289')} onClick={onBrandClick}>
                   {brandChildren}
                 </button>
               )}
               <button
                 type="button"
                 className="app-home-sidebar__collapse"
-                aria-label={collapsed ? '展开侧栏' : '收起侧栏'}
+                aria-label={collapsed ? translate('components.layout.home.new.sidebar.e227a463') : translate('components.layout.home.new.sidebar.f809e8c5')}
                 aria-expanded={!collapsed}
-                title={collapsed ? '展开侧栏' : '收起侧栏'}
+                title={collapsed ? translate('components.layout.home.new.sidebar.e227a463') : translate('components.layout.home.new.sidebar.f809e8c5')}
                 onClick={toggleSidebar}
               >
                 {collapsed ? <MenuUnfoldOutlined aria-hidden /> : <MenuFoldOutlined aria-hidden />}
@@ -455,39 +468,39 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
             </div>
 
             <div className="app-home-sidebar__scroll">
-              <nav className="app-home-sidebar__nav" aria-label="主要导航">
+              <nav className="app-home-sidebar__nav" aria-label={translate('components.layout.home.new.sidebar.f1869151')}>
                 <button
                   type="button"
                   className={itemClassName(galleryActive)}
                   aria-current={galleryActive ? 'page' : undefined}
-                  aria-label={collapsed ? '创作' : undefined}
-                  title={collapsed ? '创作' : undefined}
+                  aria-label={collapsed ? translate('components.layout.home.new.sidebar.5f0a8e26') : undefined}
+                  title={collapsed ? translate('components.layout.home.new.sidebar.5f0a8e26') : undefined}
                   onClick={() => onGallery?.()}
                 >
                   <EditOutlined className="app-home-sidebar__icon" aria-hidden />
-                  <span className="app-home-sidebar__label">{collapsed ? '创作' : '创作'}</span>
+                  <span className="app-home-sidebar__label">{collapsed ? translate('components.layout.home.new.sidebar.5f0a8e26') : translate('components.layout.home.new.sidebar.5f0a8e26')}</span>
                 </button>
                 <button
                   type="button"
                   className={itemClassName(assetsActive)}
                   aria-current={assetsActive ? 'page' : undefined}
-                  aria-label={collapsed ? '资产' : undefined}
-                  title={collapsed ? '资产' : undefined}
+                  aria-label={collapsed ? translate('components.layout.home.new.sidebar.70b510c7') : undefined}
+                  title={collapsed ? translate('components.layout.home.new.sidebar.70b510c7') : undefined}
                   onClick={() => onAssets?.()}
                 >
                   <FolderOpenOutlined className="app-home-sidebar__icon" aria-hidden />
-                  <span className="app-home-sidebar__label">{collapsed ? '资产' : '资产'}</span>
+                  <span className="app-home-sidebar__label">{collapsed ? translate('components.layout.home.new.sidebar.70b510c7') : translate('components.layout.home.new.sidebar.70b510c7')}</span>
                 </button>
                 <Link
                   href="/studio"
                   prefetch={false}
                   className={itemClassName(isRouteActive('/studio'))}
                   aria-current={isRouteActive('/studio') ? 'page' : undefined}
-                  aria-label={collapsed ? '无限画布' : undefined}
-                  title={collapsed ? '无限画布' : undefined}
+                  aria-label={collapsed ? translate('components.layout.home.new.sidebar.cb872d6d') : undefined}
+                  title={collapsed ? translate('components.layout.home.new.sidebar.cb872d6d') : undefined}
                 >
                   <ApartmentOutlined className="app-home-sidebar__icon" aria-hidden />
-                  <span className="app-home-sidebar__label">{collapsed ? '画布' : '无限画布'}</span>
+                  <span className="app-home-sidebar__label">{collapsed ? translate('components.layout.home.new.sidebar.922a34a2') : translate('components.layout.home.new.sidebar.cb872d6d')}</span>
                 </Link>
               </nav>
 
@@ -499,7 +512,7 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
                     aria-expanded={resourcesOpen}
                     onClick={() => setResourcesOpen((open) => !open)}
                   >
-                    <span className="app-home-sidebar__heading">资源与工具</span>
+                    <span className="app-home-sidebar__heading">{translate('components.layout.home.new.sidebar.1ce61f0f')}</span>
                     <RightOutlined
                       className={`app-home-sidebar__group-chevron${resourcesOpen ? ' is-open' : ''}`}
                       aria-hidden
@@ -513,44 +526,44 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
                       prefetch={false}
                       className={itemClassName(isRouteActive('/toolbox/image'))}
                       aria-current={isRouteActive('/toolbox/image') ? 'page' : undefined}
-                      aria-label={collapsed ? '图片生成' : undefined}
-                      title={collapsed ? '图片生成' : undefined}
+                      aria-label={collapsed ? translate('components.layout.home.new.sidebar.6e18e986') : undefined}
+                      title={collapsed ? translate('components.layout.home.new.sidebar.6e18e986') : undefined}
                     >
                       <PictureOutlined className="app-home-sidebar__icon" aria-hidden />
-                      <span className="app-home-sidebar__label">{collapsed ? '图片' : '图片生成'}</span>
+                      <span className="app-home-sidebar__label">{collapsed ? translate('components.layout.home.new.sidebar.1f7ddfb7') : translate('components.layout.home.new.sidebar.6e18e986')}</span>
                     </Link>
                     <Link
                       href="/toolbox/video"
                       prefetch={false}
                       className={itemClassName(isRouteActive('/toolbox/video'))}
                       aria-current={isRouteActive('/toolbox/video') ? 'page' : undefined}
-                      aria-label={collapsed ? '视频生成' : undefined}
-                      title={collapsed ? '视频生成' : undefined}
+                      aria-label={collapsed ? translate('components.layout.home.new.sidebar.e8651a35') : undefined}
+                      title={collapsed ? translate('components.layout.home.new.sidebar.e8651a35') : undefined}
                     >
                       <VideoCameraOutlined className="app-home-sidebar__icon" aria-hidden />
-                      <span className="app-home-sidebar__label">{collapsed ? '视频' : '视频生成'}</span>
+                      <span className="app-home-sidebar__label">{collapsed ? translate('components.layout.home.new.sidebar.f0387568') : translate('components.layout.home.new.sidebar.e8651a35')}</span>
                     </Link>
                     <Link
                       href="/skills"
                       prefetch={false}
                       className={itemClassName(isRouteActive('/skills'))}
                       aria-current={isRouteActive('/skills') ? 'page' : undefined}
-                      aria-label={collapsed ? '技能' : undefined}
-                      title={collapsed ? '技能' : undefined}
+                      aria-label={collapsed ? translate('components.layout.home.new.sidebar.d6393ac0') : undefined}
+                      title={collapsed ? translate('components.layout.home.new.sidebar.d6393ac0') : undefined}
                     >
                       <ThunderboltOutlined className="app-home-sidebar__icon" aria-hidden />
-                      <span className="app-home-sidebar__label">{collapsed ? '技能' : '技能'}</span>
+                      <span className="app-home-sidebar__label">{collapsed ? translate('components.layout.home.new.sidebar.d6393ac0') : translate('components.layout.home.new.sidebar.d6393ac0')}</span>
                     </Link>
                     <Link
                       href="/tasks"
                       prefetch={false}
                       className={itemClassName(isRouteActive('/tasks'))}
                       aria-current={isRouteActive('/tasks') ? 'page' : undefined}
-                      aria-label={collapsed ? '创作历史' : undefined}
-                      title={collapsed ? '创作历史' : undefined}
+                      aria-label={collapsed ? translate('components.layout.home.new.sidebar.b08bd131') : undefined}
+                      title={collapsed ? translate('components.layout.home.new.sidebar.b08bd131') : undefined}
                     >
                       <HistoryOutlined className="app-home-sidebar__icon" aria-hidden />
-                      <span className="app-home-sidebar__label">{collapsed ? '历史' : '创作历史'}</span>
+                      <span className="app-home-sidebar__label">{collapsed ? translate('components.layout.home.new.sidebar.d82ff9d0') : translate('components.layout.home.new.sidebar.b08bd131')}</span>
                     </Link>
                   </div>
                 ) : null}
@@ -558,15 +571,15 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
 
               {!collapsed ? (
                 <div className="app-home-sidebar__history">
-                  <section className="app-home-sidebar__history-section" aria-label="对话">
+                  <section className="app-home-sidebar__history-section" aria-label={translate('components.layout.home.new.sidebar.7721603b')}>
                     <header className="app-home-sidebar__history-head">
-                      <h2 className="app-home-sidebar__history-heading">对话</h2>
+                      <h2 className="app-home-sidebar__history-heading">{translate('components.layout.home.new.sidebar.7721603b')}</h2>
                       <Link
                         href="/studio"
                         prefetch={false}
                         className="app-home-sidebar__history-action"
-                        aria-label="新建对话"
-                        title="新建对话"
+                        aria-label={translate('components.layout.home.new.sidebar.358cd5d5')}
+                        title={translate('components.layout.home.new.sidebar.358cd5d5')}
                       >
                         <PlusOutlined aria-hidden />
                       </Link>
@@ -580,7 +593,7 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
                               prefetch={false}
                               className="app-home-sidebar__history-item"
                               title={item.title}
-                              aria-label={`打开对话：${item.title}`}
+                              aria-label={translate('components.layout.home.new.sidebar.36a161b5', { p0: (item.title) ?? '' })}
                             >
                               <span className="app-home-sidebar__history-thumb" aria-hidden>
                                 {item.moduleCode === 'SCREENWRITER'
@@ -593,7 +606,7 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
                         ))}
                       </ul>
                     ) : (
-                      <p className="app-home-sidebar__history-empty">开始创作后，对话会显示在这里</p>
+                      <p className="app-home-sidebar__history-empty">{translate('components.layout.home.new.sidebar.4f02b4c7')}</p>
                     )}
                     {hasMoreConversations ? (
                       <button
@@ -602,21 +615,20 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
                         onClick={() => setConversationLimit((count) => count + HISTORY_PAGE_SIZE)}
                       >
                         <DownOutlined aria-hidden />
-                        <span>加载更多</span>
+                        <span>{translate('components.layout.home.new.sidebar.105d64d7')}</span>
                       </button>
                     ) : null}
                   </section>
 
-                  <section className="app-home-sidebar__history-section" aria-label="画布">
+                  <section className="app-home-sidebar__history-section" aria-label={translate('components.layout.home.new.sidebar.922a34a2')}>
                     <header className="app-home-sidebar__history-head">
-                      <h2 className="app-home-sidebar__history-heading">画布</h2>
+                      <h2 className="app-home-sidebar__history-heading">{translate('components.layout.home.new.sidebar.922a34a2')}</h2>
                       <Link
                         href="/works?tab=canvas"
                         prefetch={false}
                         className="app-home-sidebar__history-all"
                       >
-                        全部
-                      </Link>
+                        {translate('components.layout.home.new.sidebar.a163379e')}</Link>
                     </header>
                     <ul className="app-home-sidebar__history-list">
                       {visibleCanvases.map((canvas) => (
@@ -626,7 +638,7 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
                             prefetch={false}
                             className="app-home-sidebar__history-item"
                             title={canvas.title}
-                            aria-label={`打开画布：${canvas.title}`}
+                            aria-label={translate('components.layout.home.new.sidebar.fe523a33', { p0: (canvas.title) ?? '' })}
                           >
                             <span className="app-home-sidebar__history-thumb" aria-hidden>
                               <ApartmentOutlined />
@@ -643,7 +655,7 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
                         onClick={() => setCanvasLimit((count) => count + HISTORY_PAGE_SIZE)}
                       >
                         <DownOutlined aria-hidden />
-                        <span>加载更多</span>
+                        <span>{translate('components.layout.home.new.sidebar.105d64d7')}</span>
                       </button>
                     ) : null}
                   </section>
@@ -651,8 +663,8 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
               ) : null}
 
               {showOpenSourceNav || showDiscussionGroupNav ? (
-                <nav className="app-home-sidebar__nav" aria-label="帮助与资源">
-                  {!collapsed ? <span className="app-home-sidebar__heading">帮助与资源</span> : null}
+                <nav className="app-home-sidebar__nav" aria-label={translate('components.layout.home.new.sidebar.80e5d27c')}>
+                  {!collapsed ? <span className="app-home-sidebar__heading">{translate('components.layout.home.new.sidebar.80e5d27c')}</span> : null}
                   {showOpenSourceNav ? (
                     <button
                       ref={openSourceTriggerRef}
@@ -661,12 +673,12 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
                       data-onboarding="nav-open-source"
                       aria-haspopup="dialog"
                       aria-expanded={showOpenSourcePanel}
-                      aria-label={collapsed ? '开源' : undefined}
-                      title={collapsed ? '开源' : undefined}
+                      aria-label={collapsed ? translate('components.layout.home.new.sidebar.1f7bf80e') : undefined}
+                      title={collapsed ? translate('components.layout.home.new.sidebar.1f7bf80e') : undefined}
                       onClick={toggleOpenSourcePanel}
                     >
                       <OpenAIOutlined className="app-home-sidebar__icon" aria-hidden />
-                      <span className="app-home-sidebar__label">开源</span>
+                      <span className="app-home-sidebar__label">{translate('components.layout.home.new.sidebar.1f7bf80e')}</span>
                     </button>
                   ) : null}
                   {showDiscussionGroupNav ? (
@@ -677,12 +689,12 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
                       data-onboarding="nav-discussion-group"
                       aria-haspopup="dialog"
                       aria-expanded={showDiscussionGroupPanel}
-                      aria-label={collapsed ? '交流群' : undefined}
-                      title={collapsed ? '交流群' : undefined}
+                      aria-label={collapsed ? translate('components.layout.home.new.sidebar.de1e65a8') : undefined}
+                      title={collapsed ? translate('components.layout.home.new.sidebar.de1e65a8') : undefined}
                       onClick={toggleDiscussionGroupPanel}
                     >
                       <CustomerServiceOutlined className="app-home-sidebar__icon" aria-hidden />
-                      <span className="app-home-sidebar__label">{collapsed ? '交流' : '交流群'}</span>
+                      <span className="app-home-sidebar__label">{collapsed ? translate('components.layout.home.new.sidebar.015ddb64') : translate('components.layout.home.new.sidebar.de1e65a8')}</span>
                     </button>
                   ) : null}
                 </nav>
@@ -696,19 +708,19 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
                 <button
                   type="button"
                   className={`app-home-sidebar__invite${inviteActive ? ' is-active' : ''}`}
-                  aria-label="邀请有礼"
+                  aria-label={translate('components.layout.home.new.sidebar.4c8a9032')}
                   aria-current={inviteActive ? 'page' : undefined}
-                  title={collapsed ? '邀请有礼' : undefined}
+                  title={collapsed ? translate('components.layout.home.new.sidebar.4c8a9032') : undefined}
                   onClick={onInvitePromoInvite}
                 >
                   <img src={assetUrl(inviteIconUrl)} alt="" width={collapsed ? 24 : 28} height={collapsed ? 18 : 22} />
-                  {!collapsed ? <span>邀请有礼</span> : null}
+                  {!collapsed ? <span>{translate('components.layout.home.new.sidebar.4c8a9032')}</span> : null}
                 </button>
               ) : null}
               <div
                 className={`app-home-sidebar__credits${collapsed ? ' is-collapsed' : ''}`}
                 role="group"
-                aria-label="积分与充值"
+                aria-label={translate('components.layout.home.new.sidebar.c0f03480')}
               >
                 <span className="app-home-sidebar__balance">
                   <img src={assetUrl(starlightCoinUrl)} alt="" className="app-home-sidebar__coin" width={14} height={14} />
@@ -718,19 +730,18 @@ const HomeNewSidebar = forwardRef<HomeNewSidebarHandle, HomeNewSidebarProps>(
                   <button
                     type="button"
                     className="app-home-sidebar__recharge"
-                    aria-label={`积分充值，当前余额 ${displayPoints}`}
+                    aria-label={translate('components.layout.home.new.sidebar.18b9c72c', { p0: (displayPoints) ?? '' })}
                     onClick={onRecharge}
                   >
-                    积分充值
-                  </button>
+                    {translate('components.layout.home.new.sidebar.a966e5ef')}</button>
                 ) : null}
               </div>
               <button
                 ref={setUserMenuTriggerRef}
                 type="button"
                 className={`app-home-sidebar__profile${collapsed ? ' is-collapsed' : ''}`}
-                aria-label="打开用户菜单"
-                aria-description={isLoggedIn && unreadCount > 0 ? `${unreadCount} 条未读通知` : undefined}
+                aria-label={translate('components.layout.home.new.sidebar.48db3227')}
+                aria-description={isLoggedIn && unreadCount > 0 ? translate('components.layout.home.new.sidebar.7683bc83', { p0: (unreadCount) ?? '' }) : undefined}
                 title={collapsed ? userName : undefined}
                 onClick={() => onToggleUserMenu?.()}
               >

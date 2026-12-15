@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   useCallback,
   useEffect,
@@ -41,6 +42,7 @@ function ImageRegionOverlay({ session, patchImageEditSession }: {
   session: ImageEditSession
   patchImageEditSession: (patch: Partial<ImageEditSession>) => void
 }) {
+  const translate = useTranslation()
   const hostRef = useRef<HTMLDivElement>(null)
   const startRef = useRef<{ x: number; y: number } | null>(null)
   const point = (event: ReactPointerEvent) => {
@@ -52,7 +54,7 @@ function ImageRegionOverlay({ session, patchImageEditSession }: {
     }
   }
   return <div ref={hostRef} className="image-grid-overlay nodrag nopan nowheel" style={{ width: '100%', height: '100%', position: 'relative' }}
-    aria-label="拖动选择原图像素区域"
+    aria-label={translate('components.canvas.node.image.image.grid.overlay.7ae18c3d')}
     onPointerDown={(event) => { event.preventDefault(); event.stopPropagation(); startRef.current = point(event); event.currentTarget.setPointerCapture(event.pointerId); patchImageEditSession({ regionSelected: false }) }}
     onPointerMove={(event) => {
       const start = startRef.current
@@ -69,7 +71,7 @@ function ImageRegionOverlay({ session, patchImageEditSession }: {
       patchImageEditSession({ rect, regionSelected: rect.w > 0 && rect.h > 0 })
     }}>
     {session.regionSelected ? <div className="image-crop-overlay__frame" style={{ position: 'absolute', left: `${session.rect.x * 100}%`, top: `${session.rect.y * 100}%`, width: `${session.rect.w * 100}%`, height: `${session.rect.h * 100}%`, pointerEvents: 'none' }} /> : null}
-    <div className="image-grid-overlay__hint">拖动选择自定义裁切区域</div>
+    <div className="image-grid-overlay__hint">{translate('components.canvas.node.image.image.grid.overlay.a9fdb1fa')}</div>
   </div>
 }
 
@@ -80,6 +82,7 @@ function ImageGridOverlayInner({
   session: ImageEditSession
   patchImageEditSession: (patch: Partial<ImageEditSession>) => void
 }) {
+  const translate = useTranslation()
   const rows = Math.max(1, session.gridRows ?? 1)
   const columns = Math.max(1, session.gridColumns ?? 1)
   const selected = useMemo(() => session.selectedCells ?? [], [session.selectedCells])
@@ -199,7 +202,7 @@ function ImageGridOverlayInner({
         })}
       </div>
       {!selected.length ? (
-        <div className="image-grid-overlay__hint">按住 Shift 键可批量选择</div>
+        <div className="image-grid-overlay__hint">{translate('components.canvas.node.image.image.grid.overlay.4571e359')}</div>
       ) : null}
     </div>
   )

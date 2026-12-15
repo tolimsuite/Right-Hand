@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CanvasPopover } from './canvas-popover'
 import { memo, useCallback, useState } from 'react'
 import { Button } from 'antd'
@@ -27,10 +28,16 @@ import { useTheme } from '@/styles/antd-style'
 const ZOOM_PRESETS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2] as const
 
 function CanvasControlsComponent({ readOnly = false }: { readOnly?: boolean }) {
+  const translate = useTranslation()
   const { themeMode, setThemeMode, isDarkMode } = useTheme()
-  const themeModeLabel = themeMode === 'auto' ? '自动' : themeMode === 'light' ? '浅色' : '深色'
+  const themeModeLabel = themeMode === 'auto' ? translate('components.canvas.chrome.canvas.controls.34c3352a') : themeMode === 'light' ? translate('components.canvas.chrome.canvas.controls.aaaa3236') : translate('components.canvas.chrome.canvas.controls.3165884f')
   const nextThemeMode = themeMode === 'auto' ? 'light' : themeMode === 'light' ? 'dark' : 'auto'
-  const nextThemeModeLabel = nextThemeMode === 'auto' ? '自动' : nextThemeMode === 'light' ? '浅色' : '深色'
+  const nextThemeModeLabel = nextThemeMode === 'auto' ? translate('components.canvas.chrome.canvas.controls.34c3352a') : nextThemeMode === 'light' ? translate('components.canvas.chrome.canvas.controls.aaaa3236') : translate('components.canvas.chrome.canvas.controls.3165884f')
+  const currentDisplayThemeLabel = isDarkMode ? translate('components.canvas.chrome.canvas.controls.3165884f') : translate('components.canvas.chrome.canvas.controls.aaaa3236')
+  const currentThemeLabel = themeMode === 'auto'
+    ? translate('components.canvas.chrome.canvas.controls.themeCurrentAuto', { p0: currentDisplayThemeLabel })
+    : translate('components.canvas.chrome.canvas.controls.themeCurrentFixed', { p0: themeModeLabel })
+  const themeSwitchHint = translate('components.canvas.chrome.canvas.controls.themeSwitchHint', { p0: currentThemeLabel, p1: nextThemeModeLabel })
   const canvasMode = useUiStore((state) => state.canvasMode)
   const leftCollapsed = useUiStore((state) => state.leftCollapsed)
   const setLeftCollapsed = useUiStore((state) => state.setLeftCollapsed)
@@ -87,7 +94,7 @@ function CanvasControlsComponent({ readOnly = false }: { readOnly?: boolean }) {
   }, [fitNodes, tidyCanvas])
 
   const zoomPanel = (
-    <div className="canvas-controls__zoom-panel" role="menu" aria-label="缩放选项">
+    <div className="canvas-controls__zoom-panel" role="menu" aria-label={translate('components.canvas.chrome.canvas.controls.c21c671f')}>
       <button
         type="button"
         className="canvas-controls__zoom-action"
@@ -95,7 +102,7 @@ function CanvasControlsComponent({ readOnly = false }: { readOnly?: boolean }) {
         onClick={() => { void zoomIn({ duration: 160 }); if (canvasMode !== 'free') setZoomOpen(false) }}
       >
         <ZoomInOutlined aria-hidden />
-        <span>放大</span>
+        <span>{translate('components.canvas.chrome.canvas.controls.cba98657')}</span>
       </button>
       <button
         type="button"
@@ -104,7 +111,7 @@ function CanvasControlsComponent({ readOnly = false }: { readOnly?: boolean }) {
         onClick={() => { void zoomOut({ duration: 160 }); if (canvasMode !== 'free') setZoomOpen(false) }}
       >
         <ZoomOutOutlined aria-hidden />
-        <span>缩小</span>
+        <span>{translate('components.canvas.chrome.canvas.controls.e808632c')}</span>
       </button>
       <button
         type="button"
@@ -113,7 +120,7 @@ function CanvasControlsComponent({ readOnly = false }: { readOnly?: boolean }) {
         onClick={() => { fitAll(); setZoomOpen(false) }}
       >
         <CompressOutlined aria-hidden />
-        <span>适应画布</span>
+        <span>{translate('components.canvas.chrome.canvas.controls.a362306a')}</span>
       </button>
       <span className="canvas-controls__zoom-divider" />
       {ZOOM_PRESETS.map((preset) => {
@@ -139,57 +146,57 @@ function CanvasControlsComponent({ readOnly = false }: { readOnly?: boolean }) {
   )
 
   return (
-    <div className="canvas-controls" aria-label="画布视图控件">
+    <div className="canvas-controls" aria-label={translate('components.canvas.chrome.canvas.controls.797bc950')}>
       <div className="canvas-controls__bar">
         {canvasMode === 'free' && !readOnly ? (
           <>
-            <CanvasTooltip title="画布面板">
+            <CanvasTooltip title={translate('components.canvas.chrome.canvas.controls.dcec1851')}>
               <Button
                 className={`canvas-tool${!leftCollapsed ? ' is-active' : ''}`}
                 type="text"
                 icon={<ApartmentOutlined />}
-                aria-label="打开画布面板"
+                aria-label={translate('components.canvas.chrome.canvas.controls.f66704af')}
                 aria-pressed={!leftCollapsed}
                 data-guide="planning"
                 onClick={() => setLeftCollapsed(!leftCollapsed)}
               />
             </CanvasTooltip>
-            <CanvasTooltip title={hideEdges ? '显示节点连线' : '隐藏节点连线'}>
+            <CanvasTooltip title={hideEdges ? translate('components.canvas.chrome.canvas.controls.04afd50d') : translate('components.canvas.chrome.canvas.controls.2fd058a2')}>
               <Button
                 className={`canvas-tool${hideEdges ? ' is-active' : ''}`}
                 type="text"
                 icon={<NodeIndexOutlined />}
-                aria-label={hideEdges ? '显示节点连线' : '隐藏节点连线'}
+                aria-label={hideEdges ? translate('components.canvas.chrome.canvas.controls.04afd50d') : translate('components.canvas.chrome.canvas.controls.2fd058a2')}
                 aria-pressed={hideEdges}
                 onClick={() => setHideEdges(!hideEdges)}
               />
             </CanvasTooltip>
-            <CanvasTooltip title={gridSnapEnabled ? '关闭网格吸附' : '开启网格吸附'}>
+            <CanvasTooltip title={gridSnapEnabled ? translate('components.canvas.chrome.canvas.controls.d727a928') : translate('components.canvas.chrome.canvas.controls.853fe654')}>
               <Button
                 className={`canvas-tool${gridSnapEnabled ? ' is-active' : ''}`}
                 type="text"
                 icon={<AppstoreOutlined />}
-                aria-label={gridSnapEnabled ? '关闭网格吸附' : '开启网格吸附'}
+                aria-label={gridSnapEnabled ? translate('components.canvas.chrome.canvas.controls.d727a928') : translate('components.canvas.chrome.canvas.controls.853fe654')}
                 aria-pressed={gridSnapEnabled}
                 onClick={() => setGridSnapEnabled(!gridSnapEnabled)}
               />
             </CanvasTooltip>
-            <CanvasTooltip title="按连线方向整理画布">
+            <CanvasTooltip title={translate('components.canvas.chrome.canvas.controls.d958813c')}>
               <Button
                 className="canvas-tool"
                 type="text"
                 icon={<LayoutOutlined />}
-                aria-label="整理画布"
+                aria-label={translate('components.canvas.chrome.canvas.controls.0e4a54d3')}
                 disabled={!tidyTargetCount}
                 onClick={tidyCanvasAndFit}
               />
             </CanvasTooltip>
-            <CanvasTooltip title={miniMapDisabled ? '节点过多，已停用小地图' : miniMapOpen ? '关闭小地图' : '打开小地图'}>
+            <CanvasTooltip title={miniMapDisabled ? translate('components.canvas.chrome.canvas.controls.d9f0f1be') : miniMapOpen ? translate('components.canvas.chrome.canvas.controls.8f540c3c') : translate('components.canvas.chrome.canvas.controls.8c85a9e0')}>
               <Button
                 className={`canvas-tool${miniMapOpen ? ' is-active' : ''}`}
                 type="text"
                 icon={<AimOutlined />}
-                aria-label={miniMapDisabled ? '小地图已停用' : miniMapOpen ? '关闭小地图' : '打开小地图'}
+                aria-label={miniMapDisabled ? translate('components.canvas.chrome.canvas.controls.1c3435d8') : miniMapOpen ? translate('components.canvas.chrome.canvas.controls.8f540c3c') : translate('components.canvas.chrome.canvas.controls.8c85a9e0')}
                 aria-pressed={miniMapOpen}
                 disabled={miniMapDisabled}
                 onClick={() => setMiniMapOpen(!miniMapOpen)}
@@ -197,7 +204,7 @@ function CanvasControlsComponent({ readOnly = false }: { readOnly?: boolean }) {
             </CanvasTooltip>
             <span className="canvas-controls__divider" />
             <CanvasTooltip
-              title={`当前${themeModeLabel}${themeMode === 'auto' ? `（跟随系统，当前${isDarkMode ? '深色' : '浅色'}）` : ''}，点击切换${nextThemeModeLabel}`}
+              title={themeSwitchHint}
             >
               <Button
                 className="canvas-tool canvas-theme-toggle"
@@ -207,12 +214,12 @@ function CanvasControlsComponent({ readOnly = false }: { readOnly?: boolean }) {
                     {isDarkMode ? <MoonOutlined /> : <SunOutlined />}
                     {themeMode === 'auto' ? (
                       <span className="absolute -right-1.5 -top-1 rounded-full bg-[var(--ant-color-primary)] px-0.5 text-[7px] font-bold leading-3 text-[var(--ant-color-text-light-solid)]">
-                        A
+                        {translate('components.canvas.chrome.canvas.controls.autoThemeBadge')}
                       </span>
                     ) : null}
                   </span>
                 )}
-                aria-label={`主题模式：${themeModeLabel}${themeMode === 'auto' ? `，当前显示${isDarkMode ? '深色' : '浅色'}` : ''}；切换到${nextThemeModeLabel}`}
+                aria-label={themeSwitchHint}
                 onClick={() => setThemeMode(nextThemeMode)}
               />
             </CanvasTooltip>
@@ -228,11 +235,11 @@ function CanvasControlsComponent({ readOnly = false }: { readOnly?: boolean }) {
           classNames={{ root: 'canvas-controls__zoom-popover' }}
           content={zoomPanel}
         >
-          <CanvasTooltip title="缩放选项" open={zoomOpen ? false : undefined}>
+          <CanvasTooltip title={translate('components.canvas.chrome.canvas.controls.c21c671f')} open={zoomOpen ? false : undefined}>
             <button
               type="button"
               className={`canvas-controls__zoom${zoomOpen ? ' is-active' : ''}`}
-              aria-label={`当前缩放 ${Math.round(zoom * 100)}%，打开缩放选项`}
+              aria-label={translate('components.canvas.chrome.canvas.controls.e3882e9b', { p0: (Math.round(zoom * 100)) ?? '' })}
               aria-expanded={zoomOpen}
             >
               <MinusOutlined className="canvas-controls__zoom-glyph" aria-hidden />

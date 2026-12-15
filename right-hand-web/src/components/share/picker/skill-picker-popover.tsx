@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   cloneElement,
   isValidElement,
@@ -44,9 +45,10 @@ export function SkillPickerPopover({
   showSkillCode = true,
   children
 }: SkillPickerPopoverProps) {
+  const translate = useTranslation()
   const [open, setOpen] = useState(false)
   const cards = skills.map(toSkillPickerCard).filter((item) => item.skillCode)
-  const tooltip = 'Skill'
+  const tooltip = translate('common.term.skill')
 
   useEffect(() => {
     if (!open) return undefined
@@ -85,9 +87,9 @@ export function SkillPickerPopover({
         content: { padding: 0 }
       }}
       content={
-        <div className="skill-picker-popover__panel" role="listbox" aria-label="选择 Skill">
-          <header className="skill-picker-popover__head">Skill</header>
-          {loading ? <p className="skill-picker-popover__hint">Skill 加载中…</p> : null}
+        <div className="skill-picker-popover__panel" role="listbox" aria-label={translate('components.share.picker.skill.picker.popover.80f52d33')}>
+          <header className="skill-picker-popover__head">{tooltip}</header>
+          {loading ? <p className="skill-picker-popover__hint">{translate('components.share.picker.skill.picker.popover.045edb45')}</p> : null}
           {!loading && error ? (
             <button
               type="button"
@@ -95,11 +97,11 @@ export function SkillPickerPopover({
               onClick={() => onRequestLoad?.()}
             >
               <span>{error}</span>
-              <strong>重新加载</strong>
+              <strong>{translate('components.share.picker.skill.picker.popover.ca03b1cf')}</strong>
             </button>
           ) : null}
           {!loading && !error && cards.length === 0 ? (
-            <p className="skill-picker-popover__hint">暂无可用 Skill</p>
+            <p className="skill-picker-popover__hint">{translate('components.share.picker.skill.picker.popover.5ec598ff')}</p>
           ) : null}
           <div className="skill-picker-popover__list">
             {cards.map((item) => {

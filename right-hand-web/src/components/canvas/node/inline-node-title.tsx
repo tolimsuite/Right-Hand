@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { FormOutlined } from '@ant-design/icons'
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { CanvasTooltip } from '../chrome/canvas-tooltip'
@@ -21,6 +22,7 @@ export function InlineNodeTitle({
   onActivate?: () => void
   onCommit?: (title: string) => void
 }) {
+  const translate = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(title)
@@ -55,7 +57,7 @@ export function InlineNodeTitle({
           className="inline-node-title__input nodrag nowheel"
           value={draft}
           maxLength={100}
-          aria-label="节点标题"
+          aria-label={translate('components.canvas.node.inline.node.title.4b3d8643')}
           onPointerDown={(event) => event.stopPropagation()}
           onClick={(event) => event.stopPropagation()}
           onChange={(event) => setDraft(event.target.value)}
@@ -72,11 +74,11 @@ export function InlineNodeTitle({
       ) : (
         <>
           {displayTitle ? (
-            <CanvasTooltip title={disabledReason ?? (editable ? `${title}（双击修改标题）` : title)}>
+            <CanvasTooltip title={disabledReason ?? (editable ? translate('components.canvas.node.inline.node.title.efb42eda', { p0: (title) ?? '' }) : title)}>
             <button
               type="button"
               className="inline-node-title__display nodrag"
-              aria-label={onActivate ? `打开${title}操作栏` : title}
+              aria-label={onActivate ? translate('components.canvas.node.inline.node.title.5df4b061', { p0: (title) ?? '' }) : title}
               onClick={(event) => {
                 event.stopPropagation()
                 if (onActivate) onActivate()
@@ -89,11 +91,11 @@ export function InlineNodeTitle({
             </CanvasTooltip>
           ) : null}
           {editable ? (
-            <CanvasTooltip title="修改节点标题">
+            <CanvasTooltip title={translate('components.canvas.node.inline.node.title.a686f76c')}>
             <button
               type="button"
               className="inline-node-title__edit nodrag"
-              aria-label={`修改节点标题：${title}`}
+              aria-label={translate('components.canvas.node.inline.node.title.536761e8', { p0: (title) ?? '' })}
               onClick={startEditing}
               onPointerDown={(event) => event.stopPropagation()}
             >

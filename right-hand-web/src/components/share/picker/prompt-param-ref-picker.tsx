@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CheckCircleFilled } from '@ant-design/icons'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
@@ -23,6 +24,7 @@ export function PromptParamRefPicker({
   onClose,
   onSelect
 }: PromptParamRefPickerProps) {
+  const translate = useTranslation()
   if (!open || typeof document === 'undefined') return null
 
   const panelStyle: CSSProperties = (() => {
@@ -55,7 +57,7 @@ export function PromptParamRefPicker({
             ) : null}
           </button>
         ))}
-        {!options.length ? <div className="prompt-param-ref-picker__empty">暂无可选项</div> : null}
+        {!options.length ? <div className="prompt-param-ref-picker__empty">{translate('components.share.picker.prompt.param.ref.picker.6f8eb721')}</div> : null}
       </div>
     </>,
     document.body

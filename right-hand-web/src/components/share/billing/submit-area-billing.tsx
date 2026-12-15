@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { BillingQuoteVO, ModelBillingDetailVO } from "@/types/business-api"
 import { billingQuoteCreditsForDisplay } from "@/utils/billing-quote-display"
 import { resolveSubmitAreaBillingView } from "@/utils/submit-area-billing"
@@ -28,6 +29,7 @@ export function SubmitAreaBilling({
   showQuoteError = false,
   idleText = ''
 }: Props) {
+  const translate = useTranslation()
   const view = resolveSubmitAreaBillingView({
     modelSelected,
     hasBillingRules: Boolean(billing?.rules?.length),
@@ -47,7 +49,7 @@ export function SubmitAreaBilling({
   if (view === 'rule-preview' && billing) {
     return (
       <div className="billing-quote-rule-preview">
-        <span className="billing-quote-rule-preview__label">当前价格档位</span>
+        <span className="billing-quote-rule-preview__label">{translate('components.share.billing.submit.area.billing.12537538')}</span>
         <ModelBillingRules billing={billing} maxRules={1} showMore={false} />
       </div>
     )

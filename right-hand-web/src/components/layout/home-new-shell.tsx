@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { HtmlShellClass } from '@/components/app/html-shell-class'
 import { PageLoadingOverlay } from "@/components/share/feedback/page-loading-overlay"
 import { useRouteNavigation } from "@/hooks/use-route-navigation"
@@ -16,6 +17,7 @@ import './home-new-shell-styles'
 const CreateFirstStepModal = dynamic(() => import('@/components/steps/create-first-step-modal'), { ssr: false })
 
 export function HomeNewShell({ children }: { children: ReactNode }) {
+  const translate = useTranslation()
   const pathname = usePathname() ?? ''
   const { navigate, isPending: navigationPending } = useRouteNavigation()
   const homeCreateModal = useHomeShellCreateModal()
@@ -32,7 +34,7 @@ export function HomeNewShell({ children }: { children: ReactNode }) {
       className={`home-layout-root${isGalleryRoute ? ' home-ui-v4-shell' : ''}`}
       data-home-theme={isGalleryRoute ? homeTheme : undefined}
     >
-      {navigationPending && <PageLoadingOverlay label="页面切换中…" />}
+      {navigationPending && <PageLoadingOverlay label={translate('components.layout.home.new.shell.705f6aee')} />}
       <HtmlShellClass classes="home-page-shell app-shell-create layout-home-new" />
       <div className="home-new-page">
         <AppSidebar navigate={navigate} />

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { ConnectionHandleGlyph } from './connection-handle-glyph'
 import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from 'react'
 import type { XYPosition } from '@xyflow/react'
@@ -52,6 +53,7 @@ export function SelectionConnection({
   onDragStart: (sources: readonly string[]) => void
   onDragEnd: () => void
 }) {
+  const translate = useTranslation()
   const root = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
   const bounds = useRef<AgentDockRect>(null)
@@ -179,7 +181,7 @@ export function SelectionConnection({
       </svg>
       <div ref={root} className="selection-connection">
         <CanvasTooltip
-          title={armedScope === null ? '拖动连线，或点击后选择目标节点' : '选择目标节点 · Esc 取消'}
+          title={armedScope === null ? translate('components.canvas.edge.selection.connection.c7f7634a') : translate('components.canvas.edge.selection.connection.579f27ce')}
           placement="top"
           trigger={['hover', 'focus']}
           styles={{ root: { pointerEvents: 'none' } }}
@@ -188,7 +190,7 @@ export function SelectionConnection({
             ref={button}
             type="button"
             className="node-handle node-handle--right nodrag nopan"
-            aria-label="连接所选节点"
+            aria-label={translate('components.canvas.edge.selection.connection.dbbad670')}
             aria-pressed={armedScope !== null}
             onPointerDown={(event) => {
               if (!event.isPrimary || event.button !== 0) return

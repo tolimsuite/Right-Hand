@@ -1,4 +1,5 @@
 'use client'
+import { useTranslation } from '@/locales'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { AppstoreOutlined } from '@ant-design/icons'
@@ -9,6 +10,7 @@ export function CanvasPublicationNav({
 }: {
   className?: string
 }) {
+  const translate = useTranslation()
   const enabled = useCanvasPublicationChannel(),
     path = usePathname()
   if (!enabled) return null
@@ -19,7 +21,7 @@ export function CanvasPublicationNav({
       aria-current={path === '/canvas' ? 'page' : undefined}
     >
       <AppstoreOutlined aria-hidden />
-      <span>画布</span>
+      <span>{translate('components.canvas.canvas.publication.nav.922a34a2')}</span>
     </Link>
   )
 }

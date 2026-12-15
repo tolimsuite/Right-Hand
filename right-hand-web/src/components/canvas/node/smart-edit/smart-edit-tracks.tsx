@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useRef, useState, type PointerEvent } from 'react'
 import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons'
 import type { SmartEditCommand, SmartEditTrack, SmartEditVideoClip, SmartEditState } from '@/types'
@@ -8,9 +9,9 @@ import { clipEndSeconds, sequenceMainVideo } from '@/utils/studio/smart-edit'
 import { SMART_EDIT_PIXELS_PER_SECOND, smartEditClock, snapSmartEditTime } from '@/utils/studio/smart-edit-playback'
 import type { SmartEditItem } from '@/utils/studio/smart-edit-commands'
 
-const lanes = [
-  { key: 'texts', id: 'text', label: '文字 / 特效' }, { key: 'subtitles', id: 'subtitle', label: '字幕' },
-  { key: 'overlayClips', id: 'overlay', label: '画中画' }, { key: 'videoClips', id: 'video', label: '主视频' }, { key: 'audioClips', id: 'audio', label: '音频' }
+const LANE_DEFINITIONS = [
+  { key: 'texts', id: 'text', labelKey: 'components.canvas.node.smart.edit.smart.edit.tracks.c5e3f60c' }, { key: 'subtitles', id: 'subtitle', labelKey: 'components.canvas.node.smart.edit.smart.edit.tracks.c75d1872' },
+  { key: 'overlayClips', id: 'overlay', labelKey: 'components.canvas.node.smart.edit.smart.edit.tracks.499ab733' }, { key: 'videoClips', id: 'video', labelKey: 'components.canvas.node.smart.edit.smart.edit.tracks.b906a8f1' }, { key: 'audioClips', id: 'audio', labelKey: 'components.canvas.node.smart.edit.smart.edit.tracks.4ff8df03' }
 ] as const
 type Draft = { id: string; start: number; end: number; mode?: 'move' | 'in' | 'out' }
 
@@ -21,6 +22,8 @@ function videoDropIndex(clips: SmartEditVideoClip[], id: string, start: number, 
 }
 
 export function SmartEditTracks({ edit, disabled, titles, command }: { edit: SmartEditState; disabled: boolean; titles: Record<string, string>; command: (command: SmartEditCommand) => void }) {
+  const translate = useTranslation()
+  const lanes = LANE_DEFINITIONS.map((lane) => ({ ...lane, label: translate(lane.labelKey) }))
   const selected = useSmartEdit((state) => state.selectedClipId)
   const time = useSmartEdit((state) => state.playheadSeconds)
   const drag = useRef<{ id: string; x: number; mode: 'move' | 'in' | 'out'; original: SmartEditItem; draft?: Draft } | null>(null)
@@ -71,9 +74,12 @@ export function SmartEditTracks({ edit, disabled, titles, command }: { edit: Sma
     useSmartEdit.setState({ playing: false, playheadSeconds: Math.max(0, Math.min(edit.timeline.durationSeconds, (event.clientX - rect.left) / pps)) })
   }
   return <div className="smart-edit-tracks" data-smart-edit-track-viewport>
-    <div className="smart-edit-tracks__labels"><div className="smart-edit-tracks__ruler-label">时间轴</div>{lanes.map((lane) => <div key={lane.id}><button type="button" disabled={disabled} aria-label={`${edit.hiddenTracks?.includes(lane.id) ? '显示' : '隐藏'}${lane.label}`} onClick={() => command({ type: 'setTrackHidden', track: lane.id, hidden: !edit.hiddenTracks?.includes(lane.id) })}>{edit.hiddenTracks?.includes(lane.id) ? <EyeInvisibleOutlined /> : <EyeOutlined />}</button>{lane.label}</div>)}</div>
+    <div className="smart-edit-tracks__labels"><div className="smart-edit-tracks__ruler-label">{translate('components.canvas.node.smart.edit.smart.edit.tracks.2ed0c61a')}</div>{lanes.map((lane) => {
+      const hidden = edit.hiddenTracks?.includes(lane.id)
+      return <div key={lane.id}><button type="button" disabled={disabled} aria-label={translate(hidden ? 'components.canvas.node.smart.edit.smart.edit.tracks.toggleTrackShow' : 'components.canvas.node.smart.edit.smart.edit.tracks.toggleTrackHide', { p0: lane.label })} onClick={() => command({ type: 'setTrackHidden', track: lane.id, hidden: !hidden })}>{hidden ? <EyeInvisibleOutlined /> : <EyeOutlined />}</button>{lane.label}</div>
+    })}</div>
     <div className="smart-edit-tracks__scroll"><div className="smart-edit-tracks__content" style={{ width }}>
-      <div className="smart-edit-tracks__ruler" role="slider" tabIndex={0} aria-label="播放头" aria-valuemin={0} aria-valuemax={edit.timeline.durationSeconds} aria-valuenow={time} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); seek(event) }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) seek(event) }} onKeyDown={(event) => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); useSmartEdit.setState({ playing: false, playheadSeconds: event.key === 'Home' ? 0 : event.key === 'End' ? edit.timeline.durationSeconds : Math.min(edit.timeline.durationSeconds, Math.max(0, time + (event.key === 'ArrowLeft' ? -1 : 1) / 30)) }) } }}>
+      <div className="smart-edit-tracks__ruler" role="slider" tabIndex={0} aria-label={translate('components.canvas.node.smart.edit.smart.edit.tracks.82be1eca')} aria-valuemin={0} aria-valuemax={edit.timeline.durationSeconds} aria-valuenow={time} onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); seek(event) }} onPointerMove={(event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) seek(event) }} onKeyDown={(event) => { if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) { event.preventDefault(); useSmartEdit.setState({ playing: false, playheadSeconds: event.key === 'Home' ? 0 : event.key === 'End' ? edit.timeline.durationSeconds : Math.min(edit.timeline.durationSeconds, Math.max(0, time + (event.key === 'ArrowLeft' ? -1 : 1) / 30)) }) } }}>
         {Array.from({ length: Math.ceil(duration / step) + 1 }, (_, index) => <span key={index} style={{ left: index * step * pps }}>{smartEditClock(index * step)}</span>)}
       </div>
       {lanes.map((lane) => <div key={lane.id} className={`smart-edit-tracks__lane is-${lane.id}${edit.hiddenTracks?.includes(lane.id as SmartEditTrack) ? ' is-hidden' : ''}`} onPointerDown={() => useSmartEdit.setState({ selectedClipId: null })}>
@@ -81,8 +87,16 @@ export function SmartEditTracks({ edit, disabled, titles, command }: { edit: Sma
           const start = draft?.id === item.id ? draft.start : item.timelineStartSeconds
           const end = draft?.id === item.id ? draft.end : clipEndSeconds(item)
           const sourceTitle = 'sourceNodeId' in item ? titles[item.sourceNodeId] : undefined
-          const label = 'text' in item ? item.text || '空字幕' : 'sourceNodeId' in item ? sourceTitle || '来源失效' : `${lane.label} ${index + 1}`
-          return <div key={item.id} role="button" tabIndex={0} aria-label={`${lane.label}片段 ${index + 1}${sourceTitle ? `，${sourceTitle}` : ''}${'invalid' in item && item.invalid ? '，来源失效' : ''}`} aria-pressed={selected === item.id} className={`smart-edit-tracks__clip${selected === item.id ? ' is-selected' : ''}${'invalid' in item && item.invalid ? ' is-invalid' : ''}`} style={{ left: start * pps, width: Math.max(6, (end - start) * pps) }} onPointerDown={(event) => begin(event, item, 'move')} onPointerMove={move} onPointerUp={() => finish()} onPointerCancel={() => finish(true)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); useSmartEdit.setState({ selectedClipId: item.id }) } }}>
+          const label = 'text' in item ? item.text || translate('components.canvas.node.smart.edit.smart.edit.tracks.fe5bd1f8') : 'sourceNodeId' in item ? sourceTitle || translate('components.canvas.node.smart.edit.smart.edit.tracks.04e35e03') : `${lane.label} ${index + 1}`
+          const invalid = 'invalid' in item && item.invalid
+          const ariaLabel = sourceTitle
+            ? translate(invalid
+                ? 'components.canvas.node.smart.edit.smart.edit.tracks.clipAriaInvalidSource'
+                : 'components.canvas.node.smart.edit.smart.edit.tracks.clipAriaWithSource', { p0: lane.label, p1: index + 1, p2: sourceTitle })
+            : translate(invalid
+                ? 'components.canvas.node.smart.edit.smart.edit.tracks.clipAriaInvalid'
+                : 'components.canvas.node.smart.edit.smart.edit.tracks.clipAria', { p0: lane.label, p1: index + 1 })
+          return <div key={item.id} role="button" tabIndex={0} aria-label={ariaLabel} aria-pressed={selected === item.id} className={`smart-edit-tracks__clip${selected === item.id ? ' is-selected' : ''}${invalid ? ' is-invalid' : ''}`} style={{ left: start * pps, width: Math.max(6, (end - start) * pps) }} onPointerDown={(event) => begin(event, item, 'move')} onPointerMove={move} onPointerUp={() => finish()} onPointerCancel={() => finish(true)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); useSmartEdit.setState({ selectedClipId: item.id }) } }}>
             <span className="smart-edit-tracks__handle" aria-hidden="true" onPointerDown={(event) => begin(event, item, 'in')} />
             <span title={label}>{label}</span>
             <span className="smart-edit-tracks__handle" aria-hidden="true" onPointerDown={(event) => begin(event, item, 'out')} />

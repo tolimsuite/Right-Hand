@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Switch } from 'antd'
 import { useEffect,useRef,useState } from 'react'
 import {
@@ -15,6 +16,7 @@ const rawConfig = process.env.NEXT_PUBLIC_VIEWPORT_COMPACT_SCALE
 const configEnabled = rawConfig === '1' || rawConfig === 'true'
 
 export function ViewportCompactScaleToggle() {
+  const translate = useTranslation()
   const [userEnabled, setUserEnabled] = useState(true)
   const [inCompactRange, setInCompactRange] = useState(false)
   const userEnabledRef = useRef(true)
@@ -80,15 +82,14 @@ export function ViewportCompactScaleToggle() {
       className="viewport-compact-scale-toggle fixed right-[16px] bottom-[16px] z-[900] flex items-center gap-[8px] px-[12px] py-[8px] rounded-[999px] border border-solid border-[var(--ant-color-border-secondary)] bg-[var(--ant-color-bg-elevated)] backdrop-blur-[8px]"
       style={{ boxShadow: 'var(--ant-box-shadow)' }}
       role="group"
-      aria-label="低分辨率界面缩放"
+      aria-label={translate('components.share.viewport.viewport.compact.scale.toggle.ff36bca0')}
     >
       <span className="viewport-compact-scale-toggle__label text-[12px] text-[var(--ant-color-text)] whitespace-nowrap select-none">
-        界面缩放
-      </span>
+        {translate('components.share.viewport.viewport.compact.scale.toggle.55a8db3e')}</span>
       <Switch
         checked={userEnabled}
         size="small"
-        aria-label="低分辨率界面缩放"
+        aria-label={translate('components.share.viewport.viewport.compact.scale.toggle.ff36bca0')}
         onChange={(checked) => setEnabled(checked)}
       />
     </div>

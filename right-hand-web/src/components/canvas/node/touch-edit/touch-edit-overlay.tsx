@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { message } from 'antd'
 import { useUiStore } from '@/stores/canvas/ui'
@@ -36,6 +37,7 @@ function RegionBox({
   isDraft?: boolean
   onPointerDownMove?: (event: ReactPointerEvent<HTMLDivElement>) => void
 }) {
+  useTranslation()
   return (
     <>
       {region.fromRect ? (
@@ -95,6 +97,7 @@ export function TouchEditOverlay({
   nodeId: string
   imageUrl: string
 }) {
+  const translate = useTranslation()
   const rootRef = useRef<HTMLDivElement>(null)
   const session = useUiStore((state) => state.touchEditSession)
   const runtime = useCanvasProjectRuntime()
@@ -150,11 +153,11 @@ export function TouchEditOverlay({
         kind: 'modify',
         rect,
         instruction: '',
-        detectLabel: '识别中…'
+        detectLabel: translate('components.canvas.node.touch.edit.touch.edit.overlay.9efcabc6')
       }
       finishDraft(base)
       try {
-        if (!runtime?.project) throw new Error('当前画布未连接')
+        if (!runtime?.project) throw new Error(translate('components.canvas.node.touch.edit.touch.edit.overlay.396c9df5'))
         const source = useUiStore.getState().nodes.find((item) => item.id === nodeId)
         if (!source || source.data.mediaUrl !== imageUrl) return
         const resource = await runtime.resolveResourceReference(nodeToComposerRef(source))
@@ -172,7 +175,7 @@ export function TouchEditOverlay({
           patchTouchEditSession({
             draft: { ...latest.draft,
               ...(match ? { rect: clampRectToImage(match.rect) } : {}),
-              detectLabel: match?.label || '未识别到对象，请框选'
+              detectLabel: match?.label || translate('components.canvas.node.touch.edit.touch.edit.overlay.dcdc60be')
             }
           })
         }
@@ -180,7 +183,7 @@ export function TouchEditOverlay({
         const latest = useUiStore.getState().touchEditSession
         if (latest?.draft?.id === id) {
           patchTouchEditSession({
-            draft: { ...latest.draft, detectLabel: '识别不可用，请框选' }
+            draft: { ...latest.draft, detectLabel: translate('components.canvas.node.touch.edit.touch.edit.overlay.ae1dff21') }
           })
         }
       }
@@ -254,12 +257,12 @@ export function TouchEditOverlay({
       const path = strokePath ?? []
       setStrokePath(null)
       if (!isBrushPathMeaningful(path)) {
-        message.warning('请绘制更明显的区域')
+        message.warning(translate('components.canvas.node.touch.edit.touch.edit.overlay.c4b583e9'))
         return
       }
       const rect = brushPathToRect(path, session.brushSize)
       if (!rect) {
-        message.warning('请绘制更明显的区域')
+        message.warning(translate('components.canvas.node.touch.edit.touch.edit.overlay.c4b583e9'))
         return
       }
       finishDraft({
@@ -291,7 +294,7 @@ export function TouchEditOverlay({
       onPointerMove={onPointerMove}
       onPointerUp={(event) => void onPointerUp(event)}
     >
-      {showHint ? <div className="touch-edit-overlay__hint">标记你想要修改的对象</div> : null}
+      {showHint ? <div className="touch-edit-overlay__hint">{translate('components.canvas.node.touch.edit.touch.edit.overlay.bf90924e')}</div> : null}
       {session.edits.map((item) => (
         <RegionBox key={item.id} region={item} />
       ))}

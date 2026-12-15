@@ -2,6 +2,7 @@
 
 function isSegmented(presentation?: 'canvas' | 'segmented') { return presentation === 'canvas' || presentation === 'segmented' }
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { AssistantTaskEta } from './assistant-task-eta'
 import { Fragment, type ReactNode, memo, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Button } from 'antd'
@@ -40,7 +41,7 @@ function mediaReadFlight<T>(store: AssistantSessionStore, key: string, read: () 
   currentReads.queue.push(() => {
     const done = () => { currentReads.active--; if (currentReads.flights.get(key) === flight) currentReads.flights.delete(key); drainMediaReadQueue(currentReads) }
     void Promise.resolve().then(() => {
-      if (![...flight.consumers].some(current => current())) throw new Error('读取范围已变化')
+      if (![...flight.consumers].some(current => current())) throw new Error(translateGlobal('components.assistant.assistant.conversation.timeline.06189056'))
       return read()
     }).then(value => { resolve(value); done() }, cause => { reject(cause); done() })
   })
@@ -65,19 +66,22 @@ export function AssistantConversationContent({ text }: { text: string }) {
 const CanvasConversationContent = memo(AssistantConversationContent)
 
 export function AssistantMessageReferences({ references }: { references?: AssistantMessageReference[] }) {
+  const translate = useTranslation()
   if (!references?.length) return null
-  return <ul className="assistant-message-references" aria-label={references.some(ref => ['MODEL', 'SKILL'].includes(ref.kind)) ? '这条消息选择的模型、Skill与素材' : '这条消息引用的素材'}>{references.map((ref, index) => {
+  return <ul className="assistant-message-references" aria-label={references.some(ref => ['MODEL', 'SKILL'].includes(ref.kind)) ? translate('components.assistant.assistant.conversation.timeline.6b14f5f0') : translate('components.assistant.assistant.conversation.timeline.52e8e835')}>{references.map((ref, index) => {
     const thumbnail = ref.status === 'AVAILABLE' && ref.mediaKind === 'IMAGE' ? assistantReferencePreviewUrl(ref.previewUrl) : undefined
     return <li key={`${ref.ordinal}:${index}`} className={ref.status === 'UNAVAILABLE' ? 'is-unavailable' : undefined}>
       {thumbnail ? (
         <img src={thumbnail} alt="" loading="lazy" referrerPolicy="no-referrer" onError={event => { event.currentTarget.hidden = true }} />
       ) : ref.kind === 'SKILL' ? <ToolOutlined aria-hidden /> : ref.mediaKind === 'IMAGE' ? <PictureOutlined aria-hidden /> : ref.mediaKind === 'VIDEO' ? <VideoCameraOutlined aria-hidden /> : ref.mediaKind === 'AUDIO' ? <SoundOutlined aria-hidden /> : <FileTextOutlined aria-hidden />}
-      <span>{assistantMessageReferenceLabel(ref)}</span>{ref.status === 'UNAVAILABLE' ? <small>当前不可读取</small> : null}
+      <span>{assistantMessageReferenceLabel(ref)}</span>{ref.status === 'UNAVAILABLE' ? <small>{translate('components.assistant.assistant.conversation.timeline.fc64d6ba')}</small> : null}
     </li>
   })}</ul>
 }
 
-export function AssistantPromptAction({ effect, onLocateTarget, label = '在画布中查看' }: { effect?: AssistantTargetEffect; onLocateTarget?: AssistantEffectHandler; label?: string }) {
+export function AssistantPromptAction({ effect, onLocateTarget, label: labelProp }: { effect?: AssistantTargetEffect; onLocateTarget?: AssistantEffectHandler; label?: string }) {
+  const translate = useTranslation()
+  const label = labelProp ?? translate('components.assistant.assistant.conversation.timeline.c027b7a5')
   const [busy, setBusy] = useState(false), [error, setError] = useState<string | null>(null)
   const mounted = useRef(true), pending = useRef(false)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
@@ -93,10 +97,11 @@ export function AssistantPromptAction({ effect, onLocateTarget, label = '在画�
 }
 
 function AnsweredQuestions({ input }: { input: AssistantInputRequest }) {
+  const translate = useTranslation()
   const rows = assistantQuestionSummary(input)
   if (!rows.length) return null
   return <details className="assistant-answered-questions" open>
-    <summary><MessageOutlined aria-hidden /><span>已询问</span><DownOutlined aria-hidden /></summary>
+    <summary><MessageOutlined aria-hidden /><span>{translate('components.assistant.assistant.conversation.timeline.10dddcda')}</span><DownOutlined aria-hidden /></summary>
     <dl>{rows.map((row, index) => <div key={input.questions[index].id}><dt>{row.question}</dt><dd>{row.answer}</dd></div>)}</dl>
   </details>
 }
@@ -113,7 +118,7 @@ function readFailureReasons(store: AssistantSessionStore, sessionId: string, run
     let beforeStepId: string | undefined = targeted ? String(BigInt(stepIds![0]) + BigInt(1)) : undefined
     for (let page = 0; page < 3; page += 1) {
       const result = await store.api.runStepPage({ runId, beforeStepId, limit: targeted ? 1 : 20 })
-      if (result.scope.sessionId !== sessionId || result.scope.runId !== runId) throw new Error('失败原因不属于当前会话')
+      if (result.scope.sessionId !== sessionId || result.scope.runId !== runId) throw new Error(translateGlobal('components.assistant.assistant.conversation.timeline.97c977a5'))
       steps.push(...result.items.filter(step => !stepIds?.length || stepIds.includes(step.stepId)))
       const reasons = assistantConversationFailureReasons(steps, [], title)
       if (targeted || reasons.length || !result.hasMore || !result.nextCursor) return reasons
@@ -128,6 +133,7 @@ function readFailureReasons(store: AssistantSessionStore, sessionId: string, run
 }
 
 function ArchivedReasoning({ store, sessionId, runId, stepId, innerStepId, skillRunId, scrollPages }: { store: AssistantSessionStore; sessionId: string; runId: string; stepId: string; innerStepId?: string; skillRunId?: string; scrollPages: boolean }) {
+  const translate = useTranslation()
   const [page, setPage] = useState<AssistantReasoningPage | null>(null)
   const [text, setText] = useState('')
   const archive = useRef<HTMLDivElement>(null)
@@ -181,26 +187,27 @@ function ArchivedReasoning({ store, sessionId, runId, stepId, innerStepId, skill
   const streamIndex = page?.stream ? streams.indexOf(page.stream) : -1
   return <div ref={archive} className="assistant-archived-reasoning">
     {text ? <div className="assistant-model-reasoning">{text}</div> : null}
-    {loading ? <p role="status">正在读取思考记录…</p> : null}
+    {loading ? <p role="status">{translate('components.assistant.assistant.conversation.timeline.048e961f')}</p> : null}
     {error ? <p role="alert">{error}</p> : null}
-    {page?.status === 'UNAVAILABLE' ? <p>该步骤的思考记录未保存或已清理，正文与执行结果仍保留。</p> : null}
-    {page && !page.hasMore && ['PARTIAL', 'INCOMPLETE'].includes(page.status) ? <p>思考记录不完整，当前展示已保存的内容。</p> : null}
-    {page?.status === 'COMPLETE' && !text ? <p>该步骤没有返回可展示的思考内容。</p> : null}
+    {page?.status === 'UNAVAILABLE' ? <p>{translate('components.assistant.assistant.conversation.timeline.f8a73b97')}</p> : null}
+    {page && !page.hasMore && ['PARTIAL', 'INCOMPLETE'].includes(page.status) ? <p>{translate('components.assistant.assistant.conversation.timeline.edf6c719')}</p> : null}
+    {page?.status === 'COMPLETE' && !text ? <p>{translate('components.assistant.assistant.conversation.timeline.32f44c71')}</p> : null}
     <div className="assistant-reasoning-page-actions">
-      {!scrollPages && history.length ? <Button type="text" disabled={loading} onClick={() => { const previous = history.at(-1)!; void load(page?.stream, previous).then(ok => { if (ok) setHistory(history.slice(0, -1)) }) }}>上一页</Button> : null}
-      {!scrollPages && page?.hasMore ? <Button type="text" disabled={loading} onClick={() => { void load(page.stream, page.nextOffset).then(ok => { if (ok) setHistory([...history, offset]) }) }}>下一页</Button> : null}
-      {streamIndex > 0 ? <Button type="text" disabled={loading} onClick={() => { void load(streams[streamIndex - 1]).then(ok => { if (ok) setHistory([]) }) }}>上一段思考</Button> : null}
-      {streamIndex >= 0 && streamIndex < streams.length - 1 ? <Button type="text" disabled={loading} onClick={() => { void load(streams[streamIndex + 1]).then(ok => { if (ok) setHistory([]) }) }}>下一段思考</Button> : null}
+      {!scrollPages && history.length ? <Button type="text" disabled={loading} onClick={() => { const previous = history.at(-1)!; void load(page?.stream, previous).then(ok => { if (ok) setHistory(history.slice(0, -1)) }) }}>{translate('components.assistant.assistant.conversation.timeline.544854cc')}</Button> : null}
+      {!scrollPages && page?.hasMore ? <Button type="text" disabled={loading} onClick={() => { void load(page.stream, page.nextOffset).then(ok => { if (ok) setHistory([...history, offset]) }) }}>{translate('components.assistant.assistant.conversation.timeline.439369da')}</Button> : null}
+      {streamIndex > 0 ? <Button type="text" disabled={loading} onClick={() => { void load(streams[streamIndex - 1]).then(ok => { if (ok) setHistory([]) }) }}>{translate('components.assistant.assistant.conversation.timeline.c67b3bf1')}</Button> : null}
+      {streamIndex >= 0 && streamIndex < streams.length - 1 ? <Button type="text" disabled={loading} onClick={() => { void load(streams[streamIndex + 1]).then(ok => { if (ok) setHistory([]) }) }}>{translate('components.assistant.assistant.conversation.timeline.6c5d8bce')}</Button> : null}
       {error || page?.status === 'UNAVAILABLE' || page?.status === 'INCOMPLETE' ? <Button type="text" disabled={loading} onClick={() => {
         const request = failedRequest.current
         void load(request?.stream ?? page?.stream, request?.offset ?? (scrollPages ? 0 : offset), request?.append)
-      }}>重新读取</Button> : null}
+      }}>{translate('components.assistant.assistant.conversation.timeline.6da6187b')}</Button> : null}
     </div>
     {scrollPages && page?.hasMore ? <div ref={sentinel} className="assistant-reasoning-scroll-end" aria-hidden /> : null}
   </div>
 }
 
 function ThinkingProgress({ snapshot, block, store, presentation, expanded, onToggle }: { renderArtifact?: (artifact: AssistantArtifact) => ReactNode | undefined; presentation?: 'canvas' | 'segmented'; snapshot: AssistantSessionSnapshot; block: AssistantActivityBlock; store: AssistantSessionStore; expanded: boolean; onToggle: () => void }) {
+  const translate = useTranslation()
   const run = snapshot.activeRun?.runId === block.runId ? snapshot.activeRun : undefined
   const segment = 'segmentId' in block ? block as AssistantConversationSegment : undefined
   const scopedSteps = segment ? snapshot.steps.filter(step => segment.stepIds.includes(step.stepId)) : snapshot.steps
@@ -241,7 +248,7 @@ function ThinkingProgress({ snapshot, block, store, presentation, expanded, onTo
   const showArchive = expanded && !block.live && !!archivedStep && (!block.summaries.length || block.summaries.some(item => item.text.length >= 131072))
   const expandable = !segment || showViewport || !!archivedStep
   const titleHighlight = isSegmented(presentation) && (block.live || block.pendingHighlight) ? 'canvas-assistant-status-shimmer' : undefined
-  return <section className={`assistant-conversation-process is-${block.state}`} data-assistant-activity-run={block.runId} data-assistant-segment={segment?.segmentId} data-assistant-segment-kind={segment?.kind} aria-label={segment ? block.label : '本轮处理过程'}><details className={`assistant-thinking-disclosure${block.live ? ' is-live' : ''}${block.live && block.summaries.some(summary => summary.live) ? ' has-live-reasoning' : ''}`} open={expanded}>
+  return <section className={`assistant-conversation-process is-${block.state}`} data-assistant-activity-run={block.runId} data-assistant-segment={segment?.segmentId} data-assistant-segment-kind={segment?.kind} aria-label={segment ? block.label : translate('components.assistant.assistant.conversation.timeline.981c2a87')}><details className={`assistant-thinking-disclosure${block.live ? ' is-live' : ''}${block.live && block.summaries.some(summary => summary.live) ? ' has-live-reasoning' : ''}`} open={expanded}>
     <summary aria-expanded={expandable && expanded} data-expandable={expandable} onClick={event => {
       event.preventDefault()
       if (expandable) onToggle()
@@ -249,30 +256,31 @@ function ThinkingProgress({ snapshot, block, store, presentation, expanded, onTo
     {showViewport || showArchive ? <div ref={useInnerViewport ? body : undefined}
       className={useInnerViewport ? "assistant-thinking-content assistant-thinking-viewport" : "assistant-thinking-content"}
       tabIndex={scrollThinking && expanded ? 0 : undefined} role={scrollThinking ? 'region' : undefined}
-      aria-label={scrollThinking ? '思考记录' : undefined} onScroll={!useInnerViewport ? undefined : (event) => { const view = event.currentTarget; follow.current = view.scrollHeight - view.scrollTop - view.clientHeight < 36 }}>
+      aria-label={scrollThinking ? translate('components.assistant.assistant.conversation.timeline.6f086741') : undefined} onScroll={!useInnerViewport ? undefined : (event) => { const view = event.currentTarget; follow.current = view.scrollHeight - view.scrollTop - view.clientHeight < 36 }}>
       {!showArchive && block.summaries.map((summary, index) => <div key={summary.streamId || index} className="assistant-model-reasoning">{summary.text}</div>)}
       {!segment && reasons.map(reason => <p key={reason} className="assistant-inline-error" role="alert">{reason}</p>)}
-      {loadingFailure ? <p className="assistant-inline-loading" role="status">正在读取失败原因…</p> : null}
+      {loadingFailure ? <p className="assistant-inline-loading" role="status">{translate('components.assistant.assistant.conversation.timeline.a078e78e')}</p> : null}
       {remoteCurrent.error ? <p className="assistant-inline-error" role="alert">{remoteCurrent.error}</p> : null}
-      {missingFailure ? <p className="assistant-thinking-placeholder">这次失败没有返回具体原因。</p> : null}
+      {missingFailure ? <p className="assistant-thinking-placeholder">{translate('components.assistant.assistant.conversation.timeline.0e5fe29d')}</p> : null}
       {detailRows.length ? <ol className="assistant-thinking-stages">{detailRows.map(row => <li key={row.key} className={'is-' + row.state}>
         <span aria-hidden>{row.spinning ? <LoadingOutlined spin /> : row.state === 'failed' ? <ExclamationCircleOutlined /> : row.state === 'waiting' ? <ClockCircleOutlined /> : <span className="assistant-stage-dot" />}</span><span className={isSegmented(presentation) && (row.spinning || block.pendingHighlight && row.state === 'waiting') ? 'canvas-assistant-status-shimmer' : undefined}>{row.label}</span>
       </li>)}</ol> : null}
-      {!detailRows.length && !block.summaries.length && !reasons.length && block.live ? <p className="assistant-thinking-placeholder">{segment?.kind === 'thinking' ? '正在分析你的需求…' : '正在准备处理你的需求…'}</p> : null}
+      {!detailRows.length && !block.summaries.length && !reasons.length && block.live ? <p className="assistant-thinking-placeholder">{segment?.kind === 'thinking' ? translate('components.assistant.assistant.conversation.timeline.22a52552') : translate('components.assistant.assistant.conversation.timeline.351370a5')}</p> : null}
       {showArchive ? <ArchivedReasoning key={JSON.stringify([store.api.transport.identityKey(), snapshot.sessionId, block.runId, archivedStep, segment?.archiveInnerStepId, segment?.archiveSkillRunId])} store={store} sessionId={snapshot.sessionId} runId={block.runId} stepId={archivedStep!} innerStepId={segment?.archiveInnerStepId} skillRunId={segment?.archiveSkillRunId} scrollPages={scrollThinking} /> : null}
-      {emptyThinking && !showArchive && !block.live && block.state === 'complete' ? <p className="assistant-thinking-placeholder">本阶段处理已结束，当前记录中没有可展示的思考内容。</p> : null}
+      {emptyThinking && !showArchive && !block.live && block.state === 'complete' ? <p className="assistant-thinking-placeholder">{translate('components.assistant.assistant.conversation.timeline.2f71f598')}</p> : null}
     </div> : null}
   </details>
     {segment && reasons.map(reason => <p key={reason} className="assistant-inline-error" role="alert">{reason}</p>)}
     {tasks.map((task) => {
       const value = assistantConversationProgress(task, snapshot.steps)
       const reconciling = assistantConversationTaskReconciling(task, snapshot.steps)
-      return <div className="assistant-generation-progress" key={task.taskId}><span>{assistantConversationTaskTitle(task, snapshot.steps)}</span><span className={isSegmented(presentation) && block.live && !assistantConversationTerminal(task.status) ? 'canvas-assistant-status-shimmer' : undefined}>{assistantConversationTaskStatus(task, snapshot.steps)}{value !== null && !assistantConversationTerminal(task.status) ? ` · ${value}%` : ''}</span>{value !== null && !assistantConversationTerminal(task.status) ? <progress value={value} max={100} aria-label={assistantConversationTaskTitle(task, snapshot.steps) + '进度'} /> : null}<AssistantTaskEta task={task} hidden={reconciling} />{reconciling ? <p role="status">上游是否受理尚未确认，请勿重复生成。</p> : null}{task.errorMessage && !reasons.includes(task.errorMessage) ? <p className="assistant-inline-error" role="alert">{task.errorMessage}</p> : null}</div>
+      return <div className="assistant-generation-progress" key={task.taskId}><span>{assistantConversationTaskTitle(task, snapshot.steps)}</span><span className={isSegmented(presentation) && block.live && !assistantConversationTerminal(task.status) ? 'canvas-assistant-status-shimmer' : undefined}>{assistantConversationTaskStatus(task, snapshot.steps)}{value !== null && !assistantConversationTerminal(task.status) ? ` · ${value}%` : ''}</span>{value !== null && !assistantConversationTerminal(task.status) ? <progress value={value} max={100} aria-label={translate('components.assistant.assistant.conversation.timeline.task.progressLabel', { p0: assistantConversationTaskTitle(task, snapshot.steps) })} /> : null}<AssistantTaskEta task={task} hidden={reconciling} />{reconciling ? <p role="status">{translate('components.assistant.assistant.conversation.timeline.419775cc')}</p> : null}{task.errorMessage && !reasons.includes(task.errorMessage) ? <p className="assistant-inline-error" role="alert">{task.errorMessage}</p> : null}</div>
     })}
   </section>
 }
 
 function InlineArtifact({ artifact, sessionId, store, onLocateTarget, preload, onRetryRead }: { artifact: AssistantArtifact; sessionId: string; store: AssistantSessionStore; onLocateTarget?: AssistantEffectHandler; preload?: { detail: AssistantArtifactDetail; media: AssistantArtifactMedia }; onRetryRead?: () => void }) {
+  const translate = useTranslation()
   const host = useRef<HTMLElement>(null)
   const [visible, setVisible] = useState(Boolean(preload))
   const [detail, setDetail] = useState<AssistantArtifactDetail | null>(preload?.detail || null)
@@ -310,7 +318,7 @@ function InlineArtifact({ artifact, sessionId, store, onLocateTarget, preload, o
         if (!isCurrent()) return
         const value = await store.api.artifactDetail(artifact.artifactId)
         if (!isCurrent()) return
-        if (value.artifactId !== artifact.artifactId || value.revision !== artifact.revision || value.artifactType !== artifact.type) throw new Error('内容版本已变化，请重新读取')
+        if (value.artifactId !== artifact.artifactId || value.revision !== artifact.revision || value.artifactType !== artifact.type) throw new Error(translate('components.assistant.assistant.conversation.timeline.dc88a9e8'))
         const body = isAssistantMediaArtifact(value) ? { media: verifyAssistantArtifactMedia(value, await store.api.artifactMedia(value.artifactId)), text: null }
           : { media: null, text: await mergeAssistantArtifactContent(value, [], await store.api.artifactContent(value.artifactId)) }
         if (!isCurrent()) return
@@ -329,30 +337,31 @@ function InlineArtifact({ artifact, sessionId, store, onLocateTarget, preload, o
       if (!isCurrent()) return
       const merged = await mergeAssistantArtifactContent(detail, chunks, page)
       if (!isCurrent()) return
-      if (!merged.complete && merged.nextAfterChunkIndex <= (chunks.at(-1)?.chunkIndex ?? -1)) throw new Error('正文仍在保存，请稍后继续读取')
+      if (!merged.complete && merged.nextAfterChunkIndex <= (chunks.at(-1)?.chunkIndex ?? -1)) throw new Error(translate('components.assistant.assistant.conversation.timeline.0b34c330'))
       setChunks(merged.chunks); setComplete(merged.complete)
     } catch (cause) { if (isCurrent()) setError(assistantErrorMessage(cause)) }
     finally { action.current = false; if (isCurrent()) setLoading(false) }
   }
-  const title = detail ? assistantArtifactTitle(detail) : artifact.title || (artifact.type === 'IMAGE' ? '生成的图片' : artifact.type === 'VIDEO' ? '生成的视频' : '创作结果')
+  const title = detail ? assistantArtifactTitle(detail) : artifact.title || (artifact.type === 'IMAGE' ? translate('components.assistant.assistant.conversation.timeline.52441128') : artifact.type === 'VIDEO' ? translate('components.assistant.assistant.conversation.timeline.34911fae') : translate('components.assistant.assistant.conversation.timeline.97ec43ae'))
   const reloadArtifact = () => {
     if (onRetryRead) { onRetryRead(); return }
     setLoading(true); setError(null); setDetail(null); setMedia(null); setChunks([]); setComplete(false); setPlaybackError(false); setReload((value) => value + 1)
   }
   return <article ref={host} className="assistant-inline-artifact" aria-label={title} data-assistant-artifact-id={artifact.artifactId}>
     <header><span>{title}</span><AssistantPromptAction effect={artifact.latestTargetEffect} onLocateTarget={onLocateTarget} /></header>
-    {loading && !detail ? <p className="assistant-inline-loading" role="status">正在读取创作结果…</p> : null}
+    {loading && !detail ? <p className="assistant-inline-loading" role="status">{translate('components.assistant.assistant.conversation.timeline.f60f45e2')}</p> : null}
     {media?.artifactType === 'IMAGE' ? (
       <img src={media.resourceUrl} alt={title} loading="lazy" referrerPolicy="no-referrer" onError={() => setPlaybackError(true)} />
     ) : media?.artifactType === 'VIDEO' ? <video src={media.resourceUrl} controls playsInline preload="metadata" aria-label={title} onError={() => setPlaybackError(true)} />
       : media ? <audio src={media.resourceUrl} controls preload="metadata" aria-label={title} onError={() => setPlaybackError(true)} />
-        : detail && !isAssistantMediaArtifact(detail) ? <div className="assistant-inline-artifact-text"><AssistantConversationContent text={chunks.map((chunk) => chunk.content).join('')} />{!complete ? <Button type="text" loading={loading} onClick={() => void more()}>继续阅读正文</Button> : null}</div> : null}
-    {playbackError ? <p className="assistant-inline-error" role="alert">媒体暂时无法播放。<Button type="link" disabled={loading} onClick={reloadArtifact}>重新加载</Button></p> : null}
-    {error ? <p className="assistant-inline-error" role="alert">{error}<Button type="link" disabled={loading} onClick={reloadArtifact}>重新读取</Button></p> : null}
+        : detail && !isAssistantMediaArtifact(detail) ? <div className="assistant-inline-artifact-text"><AssistantConversationContent text={chunks.map((chunk) => chunk.content).join('')} />{!complete ? <Button type="text" loading={loading} onClick={() => void more()}>{translate('components.assistant.assistant.conversation.timeline.a73337e0')}</Button> : null}</div> : null}
+    {playbackError ? <p className="assistant-inline-error" role="alert">{translate('components.assistant.assistant.conversation.timeline.035a26bd')}<Button type="link" disabled={loading} onClick={reloadArtifact}>{translate('components.assistant.assistant.conversation.timeline.ca03b1cf')}</Button></p> : null}
+    {error ? <p className="assistant-inline-error" role="alert">{error}<Button type="link" disabled={loading} onClick={reloadArtifact}>{translate('components.assistant.assistant.conversation.timeline.6da6187b')}</Button></p> : null}
   </article>
 }
 
 export function AssistantMediaResultGroup({ artifacts, sessionId, store, onLocateTarget }: { artifacts: AssistantArtifact[]; sessionId: string; store: AssistantSessionStore; onLocateTarget?: AssistantEffectHandler }) {
+  const translate = useTranslation()
   const [expanded, setExpanded] = useState(false)
   const host = useRef<HTMLElement>(null)
   const [visible, setVisible] = useState(false)
@@ -386,7 +395,7 @@ export function AssistantMediaResultGroup({ artifacts, sessionId, store, onLocat
           const readKey = JSON.stringify([identity, sessionId, artifact.artifactId, artifact.revision])
           const detail = await mediaReadFlight(store, readKey + ':detail', () => store.api.artifactDetail(artifact.artifactId), isCurrent)
           if (!isCurrent()) return
-          if (detail.artifactId !== artifact.artifactId || detail.revision !== artifact.revision || detail.artifactType !== artifact.type) throw new Error('内容版本已变化，请重新读取')
+          if (detail.artifactId !== artifact.artifactId || detail.revision !== artifact.revision || detail.artifactType !== artifact.type) throw new Error(translate('components.assistant.assistant.conversation.timeline.dc88a9e8'))
           const media = verifyAssistantArtifactMedia(detail, await mediaReadFlight(store, readKey + ':media', () => store.api.artifactMedia(artifact.artifactId), isCurrent))
           if (isCurrent()) values.push({ artifact, detail, media })
         } catch (cause) { if (isCurrent()) errors.push(assistantErrorMessage(cause)) }
@@ -398,23 +407,24 @@ export function AssistantMediaResultGroup({ artifacts, sessionId, store, onLocat
     return () => { active = false }
   }, [visible, signature, store, sessionId, reload, identity])
   if (!first) return null
-  const label = first.type === 'VIDEO' ? '视频' : '图片'
+  const label = first.type === 'VIDEO' ? translate('components.assistant.assistant.conversation.timeline.f0387568') : translate('components.assistant.assistant.conversation.timeline.1f7ddfb7')
   const ready = resolved?.signature === signature && resolved.identity === identity && resolved.reload === reload
     && store.getSnapshot().snapshot?.sessionId === sessionId ? resolved : null
   const values = ready?.values || []
-  return <section ref={host} className={`assistant-media-result-group${expanded ? ' is-expanded' : ''}`} aria-label={`${label}生成结果`}>
+  return <section ref={host} className={`assistant-media-result-group${expanded ? ' is-expanded' : ''}`} aria-label={translate('components.assistant.assistant.conversation.timeline.aa01ea88', { p0: (label) ?? '' })}>
     {values.length ? <button type="button" className="assistant-media-result-toggle" aria-expanded={expanded} aria-controls={regionId} onClick={() => setExpanded(value => !value)}>
-      {first.type === 'VIDEO' ? <VideoCameraOutlined aria-hidden /> : <PictureOutlined aria-hidden />}<span>{label}已生成 × {values.length}</span>{expanded ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />}
-    </button> : !ready ? <p className="assistant-inline-loading" role="status">正在读取{label}结果…</p> : null}
+      {first.type === 'VIDEO' ? <VideoCameraOutlined aria-hidden /> : <PictureOutlined aria-hidden />}<span>{translate('components.assistant.assistant.conversation.timeline.d0f2fd52', { p0: (label) ?? '', p1: (values.length) ?? '' })}</span>{expanded ? <DownOutlined aria-hidden /> : <RightOutlined aria-hidden />}
+    </button> : !ready ? <p className="assistant-inline-loading" role="status">{translate('components.assistant.assistant.conversation.timeline.91538c51', { p0: (label) ?? '' })}</p> : null}
     <div id={regionId} className="assistant-media-result-grid">
       {(expanded ? values : values.slice(0, 1)).map(value => <InlineArtifact key={`${sessionId}:${value.artifact.artifactId}:${value.artifact.revision}:${ready?.reload}:${value.media.resourceUrl}`} artifact={value.artifact} preload={value} onRetryRead={() => setReload(value => value + 1)} sessionId={sessionId} store={store} onLocateTarget={onLocateTarget} />)}
-      {!expanded && values.length > 1 ? <button type="button" className="assistant-media-result-more" aria-label={`展开全部 ${values.length} 个${label}`} onClick={() => setExpanded(true)}>+{values.length - 1}</button> : null}
+      {!expanded && values.length > 1 ? <button type="button" className="assistant-media-result-more" aria-label={translate('components.assistant.assistant.conversation.timeline.2e46ea4a', { p0: (values.length) ?? '', p1: (label) ?? '' })} onClick={() => setExpanded(true)}>+{values.length - 1}</button> : null}
     </div>
-    {ready?.errors.length ? <p className="assistant-inline-error" role="alert">部分{label}暂时无法读取。<Button type="link" loading={ready.reload !== reload} disabled={ready.reload !== reload} onClick={() => setReload(value => value + 1)}>重新读取</Button></p> : null}
+    {ready?.errors.length ? <p className="assistant-inline-error" role="alert">{translate('components.assistant.assistant.conversation.timeline.2e0bdbb5', { p0: (label) ?? '' })}<Button type="link" loading={ready.reload !== reload} disabled={ready.reload !== reload} onClick={() => setReload(value => value + 1)}>{translate('components.assistant.assistant.conversation.timeline.6da6187b')}</Button></p> : null}
   </section>
 }
 
 export function AssistantConversationTimeline({ renderArtifact, renderMessageActions, snapshot, store, busy, onLocateTarget, inputHistory = [], reasoning, publicSummaries = [], transientActivities = [], liveReply, pendingPrompt, pendingState, presentation, activeApprovalId }: { renderArtifact?: (artifact: AssistantArtifact) => ReactNode | undefined; renderMessageActions?: (message: AssistantMessage) => ReactNode; presentation?: 'canvas' | 'segmented'; activeApprovalId?: string; snapshot: AssistantSessionSnapshot; store: AssistantSessionStore; busy: boolean; onLocateTarget?: AssistantEffectHandler; inputHistory?: AssistantInputRequest[]; reasoning?: AssistantConversationReasoning; publicSummaries?: AssistantConversationReasoning[]; transientActivities?: AssistantActivity[]; liveReply?: AssistantConversationReasoning; progress?: AssistantConversationProgressEvent; pendingPrompt?: string; pendingState?: 'sending' | 'accepted' | 'unknown' }) {
+  const translate = useTranslation()
   const [disclosures, setDisclosures] = useState<{ sessionId: string; runs: Record<string, { live: boolean; expanded: boolean }> }>({ sessionId: snapshot.sessionId, runs: {} })
   const requests = [...new Map([...inputHistory, ...(snapshot.inputRequest ? [snapshot.inputRequest] : [])].map((input) => [input.requestId, input])).values()].filter((input) => assistantQuestionSummary(input).length)
   const messages = [...snapshot.messages].sort((a, b) => a.seq - b.seq).filter((message) => (message.content.trim() || message.references?.length) && message.role !== 'system')
@@ -445,7 +455,7 @@ export function AssistantConversationTimeline({ renderArtifact, renderMessageAct
     ...(snapshot.activeRun?.runId === segment.runId
       ? snapshot.steps.filter(step => segment.stepIds.includes(step.stepId)).flatMap(step =>
         step.effects.filter(canLocateAssistantEffect).map(effect =>
-          <AssistantPromptAction key={effect.effectId} effect={effect} onLocateTarget={onLocateTarget} label="查看结果" />))
+          <AssistantPromptAction key={effect.effectId} effect={effect} onLocateTarget={onLocateTarget} label={translate('components.assistant.assistant.conversation.timeline.9412c923')} />))
       : []),
     ...results.filter(item => item.segmentId === segment.segmentId).map(item => result(item.group))
   ]
@@ -453,7 +463,7 @@ export function AssistantConversationTimeline({ renderArtifact, renderMessageAct
     const segment = 'segmentId' in block ? block as AssistantConversationSegment : undefined
     const key = segment?.segmentId || block.runId
     const displayBlock = segment?.kind === 'thinking' && block.live && block.summaries.length > 0 && !block.summaries.some(summary => summary.live)
-      ? { ...block, live: false, state: 'complete' as const, label: '思考过程' } : block
+      ? { ...block, live: false, state: 'complete' as const, label: translate('components.assistant.assistant.conversation.timeline.02a705a9') } : block
     const choice = disclosures.sessionId === snapshot.sessionId ? disclosures.runs[key] : undefined
     const expanded = choice?.live === displayBlock.live ? choice.expanded : displayBlock.live || !!segment && segment.kind !== 'thinking' && block.state === 'failed'
     const thinking = <ThinkingProgress key={`process:${snapshot.sessionId}:${key}`} snapshot={snapshot} block={displayBlock} store={store} presentation={presentation} expanded={expanded}
@@ -482,7 +492,7 @@ export function AssistantConversationTimeline({ renderArtifact, renderMessageAct
       const segments = group as AssistantConversationSegment[]
       return [
         <details key={'completed:' + segments[0].segmentId} className="assistant-completed-process">
-          <summary>处理过程 · {group.length} 步已完成</summary>
+          <summary>{translate('components.assistant.assistant.conversation.timeline.63c4a839', { p0: (group.length) ?? '' })}</summary>
           <div>{group.map(block => process(block, false))}</div>
         </details>,
         ...segments.flatMap(segmentOutputs)
@@ -490,28 +500,28 @@ export function AssistantConversationTimeline({ renderArtifact, renderMessageAct
     })
   }
   return <div className="assistant-conversation-timeline">
-    {snapshot.nextMessageCursor ? <Button type="text" loading={busy} onClick={() => void store.loadOlder()}>查看更早的对话</Button> : null}
+    {snapshot.nextMessageCursor ? <Button type="text" loading={busy} onClick={() => void store.loadOlder()}>{translate('components.assistant.assistant.conversation.timeline.bbe23359')}</Button> : null}
     {messages.flatMap((message) => { const entries = [
       ...processes(blocks.filter(block => block.beforeMessageId === message.id)),
       ...answers.filter((item) => item.anchor.beforeMessageId === message.id).map(({ input }) => <AnsweredQuestions key={input.requestId} input={input} />),
       ...results.filter((item) => item.anchor.beforeMessageId === message.id).map(({ group }) => result(group)),
-      <article key={`message:${message.id}`} className={`assistant-conversation-message is-${message.role}`} aria-label={message.role === 'user' ? '你的消息' : '助手回复'}>{message.role === 'user' ? <AssistantMessageReferences references={message.references} /> : null}<Content text={message.content} />{renderMessageActions?.(message)}</article>,
+      <article key={`message:${message.id}`} className={`assistant-conversation-message is-${message.role}`} aria-label={message.role === 'user' ? translate('components.assistant.assistant.conversation.timeline.d46d0f2b') : translate('components.assistant.assistant.conversation.timeline.e6c595c6')}>{message.role === 'user' ? <AssistantMessageReferences references={message.references} /> : null}<Content text={message.content} />{renderMessageActions?.(message)}</article>,
       ...answers.filter((item) => item.anchor.afterMessageId === message.id).map(({ input }) => <AnsweredQuestions key={input.requestId} input={input} />),
       ...results.filter((item) => item.anchor.afterMessageId === message.id).map(({ group }) => result(group)),
       ...processes(blocks.filter(block => block.afterMessageId === message.id)),
     ]; return isSegmented(presentation) ? entries : [<div key={message.id} className="assistant-conversation-entry">{entries}</div>] })}
     {answers.filter((item) => !item.anchor.beforeMessageId && !item.anchor.afterMessageId).map(({ input }) => <AnsweredQuestions key={input.requestId} input={input} />)}
-    {pendingPrompt ? <article className="assistant-conversation-message is-user" aria-label="你的消息"><AssistantConversationContent text={pendingPrompt} /><span className={`assistant-inline-loading${isSegmented(presentation) ? ' canvas-assistant-status-shimmer' : ''}`} role="status">{pendingState === 'unknown' ? '正在核实发送结果…' : pendingState === 'accepted' ? '已发送，正在同步…' : '正在发送…'}</span></article> : null}
-    {pendingPrompt && pendingState !== 'unknown' && (!snapshot.activeRun || assistantConversationTerminal(snapshot.activeRun.status)) ? <p className={`assistant-live-stage${isSegmented(presentation) ? ' canvas-assistant-status-shimmer' : ''}`} role="status"><LoadingOutlined spin aria-hidden /> 正在准备本次处理…</p> : null}
+    {pendingPrompt ? <article className="assistant-conversation-message is-user" aria-label={translate('components.assistant.assistant.conversation.timeline.d46d0f2b')}><AssistantConversationContent text={pendingPrompt} /><span className={`assistant-inline-loading${isSegmented(presentation) ? ' canvas-assistant-status-shimmer' : ''}`} role="status">{pendingState === 'unknown' ? translate('components.assistant.assistant.conversation.timeline.a9d0c842') : pendingState === 'accepted' ? translate('components.assistant.assistant.conversation.timeline.45885a46') : translate('components.assistant.assistant.conversation.timeline.0fb4c584')}</span></article> : null}
+    {pendingPrompt && pendingState !== 'unknown' && (!snapshot.activeRun || assistantConversationTerminal(snapshot.activeRun.status)) ? <p className={`assistant-live-stage${isSegmented(presentation) ? ' canvas-assistant-status-shimmer' : ''}`} role="status"><LoadingOutlined spin aria-hidden /> {translate('components.assistant.assistant.conversation.timeline.fb6a2719')}</p> : null}
     {processes(blocks.filter(block => !block.beforeMessageId && !block.afterMessageId))}
-    {pendingReply ? <article className="assistant-conversation-message is-assistant" aria-label="助手回复"><Content text={pendingReply.text} />{pendingReply.awaitingCommit ? <span role="status">正在确认回复…</span> : null}</article> : null}
+    {pendingReply ? <article className="assistant-conversation-message is-assistant" aria-label={translate('components.assistant.assistant.conversation.timeline.e6c595c6')}><Content text={pendingReply.text} />{pendingReply.awaitingCommit ? <span role="status">{translate('components.assistant.assistant.conversation.timeline.0f307b27')}</span> : null}</article> : null}
     {!isSegmented(presentation) && showRun && nodeSteps.map((step) => {
       const kind = assistantConversationNodeCreationKind(step.toolCode)
       const effects = step.effects.filter(canLocateAssistantEffect)
-      return <div key={step.stepId} className="assistant-node-receipt">{kind === 'image' ? <PictureOutlined aria-hidden /> : kind === 'video' ? <VideoCameraOutlined aria-hidden /> : <FileTextOutlined aria-hidden />}<span>{assistantConversationStepDisplay(step, snapshot.tasks, snapshot.activeRun).label}</span>{effects.map((effect) => <AssistantPromptAction key={effect.effectId} effect={effect} onLocateTarget={onLocateTarget} label="查看" />)}</div>
+      return <div key={step.stepId} className="assistant-node-receipt">{kind === 'image' ? <PictureOutlined aria-hidden /> : kind === 'video' ? <VideoCameraOutlined aria-hidden /> : <FileTextOutlined aria-hidden />}<span>{assistantConversationStepDisplay(step, snapshot.tasks, snapshot.activeRun).label}</span>{effects.map((effect) => <AssistantPromptAction key={effect.effectId} effect={effect} onLocateTarget={onLocateTarget} label={translate('components.assistant.assistant.conversation.timeline.4a16a42b')} />)}</div>
     })}
     {results.filter((item) => !item.segmentId && !item.anchor.beforeMessageId && !item.anchor.afterMessageId).map(({ group }) => result(group))}
-    {snapshot.artifactsHasMore || snapshot.conversationArtifactsHasMore ? <p className="assistant-inline-loading">更多结果可在画布中查看。</p> : null}
-    {snapshot.activitiesHasMore ? <p className="assistant-inline-loading">此处显示最近的处理步骤。</p> : null}
+    {snapshot.artifactsHasMore || snapshot.conversationArtifactsHasMore ? <p className="assistant-inline-loading">{translate('components.assistant.assistant.conversation.timeline.db82ca38')}</p> : null}
+    {snapshot.activitiesHasMore ? <p className="assistant-inline-loading">{translate('components.assistant.assistant.conversation.timeline.4add122d')}</p> : null}
   </div>
 }

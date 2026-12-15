@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useRef, useState } from 'react'
 import { useLayerSplitActions } from '@/hooks/studio/use-layer-split-actions'
 import { useUiStore } from '@/stores/canvas/ui'
@@ -27,6 +28,7 @@ export function LayerComposeOverlay({
   sourceNode: CanvasNode
   layout: MaskSurfaceLayout
 }) {
+  const translate = useTranslation()
   const updateNodeData = useUiStore((state) => state.updateNodeData)
   const { extractLayerToNode } = useLayerSplitActions(sourceNode)
   const state = node.data.layerSeparation
@@ -119,7 +121,6 @@ export function LayerComposeOverlay({
         setPreview(null)
       }}
     >
-      undefined
       <img
         src={state.backgroundUrl || node.data.mediaUrl || ''}
         alt=""
@@ -163,7 +164,6 @@ export function LayerComposeOverlay({
               root?.setPointerCapture(event.pointerId)
             }}
           >
-            undefined
             <img
               src={layer.mediaUrl}
               alt={layer.label || layer.id}
@@ -175,7 +175,7 @@ export function LayerComposeOverlay({
                 <button
                   key={handle}
                   type="button"
-                  aria-label={`缩放图层-${handle}`}
+                  aria-label={translate('components.canvas.node.image.layer.split.layer.compose.overlay.32c5755f', { p0: (handle) ?? '' })}
                   className={`layer-split-rect__handle is-${handle}`}
                   onPointerDown={(event) => {
                     event.preventDefault()

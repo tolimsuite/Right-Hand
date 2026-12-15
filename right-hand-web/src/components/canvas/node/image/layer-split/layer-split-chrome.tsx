@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { forwardRef, memo, useCallback, useImperativeHandle, useRef, useState } from 'react'
 import { useUiStore } from '@/stores/canvas/ui'
 import { useCanvasProjectRuntime } from '@/components/studio/free/canvas-project-runtime-context'
@@ -27,6 +28,7 @@ export interface LayerSplitChromeHandle {
 
 export const LayerSplitChrome = memo(forwardRef<LayerSplitChromeHandle>(
   function LayerSplitChrome(_, ref) {
+  const translate = useTranslation()
     const bottomRef = useRef<HTMLDivElement>(null)
     const topRef = useRef<HTMLDivElement>(null)
     const surfaceRef = useRef<HTMLDivElement>(null)
@@ -102,7 +104,7 @@ export const LayerSplitChrome = memo(forwardRef<LayerSplitChromeHandle>(
           ref={topRef}
           className="image-edit-dock image-edit-dock--top nodrag nowheel"
           role="toolbar"
-          aria-label="图层分离·顶部"
+          aria-label={translate('components.canvas.node.image.layer.split.layer.split.chrome.658e955f')}
           style={{ left: -9999, top: 0 }}
           onPointerDown={(event) => event.stopPropagation()}
           onWheel={(event) => event.stopPropagation()}
@@ -113,7 +115,7 @@ export const LayerSplitChrome = memo(forwardRef<LayerSplitChromeHandle>(
           ref={bottomRef}
           className="image-edit-dock image-edit-dock--bottom nodrag nowheel"
           role="dialog"
-          aria-label="图层分离·底部"
+          aria-label={translate('components.canvas.node.image.layer.split.layer.split.chrome.6af7a375')}
           style={{ left: -9999, top: 0 }}
           onPointerDown={(event) => event.stopPropagation()}
           onWheel={(event) => event.stopPropagation()}

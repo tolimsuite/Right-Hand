@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { GROUP_COLOR_PRESETS } from '@/utils/studio/group'
 
 export function GroupColorPicker({
@@ -9,8 +10,9 @@ export function GroupColorPicker({
   value?: string | null
   onChange: (color: string | null) => void
 }) {
+  const translate = useTranslation()
   return (
-    <div className="group-color-picker" role="listbox" aria-label="分组色标">
+    <div className="group-color-picker" role="listbox" aria-label={translate('components.canvas.group.group.color.picker.4363d013')}>
       {GROUP_COLOR_PRESETS.map((preset) => {
         const active = (value ?? null) === preset.color
         return (

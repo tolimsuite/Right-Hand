@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { forwardRef, memo, useCallback, useImperativeHandle, useRef, useState } from 'react'
 import { useUiStore } from '@/stores/canvas/ui'
 import { placeImageEditToolbar } from '@/utils/studio/image-edit-toolbar-layout'
@@ -25,6 +26,7 @@ export interface LayerComposeChromeHandle {
 
 export const LayerComposeChrome = memo(forwardRef<LayerComposeChromeHandle>(
   function LayerComposeChrome(_, ref) {
+  const translate = useTranslation()
     const bottomRef = useRef<HTMLDivElement>(null)
     const topRef = useRef<HTMLDivElement>(null)
     const surfaceRef = useRef<HTMLDivElement>(null)
@@ -112,7 +114,7 @@ export const LayerComposeChrome = memo(forwardRef<LayerComposeChromeHandle>(
           ref={topRef}
           className="image-edit-dock image-edit-dock--top nodrag nowheel"
           role="toolbar"
-          aria-label="图层编辑·顶部"
+          aria-label={translate('components.canvas.node.image.layer.split.layer.compose.chrome.f55db0ee')}
           style={{ left: -9999, top: 0 }}
           onPointerDown={(event) => event.stopPropagation()}
         >
@@ -122,7 +124,7 @@ export const LayerComposeChrome = memo(forwardRef<LayerComposeChromeHandle>(
           ref={bottomRef}
           className="image-edit-dock image-edit-dock--bottom nodrag nowheel"
           role="toolbar"
-          aria-label="图层合并"
+          aria-label={translate('components.canvas.node.image.layer.split.layer.compose.chrome.b6d19a53')}
           style={{ left: -9999, top: 0 }}
           onPointerDown={(event) => event.stopPropagation()}
         >

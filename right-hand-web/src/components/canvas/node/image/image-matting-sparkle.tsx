@@ -1,12 +1,15 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef } from 'react'
 import { useTheme } from '@/styles/antd-style'
 import '@/components/studio/composer/studio-image-ai-tools-styles'
 
 const DOT_COUNT = 48
 
-export function ImageMattingSparkle({ label = '抠图中' }: { label?: string }) {
+export function ImageMattingSparkle({ label: labelProp }: { label?: string }) {
+  const translate = useTranslation()
+  const label = labelProp ?? translate('components.canvas.node.image.image.matting.sparkle.81fafbd0')
   const { colorBgSpotlight, colorWhite, colorPrimaryBorder } = useTheme()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const dots = useMemo(() => (

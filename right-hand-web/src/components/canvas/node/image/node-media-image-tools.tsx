@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { requestNodeToolFocus } from '@/utils/studio/canvas-focus'
 
 import { CanvasPopover } from '../../chrome/canvas-popover'
@@ -47,6 +48,7 @@ const AI_TOOL_ICONS: Record<ImageAiToolKind, ReactNode> = {
 }
 
 export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const openImageLighting = useUiStore((state) => state.openImageLighting)
   const openImageMultiAngle = useUiStore((state) => state.openImageMultiAngle)
@@ -96,7 +98,7 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
 
   const startHd = useCallback(() => {
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源图片')
+      message.warning(translate('components.canvas.node.image.node.media.image.tools.9657b90a'))
       return
     }
     setPanelOpen(false)
@@ -104,8 +106,8 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
     const desired = { x: node.position.x + 310, y: node.position.y }
     const position = placeNodeWithoutOverlap(desired, { width: 240, height: 180 }, occupied)
     const targetId = addNode('image', position, {
-      title: '高清',
-      subtitle: `由 ${node.data.title} 发起`,
+      title: translate('components.canvas.node.image.node.media.image.tools.f5e34021'),
+      subtitle: translate('components.canvas.node.image.node.media.image.tools.9ff1ba15', { p0: (node.data.title) ?? '' }),
       zoneId: node.data.zoneId,
       status: 'empty',
       mediaKind: 'image',
@@ -118,16 +120,16 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
         scale: 2,
         sourceNodeId: node.id
       },
-      resultSummary: '配置参数生成高清图像'
+      resultSummary: translate('components.canvas.node.image.node.media.image.tools.aaa57ca2')
     })
     addConnection({ source: node.id, target: targetId, sourceHandle: null, targetHandle: null }, 'reference')
     selectNodes([targetId])
     window.requestAnimationFrame(() => requestNodeToolFocus(targetId))
-  }, [addConnection, addNode, node, selectNodes])
+  }, [addConnection, addNode, node, selectNodes, translate])
 
   const startCrop = useCallback(() => {
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源图片')
+      message.warning(translate('components.canvas.node.image.node.media.image.tools.9657b90a'))
       return
     }
     setPanelOpen(false)
@@ -139,7 +141,7 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
       rect: fullCropRect()
     })
     window.requestAnimationFrame(() => requestNodeToolFocus(node.id))
-  }, [node, openImageEditSession, selectNodes])
+  }, [node, openImageEditSession, selectNodes, translate])
 
   const describeImage = () => {
     const store = useUiStore.getState()
@@ -148,9 +150,9 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
     const position = placeNodeWithoutOverlap({ x: source.position.x + 340, y: source.position.y },
       { width: 320, height: 228 }, store.nodes.map(toNodeRect))
     const targetId = addNode('text', position, {
-      title: `${source.data.title} · 图片描述`, mediaKind: 'text', zoneId: source.data.zoneId,
+      title: translate('components.canvas.node.image.node.media.image.tools.5b023850', { p0: (source.data.title) ?? '' }), mediaKind: 'text', zoneId: source.data.zoneId,
       status: 'empty', imageDescribe: { sourceNodeId: source.id },
-      prompt: '客观描述图片中的主体、构图、色彩和光照；无法确认的内容不要推测。',
+      prompt: translate('components.canvas.node.image.node.media.image.tools.c3e6b21b'),
       composerRefs: [nodeToComposerRef(source)]
     }, { nodeId: source.id, role: 'source', kind: 'reference' })
     setPanelOpen(false)
@@ -160,33 +162,33 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
 
   const startTouchEdit = useCallback(() => {
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源图片')
+      message.warning(translate('components.canvas.node.image.node.media.image.tools.9657b90a'))
       return
     }
     setPanelOpen(false)
     selectNodes([node.id])
     openTouchEditSession({ nodeId: node.id })
     window.requestAnimationFrame(() => requestNodeToolFocus(node.id))
-  }, [node, openTouchEditSession, selectNodes])
+  }, [node, openTouchEditSession, selectNodes, translate])
 
   const startLayerSplit = useCallback(() => {
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源图片')
+      message.warning(translate('components.canvas.node.image.node.media.image.tools.9657b90a'))
       return
     }
     if (canvasRuntime && (!canvasRuntime.canEdit || !canvasRuntime.canUseFeature('canvas.generate'))) {
-      message.warning('当前账号不能使用画布图层分离')
+      message.warning(translate('components.canvas.node.image.node.media.image.tools.d872bf82'))
       return
     }
     setPanelOpen(false)
     selectNodes([node.id])
     openLayerSplitSession({ nodeId: node.id })
     window.requestAnimationFrame(() => requestNodeToolFocus(node.id))
-  }, [canvasRuntime, node, openLayerSplitSession, selectNodes])
+  }, [canvasRuntime, node, openLayerSplitSession, selectNodes, translate])
 
   const startExpand = useCallback(() => {
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源图片')
+      message.warning(translate('components.canvas.node.image.node.media.image.tools.9657b90a'))
       return
     }
     setPanelOpen(false)
@@ -199,11 +201,11 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
       showGrid: false
     })
     window.requestAnimationFrame(() => requestNodeToolFocus(node.id))
-  }, [node, openImageEditSession, selectNodes])
+  }, [node, openImageEditSession, selectNodes, translate])
 
   const startMaskSession = useCallback((mode: 'erase' | 'repaint') => {
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源图片')
+      message.warning(translate('components.canvas.node.image.node.media.image.tools.9657b90a'))
       return
     }
     setPanelOpen(false)
@@ -218,15 +220,15 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
       repaintPrompt: mode === 'repaint' ? '' : undefined
     })
     requestNodeToolFocus(node.id)
-  }, [node, openImageEditSession, selectNodes])
+  }, [node, openImageEditSession, selectNodes, translate])
 
   const startMatting = useCallback(() => {
     if (!node.data.mediaUrl) {
-      message.warning('请先上传或生成源图片')
+      message.warning(translate('components.canvas.node.image.node.media.image.tools.9657b90a'))
       return
     }
     if (canvasRuntime && !canvasRuntime.canMutate) {
-      message.error('当前画布不可编辑')
+      message.error(translate('components.canvas.node.image.node.media.image.tools.66017b87'))
       return
     }
     const scopeKey = useUiStore.getState().scopeKey
@@ -236,8 +238,8 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
       const desired = { x: node.position.x + 310, y: node.position.y }
       const position = placeNodeWithoutOverlap(desired, { width: 240, height: 180 }, occupied)
       const targetId = addNode('image', position, {
-        title: '抠图',
-        subtitle: `由 ${node.data.title} 抠图`,
+        title: translate('components.canvas.node.image.node.media.image.tools.11dace8f'),
+        subtitle: translate('components.canvas.node.image.node.media.image.tools.5c9013f4', { p0: (node.data.title) ?? '' }),
         zoneId: node.data.zoneId,
         status: 'generating',
         mediaKind: 'image',
@@ -247,7 +249,7 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
         composerHidden: true,
         canvasTransient: true,
         imageToolOptions: { sourceNodeId: node.id },
-        resultSummary: '抠图处理中'
+        resultSummary: translate('components.canvas.node.image.node.media.image.tools.a3f24ba6')
       })
       addConnection({ source: node.id, target: targetId, sourceHandle: null, targetHandle: null }, 'reference')
       selectNodes([targetId])
@@ -260,7 +262,7 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
         const mediaUrl = resource?.resourceUrl || await uploadImageToOssWithToast(file, () => undefined)
         const store = useUiStore.getState()
         if (store.scopeKey !== scopeKey || !store.nodes.some((item) => item.id === targetId)) return
-        if (!mediaUrl) throw new Error('抠图结果上传失败')
+        if (!mediaUrl) throw new Error(translate('components.canvas.node.image.node.media.image.tools.6408ad0a'))
         store.updateNodeData(targetId, {
           status: 'success',
           mediaUrl,
@@ -271,19 +273,19 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
           } : {}),
           canvasTransient: false,
           errorMessage: undefined,
-          resultSummary: '纯前端抠图（透明背景）'
+          resultSummary: translate('components.canvas.node.image.node.media.image.tools.a2a96d02')
         })
         if (canvasRuntime) await canvasRuntime.saveNow()
-        message.success('抠图完成')
+        message.success(translate('components.canvas.node.image.node.media.image.tools.89cc63c0'))
       } catch (error: unknown) {
         const store = useUiStore.getState()
         if (store.scopeKey !== scopeKey || !store.nodes.some((item) => item.id === targetId)) return
-        const errorMessage = (error as Error)?.message || '抠图失败，请重试'
+        const errorMessage = (error as Error)?.message || translate('components.canvas.node.image.node.media.image.tools.c3e9d5fd')
         store.deleteNodes([targetId])
         message.error(errorMessage)
       }
     }).catch(() => undefined)
-  }, [addConnection, addNode, canvasRuntime, node, selectNodes])
+  }, [addConnection, addNode, canvasRuntime, node, selectNodes, translate])
 
   const runAiTool = useCallback((key: ImageAiToolKind) => {
     if (key === 'hd') return startHd()
@@ -292,15 +294,15 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
     if (key === 'matting') return startMatting()
     if (key === 'erase') return startMaskSession('erase')
     if (key === 'repaint') return startMaskSession('repaint')
-    message.info('该能力即将开放')
-  }, [startCrop, startExpand, startHd, startMaskSession, startMatting])
+    message.info(translate('components.canvas.node.image.node.media.image.tools.650a09c8'))
+  }, [startCrop, startExpand, startHd, startMaskSession, startMatting, translate])
 
   const lightingDisabled = !node.data.mediaUrl
   const multiAngleDisabled = !node.data.mediaUrl
 
   const aiMenuContent = (
     <CanvasDropdownMenu
-      ariaLabel="AI 工具"
+      ariaLabel={translate('components.canvas.node.image.node.media.image.tools.da14304f')}
       items={IMAGE_AI_TOOLS.map((tool) => ({
         key: tool.key,
         label: tool.label,
@@ -315,7 +317,7 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
     <>
       <CanvasToolbarButton
         showLabel
-        label="裁剪"
+        label={translate('components.canvas.node.image.node.media.image.tools.97e8368f')}
         iconName="crop"
         icon={<ScissorOutlined aria-hidden />}
         disabled={!node.data.mediaUrl}
@@ -323,7 +325,7 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
       />
       <CanvasToolbarButton
         showLabel
-        label="元素编辑"
+        label={translate('components.canvas.node.image.node.media.image.tools.629e5cac')}
         iconName="touchEdit"
         icon={<AimOutlined aria-hidden />}
         disabled={!node.data.mediaUrl}
@@ -331,7 +333,7 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
       />
       <CanvasToolbarButton
         showLabel
-        label="图层分离"
+        label={translate('components.canvas.node.image.node.media.image.tools.b24494e8')}
         iconName="layers"
         icon={<BlockOutlined aria-hidden />}
         disabled={!node.data.mediaUrl}
@@ -339,7 +341,7 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
       />
       <CanvasToolbarButton
         showLabel
-        label="打光"
+        label={translate('components.canvas.node.image.node.media.image.tools.79337849')}
         iconName="sun"
         icon={<BgColorsOutlined aria-hidden />}
         disabled={lightingDisabled}
@@ -351,7 +353,7 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
       />
       <CanvasToolbarButton
         showLabel
-        label="多角度"
+        label={translate('components.canvas.node.image.node.media.image.tools.bbca33fa')}
         iconName="angle"
         icon={<RotateRightOutlined aria-hidden />}
         disabled={multiAngleDisabled}
@@ -362,7 +364,7 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
         }}
       />
       <StoryboardCompositionMenu node={node} />
-      {canvasRuntime ? <CanvasToolbarButton showLabel label="图片描述" icon={<FileTextOutlined aria-hidden />}
+      {canvasRuntime ? <CanvasToolbarButton showLabel label={translate('components.canvas.node.image.node.media.image.tools.960adb55')} icon={<FileTextOutlined aria-hidden />}
         disabled={!node.data.mediaUrl || !canvasRuntime.canMutate || !canvasRuntime.canUseFeature('canvas.generate')}
         onClick={describeImage} /> : null}
       <ImageToolsPopover
@@ -375,7 +377,7 @@ export function NodeMediaImageTools({ node }: { node: CanvasNode }) {
       >
         <CanvasToolbarButton
           showLabel
-          label="AI 工具"
+          label={translate('components.canvas.node.image.node.media.image.tools.da14304f')}
           iconName="sparkle"
           icon={<HighlightOutlined aria-hidden />}
           onClick={() => openToolsPanel('ai')}
@@ -396,6 +398,7 @@ function ImageToolsPopover({
   content: ReactNode
   children: ReactNode
 }) {
+  useTranslation()
   return (
     <CanvasPopover
       open={open}

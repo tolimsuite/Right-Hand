@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   useCallback,
   useEffect,
@@ -233,13 +234,14 @@ export interface CasePlazaMasonryProps<T extends CasePlazaCardItem> {
 const HOME_CASE_GUTTER = 8
 
 function CasePlazaPending() {
+  const translate = useTranslation()
   const [visible, setVisible] = useState(false)
   useEffect(() => {
     const timer = window.setTimeout(() => setVisible(true), 200)
     return () => window.clearTimeout(timer)
   }, [])
   return (
-    <div className="case-plaza-pending" role="status" aria-label="正在加载案例">
+    <div className="case-plaza-pending" role="status" aria-label={translate('components.home.case.plaza.masonry.7b2926a9')}>
       {visible ? <span className="case-plaza-pending__bar" aria-hidden="true" /> : null}
     </div>
   )
@@ -255,6 +257,7 @@ export default function CasePlazaMasonry<T extends CasePlazaCardItem>({
   onOpen,
   appearance = 'default'
 }: CasePlazaMasonryProps<T>) {
+  const translate = useTranslation()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   const [columnCount, setColumnCount] = useState(4)
@@ -385,7 +388,7 @@ export default function CasePlazaMasonry<T extends CasePlazaCardItem>({
     >
       {loadingFirst ? <CasePlazaPending />
         : status === 'errorFirst'
-          ? <CasePlazaFeedback error={error || '案例列表加载失败'} onRetry={onReload} />
+          ? <CasePlazaFeedback error={error || translate('components.home.case.plaza.masonry.6a083f6e')} onRetry={onReload} />
           : !items.length
             ? <CasePlazaFeedback />
             : (
@@ -415,21 +418,19 @@ export default function CasePlazaMasonry<T extends CasePlazaCardItem>({
                 {loadingMore ? (
                   <div className="case-plaza-feed__footer" role="status">
                     <span className="case-plaza-feed__pulse" aria-hidden="true" />
-                    正在加载更多
-                  </div>
+                    {translate('components.home.case.plaza.masonry.0660702b')}</div>
                 ) : null}
 
                 {status === 'errorMore' ? (
                   <div className="case-plaza-feed__footer" role="alert">
-                    <span>{error || '加载更多失败'}</span>
+                    <span>{error || translate('components.home.case.plaza.masonry.5d267787')}</span>
                     <button type="button" className="case-plaza-feed__retry" onClick={onLoadMore}>
-                      重试
-                    </button>
+                      {translate('components.home.case.plaza.masonry.5894a012')}</button>
                   </div>
                 ) : null}
 
                 {!hasMore && status === 'ready' ? (
-                  <p className="case-plaza-feed__footer">已经到底了</p>
+                  <p className="case-plaza-feed__footer">{translate('components.home.case.plaza.masonry.b7016eec')}</p>
                 ) : null}
               </>
             )}
@@ -438,6 +439,7 @@ export default function CasePlazaMasonry<T extends CasePlazaCardItem>({
 }
 
 function CasePlazaFeedback({ error, onRetry }: { error?: string; onRetry?: () => void }) {
+  const translate = useTranslation()
   return (
     <div className="case-plaza-feedback" role={error ? 'alert' : 'status'}>
       <svg
@@ -453,8 +455,8 @@ function CasePlazaFeedback({ error, onRetry }: { error?: string; onRetry?: () =>
         <rect x="23" y="8" width="34" height="42" rx="7" />
         <path d="m33 21 13 8-13 8z" strokeLinejoin="round" />
       </svg>
-      <strong>{error ? '作品暂时无法加载' : '暂无符合条件的案例'}</strong>
-      <p>{error || '试试其他分类，或换个关键词探索更多作品'}</p>
+      <strong>{error ? translate('components.home.case.plaza.masonry.9db654b9') : translate('components.home.case.plaza.masonry.c342aec3')}</strong>
+      <p>{error || translate('components.home.case.plaza.masonry.f8005f3a')}</p>
       {error && onRetry ? (
         <button type="button" className="case-plaza-feed__retry" onClick={onRetry}>
           <svg
@@ -468,8 +470,7 @@ function CasePlazaFeedback({ error, onRetry }: { error?: string; onRetry?: () =>
           >
             <path d="M20 7v5h-5M20 12a8 8 0 1 0-2 5" />
           </svg>
-          重新加载
-        </button>
+          {translate('components.home.case.plaza.masonry.ca03b1cf')}</button>
       ) : null}
     </div>
   )

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   AppstoreOutlined,
   AudioOutlined,
@@ -15,8 +16,8 @@ import {
 import { type MouseEvent as ReactMouseEvent, useEffect, useRef } from 'react'
 import type { Mode } from '@/types'
 import {
-  STUDIO_CANVAS_FLOW_SHORTCUTS,
-  STUDIO_CANVAS_FREE_SHORTCUTS,
+  studioCanvasFlowShortcuts,
+  studioCanvasFreeShortcuts,
   type StudioCanvasEmptyShortcut,
   type StudioCanvasEmptyShortcutAction
 } from '@/utils/studio/canvas-empty-guide'
@@ -58,6 +59,7 @@ function forwardCanvasMenu(
 }
 
 function EmptyGuideClickHint() {
+  const translate = useTranslation()
   const rootRef = useRef<HTMLSpanElement>(null)
   const timeline = emptyClickHintTimeline()
 
@@ -80,7 +82,7 @@ function EmptyGuideClickHint() {
 
   return (
     <div className="canvas-empty-guide__hint is-click">
-      <span className="canvas-empty-guide__hint-copy">双击画布</span>
+      <span className="canvas-empty-guide__hint-copy">{translate('components.canvas.chrome.canvas.empty.guide.97729667')}</span>
       <span
         ref={rootRef}
         className="canvas-empty-guide__click"
@@ -131,7 +133,7 @@ function EmptyGuideClickHint() {
           />
         </svg>
       </span>
-      <span className="canvas-empty-guide__hint-copy">创建节点</span>
+      <span className="canvas-empty-guide__hint-copy">{translate('components.canvas.chrome.canvas.empty.guide.8741510e')}</span>
     </div>
   )
 }
@@ -145,6 +147,7 @@ function ShortcutButton({
   onClick: () => void
   onCanvasMenu?: CanvasEmptyGuideMenuHandler
 }) {
+  useTranslation()
   const Icon = ICONS[item.id as keyof typeof ICONS] ?? AppstoreOutlined
   return (
     <button
@@ -168,7 +171,8 @@ export function CanvasEmptyGuide({
   onOpenChat,
   onCanvasMenu
 }: CanvasEmptyGuideProps) {
-  const shortcuts = mode === 'flow' ? STUDIO_CANVAS_FLOW_SHORTCUTS : STUDIO_CANVAS_FREE_SHORTCUTS
+  const translate = useTranslation()
+  const shortcuts = mode === 'flow' ? studioCanvasFlowShortcuts() : studioCanvasFreeShortcuts()
 
   return (
     <div className={`canvas-empty-guide is-${mode}`} data-guide="canvas-empty">
@@ -185,20 +189,18 @@ export function CanvasEmptyGuide({
               <CommentOutlined />
             </span>
             <div className="canvas-empty-guide__chat-copy">
-              <strong>通过右侧对话面板开始创作</strong>
-              <p>与剧本 Agent 对话后，故事脚本、分镜与视频节点会实时出现在画布上。</p>
+              <strong>{translate('components.canvas.chrome.canvas.empty.guide.51ef8466')}</strong>
+              <p>{translate('components.canvas.chrome.canvas.empty.guide.68552397')}</p>
             </div>
             <span className="canvas-empty-guide__chat-action">
-              打开对话面板
-              <RightOutlined aria-hidden="true" />
+              {translate('components.canvas.chrome.canvas.empty.guide.a33f77a0')}<RightOutlined aria-hidden="true" />
             </span>
           </button>
           <div className="canvas-empty-guide__hint">
             <span className="canvas-empty-guide__hint-badge">
               <CommentOutlined aria-hidden="true" />
-              对话驱动
-            </span>
-            <span className="canvas-empty-guide__hint-text">在右侧输入创作要求，流程节点会自动生成</span>
+              {translate('components.canvas.chrome.canvas.empty.guide.5f751850')}</span>
+            <span className="canvas-empty-guide__hint-text">{translate('components.canvas.chrome.canvas.empty.guide.4e1b57a6')}</span>
           </div>
         </>
       ) : (
@@ -207,7 +209,7 @@ export function CanvasEmptyGuide({
         </>
       )}
 
-      <div className="canvas-empty-guide__shortcuts" role="group" aria-label={mode === 'flow' ? '流程快捷入口' : '画布快捷入口'}>
+      <div className="canvas-empty-guide__shortcuts" role="group" aria-label={mode === 'flow' ? translate('components.canvas.chrome.canvas.empty.guide.8e62e633') : translate('components.canvas.chrome.canvas.empty.guide.22c3f592')}>
         {shortcuts.map((item) => (
           <ShortcutButton
             key={item.id}

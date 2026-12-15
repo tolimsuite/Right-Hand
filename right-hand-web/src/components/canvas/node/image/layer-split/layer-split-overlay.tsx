@@ -1,4 +1,5 @@
 'use client'
+import { useTranslation } from '@/locales'
 import { createRandomUuid } from '@/utils/client-id'
 
 import { useCallback, useRef, useState } from 'react'
@@ -16,6 +17,7 @@ import {
 import '@/components/studio/composer/studio-image-ai-tools-styles'
 
 export function LayerSplitOverlay({ layout }: { layout: MaskSurfaceLayout }) {
+  const translate = useTranslation()
   const surfaceRef = useRef<HTMLDivElement>(null)
   const session = useUiStore((state) => state.layerSplitSession)
   const patchLayerSplitSession = useUiStore((state) => state.patchLayerSplitSession)
@@ -113,7 +115,7 @@ export function LayerSplitOverlay({ layout }: { layout: MaskSurfaceLayout }) {
       }}
     >
       {session.regions.length === 0 && !draft ? (
-        <div className="layer-split-tip">框选你想要拆分的物体</div>
+        <div className="layer-split-tip">{translate('components.canvas.node.image.layer.split.layer.split.overlay.9f75191c')}</div>
       ) : null}
       {session.regions.map((region) => {
         const active = region.id === session.activeRegionId
@@ -139,7 +141,7 @@ export function LayerSplitOverlay({ layout }: { layout: MaskSurfaceLayout }) {
                 <button
                   key={handle}
                   type="button"
-                  aria-label={`缩放选区-${handle}`}
+                  aria-label={translate('components.canvas.node.image.layer.split.layer.split.overlay.c121bbc1', { p0: (handle) ?? '' })}
                   className={`layer-split-rect__handle is-${handle}`}
                   onPointerDown={(event) => {
                     event.preventDefault()

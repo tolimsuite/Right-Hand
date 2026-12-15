@@ -1,17 +1,18 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Button, Modal, Tag } from 'antd'
 import { AimOutlined } from '@ant-design/icons'
 import { StudioWorkspaceModalProvider } from '@/components/studio/shell/studio-workspace-modal-provider'
 import type { GroupImageExecution } from '@/hooks/studio/execute-group-images'
 import './group-execution-styles'
 
-const statusLabels = {
-  pending: '等待执行',
-  running: '执行中',
-  completed: '已完成',
-  accepted: '已受理',
-  failed: '失败'
+const statusKeys = {
+  pending: 'components.canvas.group.group.execution.dialog.ef06f2c2',
+  running: 'components.canvas.group.group.execution.dialog.63d85513',
+  completed: 'components.canvas.group.group.execution.dialog.5e7b376a',
+  accepted: 'components.canvas.group.group.execution.dialog.e61a08fd',
+  failed: 'components.canvas.group.group.execution.dialog.eb208cd0'
 }
 
 const statusColors = { pending: 'default', running: 'processing', completed: 'success', accepted: 'processing', failed: 'error' }
@@ -26,31 +27,32 @@ export function GroupExecutionDialog({
   onClose: () => void
   onLocate: (nodeId: string) => void
 }) {
+  const translate = useTranslation()
   const completed = rows.filter(row => row.status === 'completed').length
   const accepted = rows.filter(row => row.status === 'accepted').length
   const failed = rows.filter(row => row.status === 'failed').length
 
   return (
     <StudioWorkspaceModalProvider>
-      <Modal open={open} width={520} title="整组执行结果" footer={null} onCancel={onClose}>
+      <Modal open={open} width={520} title={translate('components.canvas.group.group.execution.dialog.4826c7ea')} footer={null} onCancel={onClose}>
         <div className="group-execution" onPointerDown={event => event.stopPropagation()}>
           <div className="group-execution__summary" role="status">
-            <strong>{groupTitle || '图片分组'}</strong>
-            <span>{rows.length} 个图片节点 · 完成 {completed} · 已受理 {accepted} · 失败 {failed}{running ? ' · 执行中' : ''}</span>
+            <strong>{groupTitle || translate('components.canvas.group.group.execution.dialog.9876ac08')}</strong>
+            <span>{translate(running ? 'components.canvas.group.group.execution.dialog.summaryRunning' : 'components.canvas.group.group.execution.dialog.summary', { p0: rows.length, p1: completed, p2: accepted, p3: failed })}</span>
           </div>
-          <ul className="group-execution__list" aria-label="图片节点执行结果">
+          <ul className="group-execution__list" aria-label={translate('components.canvas.group.group.execution.dialog.93b5a9df')}>
             {rows.map((row) => (
               <li className="group-execution__row" key={row.id}>
                 <div>
                   <div className="group-execution__name">{row.title}</div>
                   {row.reason ? <div className="group-execution__reason">{row.reason}</div> : null}
                 </div>
-                <Tag color={statusColors[row.status]}>{statusLabels[row.status]}</Tag>
+                <Tag color={statusColors[row.status]}>{translate(statusKeys[row.status])}</Tag>
                 <Button
                   type="text"
                   size="small"
                   icon={<AimOutlined />}
-                  aria-label={`定位节点：${row.title}`}
+                  aria-label={translate('components.canvas.group.group.execution.dialog.862084b4', { p0: (row.title) ?? '' })}
                   onClick={() => onLocate(row.id)}
                 />
               </li>

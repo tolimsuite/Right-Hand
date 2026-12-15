@@ -1,4 +1,5 @@
 "use client";
+import { useLocale, useTranslation } from '@/locales'
 import { createRandomUuid } from '@/utils/client-id'
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Modal} from 'antd';
@@ -15,6 +16,8 @@ import {waitInfiniteScrollAppendDelay} from '@/utils/infinite-scroll-delay';
 
 type Api=ReturnType<typeof createPrevizWorkspaceApi>;
 export function PrevizServerProjects({onOpen,embedded=false,workingCopies=[],onCreate,onImport,creating=false}:{onOpen:(project:PrevizProject)=>Promise<void>;embedded?:boolean;workingCopies?:PrevizProject[];onCreate?:()=>void;onImport?:()=>void;creating?:boolean}) {
+  const translate = useTranslation()
+  const locale = useLocale()
  const identity=usePrevizAssistantIdentity(),api=useMemo(()=>createPrevizWorkspaceApi(),[identity.identity]);
  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const [trash,setTrash]=useState(false),[modal,modalContext]=Modal.useModal();
@@ -27,10 +30,10 @@ export function PrevizServerProjects({onOpen,embedded=false,workingCopies=[],onC
  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  const action=useCallback(async(work:(guard:()=>void)=>Promise<void>)=>{
   if(lock.current?.identity===identity.identity)return;const scope=identity.identity,token=Symbol();lock.current={identity:scope,token};setBusy(true);setError('');
-  const guard=()=>{if(!alive.current||account.current!==scope)throw new Error('账号或页面已变化');};
+  const guard=()=>{if(!alive.current||account.current!==scope)throw new Error(translate('components.previz.previz.server.projects.7b439bdd'));};
   try{await work(guard);}catch(e){if(alive.current&&account.current===scope)setError(assistantErrorMessage(e));}
   finally{if(lock.current?.token===token){lock.current=null;if(alive.current&&account.current===scope)setBusy(false);}}
- },[identity.identity]);
+ },[identity.identity, translate]);
  const list=useCallback(()=>action(async guard=>{
   ++pageGeneration.current;setAppendFrom(null);
   const page=await (trash?api.projectTrashPage():api.projectPage());guard();
@@ -46,12 +49,12 @@ export function PrevizServerProjects({onOpen,embedded=false,workingCopies=[],onC
    const page=await (trash?api.projectTrashPage(before):api.projectPage(before));
    await waitInfiniteScrollAppendDelay(started);
    if(!valid())return;
-   if(page.nextCursor===before)throw new Error('项目分页状态未更新，请刷新项目列表后重试');
+   if(page.nextCursor===before)throw new Error(translate('components.previz.previz.server.projects.0d911bec'));
    setAppendFrom(items.length);setItems(old=>[...new Map([...old,...page.items].map(item=>[item.id,item])).values()]);
    setCursor(page.nextCursor);
   }catch(cause){if(valid())setError(assistantErrorMessage(cause));}
   finally{if(appendFlight.current===token){appendFlight.current=null;if(alive.current)setLoadingMore(false);}}
- },[api,cursor,error,identity.identity,items.length,trash]);
+ },[api,cursor,error,identity.identity,items.length,trash, translate]);
  useEffect(()=>{++pageGeneration.current;appendFlight.current=null;setItems([]);setCursor(undefined);setError('');setBusy(false);setLoadingMore(false);pendingLifecycle.current.clear();},[identity.identity]);
  useEffect(()=>{if((embedded||open)&&identity.actorId)void list();},[embedded,open,identity.actorId,list]);
  useEffect(()=>{
@@ -69,43 +72,43 @@ export function PrevizServerProjects({onOpen,embedded=false,workingCopies=[],onC
   if(!request){request=createRandomUuid();pendingLifecycle.current.set(key,request);}
   const result=await api.projectLifecycle(item.id,operation,String(item.revision),request);guard();pendingLifecycle.current.delete(key);
   const page=await (trash?api.projectTrashPage():api.projectPage());guard();setItems(page.items);setCursor(page.nextCursor);
-  setMessage(result.deleted?'项目已移入回收站，已保存文件保留，可恢复。':'项目已恢复，原场景、源码和成员设置保留。');
+  setMessage(result.deleted?translate('components.previz.previz.server.projects.eff9b82c'):translate('components.previz.previz.server.projects.f58e9cdf'));
  });
- const remove=(item:(typeof items)[number])=>modal.confirm({title:`将“${item.title}”移入回收站？`,content:'成员将无法访问该项目，已保存文件仍保留，可以恢复。有运行中或待核实任务时暂时不能移入。',okText:'移入回收站',cancelText:'取消',onOk:()=>change(item,'DELETE')});
+ const remove=(item:(typeof items)[number])=>modal.confirm({title:translate('components.previz.previz.server.projects.8311f0f0', { p0: (item.title) ?? '' }),content:translate('components.previz.previz.server.projects.0340b27a'),okText:translate('components.previz.previz.server.projects.41896719'),cancelText:translate('components.previz.previz.server.projects.000894d0'),onOk:()=>change(item,'DELETE')});
  const visible=items.filter(item=>item.title.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
- if(sort==='name')visible.sort((a,b)=>a.title.localeCompare(b.title,'zh-CN'));
+ if(sort==='name')visible.sort((a,b)=>a.title.localeCompare(b.title,locale));
  const copies=new Map(workingCopies.slice().sort((a,b)=>a.updatedAt.localeCompare(b.updatedAt)).map(project=>[project.remoteWorkspaceId,project]));
  const appendedIds=new Set(appendFrom===null?[]:items.slice(appendFrom).map(item=>item.id));
  const content=<>
   {modalContext}
-  <header className="pv-project-library__header"><div><h2>{trash?'项目回收站':embedded?'服务器工程':'我的 3D预演'}</h2><p>{trash?'已保存文件保留，随时恢复':embedded?'选择要迁入的建模工程':'从上次的场景，继续创作'}</p></div>
+  <header className="pv-project-library__header"><div><h2>{trash?translate('components.previz.previz.server.projects.2558a241'):embedded?translate('components.previz.previz.server.projects.4c31fd82'):translate('components.previz.previz.server.projects.285d192d')}</h2><p>{trash?translate('components.previz.previz.server.projects.4e032d9c'):embedded?translate('components.previz.previz.server.projects.d6af70ef'):translate('components.previz.previz.server.projects.63d3c1d3')}</p></div>
    <div className="pv-project-library-tools">
-   {onImport&&!trash?<button type="button" className="pv-secondary" disabled={busy||creating} onClick={onImport}><UploadOutlined/> 导入工程</button>:null}
-   <button type="button" className="pv-secondary" disabled={busy||loadingMore||!identity.actorId} onClick={()=>{++pageGeneration.current;setTrash(value=>!value);setItems([]);setSearch('');setCursor(undefined);setMessage('');}}>{trash?'返回我的项目':'回收站'}</button>
-   <Tool label="刷新项目" disabled={busy||!identity.actorId} onClick={()=>void list()} icon={<ReloadOutlined spin={busy}/>}/>
+   {onImport&&!trash?<button type="button" className="pv-secondary" disabled={busy||creating} onClick={onImport}><UploadOutlined/> {translate('components.previz.previz.server.projects.0594752a')}</button>:null}
+   <button type="button" className="pv-secondary" disabled={busy||loadingMore||!identity.actorId} onClick={()=>{++pageGeneration.current;setTrash(value=>!value);setItems([]);setSearch('');setCursor(undefined);setMessage('');}}>{trash?translate('components.previz.previz.server.projects.e9f7dd13'):translate('components.previz.previz.server.projects.09aca074')}</button>
+   <Tool label={translate('components.previz.previz.server.projects.3211cad4')} disabled={busy||!identity.actorId} onClick={()=>void list()} icon={<ReloadOutlined spin={busy}/>}/>
    </div>
   </header>
-  {items.length?<div className="pv-project-filter"><label className="pv-project-search"><SearchOutlined/><input aria-label="搜索已加载的项目" placeholder="搜索项目" value={search} onChange={event=>setSearch(event.target.value)}/></label><Choice label="项目排序" value={sort} onChange={setSort} items={[{key:'recent',label:'最近更新'},{key:'name',label:'按名称'}]}/></div>:null}
-  {!identity.actorId?<div className="pv-empty"><FolderOpenOutlined/><h3>{identity.connected?'正在连接服务器工程…':'本地工作区未连接服务器工程'}</h3><p>{identity.error||'服务器工程不可用。'}</p>{identity.connected&&identity.error?<button className="pv-secondary" onClick={identity.retry}>重试验证</button>:null}</div>:null}
+  {items.length?<div className="pv-project-filter"><label className="pv-project-search"><SearchOutlined/><input aria-label={translate('components.previz.previz.server.projects.b6e33fcc')} placeholder={translate('components.previz.previz.server.projects.0c34dd57')} value={search} onChange={event=>setSearch(event.target.value)}/></label><Choice label={translate('components.previz.previz.server.projects.4c511a4b')} value={sort} onChange={setSort} items={[{key:'recent',label:translate('components.previz.previz.server.projects.e5e7d5f1')},{key:'name',label:translate('components.previz.previz.server.projects.f15a3cfb')}]}/></div>:null}
+  {!identity.actorId?<div className="pv-empty"><FolderOpenOutlined/><h3>{identity.connected?translate('components.previz.previz.server.projects.13b6fe65'):translate('components.previz.previz.server.projects.ac48950c')}</h3><p>{identity.error||translate('components.previz.previz.server.projects.9400aa6d')}</p>{identity.connected&&identity.error?<button className="pv-secondary" onClick={identity.retry}>{translate('components.previz.previz.server.projects.b4c11009')}</button>:null}</div>:null}
   {error?<p className="pv-inline-error" role="alert">{error}</p>:null}
   {message?<p role="status">{message}</p>:null}
-  {identity.actorId&&!items.length&&!error?<div className="pv-library-notice" role="status">{busy?'正在读取项目…':trash?'回收站为空':'还没有项目。描述一个场景，或从空白空间开始。'}</div>:null}
-  {search&&!visible.length?<p className="pv-library-notice" role="status">已加载的项目中没有匹配结果{cursor?'，可以继续加载更多项目。':'。'}</p>:null}
+  {identity.actorId&&!items.length&&!error?<div className="pv-library-notice" role="status">{busy?translate('components.previz.previz.server.projects.b25ed6e7'):trash?translate('components.previz.previz.server.projects.6aad3d8b'):translate('components.previz.previz.server.projects.7c098d2e')}</div>:null}
+  {search&&!visible.length?<p className="pv-library-notice" role="status">{cursor?translate('components.previz.previz.server.projects.no-search-results-more'):translate('components.previz.previz.server.projects.no-search-results')}</p>:null}
   <div className="pv-project-grid">
-   {!trash&&onCreate?<button type="button" className="pv-create-project" disabled={busy||creating||!identity.actorId} onClick={onCreate}><span className="pv-create-project__art"><PlusOutlined/></span><strong>新建 3D预演</strong><span>从空白场景开始 <ArrowUpOutlined/></span></button>:null}
+   {!trash&&onCreate?<button type="button" className="pv-create-project" disabled={busy||creating||!identity.actorId} onClick={onCreate}><span className="pv-create-project__art"><PlusOutlined/></span><strong>{translate('components.previz.previz.server.projects.00c215d9')}</strong><span>{translate('components.previz.previz.server.projects.30a09a65')}<ArrowUpOutlined/></span></button>:null}
    {visible.map(item=>{const copy=copies.get(item.id),thumbnail=copy?.remoteDocumentVersion===item.documentVersion?copy?.thumbnail:undefined;return <article className={`pv-server-project-card-wrap${appendedIds.has(item.id)?' is-appended':''}`} key={item.id}>
-    <button className="pv-server-project-card" type="button" aria-label={`打开项目 ${item.title}`} disabled={busy||trash} onClick={()=>void load(item.id)}>
-     <span className="pv-project-cover">{thumbnail?<img src={thumbnail} alt="" loading="lazy"/>:<span className="pv-project-cover__empty"><BoxMark/><span>{item.documentVersion?'场景预演':'空白场景'}</span></span>}<span className="pv-project-open"><ArrowUpOutlined/></span></span>
-     <span className="pv-project-card-copy"><strong>{item.title}</strong><span>{trash?'可恢复':item.documentVersion?'已保存场景':'空白项目'}<span>{item.role==='OWNER'?'我的项目':item.role==='EDITOR'?'可编辑':'只读'}</span></span></span>
+    <button className="pv-server-project-card" type="button" aria-label={translate('components.previz.previz.server.projects.6c9349cd', { p0: (item.title) ?? '' })} disabled={busy||trash} onClick={()=>void load(item.id)}>
+     <span className="pv-project-cover">{thumbnail?<img src={thumbnail} alt="" loading="lazy"/>:<span className="pv-project-cover__empty"><BoxMark/><span>{item.documentVersion?translate('components.previz.previz.server.projects.2a11bec6'):translate('components.previz.previz.server.projects.6762cd0c')}</span></span>}<span className="pv-project-open"><ArrowUpOutlined/></span></span>
+     <span className="pv-project-card-copy"><strong>{item.title}</strong><span>{trash?translate('components.previz.previz.server.projects.4fd0c365'):item.documentVersion?translate('components.previz.previz.server.projects.b99e4ca4'):translate('components.previz.previz.server.projects.b6358156')}<span>{item.role==='OWNER'?translate('components.previz.previz.server.projects.d809c342'):item.role==='EDITOR'?translate('components.previz.previz.server.projects.1e55c9e7'):translate('components.previz.previz.server.projects.35060137')}</span></span></span>
     </button>
-    {item.role==='OWNER'?<div className="pv-server-project-actions"><Tool label={`${trash?'恢复项目':'移入回收站'} ${item.title}`} disabled={busy} onClick={()=>trash?void change(item,'RESTORE'):remove(item)} icon={trash?<ReloadOutlined/>:<DeleteOutlined/>}/></div>:null}
+    {item.role==='OWNER'?<div className="pv-server-project-actions"><Tool label={trash?translate('components.previz.previz.server.projects.7388c4a4', { p0: item.title }):translate('components.previz.previz.server.projects.delete-project-tooltip', { p0: item.title })} disabled={busy} onClick={()=>trash?void change(item,'RESTORE'):remove(item)} icon={trash?<ReloadOutlined/>:<DeleteOutlined/>}/></div>:null}
    </article>})}
   </div>
   <div ref={sentinel} className="pv-project-load-sentinel" aria-hidden="true" />
-  <InfiniteScrollLoadFooter loading={loadingMore} hasMore={Boolean(cursor)} hasItems={items.length>0} endText="已加载全部项目"/>
+  <InfiniteScrollLoadFooter loading={loadingMore} hasMore={Boolean(cursor)} hasItems={items.length>0} endText={translate('components.previz.previz.server.projects.cb177d85')}/>
  </>;
- const library=<section className="pv-project-library" aria-label="服务器项目">{content}</section>;
+ const library=<section className="pv-project-library" aria-label={translate('components.previz.previz.server.projects.f7d9ce74')}>{content}</section>;
  if(embedded)return library;
- return <><button type="button" className="pv-secondary" onClick={()=>{setOpen(true);}}>服务器项目</button>
-  <PrevizProjectDialog title="服务器项目" open={open} onCancel={()=>{if(!busy)setOpen(false);}} closable={!busy} mask={{closable:!busy}} keyboard={!busy}>{library}</PrevizProjectDialog></>;
+ return <><button type="button" className="pv-secondary" onClick={()=>{setOpen(true);}}>{translate('components.previz.previz.server.projects.f7d9ce74')}</button>
+  <PrevizProjectDialog title={translate('components.previz.previz.server.projects.f7d9ce74')} open={open} onCancel={()=>{if(!busy)setOpen(false);}} closable={!busy} mask={{closable:!busy}} keyboard={!busy}>{library}</PrevizProjectDialog></>;
 }

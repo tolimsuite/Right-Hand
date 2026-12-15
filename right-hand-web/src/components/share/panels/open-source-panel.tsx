@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { CopyOutlined } from '@ant-design/icons'
 import { message } from 'antd'
 import {
@@ -37,14 +38,15 @@ async function copyUrl(url: string) {
   if (!url) return
   try {
     await navigator.clipboard.writeText(url)
-    message.success('已复制')
+    message.success(translateGlobal('components.share.panels.open.source.panel.b975768e'))
   } catch {
-    message.error('复制失败')
+    message.error(translateGlobal('components.share.panels.open.source.panel.d84a4a0c'))
   }
 }
 
 const OpenSourcePanel = forwardRef<FloatingPanelHandle, OpenSourcePanelProps>(
   function OpenSourcePanel({ open, floatingStyle, giteeUrl, gitUrl }, ref) {
+    const translate = useTranslation()
     const floatingRootRef = useRef<HTMLDivElement | null>(null)
     const [rendered, setRendered] = useState(false)
     const [transitionClass, setTransitionClass] = useState('')
@@ -107,13 +109,13 @@ const OpenSourcePanel = forwardRef<FloatingPanelHandle, OpenSourcePanelProps>(
         className={transitionClass ? `open-source-panel ${transitionClass}` : 'open-source-panel'}
         style={floatingStyle as CSSProperties}
         role="dialog"
-        aria-label="开源地址"
+        aria-label={translate('components.share.panels.open.source.panel.26b34438')}
       >
-        <h3 className="open-source-panel__title">开源地址</h3>
+        <h3 className="open-source-panel__title">{translate('components.share.panels.open.source.panel.26b34438')}</h3>
 
         {giteeUrl ? (
           <div className="open-source-panel__field">
-            <div className="open-source-panel__label">Gitee地址：</div>
+            <div className="open-source-panel__label">{translate('components.share.panels.open.source.panel.5b2428e9')}</div>
             <div className="open-source-panel__input">
               <a
                 className="open-source-panel__link"
@@ -127,7 +129,7 @@ const OpenSourcePanel = forwardRef<FloatingPanelHandle, OpenSourcePanelProps>(
               <button
                 type="button"
                 className="open-source-panel__copy"
-                aria-label="复制 Gitee 地址"
+                aria-label={translate('components.share.panels.open.source.panel.2293b2be')}
                 onClick={() => copyUrl(giteeUrl)}
               >
                 <CopyOutlined />
@@ -138,7 +140,7 @@ const OpenSourcePanel = forwardRef<FloatingPanelHandle, OpenSourcePanelProps>(
 
         {gitUrl ? (
           <div className="open-source-panel__field">
-            <div className="open-source-panel__label">Git地址：</div>
+            <div className="open-source-panel__label">{translate('components.share.panels.open.source.panel.3f400efd')}</div>
             <div className="open-source-panel__input">
               <a
                 className="open-source-panel__link"
@@ -152,7 +154,7 @@ const OpenSourcePanel = forwardRef<FloatingPanelHandle, OpenSourcePanelProps>(
               <button
                 type="button"
                 className="open-source-panel__copy"
-                aria-label="复制 Git 地址"
+                aria-label={translate('components.share.panels.open.source.panel.370d85a6')}
                 onClick={() => copyUrl(gitUrl)}
               >
                 <CopyOutlined />

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   useCallback,
   useEffect,
@@ -47,6 +48,7 @@ const ImageMaskOverlayInner = forwardRef<
   ImageMaskOverlayHandle,
   { node: CanvasNode; session: ImageEditSession; layout: MaskSurfaceLayout }
 >(function ImageMaskOverlayInner({ node, session, layout }, ref) {
+  const translate = useTranslation()
   const hostRef = useRef<HTMLDivElement>(null)
   const displayRef = useRef<HTMLCanvasElement>(null)
   const maskRef = useRef<HTMLCanvasElement | null>(null)
@@ -379,7 +381,7 @@ const ImageMaskOverlayInner = forwardRef<
     <div
       ref={hostRef}
       className={`image-mask-overlay nodrag nopan nowheel ${maskCursorClass} image-mask-overlay--${session.mode}`}
-      aria-label={session.mode === 'erase' ? '擦除蒙版' : '重绘蒙版'}
+      aria-label={session.mode === 'erase' ? translate('components.canvas.node.image.image.mask.overlay.396f18cc') : translate('components.canvas.node.image.image.mask.overlay.e620d3ac')}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(event) => { event.stopPropagation(); finishPointer() }}

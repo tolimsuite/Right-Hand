@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { requestNodeToolFocus } from '@/utils/studio/canvas-focus'
 
 import {
@@ -56,6 +57,7 @@ export interface VideoEditDockHandle {
 
 export const VideoEditDock = memo(forwardRef<VideoEditDockHandle>(
   function VideoEditDock(_, ref) {
+  const translate = useTranslation()
     const toolbarRef = useRef<HTMLDivElement>(null)
     const surfaceRef = useRef<HTMLDivElement>(null)
     const session = useUiStore((state) => state.videoEditSession)
@@ -106,7 +108,7 @@ export const VideoEditDock = memo(forwardRef<VideoEditDockHandle>(
           ref={toolbarRef}
           className="video-edit-dock nodrag nowheel"
           role="toolbar"
-          aria-label={session.mode === 'auto' ? '智能去字幕操作栏' : '框选去字幕操作栏'}
+          aria-label={session.mode === 'auto' ? translate('components.canvas.node.video.video.edit.dock.86b8fcce') : translate('components.canvas.node.video.video.edit.dock.73362fb0')}
           style={{ left: -9999, top: 0 }}
           onPointerDown={(event) => event.stopPropagation()}
           onWheel={(event) => event.stopPropagation()}
@@ -119,6 +121,7 @@ export const VideoEditDock = memo(forwardRef<VideoEditDockHandle>(
 ))
 
 function VideoSubtitleSelectionOverlay({ session }: { session: VideoEditSession }) {
+  const translate = useTranslation()
   const patchSession = useUiStore((state) => state.patchVideoEditSession)
   const [draft, setDraft] = useState<{
     pointerId: number
@@ -149,7 +152,7 @@ function VideoSubtitleSelectionOverlay({ session }: { session: VideoEditSession 
   return (
     <div
       className="video-subtitle-overlay"
-      aria-label="在视频中拖拽框选字幕区域"
+      aria-label={translate('components.canvas.node.video.video.edit.dock.7c0c4a67')}
       onPointerDown={(event) => {
         if (event.button !== 0) return
         event.preventDefault()
@@ -170,7 +173,7 @@ function VideoSubtitleSelectionOverlay({ session }: { session: VideoEditSession 
       ))}
       {draftRect ? <SubtitleRegionBox rect={draftRect} draft /> : null}
       {!session.regions.length && !draft ? (
-        <span className="video-subtitle-overlay__hint">拖拽框选字幕区域</span>
+        <span className="video-subtitle-overlay__hint">{translate('components.canvas.node.video.video.edit.dock.ff7dd738')}</span>
       ) : null}
     </div>
   )
@@ -185,6 +188,7 @@ function SubtitleRegionBox({
   label?: number
   draft?: boolean
 }) {
+  useTranslation()
   return (
     <span
       className={`video-subtitle-overlay__region${draft ? ' is-draft' : ''}`}
@@ -201,6 +205,7 @@ function SubtitleRegionBox({
 }
 
 function VideoSubtitleToolbar({ session }: { session: VideoEditSession }) {
+  const translate = useTranslation()
   const node = useUiStore((state) => state.nodes.find((item) => item.id === session.nodeId))
   const closeSession = useUiStore((state) => state.closeVideoEditSession)
   const patchSession = useUiStore((state) => state.patchVideoEditSession)
@@ -215,11 +220,11 @@ function VideoSubtitleToolbar({ session }: { session: VideoEditSession }) {
     (session.mode === 'auto' || session.regions.length > 0) ? {
       source: node, targetNodeId: '',
       operation: session.mode === 'auto' ? 'REMOVE_SUBTITLE_AUTO' : 'REMOVE_SUBTITLE_REGION',
-      label: session.mode === 'auto' ? '智能去字幕' : '框选去字幕',
+      label: session.mode === 'auto' ? translate('components.canvas.node.video.video.edit.dock.cdcd0e3e') : translate('components.canvas.node.video.video.edit.dock.638d6986'),
       modelCode, regions: session.mode === 'region' ? session.regions : undefined
     } : null, canvasRuntime)
   const quotedCredits = canvasQuoteCredits(quote.quote)
-  const quoteError = pool.error || quote.error || (quote.quote?.matched === false ? '当前参数没有可用计费规则' : '')
+  const quoteError = pool.error || quote.error || (quote.quote?.matched === false ? translate('components.canvas.node.video.video.edit.dock.33e56812') : '')
   const submittingRef = useRef(false)
 
   const applySession = useCallback((next: VideoEditSession) => patchSession(next), [patchSession])
@@ -228,12 +233,12 @@ function VideoSubtitleToolbar({ session }: { session: VideoEditSession }) {
   const submit = async () => {
     if (submittingRef.current || (canvasRuntime && quotedCredits == null)) return
     if (session.mode === 'region' && !session.regions.length) {
-      message.warning('请先在视频中框选字幕区域')
+      message.warning(translate('components.canvas.node.video.video.edit.dock.e577be78'))
       return
     }
     submittingRef.current = true
     try {
-      const label = session.mode === 'auto' ? '智能去字幕' : '框选去字幕'
+      const label = session.mode === 'auto' ? translate('components.canvas.node.video.video.edit.dock.cdcd0e3e') : translate('components.canvas.node.video.video.edit.dock.638d6986')
       const occupied = useUiStore.getState().nodes.map((item) => toNodeRect(item))
       const position = placeNodeWithoutOverlap(
         { x: node.position.x + 330, y: node.position.y },
@@ -242,7 +247,7 @@ function VideoSubtitleToolbar({ session }: { session: VideoEditSession }) {
       )
       const targetId = addNode('video', position, {
         title: label,
-        subtitle: `由 ${node.data.title} 发起`,
+        subtitle: translate('components.canvas.node.video.video.edit.dock.9ff1ba15', { p0: (node.data.title) ?? '' }),
         zoneId: node.data.zoneId,
         status: 'queued',
         mediaKind: 'video',
@@ -254,7 +259,7 @@ function VideoSubtitleToolbar({ session }: { session: VideoEditSession }) {
           subtitleMode: session.mode,
           subtitleRegions: session.regions
         },
-        resultSummary: `${label}处理中`
+        resultSummary: translate('components.canvas.node.video.video.edit.dock.5dcc4131', { p0: (label) ?? '' })
       })
       addConnection({ source: node.id, target: targetId, sourceHandle: null, targetHandle: null }, 'reference')
       selectNodes([node.id])
@@ -285,37 +290,37 @@ function VideoSubtitleToolbar({ session }: { session: VideoEditSession }) {
 
   return (
     <div className={`video-subtitle-toolbar video-subtitle-toolbar--${session.mode}`}>
-      <CanvasTooltip title="关闭">
-        <button type="button" aria-label="关闭字幕消除" onClick={() => closeSession()}><CloseOutlined /></button>
+      <CanvasTooltip title={translate('components.canvas.node.video.video.edit.dock.5d549bfd')}>
+        <button type="button" aria-label={translate('components.canvas.node.video.video.edit.dock.ef54206b')} onClick={() => closeSession()}><CloseOutlined /></button>
       </CanvasTooltip>
       <span className="video-subtitle-toolbar__divider" aria-hidden />
-      <strong>{session.mode === 'auto' ? '智能擦除' : '框选去字幕'}</strong>
+      <strong>{session.mode === 'auto' ? translate('components.canvas.node.video.video.edit.dock.63a121a3') : translate('components.canvas.node.video.video.edit.dock.638d6986')}</strong>
       {session.mode === 'region' ? (
         <>
-          <CanvasTooltip title="在视频画面中拖拽框选字幕，可添加多个区域">
-            <button type="button" aria-label="框选说明"><QuestionCircleOutlined /></button>
+          <CanvasTooltip title={translate('components.canvas.node.video.video.edit.dock.ffa3a8f9')}>
+            <button type="button" aria-label={translate('components.canvas.node.video.video.edit.dock.099cf0ad')}><QuestionCircleOutlined /></button>
           </CanvasTooltip>
-          <button type="button" className="is-active" aria-label="框选工具"><BorderOutlined /></button>
-          <CanvasTooltip title="撤销（Ctrl/⌘ Z）">
+          <button type="button" className="is-active" aria-label={translate('components.canvas.node.video.video.edit.dock.9a7aaef0')}><BorderOutlined /></button>
+          <CanvasTooltip title={translate('components.canvas.node.video.video.edit.dock.73078ee0')}>
             <button
               type="button"
-              aria-label="撤销框选"
+              aria-label={translate('components.canvas.node.video.video.edit.dock.da49dbd4')}
               disabled={!session.historyPast.length}
               onClick={() => updateFromStore(undoVideoSubtitleSelection)}
             ><UndoOutlined /></button>
           </CanvasTooltip>
-          <CanvasTooltip title="重做（Ctrl/⌘ Shift Z）">
+          <CanvasTooltip title={translate('components.canvas.node.video.video.edit.dock.b9cbbd39')}>
             <button
               type="button"
-              aria-label="重做框选"
+              aria-label={translate('components.canvas.node.video.video.edit.dock.7203ebc3')}
               disabled={!session.historyFuture.length}
               onClick={() => updateFromStore(redoVideoSubtitleSelection)}
             ><RedoOutlined /></button>
           </CanvasTooltip>
-          <CanvasTooltip title="重置（Ctrl/⌘ Backspace）">
+          <CanvasTooltip title={translate('components.canvas.node.video.video.edit.dock.7207c1fd')}>
             <button
               type="button"
-              aria-label="重置框选"
+              aria-label={translate('components.canvas.node.video.video.edit.dock.20d632b2')}
               disabled={!session.regions.length}
               onClick={() => updateFromStore(resetVideoSubtitleSelection)}
             ><SyncOutlined /></button>
@@ -323,13 +328,13 @@ function VideoSubtitleToolbar({ session }: { session: VideoEditSession }) {
         </>
       ) : null}
       <span className="video-subtitle-toolbar__cost">
-        {(!canvasRuntime || quotedCredits != null && !quoteError) ? <><StudioCreditMark /> {canvasRuntime ? quote.quote?.isFree ? '免费' : `预计 ${quotedCredits} 积分` : '按模型报价'}</> : '\u00a0'}
+        {(!canvasRuntime || quotedCredits != null && !quoteError) ? <><StudioCreditMark /> {canvasRuntime ? quote.quote?.isFree ? translate('components.canvas.node.video.video.edit.dock.1cbbbe94') : translate('components.canvas.node.video.video.edit.dock.5a2f3e19', { p0: (quotedCredits) ?? '' }) : translate('components.canvas.node.video.video.edit.dock.803f82a1')}</> : '\u00a0'}
       </span>
-      <CanvasTooltip title={session.mode === 'region' && !session.regions.length ? '请先框选字幕区域' : quoteError ? '当前功能暂不可用' : '消除视频中的字幕'}>
+      <CanvasTooltip title={session.mode === 'region' && !session.regions.length ? translate('components.canvas.node.video.video.edit.dock.d6f22866') : quoteError ? translate('components.canvas.node.video.video.edit.dock.b253bf09') : translate('components.canvas.node.video.video.edit.dock.9c92233b')}>
         <button
           type="button"
           className="video-subtitle-toolbar__submit"
-          aria-label="提交字幕消除"
+          aria-label={translate('components.canvas.node.video.video.edit.dock.9786e60b')}
           disabled={operation.busy || (session.mode === 'region' && !session.regions.length) || Boolean(canvasRuntime && quotedCredits == null)}
           onClick={() => { void submit() }}
         >

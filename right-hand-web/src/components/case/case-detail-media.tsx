@@ -1,9 +1,11 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { CaseMediaImage, CaseMediaLoading } from './case-media-loading'
 
 function AutoplayVideo({ src, poster, title }: { src: string; poster?: string; title: string }) {
+  const translate = useTranslation()
   const ref = useRef<HTMLVideoElement>(null)
   const attempt = useRef(0)
   const [muted, setMuted] = useState(false)
@@ -55,9 +57,9 @@ function AutoplayVideo({ src, poster, title }: { src: string; poster?: string; t
       onStalled={(event) => { if (!event.currentTarget.paused && event.currentTarget.readyState < 3) setPhase(hasFrame ? 'buffering' : 'loading') }}
       onPause={(event) => { if (hasFrame && !event.currentTarget.error && phase !== 'error') setPhase('ready') }}
       onError={() => { setPhase('error'); setBlocked(false) }} />
-    {phase !== 'ready' ? <CaseMediaLoading label={phase === 'error' ? '视频暂时无法播放' : phase === 'buffering' ? '视频缓冲中' : '正在加载视频'} compact={phase === 'buffering'} placement="center" error={phase === 'error'} onRetry={phase === 'error' ? retry : undefined} /> : null}
+    {phase !== 'ready' ? <CaseMediaLoading label={phase === 'error' ? translate('components.case.case.detail.media.d1589acd') : phase === 'buffering' ? translate('components.case.case.detail.media.86f64ed9') : translate('components.case.case.detail.media.7eaadd70')} compact={phase === 'buffering'} placement="center" error={phase === 'error'} onRetry={phase === 'error' ? retry : undefined} /> : null}
     {(blocked || muted) && phase !== 'error' ? <button type="button" className="case-detail-play-action" onClick={() => void playWithSound()}>
-      {blocked ? '播放视频' : '开启声音'}
+      {blocked ? translate('components.case.case.detail.media.c5c8eda8') : translate('components.case.case.detail.media.d769dc95')}
     </button> : null}
   </>
 }
@@ -68,10 +70,11 @@ export function CaseDetailMedia({ videoUrl, imageUrl, title, aspectRatio = 16 / 
   title: string
   aspectRatio?: number
 }) {
+  const translate = useTranslation()
   const ratio = Number.isFinite(aspectRatio) && aspectRatio > 0 ? aspectRatio : 16 / 9
   return <div className="case-detail-video-wrap" style={{ '--case-detail-media-ratio': ratio } as CSSProperties}>
     {videoUrl ? <AutoplayVideo key={videoUrl} src={videoUrl} poster={imageUrl} title={title} />
       : imageUrl ? <CaseMediaImage src={imageUrl} alt={title} className="case-detail-cover case-detail-cover--contain" />
-        : <p className="case-detail-media-empty">暂无可展示的媒体</p>}
+        : <p className="case-detail-media-empty">{translate('components.case.case.detail.media.3567e0ab')}</p>}
   </div>
 }

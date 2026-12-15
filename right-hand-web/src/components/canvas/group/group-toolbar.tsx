@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CanvasPopover } from '../chrome/canvas-popover'
 import { forwardRef, memo, useCallback, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import {
@@ -17,7 +18,7 @@ import { executeLegacyGroupImages, executeGroupImages, type GroupImageExecution 
 import { useUiStore } from '@/stores/canvas/ui'
 import { downloadMediaFileWithToast } from '@/utils/media-file-download'
 import {
-  GRID_STORYBOARD_MERGE_TOOLTIP,
+  gridStoryboardMergeTooltip,
   canMergeNodesToGridStoryboard
 } from '@/utils/studio/group-storyboard-bridge'
 import { isNodeBatchExecutable, listGroupDownloadableMedia } from '@/utils/studio/group-actions'
@@ -50,6 +51,7 @@ type GroupExecution = {
 
 export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boolean }>(
   function GroupToolbar({ visible }, ref) {
+  const translate = useTranslation()
     const elementRef = useRef<HTMLDivElement>(null)
     const canvasRuntime = useCanvasProjectRuntime()
     const scopeKey = useUiStore((state) => state.scopeKey)
@@ -82,14 +84,14 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
     const executableNodes = useMemo(() => childNodes.filter(isNodeBatchExecutable), [childNodes])
     const report = execution?.scopeKey === scopeKey ? execution : null
     const executeDisabledReason = !executableNodes.length
-      ? '分组内没有可生成的图片节点'
+      ? translate('components.canvas.group.group.toolbar.35d0b1dc')
       : canvasMode === 'free' && !canvasRuntime
-        ? '画布生成尚未就绪，请稍后重试'
+        ? translate('components.canvas.group.group.toolbar.44363a84')
         : canvasRuntime && (!canvasRuntime.canEdit || !canvasRuntime.canUseFeature('canvas.generate'))
-          ? '当前账号没有画布生成权限'
+          ? translate('components.canvas.group.group.toolbar.ee5e93f1')
           : canvasRuntime && !canvasRuntime.canMutate
-            ? '画布协作连接尚未就绪，请稍后重试'
-            : busy || report?.running ? '已有整组任务正在执行' : ''
+            ? translate('components.canvas.group.group.toolbar.396a4714')
+            : busy || report?.running ? translate('components.canvas.group.group.toolbar.e1975946') : ''
 
     useImperativeHandle(ref, () => ({
       reposition(selectionRect, viewportRect) {
@@ -109,11 +111,11 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
 
     const arrangementItems = useMemo(
       () => [
-        { key: 'grid', label: '宫格排列' },
-        { key: 'horizontal', label: '水平排列' },
-        { key: 'vertical', label: '垂直排列' }
+        { key: 'grid', label: translate('components.canvas.group.group.toolbar.71e7130b') },
+        { key: 'horizontal', label: translate('components.canvas.group.group.toolbar.bbc299d4') },
+        { key: 'vertical', label: translate('components.canvas.group.group.toolbar.fa1f20ee') }
       ],
-      []
+      [translate]
     )
 
     const executeGroup = useCallback(async () => {
@@ -130,7 +132,7 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
       const byId = new Map(executableNodes.map(node => [node.id, node]))
       const rows: GroupImageExecution[] = [...new Set(group.childIds)].flatMap(id => {
         const node = byId.get(id)
-        return node ? [{ id, title: node.data.title?.trim() || '图片节点', status: 'pending' as const }] : []
+        return node ? [{ id, title: node.data.title?.trim() || translate('components.canvas.group.group.toolbar.8fbee908'), status: 'pending' as const }] : []
       })
       const run = { scopeKey, groupId: group.id, groupTitle: group.title, rows, running: true }
       activeExecution.current = run
@@ -150,13 +152,13 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
           setExecution(current => current && { ...current, running: false })
         }
       }
-    }, [canvasRuntime, executableNodes, executeDisabledReason, group, scopeKey])
+    }, [canvasRuntime, executableNodes, executeDisabledReason, group, scopeKey, translate])
 
     const downloadGroup = useCallback(async () => {
       if (!group) return
       const items = listGroupDownloadableMedia(nodes, group.childIds)
       if (!items.length) {
-        message.info('没有可下载的媒体')
+        message.info(translate('components.canvas.group.group.toolbar.c2251bbd'))
         return
       }
       for (const item of items) {
@@ -166,14 +168,14 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
           nodeMediaDownloadType(item.kind, undefined)
         )
       }
-    }, [group, nodes])
+    }, [group, nodes, translate])
 
     const saveToToolbox = useCallback(() => {
       if (!group) return
       const count = saveNodesToAssets(group.childIds)
-      if (count) message.success(`已添加 ${count} 项到工具箱`)
-      else message.info('没有可保存的媒体')
-    }, [group, saveNodesToAssets])
+      if (count) message.success(translate('components.canvas.group.group.toolbar.9d0806b3', { p0: (count) ?? '' }))
+      else message.info(translate('components.canvas.group.group.toolbar.daa12979'))
+    }, [group, saveNodesToAssets, translate])
 
     const resultDialog = report ? (
       <GroupExecutionDialog
@@ -184,7 +186,7 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
         onClose={() => setReportOpen(false)}
         onLocate={(nodeId) => {
           if (!useUiStore.getState().nodes.some(node => node.id === nodeId)) {
-            message.info('节点已删除')
+            message.info(translate('components.canvas.group.group.toolbar.97ce2822'))
             return
           }
           setReportOpen(false)
@@ -202,7 +204,7 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
         ref={elementRef}
         className="group-toolbar canvas-glass-toolbar nodrag nowheel"
         role="toolbar"
-        aria-label={group.title || `分组 ${group.childIds.length} 个节点`}
+        aria-label={group.title || translate('components.canvas.group.group.toolbar.b3380db8', { p0: (group.childIds.length) ?? '' })}
         style={{ left: -9999, top: 0 }}
         onPointerDown={(event) => event.stopPropagation()}
       >
@@ -225,11 +227,11 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
           )}
         >
           <span className="node-media-toolbar__popover-anchor">
-            <CanvasTooltip title="标签">
+            <CanvasTooltip title={translate('components.canvas.group.group.toolbar.9f2e6df7')}>
               <button
                 type="button"
                 className="canvas-glass-toolbar__btn group-toolbar__color-btn"
-                aria-label="标签"
+                aria-label={translate('components.canvas.group.group.toolbar.9f2e6df7')}
                 onClick={() => setColorOpen(true)}
               >
                 <i
@@ -245,14 +247,14 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
           placement="bottom"
           open={arrangeOpen}
           onOpenChange={setArrangeOpen}
-          ariaLabel="组内排列"
+          ariaLabel={translate('components.canvas.group.group.toolbar.419e4c71')}
           items={arrangementItems}
           onSelect={(key) => arrangeNodes(group.childIds, key as Arrangement)}
           trigger={
             <CanvasToolbarButton
               caret
               expanded={arrangeOpen}
-              label="排列"
+              label={translate('components.canvas.group.group.toolbar.273e1e59')}
               icon={<AppstoreOutlined aria-hidden />}
             />
           }
@@ -264,7 +266,7 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
           <span>
             <CanvasToolbarButton
               showLabel
-              label="整组执行"
+              label={translate('components.canvas.group.group.toolbar.fbd624f8')}
               icon={<PlayCircleOutlined aria-hidden />}
               disabled={Boolean(executeDisabledReason)}
               onClick={() => { void executeGroup() }}
@@ -274,7 +276,7 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
 
         {report?.groupId === group.id ? (
           <CanvasToolbarButton
-            label="查看整组执行结果"
+            label={translate('components.canvas.group.group.toolbar.f156f99a')}
             icon={<OrderedListOutlined aria-hidden />}
             onClick={() => setReportOpen(true)}
           />
@@ -282,7 +284,7 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
 
         <CanvasToolbarButton
           showLabel
-          label="添加到工具箱"
+          label={translate('components.canvas.group.group.toolbar.0afa343f')}
           icon={<FolderOutlined aria-hidden />}
           onClick={saveToToolbox}
         />
@@ -290,19 +292,19 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
         {mergeCheck.ok ? (
           <CanvasToolbarButton
             showLabel
-            label="转分镜组"
+            label={translate('components.canvas.group.group.toolbar.7126135e')}
             icon={<BorderOutlined aria-hidden />}
             onClick={() => {
               const id = convertGroupToGridStoryboard(group.id)
-              if (!id) message.warning(GRID_STORYBOARD_MERGE_TOOLTIP)
+              if (!id) message.warning(gridStoryboardMergeTooltip())
             }}
           />
         ) : (
-          <CanvasTooltip title={GRID_STORYBOARD_MERGE_TOOLTIP}>
+          <CanvasTooltip title={gridStoryboardMergeTooltip()}>
             <span>
               <CanvasToolbarButton
                 showLabel
-                label="转分镜组"
+                label={translate('components.canvas.group.group.toolbar.7126135e')}
                 icon={<BorderOutlined aria-hidden />}
                 disabled
               />
@@ -312,14 +314,14 @@ export const GroupToolbar = memo(forwardRef<GroupToolbarHandle, { visible: boole
 
         <CanvasToolbarButton
           showLabel
-          label="解组"
+          label={translate('components.canvas.group.group.toolbar.da2f0090')}
           icon={<UngroupOutlined aria-hidden />}
           onClick={() => ungroupNodes(group.childIds)}
         />
 
         <CanvasToolbarButton
           showLabel
-          label="批量下载"
+          label={translate('components.canvas.group.group.toolbar.1d7f9933')}
           icon={<DownloadOutlined aria-hidden />}
           onClick={() => { void downloadGroup() }}
         />

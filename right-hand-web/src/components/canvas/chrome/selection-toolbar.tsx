@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { forwardRef, memo, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { message } from 'antd'
 import {
@@ -18,7 +19,7 @@ import {
   inferFlowBatchIntent
 } from '@/utils/studio/flow-batch-selection'
 import {
-  GRID_STORYBOARD_MERGE_TOOLTIP,
+  gridStoryboardMergeTooltip,
   canMergeNodesToGridStoryboard
 } from '@/utils/studio/group-storyboard-bridge'
 import { CanvasDropdownPopover } from './canvas-dropdown-menu'
@@ -30,6 +31,7 @@ export interface SelectionToolbarHandle {
 
 export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
   function SelectionToolbar(_, ref) {
+  const translate = useTranslation()
     const elementRef = useRef<HTMLDivElement>(null)
     const selectedNodeIds = useUiStore((state) => state.selectedNodeIds)
     const canvasMode = useUiStore((state) => state.canvasMode)
@@ -55,11 +57,11 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
 
     const openAgentBatchPanel = () => {
       if (!batchIntent) {
-        message.warning('当前选区不符合批量任务规则，请只选择同类型的流程实体节点')
+        message.warning(translate('components.canvas.chrome.selection.toolbar.94afe595'))
         return
       }
       setRightCollapsed(false)
-      message.info(`已在右侧 Agent 面板就绪：${FLOW_BATCH_INTENT_LABELS[batchIntent]}`)
+      message.info(translate('components.canvas.chrome.selection.toolbar.7ed1db17', { p0: (FLOW_BATCH_INTENT_LABELS[batchIntent]) ?? '' }))
     }
 
     useImperativeHandle(ref, () => ({
@@ -77,36 +79,36 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
 
     const arrangementItems = useMemo(
       () => [
-        { key: 'grid', label: '宫格排列' },
-        { key: 'horizontal', label: '水平排列' },
-        { key: 'vertical', label: '垂直排列' }
+        { key: 'grid', label: translate('components.canvas.chrome.selection.toolbar.71e7130b') },
+        { key: 'horizontal', label: translate('components.canvas.chrome.selection.toolbar.bbc299d4') },
+        { key: 'vertical', label: translate('components.canvas.chrome.selection.toolbar.fa1f20ee') }
       ],
-      []
+      [translate]
     )
 
     const groupItems = useMemo(
       () => [
         {
           key: 'group',
-          label: '打组',
+          label: translate('components.canvas.chrome.selection.toolbar.080617b9'),
           icon: <GroupOutlined aria-hidden />,
           disabled: selectedNodeIds.length < 2
         },
         {
           key: 'merge',
-          label: '合并分镜组',
+          label: translate('components.canvas.chrome.selection.toolbar.f02335c0'),
           icon: <BorderOuterOutlined aria-hidden />,
           disabled: !mergeCheck.ok,
-          disabledHint: mergeCheck.ok ? undefined : GRID_STORYBOARD_MERGE_TOOLTIP
+          disabledHint: mergeCheck.ok ? undefined : gridStoryboardMergeTooltip()
         }
       ],
-      [mergeCheck.ok, selectedNodeIds.length]
+      [mergeCheck.ok, selectedNodeIds.length, translate]
     )
 
     const saveAssets = () => {
       const count = saveNodesToAssets(selectedNodeIds)
-      if (count) message.success(`已保存 ${count} 项到资产`)
-      else message.info('没有可保存的媒体')
+      if (count) message.success(translate('components.canvas.chrome.selection.toolbar.4e811092', { p0: (count) ?? '' }))
+      else message.info(translate('components.canvas.chrome.selection.toolbar.daa12979'))
     }
 
     return (
@@ -114,14 +116,14 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
         ref={elementRef}
         className="selection-toolbar canvas-glass-toolbar nodrag nowheel"
         role="toolbar"
-        aria-label={`已选择 ${selectedNodeIds.length} 个节点`}
+        aria-label={translate('components.canvas.chrome.selection.toolbar.e53b0889', { p0: (selectedNodeIds.length) ?? '' })}
         onPointerDown={(event) => event.stopPropagation()}
       >
         <CanvasDropdownPopover
           placement="bottom"
           open={arrangeOpen}
           onOpenChange={setArrangeOpen}
-          ariaLabel="排列方式"
+          ariaLabel={translate('components.canvas.chrome.selection.toolbar.b2ef1a6b')}
           items={arrangementItems}
           onSelect={(key) => arrangeNodes(selectedNodeIds, key as Arrangement)}
           trigger={
@@ -129,19 +131,19 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
               showLabel
               caret
               expanded={arrangeOpen}
-              label="排列"
+              label={translate('components.canvas.chrome.selection.toolbar.273e1e59')}
               icon={<AppstoreOutlined aria-hidden />}
             />
           }
         />
         <CanvasToolbarButton
-          label={hasFlowBinding ? '流程实体请在原流程编辑器中操作' : '保存到资产'}
+          label={hasFlowBinding ? translate('components.canvas.chrome.selection.toolbar.98510963') : translate('components.canvas.chrome.selection.toolbar.97bbfe2d')}
           icon={<SaveOutlined aria-hidden />}
           disabled={hasFlowBinding}
           onClick={saveAssets}
         />
         <CanvasToolbarButton
-          label={hasFlowBinding ? '流程实体不支持画布伪复制' : '创建副本'}
+          label={hasFlowBinding ? translate('components.canvas.chrome.selection.toolbar.44b30347') : translate('components.canvas.chrome.selection.toolbar.eb62bb5a')}
           icon={<CopyOutlined aria-hidden />}
           disabled={hasFlowBinding}
           onClick={() => duplicateNodes(selectedNodeIds)}
@@ -150,7 +152,7 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
           placement="bottom"
           open={groupOpen}
           onOpenChange={setGroupOpen}
-          ariaLabel="打组选项"
+          ariaLabel={translate('components.canvas.chrome.selection.toolbar.f96c820b')}
           items={groupItems}
           onSelect={(key) => {
             if (key === 'group') {
@@ -159,7 +161,7 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
             }
             if (key === 'merge') {
               const id = mergeNodesToGridStoryboard(selectedNodeIds)
-              if (!id) message.warning(GRID_STORYBOARD_MERGE_TOOLTIP)
+              if (!id) message.warning(gridStoryboardMergeTooltip())
             }
           }}
           trigger={
@@ -167,14 +169,14 @@ export const SelectionToolbar = memo(forwardRef<SelectionToolbarHandle>(
               showLabel
               caret
               expanded={groupOpen}
-              label="打组"
+              label={translate('components.canvas.chrome.selection.toolbar.080617b9')}
               icon={<GroupOutlined aria-hidden />}
             />
           }
         />
         {canvasMode === 'flow' && selectedNodeIds.length >= 2 ? (
           <CanvasToolbarButton
-            label={batchIntent ? `发送到 Agent：${FLOW_BATCH_INTENT_LABELS[batchIntent]}` : '选区类型不一致'}
+            label={batchIntent ? translate('components.canvas.chrome.selection.toolbar.4a224cef', { p0: (FLOW_BATCH_INTENT_LABELS[batchIntent]) ?? '' }) : translate('components.canvas.chrome.selection.toolbar.eb301343')}
             icon={<RobotOutlined aria-hidden />}
             disabled={!batchIntent}
             onClick={openAgentBatchPanel}

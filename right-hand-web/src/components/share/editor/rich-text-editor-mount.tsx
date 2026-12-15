@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { registerCharacterSettingProtectedBlots } from '@/utils/quill/character-setting-protected-blots'
 import {
@@ -387,7 +388,7 @@ export async function mountRichTextEditorQuill(deps: RichTextEditorMountDeps): P
           deps.emitModelValue(rolled)
           nextTick(() => {
             if (deps.quillRef.current) restoreCaretAfterProtectedRollback(deps.quillRef.current)
-            message.warning('小节标题与基本信息字段名不可删除或修改')
+            message.warning(translateGlobal('components.share.editor.rich.text.editor.mount.90aa3cac'))
           })
           return
         }

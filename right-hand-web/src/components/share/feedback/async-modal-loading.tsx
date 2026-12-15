@@ -1,14 +1,16 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { LoadingOutlined } from '@ant-design/icons'
 
 export function AsyncModalLoading() {
+  const translate = useTranslation()
   return (
     <div
       className="async-modal-loading fixed inset-0 z-[1100] grid place-items-center"
       role="dialog"
       aria-modal="true"
-      aria-label="正在打开编辑器"
+      aria-label={translate('components.share.feedback.async.modal.loading.ce93e6eb')}
     >
       <div className="async-modal-loading__backdrop absolute inset-0 bg-[var(--ant-color-bg-mask)]" />
       <div
@@ -18,7 +20,7 @@ export function AsyncModalLoading() {
         aria-busy="true"
       >
         <LoadingOutlined spin className="async-modal-loading__icon text-[var(--ant-color-primary)] text-[20px] flow-generation-spinner" />
-        <span>正在打开编辑器...</span>
+        <span>{translate('components.share.feedback.async.modal.loading.16d790a6')}</span>
       </div>
     </div>
   )

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { EmotionFaceOverlay } from './emotion/emotion-face-overlay'
 
 import {
@@ -16,7 +17,7 @@ import {
 import { Handle, NodeResizeControl, Position, useConnectionStore, useReactFlow, useUpdateNodeInternals, type NodeProps, type ResizeParams } from '@xyflow/react'
 import { ExpandAltOutlined, PlayCircleOutlined, WarningOutlined } from '@ant-design/icons'
 import { Tooltip, message } from 'antd'
-import { STUDIO_NODE_META } from '@/utils/studio/catalog'
+import { isStudioDefaultPrompt, STUDIO_NODE_META } from '@/utils/studio/catalog'
 import { useUiStore } from '@/stores/canvas/ui'
 import { AudioNodePreview } from './audio/audio-node-preview'
 import { NodeLabelDecoration } from './node-labels'
@@ -90,8 +91,13 @@ import { DirectorNodeEntry } from '@/components/studio/director/director-node-en
 import { resolveDirectorNodePreviewUrl } from '@/utils/studio/director-scene'
 import {
   parseCaptureVideoFrameEvent,
-  CAPTURE_VIDEO_FRAME_EVENT
+  CAPTURE_VIDEO_FRAME_EVENT,
+  VIDEO_CAPTURE_FRAME_CURRENT,
+  VIDEO_CAPTURE_FRAME_FIRST,
+  VIDEO_CAPTURE_FRAME_LAST,
+  type VideoCaptureFrame
 } from '@/utils/studio/node-media-events'
+import { CANVAS_NODE_BACKGROUND_LOCKED_MARKER } from '@/utils/canvas/canvas-node-compatibility'
 import { isMaterialNodeKind } from '@/utils/studio/node-kind'
 import { VerticalResizeHandles } from './vertical-resize-handles'
 import { useCanvasProjectRuntime } from '@/components/studio/free/canvas-project-runtime-context'
@@ -104,6 +110,7 @@ import { useSmartEdit } from '@/stores/canvas/smart-edit'
 import { AUDIO_OPERATION_LABELS } from '@/utils/studio/audio-edit'
 import { ReadOnlyNodeCard } from './read-only-node-card'
 function NodeCardComponent({ id, data, selected, isConnectable, positionAbsoluteX, positionAbsoluteY }: NodeProps<CanvasNode>) {
+  const translate = useTranslation()
   const invalidReferences = useQuoteReferenceMarkers(state => state[id]?.count ?? 0)
   const canvasRuntime = useCanvasProjectRuntime()
   const { isDarkMode } = useTheme()
@@ -212,7 +219,7 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
   const textContent = cardData.kind === 'text' || cardData.kind === 'storyboard_script'
     ? resolveScriptNodeText(cardData)
     : resolveScriptNodeText(cardData) || cardData.resultSummary || cardData.subtitle || (
-      cardData.prompt !== meta.defaultPrompt ? cardData.prompt : ''
+      !isStudioDefaultPrompt(cardData) ? cardData.prompt : ''
     )
   const scriptNode = isScriptContentNode(cardData)
   const plainTextNode = cardData.kind === 'text' && !cardData.flowBinding
@@ -333,7 +340,7 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
   const retryGeneration = useCallback(() => {
     if (!canvasRuntime || !retryable) return
     if (resultSyncFailed) {
-      void canvasRuntime.refreshWorkspace().catch((error: unknown) => message.error(apiErrorMessage(error, '刷新结果失败')))
+      void canvasRuntime.refreshWorkspace().catch((error: unknown) => message.error(apiErrorMessage(error, translate('components.canvas.node.node.card.4e6831c3'))))
       return
     }
     if (!retryConfig) return
@@ -346,8 +353,8 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
       sessionId?: string
       imageUpscale?: { sourceNodeId: string; modelCode: string; sourceWidth: number; sourceHeight: number; scale: 2 | 4 | 6 }
       imageEdit?: import('@/hooks/studio/use-canvas-project-workspace').CanvasImageEditInput
-    }).catch((error: unknown) => message.error(apiErrorMessage(error, '重新生成失败')))
-  }, [canvasRuntime, id, resultSyncFailed, retryConfig, retryable, selectNodes])
+    }).catch((error: unknown) => message.error(apiErrorMessage(error, translate('components.canvas.node.node.card.ec6c048d'))))
+  }, [canvasRuntime, id, resultSyncFailed, retryConfig, retryable, selectNodes, translate])
   const canvasOnlyInFlow = canvasMode === 'flow' && !data.flowBinding
   const uploadable = !serverReadOnly && !data.flowBinding && !data.mediaDerivation && !data.videoSubjectEdit && !data.audioEdit && data.videoPurpose !== 'depth_capture' && (
     data.kind === 'image'
@@ -456,14 +463,14 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
     if (binding) {
       const store = useCreationStore.getState()
       if (!openFlowBoundEntity(binding, store.formData.storyboardScript.panels, store.currentProjectId)) {
-        message.warning('未找到对应分镜，请刷新后重试')
+        message.warning(translate('components.canvas.node.node.card.f05fd72e'))
       }
       return
     }
     window.requestAnimationFrame(() => {
       window.dispatchEvent(new CustomEvent('canvas:open-storyboard-editor', { detail: { nodeId: id } }))
     })
-  }, [data.flowBinding, id, referencePicker, selectNodes])
+  }, [data.flowBinding, id, referencePicker, selectNodes, translate])
 
   const openPreview = useCallback(() => {
     const mediaUrl = cardData.mediaUrl
@@ -483,29 +490,32 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
     try {
       await canvasRuntime.selectNodeResult(id, resultId)
     } catch (error) {
-      message.error(apiErrorMessage(error, '设置主图失败'))
+      message.error(apiErrorMessage(error, translate('components.canvas.node.node.card.8e3570ce')))
     } finally {
       setSelectingGalleryResultId(null)
     }
-  }, [canvasRuntime, id, selectingGalleryResultId])
+  }, [canvasRuntime, id, selectingGalleryResultId, translate])
 
   const downloadGalleryImage = useCallback((result: CanvasImageGalleryResult) => {
-    void downloadMediaFileWithToast(result.resultUrl, `${cardData.title}-${result.resultIndex + 1}`, '图片')
-  }, [cardData.title])
+    void downloadMediaFileWithToast(result.resultUrl, `${cardData.title}-${result.resultIndex + 1}`, translate('components.canvas.node.node.card.1f7ddfb7'))
+  }, [cardData.title, translate])
 
   const previewGalleryImage = useCallback((result: CanvasImageGalleryResult) => {
-    openImagePreviewModal({ url: result.resultUrl, title: `${cardData.title} · 第${result.resultIndex + 1}张` })
-  }, [cardData.title])
+    openImagePreviewModal({ url: result.resultUrl, title: translate('components.canvas.node.node.card.0e5b9337', { p0: cardData.title, p1: result.resultIndex + 1 }) })
+  }, [cardData.title, translate])
 
-  const captureFrame = useCallback(async (frame: '首帧' | '当前帧' | '尾帧') => {
+  const captureFrame = useCallback(async (frame: VideoCaptureFrame) => {
     if (!data.mediaUrl || captureInFlight.current || isImagePreviewUrl(data.mediaUrl)
       || canvasRuntime && !canvasRuntime.canMutate) return
     const duration = Number(videoRef.current?.duration)
-    if (frame !== '首帧' && (!Number.isFinite(duration) || duration <= 0)) {
-      message.warning('视频元数据尚未加载，请稍后再试')
+    if (frame !== VIDEO_CAPTURE_FRAME_FIRST && (!Number.isFinite(duration) || duration <= 0)) {
+      message.warning(translate('components.canvas.node.node.card.45541fd2'))
       return
     }
-    const targetSeconds = frame === '首帧' ? 0 : frame === '尾帧' ? duration : Number(videoRef.current?.currentTime) || 0
+    const targetSeconds = frame === VIDEO_CAPTURE_FRAME_FIRST ? 0 : frame === VIDEO_CAPTURE_FRAME_LAST ? duration : Number(videoRef.current?.currentTime) || 0
+    const frameLabel = frame === VIDEO_CAPTURE_FRAME_FIRST
+      ? translate('components.canvas.node.node.card.b562915a')
+      : frame === VIDEO_CAPTURE_FRAME_LAST ? translate('components.canvas.node.node.card.f38a87a5') : translate('components.canvas.node.node.card.a1458186')
     const initial = useUiStore.getState()
     const source = initial.nodes.find(node => node.id === id)
     if (!source || source.data.mediaUrl !== data.mediaUrl) return
@@ -517,9 +527,9 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
       { width: 240, height: 180 }, initial.nodes.map(toNodeRect)
     )
     const targetId = addNode('image', position, {
-      title: `${data.title} · ${frame}`, subtitle: `由 ${data.title} 截取`, zoneId: data.zoneId,
+      title: `${data.title} · ${frameLabel}`, subtitle: translate('components.canvas.node.node.card.db00a0cd', { p0: (data.title) ?? '' }), zoneId: data.zoneId,
       status: 'generating', canvasTransient: true, mediaKind: 'image',
-      imagePurpose: 'reference', prompt: `${data.title} ${frame}`, resultSummary: '正在截取并保存画面'
+      imagePurpose: 'reference', prompt: `${data.title} ${frameLabel}`, resultSummary: translate('components.canvas.node.node.card.62617a00')
     }, { nodeId: id, role: 'source', kind: 'reference' })
     const runId = beginOperationRun(scopeKey, [targetId])
     if (!runId) { captureInFlight.current = false; setCaptureBusy(false); return }
@@ -531,51 +541,51 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
       && isOperationInputCurrent(scopeKey, targetHash, [targetId])
     let resultReady = false
     try {
-      const file = await captureCanvasVideoFrame(sourceUrl, targetSeconds, `${data.title}-${frame}`, (phase, progress) => {
+      const file = await captureCanvasVideoFrame(sourceUrl, targetSeconds, `${data.title}-${frameLabel}`, (phase, progress) => {
         if (!targetCurrent() || !sourceCurrent()) return
-        const labels = { reading: '正在读取视频', seeking: '正在定位画面', encoding: '正在保存画面' }
+        const labels = { reading: translate('components.canvas.node.node.card.223cb6b4'), seeking: translate('components.canvas.node.node.card.cabe437c'), encoding: translate('components.canvas.node.node.card.e12a40ad') }
         const percent = progress == null ? '' : ` ${Math.round(progress * 100)}%`
         useUiStore.getState().updateNodeData(targetId, { resultSummary: `${labels[phase]}${percent}` }, false)
       })
       if (!targetCurrent()) return
-      if (!sourceCurrent()) throw new Error('原视频已变化，请重新截取')
+      if (!sourceCurrent()) throw new Error(translate('components.canvas.node.node.card.e836b2fe'))
       const { readMediaFileAspectRatio } = await import('@/utils/studio/media-file-aspect')
       const aspectRatio = await readMediaFileAspectRatio(file)
       if (!targetCurrent()) return
-      if (!sourceCurrent()) throw new Error('原视频已变化，请重新截取')
-      useUiStore.getState().updateNodeData(targetId, { resultSummary: '正在上传截取画面' }, false)
+      if (!sourceCurrent()) throw new Error(translate('components.canvas.node.node.card.e836b2fe'))
+      useUiStore.getState().updateNodeData(targetId, { resultSummary: translate('components.canvas.node.node.card.a20e665c') }, false)
       const resource = canvasRuntime ? await canvasRuntime.uploadResource(file, 'IMAGE') : null
       const mediaUrl = canvasRuntime ? resource?.resourceUrl : await uploadImageToOssWithToast(file, () => undefined)
       if (!targetCurrent()) return
-      if (!sourceCurrent()) throw new Error('原视频已变化，请重新截取')
-      if (!mediaUrl) throw new Error('截取画面上传失败，请从原视频重试')
+      if (!sourceCurrent()) throw new Error(translate('components.canvas.node.node.card.e836b2fe'))
+      if (!mediaUrl) throw new Error(translate('components.canvas.node.node.card.7e83df8c'))
       useUiStore.getState().updateNodeData(targetId, {
         status: 'success', canvasTransient: false, mediaUrl, mediaAspectRatio: aspectRatio ?? undefined,
-        errorMessage: undefined, resultSummary: `视频 ${formatFrameTime(targetSeconds)} 处画面`,
+        errorMessage: undefined, resultSummary: translate('components.canvas.node.node.card.35ec3d42', { p0: (formatFrameTime(targetSeconds)) ?? '' }),
         operationRunId: undefined,
         ...(resource ? { canvasResourceIds: [String(resource.resourceId)], canvasPrimaryResourceId: String(resource.resourceId) } : {})
       })
       resultReady = true
       if (canvasRuntime) await canvasRuntime.saveNow()
-      message.success(`${frame}已生成图片节点`)
+      message.success(translate('components.canvas.node.node.card.fca1edf8', { p0: frameLabel }))
     } catch (error: unknown) {
       if (!targetExists() || !resultReady && !targetCurrent()) return
-      const detail = (error as Error)?.message || `${frame}截取失败`
+      const detail = (error as Error)?.message || translate('components.canvas.node.node.card.ad52968c', { p0: frameLabel })
       if (!resultReady) useUiStore.getState().updateNodeData(targetId, {
         status: 'failed', operationRunId: undefined, errorMessage: detail, resultSummary: detail
       })
-      message.error(resultReady ? `画面已截取，但画布保存失败：${detail}` : detail)
+      message.error(resultReady ? translate('components.canvas.node.node.card.1ae15e94', { p0: (detail) ?? '' }) : detail)
     } finally {
       const store = useUiStore.getState()
       const target = store.scopeKey === scopeKey ? store.nodes.find(node => node.id === targetId) : undefined
       if (!resultReady && target?.data.operationRunId === runId) store.updateNodeData(targetId, {
         operationRunId: undefined,
-        ...(target.data.status === 'generating' ? { status: 'failed', errorMessage: '结果节点已修改，请从原视频重新截帧' } : {})
+        ...(target.data.status === 'generating' ? { status: 'failed', errorMessage: translate('components.canvas.node.node.card.95ee0307') } : {})
       })
       captureInFlight.current = false
       setCaptureBusy(false)
     }
-  }, [addNode, canvasRuntime, data.mediaUrl, data.title, data.zoneId, id])
+  }, [addNode, canvasRuntime, data.mediaUrl, data.title, data.zoneId, id, translate])
 
   useEffect(() => {
     const handleCaptureRequest = (event: Event) => {
@@ -612,7 +622,7 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
           if (!current()) return
           const resource = await canvasRuntime.uploadResource(file, data.kind === 'image' ? 'IMAGE' : data.kind === 'video' ? 'VIDEO' : 'AUDIO')
           if (!current()) return
-          if (!resource.resourceUrl) throw new Error('素材上传未返回有效地址，请重试')
+          if (!resource.resourceUrl) throw new Error(translate('components.canvas.node.node.card.89fe8885'))
           updateNodeData(id, {
             mediaUrl: resource.resourceUrl, mediaKind: data.kind === 'voice' ? 'audio' : data.kind,
             mediaAspectRatio: aspectRatio ?? undefined, status: 'success', canvasTransient: false,
@@ -621,7 +631,7 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
             canvasResourceIds: [String(resource.resourceId)], canvasPrimaryResourceId: String(resource.resourceId)
           }, true)
           try { await canvasRuntime.saveNow() }
-          catch (error) { throw new Error(`素材已替换，但画布保存失败：${apiErrorMessage(error, '请重试保存')}`) }
+          catch (error) { throw new Error(translate('components.canvas.node.node.card.1754aa6d', { p0: (apiErrorMessage(error, translate('components.canvas.node.node.card.d92b4e90'))) ?? '' })) }
           return
         }
       }
@@ -676,7 +686,7 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
             mediaUrl: previousUrl,
             mediaAspectRatio: data.mediaAspectRatio,
             status: data.status,
-            ...(data.canvasTransient ? { errorMessage: apiErrorMessage(error, '上传失败，请重新选择文件') } : {})
+            ...(data.canvasTransient ? { errorMessage: apiErrorMessage(error, translate('components.canvas.node.node.card.2b3cb5f1')) } : {})
           }, false)
           revokeObjectUrl(localUrl)
           throw error
@@ -702,13 +712,13 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
       }
       if (data.kind !== 'text' && data.kind !== 'storyboard_script') return
       if (file.size > 2 * 1024 * 1024) {
-        message.warning('文本文件不能超过 2MB')
+        message.warning(translate('components.canvas.node.node.card.07c6f74b'))
         return
       }
       const content = (await file.text()).trim()
       if (!current()) return
       if (!content) {
-        message.warning('文本文件没有可导入的内容')
+        message.warning(translate('components.canvas.node.node.card.3c4bd4c7'))
         return
       }
       updateNodeData(id, {
@@ -720,12 +730,12 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
       }, true)
     } catch (error: unknown) {
       const detail = error as { msg?: string; message?: string }
-      if (useUiStore.getState().scopeKey === expectedScope) message.error(detail.msg || detail.message || '文件导入失败')
+      if (useUiStore.getState().scopeKey === expectedScope) message.error(detail.msg || detail.message || translate('components.canvas.node.node.card.3358fada'))
     } finally {
       fileUploadInFlight.current = false
       setUploadProgress(null)
     }
-  }, [canvasRuntime, data.canvasTransient, data.documentContent, data.flowBinding, data.kind, data.mediaAspectRatio, data.mediaUrl, data.status, id, updateNodeData, uploadProgress])
+  }, [canvasRuntime, data.canvasTransient, data.documentContent, data.flowBinding, data.kind, data.mediaAspectRatio, data.mediaUrl, data.status, id, updateNodeData, uploadProgress, translate])
 
   const card = (
     <div
@@ -740,13 +750,13 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
       <NodeLabelDecoration data={cardData} />
       {showExternalTitle ? (
         smartEditPreview ? (
-          <NodeExternalTitle kind="video" title="剪辑" plain />
+          <NodeExternalTitle kind="video" title={translate('components.canvas.node.node.card.d2abcf47')} plain />
         ) : gridStoryboardNode ? (
           <NodeExternalTitle
             kind={cardData.kind}
             title={cardData.title}
             plain
-            disabledReason={titleBusy ? '任务运行中，完成后可重命名' : undefined}
+            disabledReason={titleBusy ? translate('components.canvas.node.node.card.4e70b2f2') : undefined}
             editable={titleEditable}
             onTitleChange={(title) => updateNodeData(id, { title }, true)}
           />
@@ -754,7 +764,7 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
           <NodeExternalTitle
             kind={cardData.kind}
             title={cardData.title}
-            disabledReason={titleBusy ? '任务运行中，完成后可重命名' : undefined}
+            disabledReason={titleBusy ? translate('components.canvas.node.node.card.4e70b2f2') : undefined}
             editable={titleEditable}
             onTitleChange={(title) => updateNodeData(id, { title }, true)}
           />
@@ -763,7 +773,7 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
       <article
         ref={cardRef}
         className={`node-card node-card--${data.status} node-card--media-${cardData.mediaKind ?? 'none'} node-card--lod-${data.renderLod ?? 'full'}${generating ? ' node-card--generating' : ''}${selected ? ' is-selected' : ''}${canvasOnlyInFlow ? ' is-canvas-only' : ''}${frameBreakdownNode || mediaFillNode || materialNode || gridStoryboardNode || imagePendingNode || videoPendingNode || imageHdConfigNode || imageMattingPendingNode || videoHdConfigNode || videoOperationResultNode || videoClipDraftNode || mediaDerivationNode || mediaPlaceholderShell ? ' node-card--image-only' : ''}${showImageGallery ? ' node-card--image-gallery' : ''}${showImageGallery && galleryCollapsed ? ' is-gallery-collapsed' : ''}${emptyPlaceholderNode ? ' node-card--placeholder' : ''}${frameBreakdownNode ? ' node-card--frame-breakdown' : ''}${scriptNode ? ' node-card--script' : ''}${directorHasPreview ? ' node-card--director-has-preview' : ''}${imageEditSession ? ' is-image-editing' : ''}${videoEditSession ? ' is-video-editing' : ''}${cardData.imagePurpose === 'matting' && cardData.mediaUrl ? ' is-matting-result' : ''}${serverReadOnly ? ' is-server-readonly' : ''}${referencePicker ? referenceDisabledReason ? ' is-reference-disabled' : ' is-reference-candidate' : ''}`}
-        aria-label={`${meta.label}节点：${data.title}`}
+        aria-label={translate('components.canvas.node.node.card.be061753', { p0: (meta.label) ?? '', p1: (data.title) ?? '' })}
         aria-busy={generating || uploading}
         style={animateAspectSize ? { width: '100%', height: '100%' } : { width: dimensions.width, height: dimensions.height }}
       >
@@ -771,12 +781,11 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
         {connectionMotionTarget ? <span className="node-card__connection-glow" aria-hidden="true" /> : null}
         {serverReadOnly ? <span className="node-card__readonly-shield" aria-hidden="true" /> : null}
       {canvasOnlyInFlow ? (
-        <span className="node-card__canvas-only-badge">画布专属 · 本地预演</span>
+        <span className="node-card__canvas-only-badge">{translate('components.canvas.node.node.card.398d4174')}</span>
       ) : null}
-      {String(cardData.resultSummary || '').includes('背景已锁定') ? (
+      {String(cardData.resultSummary || '').includes(CANVAS_NODE_BACKGROUND_LOCKED_MARKER) ? (
         <span className="absolute left-2 top-2 z-[2] rounded-md bg-[var(--ant-color-bg-spotlight)] px-2 py-0.5 text-[11px] text-[var(--ant-color-white)]">
-          背景已锁定
-        </span>
+          {translate('components.canvas.node.node.card.71719987')}</span>
       ) : null}
       {canvasMode === 'free' && !generating && (hasContent || data.flowBinding) ? (
         !scriptNode && !mediaFillNode && !materialNode && !gridStoryboardNode && !imagePendingNode && !imageHdConfigNode && !imageMattingPendingNode && !videoPendingNode && !showExternalTitle ? (
@@ -792,9 +801,9 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
           onOpenImageTools={!data.flowBinding && data.kind === 'image' ? openImageToolsFromHeader : undefined}
           onPreview={data.mediaUrl && (effectiveMediaKind === 'video' || effectiveMediaKind === 'image') ? openPreview : undefined}
           onDownload={data.mediaUrl ? () => { void downloadMediaFileWithToast(data.mediaUrl!, data.title, nodeMediaDownloadType(data.kind, data.mediaKind)) } : undefined}
-          onCaptureFirst={data.kind === 'video' ? () => { void captureFrame('首帧') } : undefined}
-          onCaptureCurrent={data.kind === 'video' ? () => { void captureFrame('当前帧') } : undefined}
-          onCaptureLast={data.kind === 'video' ? () => { void captureFrame('尾帧') } : undefined}
+          onCaptureFirst={data.kind === 'video' ? () => { void captureFrame(VIDEO_CAPTURE_FRAME_FIRST) } : undefined}
+          onCaptureCurrent={data.kind === 'video' ? () => { void captureFrame(VIDEO_CAPTURE_FRAME_CURRENT) } : undefined}
+          onCaptureLast={data.kind === 'video' ? () => { void captureFrame(VIDEO_CAPTURE_FRAME_LAST) } : undefined}
         />
         ) : null
       ) : null}
@@ -871,9 +880,9 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
                 }
               : undefined
           }
-          onCaptureFirst={data.kind === 'video' ? () => { void captureFrame('首帧') } : undefined}
-          onCaptureCurrent={data.kind === 'video' ? () => { void captureFrame('当前帧') } : undefined}
-          onCaptureLast={data.kind === 'video' ? () => { void captureFrame('尾帧') } : undefined}
+          onCaptureFirst={data.kind === 'video' ? () => { void captureFrame(VIDEO_CAPTURE_FRAME_FIRST) } : undefined}
+          onCaptureCurrent={data.kind === 'video' ? () => { void captureFrame(VIDEO_CAPTURE_FRAME_CURRENT) } : undefined}
+          onCaptureLast={data.kind === 'video' ? () => { void captureFrame(VIDEO_CAPTURE_FRAME_LAST) } : undefined}
           videoRef={videoRef}
           onMediaIntrinsicSize={rememberIntrinsicMediaSize}
           onUpload={() => fileInputRef.current?.click()}
@@ -897,7 +906,7 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
         />
         )}
         {imageGallery.error ? (
-          <button type="button" className="image-gallery__retry nodrag" onClick={(event) => { event.stopPropagation(); imageGallery.retry() }}>多图加载失败，重试</button>
+          <button type="button" className="image-gallery__retry nodrag" onClick={(event) => { event.stopPropagation(); imageGallery.retry() }}>{translate('components.canvas.node.node.card.ec9a5012')}</button>
         ) : null}
 
         {emotionSession ? <EmotionFaceOverlay key={emotionSession.id} session={emotionSession} /> : null}
@@ -938,7 +947,7 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
       </article>
       {selected && gridStoryboardNode ? (
         <VerticalResizeHandles
-          label="调整分镜组高度"
+          label={translate('components.canvas.node.node.card.5470e409')}
           minHeight={GRID_STORYBOARD_MIN_HEIGHT}
           maxHeight={GRID_STORYBOARD_MAX_HEIGHT}
           onResizeStart={() => useUiStore.getState().beginGraphTransaction()}
@@ -975,7 +984,7 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
         isConnectableStart={false}
         isConnectableEnd={!manualInputAllowed || connectionDisabledReason ? false : undefined}
         className="node-handle node-handle--hitzone"
-        aria-label="连接到此节点"
+        aria-label={translate('components.canvas.node.node.card.03db1d54')}
       /> : null}
       <Handle
         type="source"
@@ -984,7 +993,7 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
         position={Position.Right}
         className="node-handle node-handle--right"
         data-connection-anchor="source"
-        aria-label="从右侧连接节点"
+        aria-label={translate('components.canvas.node.node.card.1b512ebd')}
         onClick={(event) => {
           if (!materialNode || !cardData.canvasTransient) openConnectedNodeMenu('source', event)
         }}
@@ -1000,13 +1009,13 @@ function NodeCardComponent({ id, data, selected, isConnectable, positionAbsolute
         position={Position.Left}
         className="node-handle node-handle--left"
         data-connection-anchor="target"
-        aria-label={manualInputAllowed ? '从左侧添加上游节点' : '音频节点不接收连线'}
+        aria-label={manualInputAllowed ? translate('components.canvas.node.node.card.62c5d53a') : translate('components.canvas.node.node.card.75b87ba4')}
         onClick={(event) => openConnectedNodeMenu('target', event)}
       >
         <ConnectionHandleGlyph />
       </Handle> : null}
       {invalidReferences > 0 && <span className="node-reference-error" role="img"
-        aria-label={`${invalidReferences} 张连线参考图需要调整`}>!</span>}
+        aria-label={translate('components.canvas.node.node.card.8251d4e9', { p0: (invalidReferences) ?? '' })}>!</span>}
     </div>
   )
   return referencePicker ? (
@@ -1116,22 +1125,23 @@ function NodeBody({
   retryable: boolean
   onRetry: () => void
 }) {
+  const translate = useTranslation()
   if (data.kind === 'frame_breakdown') {
     return <FrameBreakdownNode nodeId={nodeId} data={data} />
   }
   if (data.kind === 'smart_edit') return <SmartEditNode nodeId={nodeId} data={data} />
   if (imageMattingPendingNode) {
-    return <ImageMattingSparkle label="抠图中" />
+    return <ImageMattingSparkle label={translate('components.canvas.node.node.card.81fafbd0')} />
   }
   if (generating || uploading) {
     return (
       <div className="node-card__generating">
         <i className="node-card__sheen" />
         <i className="node-card__loader" />
-        <span>{uploading ? '上传中' : taskStage ?? '等待实时进度'}</span>
+        <span>{uploading ? translate('components.canvas.node.node.card.fa332602') : taskStage ?? translate('components.canvas.node.node.card.aeff4b49')}</span>
         <b
           role="progressbar"
-          aria-label={uploading ? '上传进度' : '生成进度'}
+          aria-label={uploading ? translate('components.canvas.node.node.card.12a55ec2') : translate('components.canvas.node.node.card.f4432273')}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={normalizeProgress(progress)}
@@ -1147,23 +1157,23 @@ function NodeBody({
         kind={data.kind}
         uploadable={false}
         onUpload={onUpload}
-        recoveryAction={{ label: data.canvasLatestTaskStatus === 'SUCCEEDED' ? '刷新结果' : '重新生成', onClick: onRetry }}
+        recoveryAction={{ label: data.canvasLatestTaskStatus === 'SUCCEEDED' ? translate('components.canvas.node.node.card.af1fad78') : translate('components.canvas.node.node.card.68a267f5'), onClick: onRetry }}
         statusMessage={data.status === 'failed'
-          ? data.errorMessage || '生成未完成，请检查参数后重试'
-          : '已取消本次生成'}
+          ? data.errorMessage || translate('components.canvas.node.node.card.5d9e14d3')
+          : translate('components.canvas.node.node.card.3330b57a')}
       />
     )
   }
   if (freeCanvas && !data.mediaUrl && ['image', 'video', 'voice'].includes(data.kind)
     && (data.status === 'failed' || ['CANCELLED', 'CANCELED'].includes(String(data.canvasLatestTaskStatus || '').toUpperCase()))) {
     return <NodeEmptyPreview kind={data.kind} uploadable={uploadable} onUpload={onUpload}
-      statusMessage={data.status === 'failed' ? data.errorMessage || '任务未完成，请调整参数后重试' : '已取消本次生成'} />
+      statusMessage={data.status === 'failed' ? data.errorMessage || translate('components.canvas.node.node.card.0c99d0df') : translate('components.canvas.node.node.card.3330b57a')} />
   }
   if (data.imagePurpose === 'matting' && data.status === 'failed' && !data.mediaUrl) {
-    return <NodeEmptyPreview kind="image" uploadable={uploadable} onUpload={onUpload} statusMessage={data.errorMessage || '抠图未完成，请检查参数后重试'} />
+    return <NodeEmptyPreview kind="image" uploadable={uploadable} onUpload={onUpload} statusMessage={data.errorMessage || translate('components.canvas.node.node.card.d8320bd9')} />
   }
   if (data.canvasTransient && data.status === 'failed' && !data.mediaUrl) {
-    return <NodeEmptyPreview kind={data.kind} uploadable={uploadable} onUpload={onUpload} statusMessage={data.errorMessage || '生成未完成，请检查参数后重试'} />
+    return <NodeEmptyPreview kind={data.kind} uploadable={uploadable} onUpload={onUpload} statusMessage={data.errorMessage || translate('components.canvas.node.node.card.5d9e14d3')} />
   }
   if (data.kind === 'text' && data.textEditingEnabled) {
     return (
@@ -1180,8 +1190,8 @@ function NodeBody({
     return (
       <div className="audio-operation-error" role="alert">
         <WarningOutlined aria-hidden="true" />
-        <strong>{AUDIO_OPERATION_LABELS[data.audioEdit.operation]}未完成</strong>
-        <span>{data.errorMessage || '音频处理失败，请调整参数后重试'}</span>
+        <strong>{translate('components.canvas.node.node.card.0bef0d61', { p0: (AUDIO_OPERATION_LABELS[data.audioEdit.operation]) ?? '' })}</strong>
+        <span>{data.errorMessage || translate('components.canvas.node.node.card.57925bba')}</span>
       </div>
     )
   }
@@ -1245,9 +1255,8 @@ function NodeBody({
   }
   if (imageHdConfigNode) {
     return (
-      <div className="node-card__hd-placeholder" aria-label="高清配置占位">
-        配置参数生成高清图像
-      </div>
+      <div className="node-card__hd-placeholder" aria-label={translate('components.canvas.node.node.card.76b63a92')}>
+        {translate('components.canvas.node.node.card.aaa57ca2')}</div>
     )
   }
   if (data.mediaDerivation && data.status === 'failed' && !data.mediaUrl) {
@@ -1255,15 +1264,14 @@ function NodeBody({
   }
   if (videoHdConfigNode) {
     return (
-      <div className="node-card__hd-placeholder" aria-label="视频高清配置占位">
-        配置补帧或慢放参数生成高清视频
-      </div>
+      <div className="node-card__hd-placeholder" aria-label={translate('components.canvas.node.node.card.7f87c098')}>
+        {translate('components.canvas.node.node.card.d977d0ed')}</div>
     )
   }
   if (videoOperationResultNode) {
     if (data.videoPurpose === 'depth_capture') {
       return (
-        <div className="node-card__hd-placeholder" aria-label="深度动作捕捉待提取">
+        <div className="node-card__hd-placeholder" aria-label={translate('components.canvas.node.node.card.b1dbcde5')}>
           <PlayCircleOutlined aria-hidden style={{ fontSize: 42 }} />
         </div>
       )
@@ -1272,16 +1280,15 @@ function NodeBody({
       return <NodeEmptyPreview kind="video" uploadable={false} onUpload={onUpload} />
     }
     return (
-      <div className="node-card__hd-placeholder" aria-label="视频处理结果占位">
-        视频处理中
-      </div>
+      <div className="node-card__hd-placeholder" aria-label={translate('components.canvas.node.node.card.47f691fb')}>
+        {translate('components.canvas.node.node.card.dbadb849')}</div>
     )
   }
   if (videoClipDraftNode) {
     return (
-      <div className="node-card__hd-placeholder" aria-label="智能续写待生成">
+      <div className="node-card__hd-placeholder" aria-label={translate('components.canvas.node.node.card.759e48f8')}>
         <PlayCircleOutlined />
-        <span>填写续写内容后生成视频</span>
+        <span>{translate('components.canvas.node.node.card.68dad82f')}</span>
       </div>
     )
   }
@@ -1298,8 +1305,8 @@ function NodeBody({
     return (
       <ImagePendingPreview
         kind="video"
-        title="尚未生成视频"
-        actionLabel={onGenerateVideo ? '生成视频' : undefined}
+        title={translate('components.canvas.node.node.card.13fdece8')}
+        actionLabel={onGenerateVideo ? translate('components.canvas.node.node.card.9d70f727') : undefined}
         onAction={onGenerateVideo}
       />
     )
@@ -1308,8 +1315,8 @@ function NodeBody({
     return (
       <ImagePendingPreview
         kind="image"
-        title={onGenerateStoryboardImage ? '尚未生成分镜图' : undefined}
-        actionLabel={onGenerateStoryboardImage ? '生成分镜图' : undefined}
+        title={onGenerateStoryboardImage ? translate('components.canvas.node.node.card.52eb5a26') : undefined}
+        actionLabel={onGenerateStoryboardImage ? translate('components.canvas.node.node.card.d445acb5') : undefined}
         onAction={onGenerateStoryboardImage}
       />
     )
@@ -1326,8 +1333,8 @@ function NodeBody({
     return (
       <ScriptNodePreview
         content={textContent}
-        badge={storyboardAwaitingImage ? '待出图' : undefined}
-        viewLabel={isStoryboard ? '编辑 →' : '查看 →'}
+        badge={storyboardAwaitingImage ? translate('components.canvas.node.node.card.0c4a6a24') : undefined}
+        viewLabel={isStoryboard ? translate('components.canvas.node.node.card.8f4c2368') : translate('components.canvas.node.node.card.4908ca45')}
         onView={isStoryboard ? onOpenStoryboardEditor : onViewText}
       />
     )
@@ -1336,8 +1343,8 @@ function NodeBody({
     return (
       <ImagePendingPreview
         kind="storyboard_script"
-        title="尚未生成分镜脚本"
-        actionLabel="编辑脚本"
+        title={translate('components.canvas.node.node.card.d7575acb')}
+        actionLabel={translate('components.canvas.node.node.card.64fc072e')}
         onAction={onOpenStoryboardEditor}
       />
     )
@@ -1346,8 +1353,8 @@ function NodeBody({
     return (
       <div className="node-card__flow-content">
         <NodeIcon kind={data.kind} variant="watermark" />
-        {textContent ? <p>{textContent}</p> : <span>选中节点查看多功能对话框</span>}
-        {textContent.length > 140 ? <button type="button" className="nodrag" onClick={onViewText}>查看全部</button> : null}
+        {textContent ? <p>{textContent}</p> : <span>{translate('components.canvas.node.node.card.d5b69fb4')}</span>}
+        {textContent.length > 140 ? <button type="button" className="nodrag" onClick={onViewText}>{translate('components.canvas.node.node.card.d80cd6c9')}</button> : null}
       </div>
     )
   }
@@ -1356,8 +1363,7 @@ function NodeBody({
       <div className="node-card__text-preview">
         <p>{textContent}</p>
         <button type="button" className="nodrag" onClick={(event) => { event.stopPropagation(); onViewText() }}>
-          <ExpandAltOutlined /> 查看
-        </button>
+          <ExpandAltOutlined /> {translate('components.canvas.node.node.card.4a16a42b')}</button>
       </div>
     )
   }

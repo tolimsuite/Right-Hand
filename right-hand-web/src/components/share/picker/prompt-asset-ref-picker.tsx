@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CheckCircleFilled } from '@ant-design/icons'
 import type { CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
@@ -23,6 +24,7 @@ export function PromptAssetRefPicker({
   onClose,
   onSelect
 }: PromptAssetRefPickerProps) {
+  const translate = useTranslation()
   if (!open || typeof document === 'undefined') return null
 
   const panelStyle: CSSProperties = (() => {
@@ -80,7 +82,7 @@ export function PromptAssetRefPicker({
         ))}
         {!assets.length ? (
           <div className="prompt-asset-ref-picker__empty">
-            {assetsAreAudio ? '暂无已导入音频' : assetsAreVideo ? '暂无已导入视频' : '暂无已导入图片'}
+            {assetsAreAudio ? translate('components.share.picker.prompt.asset.ref.picker.207f3b6d') : assetsAreVideo ? translate('components.share.picker.prompt.asset.ref.picker.0e8cd309') : translate('components.share.picker.prompt.asset.ref.picker.6cffa7d7')}
           </div>
         ) : null}
       </div>

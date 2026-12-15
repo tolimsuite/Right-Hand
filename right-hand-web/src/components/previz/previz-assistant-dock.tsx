@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from '@/locales'
 import { useRef, type ReactNode } from "react";
 import AgentConversationViewport, { type AgentConversationViewportHandle } from '@/components/share/agent-conversation/agent-conversation-viewport';
 import { StudioCanvasAssistantLatest } from "@/components/studio/shell/studio-canvas-assistant-latest";
@@ -28,11 +29,12 @@ export function PrevizAssistantDock({
   status?: string;
   busy?: boolean;
 }) {
+  const translate = useTranslation()
   const history = useRef<AgentConversationViewportHandle>(null);
   return (
     <section
       className="pv-conversation-dock canvas-assistant-panel"
-      aria-label="3D预演 对话"
+      aria-label={translate('components.previz.previz.assistant.dock.6bf2557e')}
       onPointerDown={(event) => event.stopPropagation()}
       onWheel={(event) => event.stopPropagation()}
       onKeyDown={(event) => {

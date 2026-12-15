@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useState, type RefObject } from 'react'
 import {
   AppstoreAddOutlined,
@@ -60,6 +61,7 @@ export function PaneContextMenu({
   onSave,
   onClose
 }: PaneContextMenuProps) {
+  const translate = useTranslation()
   const [addOpen, setAddOpen] = useState(mode === 'add-only')
   const menuRef = useContextMenuPlacement({ boundsRef, client })
   const flyoutRef = useContextMenuPlacement({
@@ -91,7 +93,7 @@ export function PaneContextMenu({
       ref={menuRef}
       className={`pane-context-menu${mode === 'add-only' ? ' pane-context-menu--add-only' : ''}`}
       role={mode === 'full' ? 'menu' : 'dialog'}
-      aria-label={mode === 'full' ? '画布右键菜单' : '添加画布节点'}
+      aria-label={mode === 'full' ? translate('components.canvas.chrome.pane.context.menu.84254401') : translate('components.canvas.chrome.pane.context.menu.5bb97f7b')}
     >
       {mode === 'full' ? (
         <div className="pane-context-menu__root">
@@ -120,7 +122,7 @@ export function PaneContextMenu({
       ) : null}
 
       {addOpen && canvasMode === 'free' ? (
-        <div ref={flyoutRef} className="pane-context-menu__flyout" aria-label="添加节点列表">
+        <div ref={flyoutRef} className="pane-context-menu__flyout" aria-label={translate('components.canvas.chrome.pane.context.menu.1a4335a1')}>
           {entries.map(({ kind }) => (
             <button key={kind} type="button" onClick={() => onAdd(kind)}>
               <AddNodeMenuLabel kind={kind} />

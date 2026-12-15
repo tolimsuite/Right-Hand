@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { KeyboardEvent } from 'react'
 import {
   NodeResizeControl,
@@ -30,6 +31,7 @@ export function VerticalResizeHandles({
   shouldResize,
   onKeyboardResize
 }: VerticalResizeHandlesProps) {
+  const translate = useTranslation()
   const handleKeyDown = (event: KeyboardEvent<HTMLSpanElement>) => {
     const direction = event.key === 'ArrowUp'
       ? 'expand'
@@ -57,7 +59,7 @@ export function VerticalResizeHandles({
     >
       <span
         role="separator"
-        aria-label={`${label}，方向上键扩大，方向下键缩小`}
+        aria-label={translate('components.canvas.node.vertical.resize.handles.9712af82', { p0: (label) ?? '' })}
         aria-orientation="horizontal"
         tabIndex={0}
         onKeyDown={handleKeyDown}

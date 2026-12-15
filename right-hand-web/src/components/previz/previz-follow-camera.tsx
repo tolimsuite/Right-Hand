@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CameraOutlined, LoadingOutlined } from '@ant-design/icons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PrevizNode, PrevizScene } from '@/types/previz'
@@ -12,10 +13,11 @@ export function PrevizFollowCamera({ scene, node, selectedObjectId, readOnly, on
   scene: PrevizScene; node: PrevizNode; selectedObjectId?: string; readOnly?: boolean
   onCreate: (subject: FollowCameraSubject, signal: AbortSignal, progress: (value: number) => void) => Promise<void>
 }) {
+  const translate = useTranslation()
   const catalog = useMemo(() => {
     try { return { ...followCameraSubjects(scene, node, selectedObjectId), error: '' } }
-    catch (cause) { return { items: [], suggested: '', error: cause instanceof Error ? cause.message : '无法读取模型对象' } }
-  }, [scene, node, selectedObjectId])
+    catch (cause) { return { items: [], suggested: '', error: cause instanceof Error ? cause.message : translate('components.previz.previz.follow.camera.d9b960f8') } }
+  }, [scene, node, selectedObjectId, translate])
   const [chosen, setChosen] = useState<string | null>(null)
   const subject = chosen ?? catalog.suggested
   const [progress, setProgress] = useState<number | null>(null)
@@ -23,7 +25,7 @@ export function PrevizFollowCamera({ scene, node, selectedObjectId, readOnly, on
   const operation = useRef<AbortController | null>(null)
   const mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; operation.current?.abort() } }, [])
-  const reason = readOnly ? '当前工程为只读，不能添加机位' : catalog.error || (!catalog.items.some(item => item.key === subject) ? '请先选择需要跟随的对象' : scene.timeline.frameCount > 1800 ? '请先将预演时长调整到 60 秒以内' : '')
+  const reason = readOnly ? translate('components.previz.previz.follow.camera.7e5b78fa') : catalog.error || (!catalog.items.some(item => item.key === subject) ? translate('components.previz.previz.follow.camera.adabe6f9') : scene.timeline.frameCount > 1800 ? translate('components.previz.previz.follow.camera.71a4200f') : '')
   const create = async () => {
     if (operation.current || reason) return
     const controller = new AbortController()
@@ -32,25 +34,25 @@ export function PrevizFollowCamera({ scene, node, selectedObjectId, readOnly, on
       await onCreate({ nodeId: node.id, objectId: catalog.items.find(item => item.key === subject)?.objectId }, controller.signal,
         value => { if (mounted.current && !controller.signal.aborted) setProgress(value) })
     } catch (cause) {
-      if (mounted.current && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : '无法添加跟随机位')
+      if (mounted.current && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : translate('components.previz.previz.follow.camera.b9ba2e57'))
     } finally {
       if (operation.current === controller) { operation.current = null; if (mounted.current) setProgress(null) }
     }
   }
-  return <section className="pv-follow-camera" aria-label="添加跟随机位">
-    <Choice showLabel label="跟随对象" value={subject || '@choose'} disabled={progress !== null}
-      items={[...(!subject ? [{ key: '@choose', label: '请选择运动对象' }] : []), ...catalog.items]}
+  return <section className="pv-follow-camera" aria-label={translate('components.previz.previz.follow.camera.6c187de7')}>
+    <Choice showLabel label={translate('components.previz.previz.follow.camera.daee34ce')} value={subject || '@choose'} disabled={progress !== null}
+      items={[...(!subject ? [{ key: '@choose', label: translate('components.previz.previz.follow.camera.bcf1069a') }] : []), ...catalog.items]}
       onChange={value => { if (value !== '@choose') { setChosen(value); setError('') } }} />
     <div className="pv-follow-camera__actions">
-      <CanvasTooltip title={reason || '读取当前动画，按当前观察方向生成位置与瞄准轨道'}>
-        <button type="button" className="pv-secondary pv-wide" aria-label="一键添加跟随机位" aria-busy={progress !== null} disabled={Boolean(reason) || progress !== null} onClick={() => void create()}>
+      <CanvasTooltip title={reason || translate('components.previz.previz.follow.camera.cb0f18ae')}>
+        <button type="button" className="pv-secondary pv-wide" aria-label={translate('components.previz.previz.follow.camera.a2518eb9')} aria-busy={progress !== null} disabled={Boolean(reason) || progress !== null} onClick={() => void create()}>
           {progress !== null ? <LoadingOutlined spin aria-hidden /> : <CameraOutlined aria-hidden />}
-          {progress !== null ? `生成跟随轨道 ${Math.round(progress * 100)}%` : '一键添加跟随机位'}
+          {progress !== null ? translate('components.previz.previz.follow.camera.b522666e', { p0: (Math.round(progress * 100)) ?? '' }) : translate('components.previz.previz.follow.camera.a2518eb9')}
         </button>
       </CanvasTooltip>
-      {progress !== null ? <button type="button" className="pv-secondary" onClick={() => operation.current?.abort()}>取消</button> : null}
+      {progress !== null ? <button type="button" className="pv-secondary" onClick={() => operation.current?.abort()}>{translate('components.previz.previz.follow.camera.000894d0')}</button> : null}
     </div>
-    <p className="pv-help">沿当前动画生成可编辑机位，无需画轨迹。修改源动画后可重新添加。</p>
+    <p className="pv-help">{translate('components.previz.previz.follow.camera.007ef447')}</p>
     {error || catalog.error ? <p className="pv-follow-camera__error" role="alert">{error || catalog.error}</p> : null}
   </section>
 }

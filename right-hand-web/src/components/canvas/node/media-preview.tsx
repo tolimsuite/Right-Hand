@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { RefObject } from 'react'
 import { PlayCircleOutlined } from '@ant-design/icons'
 import type { MediaKind, NodeKind } from '@/types'
@@ -17,25 +18,26 @@ export interface MediaPreviewProps {
 }
 
 export function MediaPreview({ kind, mediaKind, mediaUrl, title, videoRef, onIntrinsicSize }: MediaPreviewProps) {
+  const translate = useTranslation()
   if (kind === 'video' || mediaKind === 'video') {
     if (isImagePreviewUrl(mediaUrl)) {
       return (
         <button
           type="button"
           className="node-card__preview node-card__preview--video-poster nodrag"
-          aria-label={`预览${title}视频缩略图`}
+          aria-label={translate('components.canvas.node.media.preview.d5a81ca7', { p0: (title) ?? '' })}
           onClick={(event) => {
             event.stopPropagation()
-            openImagePreviewModal({ url: mediaUrl, title: `${title} · 视频缩略图` })
+            openImagePreviewModal({ url: mediaUrl, title: translate('components.canvas.node.media.preview.922c1895', { p0: (title) ?? '' }) })
           }}
         >
           <img
             src={mediaUrl}
-            alt={`${title}视频缩略图`}
+            alt={translate('components.canvas.node.media.preview.1cc56feb', { p0: (title) ?? '' })}
             draggable={false}
             onLoad={(event) => onIntrinsicSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
           />
-          <span className="node-card__video-placeholder"><PlayCircleOutlined /> 仅有视频缩略图</span>
+          <span className="node-card__video-placeholder"><PlayCircleOutlined /> {translate('components.canvas.node.media.preview.b9496cca')}</span>
         </button>
       )
     }
@@ -48,15 +50,14 @@ export function MediaPreview({ kind, mediaKind, mediaUrl, title, videoRef, onInt
           controls
           preload="metadata"
           playsInline
-          aria-label={`${title}视频预览`}
+          aria-label={translate('components.canvas.node.media.preview.1539864c', { p0: (title) ?? '' })}
           onLoadedMetadata={(event) => onIntrinsicSize?.(event.currentTarget.videoWidth, event.currentTarget.videoHeight)}
           onDoubleClick={(event) => {
             event.stopPropagation()
             openVideoPreviewModal({ url: playbackUrl, title })
           }}
         >
-          当前浏览器无法播放该视频。
-        </video>
+          {translate('components.canvas.node.media.preview.f14a595b')}</video>
       </div>
     )
   }
@@ -65,7 +66,7 @@ export function MediaPreview({ kind, mediaKind, mediaUrl, title, videoRef, onInt
       <button
         type="button"
         className="node-card__preview nodrag"
-        aria-label={`全屏预览${title}`}
+        aria-label={translate('components.canvas.node.media.preview.eea751ea', { p0: (title) ?? '' })}
         onClick={(event) => {
           event.stopPropagation()
           openImagePreviewModal({ url: mediaUrl, title })
@@ -74,7 +75,7 @@ export function MediaPreview({ kind, mediaKind, mediaUrl, title, videoRef, onInt
         <img
           data-source-image="true"
           src={mediaUrl}
-          alt={`${title}预览`}
+          alt={translate('components.canvas.node.media.preview.9fcebed8', { p0: (title) ?? '' })}
           draggable={false}
           onLoad={(event) => onIntrinsicSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)}
         />

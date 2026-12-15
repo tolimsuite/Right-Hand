@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   CheckOutlined,
@@ -28,6 +29,7 @@ import { readMediaFileAspectRatio } from '@/utils/studio/media-file-aspect'
 const HANDLES: CropHandle[] = ['nw', 'n', 'ne', 'w', 'e', 'sw', 's', 'se']
 
 export function ImageCropOverlay({ nodeId }: { nodeId: string }) {
+  const translate = useTranslation()
   const session = useUiStore((state) => state.imageEditSession)
   const patchImageEditSession = useUiStore((state) => state.patchImageEditSession)
   const dragRef = useRef<{
@@ -108,7 +110,7 @@ export function ImageCropOverlay({ nodeId }: { nodeId: string }) {
   if (!active || !rect) return null
 
   return (
-    <div className="image-crop-overlay nodrag nopan" aria-label="裁剪框">
+    <div className="image-crop-overlay nodrag nopan" aria-label={translate('components.canvas.node.image.image.crop.overlay.6570d571')}>
       <div
         className="image-crop-overlay__frame"
         style={{
@@ -125,7 +127,7 @@ export function ImageCropOverlay({ nodeId }: { nodeId: string }) {
             key={handle}
             type="button"
             className={`image-crop-overlay__handle is-${handle}`}
-            aria-label={`拖拽${handle}`}
+            aria-label={translate('components.canvas.node.image.image.crop.overlay.d6b4f39b', { p0: (handle) ?? '' })}
             onPointerDown={(event) => beginDrag(handle, event)}
           />
         ))}
@@ -135,6 +137,7 @@ export function ImageCropOverlay({ nodeId }: { nodeId: string }) {
 }
 
 export function ImageCropToolbar({ nodeId }: { nodeId: string }) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const session = useUiStore((state) => state.imageEditSession)
   const node = useUiStore((state) => state.nodes.find((item) => item.id === nodeId))
@@ -160,7 +163,7 @@ export function ImageCropToolbar({ nodeId }: { nodeId: string }) {
   const confirm = async () => {
     if (!node?.data.mediaUrl || busyRef.current) return
     if (canvasRuntime && !canvasRuntime.canMutate) {
-      message.error('当前画布不可编辑，请检查成员权限或协作连接')
+      message.error(translate('components.canvas.node.image.image.crop.overlay.2e051877'))
       return
     }
     busyRef.current = true
@@ -173,8 +176,8 @@ export function ImageCropToolbar({ nodeId }: { nodeId: string }) {
       { width: 240, height: 180 }, occupied
     )
     const targetId = addNode('image', position, {
-      title: `${node.data.title} · 裁剪`,
-      subtitle: `由 ${node.data.title} 裁剪`,
+      title: translate('components.canvas.node.image.image.crop.overlay.06344bb8', { p0: (node.data.title) ?? '' }),
+      subtitle: translate('components.canvas.node.image.image.crop.overlay.b24d07f5', { p0: (node.data.title) ?? '' }),
       zoneId: node.data.zoneId,
       status: 'generating',
       mediaKind: 'image',
@@ -182,7 +185,7 @@ export function ImageCropToolbar({ nodeId }: { nodeId: string }) {
       prompt: node.data.prompt,
       composerHidden: true,
       canvasTransient: true,
-      resultSummary: '正在裁剪并上传图片'
+      resultSummary: translate('components.canvas.node.image.image.crop.overlay.ff2c1ed8')
     }, { nodeId: node.id, role: 'source', kind: 'reference' })
     closeImageEditSession()
     selectNodes([targetId])
@@ -193,16 +196,16 @@ export function ImageCropToolbar({ nodeId }: { nodeId: string }) {
       const beforeUpload = useUiStore.getState()
       if (beforeUpload.scopeKey !== scopeKey || !beforeUpload.nodes.some((item) => item.id === targetId)) return
       if (beforeUpload.nodes.find((item) => item.id === node.id)?.data.mediaUrl !== sourceUrl) {
-        throw new Error('原图片已变化，请重新裁剪')
+        throw new Error(translate('components.canvas.node.image.image.crop.overlay.8497a8c9'))
       }
       const resource = canvasRuntime ? await canvasRuntime.uploadResource(file, 'IMAGE') : null
       const mediaUrl = canvasRuntime ? resource?.resourceUrl : await uploadImageToOssWithToast(file, () => undefined)
-      if (!mediaUrl) throw new Error('裁剪图片上传失败')
+      if (!mediaUrl) throw new Error(translate('components.canvas.node.image.image.crop.overlay.7f21920e'))
       const store = useUiStore.getState()
       if (store.scopeKey !== scopeKey || !store.nodes.some((item) => item.id === targetId)) return
       const source = store.nodes.find((item) => item.id === node.id)
-      if (!source) throw new Error('原图片节点已删除，请重新选择图片')
-      if (source.data.mediaUrl !== sourceUrl) throw new Error('原图片已变化，请重新裁剪')
+      if (!source) throw new Error(translate('components.canvas.node.image.image.crop.overlay.d09c141f'))
+      if (source.data.mediaUrl !== sourceUrl) throw new Error(translate('components.canvas.node.image.image.crop.overlay.8497a8c9'))
       store.updateNodeData(targetId, {
         status: 'success',
         mediaUrl,
@@ -213,13 +216,13 @@ export function ImageCropToolbar({ nodeId }: { nodeId: string }) {
           canvasResourceIds: [String(resource.resourceId)],
           canvasPrimaryResourceId: String(resource.resourceId)
         } : {}),
-        resultSummary: '裁剪结果'
+        resultSummary: translate('components.canvas.node.image.image.crop.overlay.648e83da')
       })
       resultReady = true
       if (canvasRuntime) await canvasRuntime.saveNow()
-      message.success('已生成裁剪图片节点')
+      message.success(translate('components.canvas.node.image.image.crop.overlay.93ecca59'))
     } catch (error: unknown) {
-      const errorMessage = (error as Error)?.message || '裁剪失败，请从原图重试'
+      const errorMessage = (error as Error)?.message || translate('components.canvas.node.image.image.crop.overlay.a0c29199')
       const store = useUiStore.getState()
       if (store.scopeKey !== scopeKey) return
       if (!resultReady && store.nodes.some((item) => item.id === targetId)) {
@@ -227,7 +230,7 @@ export function ImageCropToolbar({ nodeId }: { nodeId: string }) {
           status: 'failed', errorMessage, resultSummary: errorMessage
         })
       }
-      message.error(resultReady ? `裁剪已完成，但画布保存失败：${errorMessage}` : errorMessage)
+      message.error(resultReady ? translate('components.canvas.node.image.image.crop.overlay.84aa2474', { p0: (errorMessage) ?? '' }) : errorMessage)
     } finally {
       busyRef.current = false
       setBusy(false)
@@ -236,7 +239,7 @@ export function ImageCropToolbar({ nodeId }: { nodeId: string }) {
 
   return (
     <div className="image-tool-bar image-tool-bar--crop image-tool-bar--chrome">
-      <button type="button" aria-label="取消裁剪" disabled={busy} onClick={() => closeImageEditSession()}>
+      <button type="button" aria-label={translate('components.canvas.node.image.image.crop.overlay.6e895727')} disabled={busy} onClick={() => closeImageEditSession()}>
         <CloseOutlined />
       </button>
       <span className="image-tool-bar__divider" />
@@ -244,7 +247,7 @@ export function ImageCropToolbar({ nodeId }: { nodeId: string }) {
         open={ratioOpen}
         onOpenChange={setRatioOpen}
         placement="top"
-        ariaLabel="裁剪宽高比"
+        ariaLabel={translate('components.canvas.node.image.image.crop.overlay.30a94b5d')}
         activeKey={session.aspectRatio}
         items={CROP_ASPECT_RATIOS
           .filter((item) => item.value !== 'custom')
@@ -253,13 +256,13 @@ export function ImageCropToolbar({ nodeId }: { nodeId: string }) {
         trigger={(
           <button type="button" disabled={busy} className={`image-tool-bar__chip${ratioOpen ? ' is-active' : ''}`}>
             <ColumnWidthOutlined />
-            <span>宽高比</span>
+            <span>{translate('components.canvas.node.image.image.crop.overlay.1f5ddb3c')}</span>
           </button>
         )}
       />
       <button type="button" className="image-tool-bar__chip is-primary" disabled={busy} onClick={() => { void confirm() }}>
         <CheckOutlined />
-        <span>确认裁剪</span>
+        <span>{translate('components.canvas.node.image.image.crop.overlay.55ada323')}</span>
       </button>
     </div>
   )

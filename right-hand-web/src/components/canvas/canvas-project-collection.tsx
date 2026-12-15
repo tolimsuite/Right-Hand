@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useLocale, useTranslation } from '@/locales'
 import { ArrowRightOutlined, DeleteOutlined, EditOutlined, EllipsisOutlined, ImportOutlined, LoadingOutlined, PictureOutlined } from '@ant-design/icons'
 import { Button, Dropdown, Input, Modal, Pagination, Select, message } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
@@ -25,19 +26,22 @@ import './canvas-project-collection-styles'
 
 const PAGE_SIZE = 24
 
-function publicationCaption(project: CanvasProjectSummary, badge = false) {
+function publicationCaption(project: CanvasProjectSummary, translate: ReturnType<typeof useTranslation>, badge = false) {
   const state = project.publicationState
   const label = canvasPublicationStateLabel(state)
+  const derivativeLabel = state?.isDerivative
+    ? translate('components.canvas.canvas.project.collection.9d4c67e4', { p0: label })
+    : label
   const publicLink = state?.isPublic && state.publishedId ? (
     <a href={`/canvas/work?publicationId=${encodeURIComponent(state.publishedId)}`} target="_blank" rel="noopener noreferrer"
-      onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>公开作品</a>
+      onClick={(event) => event.stopPropagation()} onKeyDown={(event) => event.stopPropagation()}>{translate('components.canvas.canvas.project.collection.06f4f8c8')}</a>
   ) : null
   if (badge) return (
-    <small className="canvas-project-card__publication" title={state?.isDerivative ? `${label} · 复制衍生` : undefined}>
+    <small className="canvas-project-card__publication" title={state?.isDerivative ? derivativeLabel : undefined}>
       {publicLink ?? label}
     </small>
   )
-  return <small>{label}{state?.isDerivative ? ' · 复制衍生' : ''}{publicLink ? <> · {publicLink}</> : null}</small>
+  return <small>{derivativeLabel}{publicLink ? <>{translate('components.canvas.canvas.project.collection.publicLinkSeparator')}{publicLink}</> : null}</small>
 }
 
 function projectIdOf(project: CanvasProjectSummary): string {
@@ -45,6 +49,7 @@ function projectIdOf(project: CanvasProjectSummary): string {
 }
 
 function HomeRecentPlusIcon() {
+  useTranslation()
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
       <path d="M9 3.25v11.5M3.25 9h11.5" />
@@ -67,8 +72,9 @@ function CanvasProjectActions({
   onRename: () => void
   onDelete: () => void
 }) {
+  const translate = useTranslation()
   if (project.roleCode !== 'OWNER') return null
-  const name = project.projectName || '未命名画布'
+  const name = project.projectName || translate('components.canvas.canvas.project.collection.f54f751b')
   return (
     <div className="canvas-project-card__actions-wrap" onClick={(event) => event.stopPropagation()}>
       <Dropdown
@@ -77,9 +83,9 @@ function CanvasProjectActions({
         rootClassName={`canvas-project-actions-menu canvas-project-actions-menu--${variant}`}
         menu={{
           items: [
-            { key: 'cover', icon: <PictureOutlined />, label: '修改封面' },
-            { key: 'rename', icon: <EditOutlined />, label: '重命名' },
-            { key: 'delete', icon: <DeleteOutlined />, label: '删除', danger: true }
+            { key: 'cover', icon: <PictureOutlined />, label: translate('components.canvas.canvas.project.collection.7faf6697') },
+            { key: 'rename', icon: <EditOutlined />, label: translate('components.canvas.canvas.project.collection.81f736dd') },
+            { key: 'delete', icon: <DeleteOutlined />, label: translate('components.canvas.canvas.project.collection.274c0925'), danger: true }
           ],
           onClick: ({ key, domEvent }) => {
             domEvent.stopPropagation()
@@ -92,7 +98,7 @@ function CanvasProjectActions({
         <button
           type="button"
           className="canvas-project-card__actions"
-          aria-label={`${name}的更多操作`}
+          aria-label={translate('components.canvas.canvas.project.collection.94385d5c', { p0: (name) ?? '' })}
           disabled={busy}
           onClick={(event) => event.stopPropagation()}
         >
@@ -111,11 +117,11 @@ type CanvasProjectCollectionProps = {
   onToolbarExtra?: (node: ReactNode | null) => void
 }
 
-function formatCanvasUpdatedAt(value?: string | null) {
+function formatCanvasUpdatedAt(locale: string, value?: string | null) {
   if (!value) return '--'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value.slice(0, 10)
-  return date.toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
+  return date.toLocaleDateString(locale, { year: 'numeric', month: '2-digit', day: '2-digit' })
 }
 
 export function CanvasProjectCollection(props: CanvasProjectCollectionProps) {
@@ -129,6 +135,8 @@ function CanvasProjectCollectionContent({
   onQueryChange,
   onToolbarExtra
 }: CanvasProjectCollectionProps) {
+  const translate = useTranslation()
+  const locale = useLocale()
   const router = useRouter()
   const { createAndEnter, creating } = useCreateDefaultCanvasProject()
   const [items, setItems] = useState<CanvasProjectSummary[]>([])
@@ -178,13 +186,13 @@ function CanvasProjectCollectionContent({
     } catch (error: unknown) {
       if (sequence !== requestSequenceRef.current) return
       const detail = error as { msg?: string; message?: string }
-      message.error(detail?.msg || detail?.message || '查询自由画布失败')
+      message.error(detail?.msg || detail?.message || translate('components.canvas.canvas.project.collection.0d70c2cc'))
       setItems([])
       setTotal(0)
     } finally {
       if (sequence === requestSequenceRef.current) setLoading(false)
     }
-  }, [enabled, variant])
+  }, [enabled, variant, translate])
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(query, pageNum), variant === 'library' ? 350 : 0)
@@ -207,7 +215,7 @@ function CanvasProjectCollectionContent({
       return
     }
     onToolbarExtra(
-      <Button icon={<ImportOutlined />} onClick={() => setImportCandidate(legacyCandidates[0])}>导入本地画布</Button>
+      <Button icon={<ImportOutlined />} onClick={() => setImportCandidate(legacyCandidates[0])}>{translate('components.canvas.canvas.project.collection.7f9a5547')}</Button>
     )
     return () => onToolbarExtra(null)
   }, [legacyCandidates, onToolbarExtra, variant])
@@ -226,16 +234,16 @@ function CanvasProjectCollectionContent({
       const result = await canvasProjectImport(request)
       canvasRetryLedger.clear(retryScope, fingerprint)
       if (Object.keys(result.idMap || {}).length !== request.objects.length) {
-        message.warning('项目已创建，但对象映射不完整，请进入项目核对内容')
+        message.warning(translate('components.canvas.canvas.project.collection.e976b191'))
       } else {
-        message.success('本地画布已导入')
+        message.success(translate('components.canvas.canvas.project.collection.d02ae13d'))
       }
       setImportCandidate(null)
       page.assign(String(result.projectId))
     } catch (error: unknown) {
       page.cancel()
       const detail = error as { msg?: string; message?: string }
-      message.error(detail?.msg || detail?.message || '导入失败，可重试本次请求')
+      message.error(detail?.msg || detail?.message || translate('components.canvas.canvas.project.collection.51eff746'))
     } finally {
       setImporting(false)
     }
@@ -248,22 +256,22 @@ function CanvasProjectCollectionContent({
 
   function remove(project: CanvasProjectSummary) {
     Modal.confirm({
-      title: '删除自由画布',
-      content: `确认删除《${project.projectName || '未命名画布'}》吗？可取消的排队任务会先停止，删除后无法恢复。`,
-      okText: '删除',
-      cancelText: '取消',
+      title: translate('components.canvas.canvas.project.collection.0f1b2235'),
+      content: translate('components.canvas.canvas.project.collection.5c49a2dc', { p0: (project.projectName || translate('components.canvas.canvas.project.collection.f54f751b')) ?? '' }),
+      okText: translate('components.canvas.canvas.project.collection.274c0925'),
+      cancelText: translate('components.canvas.canvas.project.collection.000894d0'),
       okType: 'danger',
       className: 'create-flow-modal',
       async onOk() {
         try {
           const result = await deleteCanvasProjectAfterCancellingQueuedTasks(projectIdOf(project), String(project.workspaceId))
           message.success(result.cancelledTaskCount > 0
-            ? `已停止 ${result.cancelledTaskCount} 个排队任务并删除自由画布`
-            : '自由画布已删除')
+            ? translate('components.canvas.canvas.project.collection.b49bacf9', { p0: (result.cancelledTaskCount) ?? '' })
+            : translate('components.canvas.canvas.project.collection.151ee3ee'))
           await load(query, pageNum)
         } catch (error: unknown) {
           const detail = error as { msg?: string; message?: string }
-          message.error(detail?.msg || detail?.message || '删除自由画布失败')
+          message.error(detail?.msg || detail?.message || translate('components.canvas.canvas.project.collection.703d9ddc'))
         }
       }
     })
@@ -278,7 +286,7 @@ function CanvasProjectCollectionContent({
     if (!renameProject || busyProjectId) return
     const name = renameValue.trim()
     if (!name) {
-      message.warning('请输入画布名称')
+      message.warning(translate('components.canvas.canvas.project.collection.ff1aa9f7'))
       return
     }
     if (name === renameProject.projectName) {
@@ -288,11 +296,11 @@ function CanvasProjectCollectionContent({
     setBusyProjectId(projectIdOf(renameProject))
     try {
       await canvasProjectUpdate({ projectId: projectIdOf(renameProject), projectName: name })
-      message.success('画布已重命名')
+      message.success(translate('components.canvas.canvas.project.collection.ee291f35'))
       setRenameProject(null)
       await load(query, pageNum)
     } catch (error: unknown) {
-      message.error(apiErrorMessage(error, '重命名失败'))
+      message.error(apiErrorMessage(error, translate('components.canvas.canvas.project.collection.6ec8c651')))
     } finally {
       setBusyProjectId(null)
     }
@@ -303,19 +311,19 @@ function CanvasProjectCollectionContent({
     coverTargetRef.current = null
     if (!project || !file) return
     if (!file.type.startsWith('image/')) {
-      message.error('请选择图片文件')
+      message.error(translate('components.canvas.canvas.project.collection.410fb997'))
       return
     }
     setBusyProjectId(projectIdOf(project))
     try {
       const coverUrl = await uploadImageToOssWithToast(file)
       if (!coverUrl) return
-      if (coverUrl.length > 500) throw new Error('封面地址过长，请更换图片')
+      if (coverUrl.length > 500) throw new Error(translate('components.canvas.canvas.project.collection.2e9b9448'))
       await canvasProjectUpdate({ projectId: projectIdOf(project), coverUrl })
-      message.success('封面已更新')
+      message.success(translate('components.canvas.canvas.project.collection.45e7035e'))
       await load(query, pageNum)
     } catch (error: unknown) {
-      message.error(apiErrorMessage(error, '更新封面失败'))
+      message.error(apiErrorMessage(error, translate('components.canvas.canvas.project.collection.b5614bbe')))
     } finally {
       setBusyProjectId(null)
     }
@@ -347,7 +355,7 @@ function CanvasProjectCollectionContent({
   const libraryCards = (
     <div className="works-lib-grid canvas-project-grid">
       <WorksLibraryAddCard
-        label={creating ? '正在创建…' : '新建画布'}
+        label={creating ? translate('components.canvas.canvas.project.collection.b0d998d4') : translate('components.canvas.canvas.project.collection.7dc5e055')}
         disabled={creating}
         icon={creating ? <LoadingOutlined spin /> : undefined}
         onClick={() => void createAndEnter()}
@@ -361,7 +369,7 @@ function CanvasProjectCollectionContent({
         ))
         : visibleItems.map((project) => {
           const projectId = projectIdOf(project)
-          const projectName = project.projectName || '未命名画布'
+          const projectName = project.projectName || translate('components.canvas.canvas.project.collection.f54f751b')
           const coverUrl = project.coverUrl?.trim() || ''
           return (
             <article
@@ -391,10 +399,10 @@ function CanvasProjectCollectionContent({
                   <h3 className="works-lib-card__title">
                     <StudioCanvasTooltip title={projectName}><span>{projectName}</span></StudioCanvasTooltip>
                   </h3>
-                  {publicationCaption(project, true)}
+                  {publicationCaption(project, translate, true)}
                 </div>
                 <div className="works-lib-card__row">
-                  <span className="works-lib-card__updated">最后更新 {formatCanvasUpdatedAt(project.updateTime)}</span>
+                  <span className="works-lib-card__updated">{translate('components.canvas.canvas.project.collection.3ca6d258', { p0: formatCanvasUpdatedAt(locale, project.updateTime) })}</span>
                 </div>
               </div>
             </article>
@@ -413,11 +421,11 @@ function CanvasProjectCollectionContent({
         onClick={() => void createAndEnter()}
       >
         <span className="home-recent-card__plus">{creating ? <LoadingOutlined spin /> : <HomeRecentPlusIcon />}</span>
-        <b>{creating ? '正在创建…' : '新建画布'}</b>
+        <b>{creating ? translate('components.canvas.canvas.project.collection.b0d998d4') : translate('components.canvas.canvas.project.collection.7dc5e055')}</b>
       </button>
       {visibleItems.map((project) => {
         const projectId = projectIdOf(project)
-        const projectName = project.projectName || '未命名画布'
+        const projectName = project.projectName || translate('components.canvas.canvas.project.collection.f54f751b')
         return (
           <article
             key={projectId}
@@ -433,8 +441,8 @@ function CanvasProjectCollectionContent({
             {projectActions(project)}
             <div className="home-recent-card__meta">
               <StudioCanvasTooltip title={projectName}><b>{projectName}</b></StudioCanvasTooltip>
-              {publicationCaption(project)}
-              <small>{project.updateTime ? `编辑于 ${project.updateTime.slice(0, 16)}` : '继续创作'}</small>
+              {publicationCaption(project, translate)}
+              <small>{project.updateTime ? translate('components.canvas.canvas.project.collection.0726ec75', { p0: (project.updateTime.slice(0, 16)) ?? '' }) : translate('components.canvas.canvas.project.collection.4dbb61af')}</small>
             </div>
           </article>
         )
@@ -449,7 +457,7 @@ function CanvasProjectCollectionContent({
         className="canvas-project-cover-input"
         type="file"
         accept="image/*"
-        aria-label="选择画布封面图片"
+        aria-label={translate('components.canvas.canvas.project.collection.6fe5d0b7')}
         onChange={(event) => {
           const file = event.target.files?.[0]
           event.target.value = ''
@@ -458,11 +466,11 @@ function CanvasProjectCollectionContent({
       />
       {variant === 'home' ? (
         enabled && !loading ? (
-          <section className="home-recent-section" aria-label="最近画布">
+          <section className="home-recent-section" aria-label={translate('components.canvas.canvas.project.collection.61e21b8c')}>
             <div className="home-recent-section__heading">
-              <h2>最近画布</h2>
+              <h2>{translate('components.canvas.canvas.project.collection.61e21b8c')}</h2>
               <button type="button" className="home-recent-section__more" onClick={() => router.push('/works?tab=canvas')}>
-                查看全部 <ArrowRightOutlined aria-hidden="true" />
+                {translate('components.canvas.canvas.project.collection.d80cd6c9')}<ArrowRightOutlined aria-hidden="true" />
               </button>
             </div>
             {recentCards}
@@ -472,29 +480,29 @@ function CanvasProjectCollectionContent({
         <section className="canvas-library-projects">
           {!searchOwnedByParent ? (
             <div className="canvas-library-projects__toolbar">
-              {!onToolbarExtra && legacyCandidates.length > 0 ? <Button icon={<ImportOutlined />} onClick={() => setImportCandidate(legacyCandidates[0])}>导入本地画布</Button> : null}
+              {!onToolbarExtra && legacyCandidates.length > 0 ? <Button icon={<ImportOutlined />} onClick={() => setImportCandidate(legacyCandidates[0])}>{translate('components.canvas.canvas.project.collection.7f9a5547')}</Button> : null}
               <Input.Search
                 allowClear
                 value={query}
-                placeholder="搜索画布名称"
+                placeholder={translate('components.canvas.canvas.project.collection.7df7a2cb')}
                 onChange={(event) => { setPageNum(1); setQuery(event.target.value) }}
               />
             </div>
           ) : null}
           {libraryCards}
           {!loading && query.trim() && visibleItems.length === 0 ? (
-            <p className="canvas-library-projects__note">没有匹配的画布</p>
+            <p className="canvas-library-projects__note">{translate('components.canvas.canvas.project.collection.3fac923d')}</p>
           ) : null}
           {total > PAGE_SIZE ? <Pagination className="canvas-project-pagination" current={pageNum} pageSize={PAGE_SIZE} total={total} showSizeChanger={false} onChange={setPageNum} /> : null}
         </section>
       )}
       <Modal
         open={Boolean(renameProject)}
-        title="重命名画布"
+        title={translate('components.canvas.canvas.project.collection.b36ec050')}
         rootClassName={`canvas-project-rename-modal canvas-project-rename-modal--${variant}`}
         className="create-flow-modal"
-        okText="保存"
-        cancelText="取消"
+        okText={translate('components.canvas.canvas.project.collection.5b4f366c')}
+        cancelText={translate('components.canvas.canvas.project.collection.000894d0')}
         okButtonProps={{ loading: Boolean(busyProjectId), disabled: !renameValue.trim() }}
         mask={{ closable: false }}
         onOk={() => void saveRename()}
@@ -505,16 +513,16 @@ function CanvasProjectCollectionContent({
           maxLength={100}
           showCount
           value={renameValue}
-          aria-label="画布名称"
+          aria-label={translate('components.canvas.canvas.project.collection.b56325cd')}
           onChange={(event) => setRenameValue(event.target.value)}
           onPressEnter={() => void saveRename()}
         />
       </Modal>
       <Modal
         open={Boolean(importCandidate)}
-        title="导入本地自由画布"
+        title={translate('components.canvas.canvas.project.collection.2419f1eb')}
         className="create-flow-modal"
-        okText="导入并进入"
+        okText={translate('components.canvas.canvas.project.collection.b8f37602')}
         okButtonProps={{ loading: importing, disabled: !importCandidate }}
         cancelButtonProps={{ disabled: importing }}
         closable={!importing}
@@ -522,22 +530,19 @@ function CanvasProjectCollectionContent({
         onOk={() => void importLegacy()}
         onCancel={() => setImportCandidate(null)}
       >
-        <p>选择此浏览器中保存的旧自由画布。导入会创建新项目，原本地数据会保留。</p>
+        <p>{translate('components.canvas.canvas.project.collection.6d4bb4e1')}</p>
         <Select
           className="canvas-project-import-select"
-          aria-label="选择本地画布"
+          aria-label={translate('components.canvas.canvas.project.collection.d350c561')}
           value={importCandidate?.scopeKey || ''}
-          options={legacyCandidates.map((candidate) => ({ value: candidate.scopeKey, label: `${candidate.title} · ${candidate.nodeCount} 个节点` }))}
+          options={legacyCandidates.map((candidate) => ({ value: candidate.scopeKey, label: translate('components.canvas.canvas.project.collection.930efcbd', { p0: (candidate.title) ?? '', p1: (candidate.nodeCount) ?? '' }) }))}
           getPopupContainer={(trigger) => trigger.parentElement || document.body}
           onChange={(scopeKey) => {
             setImportCandidate(legacyCandidates.find((candidate) => candidate.scopeKey === scopeKey) || null)
           }}
         />
         {importCandidate ? <p className="canvas-project-import-note">
-          将导入 {importCandidate.objectCount} 个对象。旧任务、个人资产、媒体临时地址及原工作区素材 ID 不会迁移；
-          {importCandidate.omittedMediaCount > 0 ? ` ${importCandidate.omittedMediaCount} 个节点需要重新关联素材。` : '无需重新关联媒体。'}
-          {importCandidate.repairedEntries > 0 ? ` 本地数据中有 ${importCandidate.repairedEntries} 项损坏记录，已从预览排除。` : ''}
-        </p> : null}
+          {translate('components.canvas.canvas.project.collection.a3490359', { p0: (importCandidate.objectCount) ?? '', p1: (importCandidate.omittedMediaCount > 0 ? translate('components.canvas.canvas.project.collection.791a7657', { p0: (importCandidate.omittedMediaCount) ?? '' }) : translate('components.canvas.canvas.project.collection.2b103934')) ?? '', p2: (importCandidate.repairedEntries > 0 ? translate('components.canvas.canvas.project.collection.49a154c2', { p0: (importCandidate.repairedEntries) ?? '' }) : '') ?? '' })}</p> : null}
       </Modal>
     </>
   )

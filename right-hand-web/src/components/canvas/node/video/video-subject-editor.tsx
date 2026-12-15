@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { Modal, message } from 'antd'
 import { AimOutlined, BorderOutlined, HighlightOutlined, ClearOutlined, ReloadOutlined, CloseOutlined, CheckOutlined, ArrowUpOutlined, PauseOutlined, CaretRightOutlined } from '@ant-design/icons'
@@ -37,7 +38,7 @@ function selectionBounds(selection: SubjectSelection) {
       bottom = Math.max(bottom, point.y + radius)
     }
   }
-  if (!found) throw new Error('请先画出主体区域')
+  if (!found) throw new Error(translateGlobal('components.canvas.node.video.video.subject.editor.0fbd87b3'))
   left = Math.max(0, left)
   top = Math.max(0, top)
   right = Math.min(1, right)
@@ -46,6 +47,7 @@ function selectionBounds(selection: SubjectSelection) {
 }
 
 function SubjectButton({ label, icon, onClick, activeTool = false, disabled = false }: { label: string; icon: ReactNode; onClick: () => void; activeTool?: boolean; disabled?: boolean }) {
+  useTranslation()
   return <CanvasTooltip title={label}><button type="button" aria-label={label} aria-pressed={activeTool} className={activeTool ? 'is-active' : ''} disabled={disabled} onClick={onClick}>{icon}</button></CanvasTooltip>
 }
 
@@ -55,12 +57,12 @@ async function captureSubjectFrame(video: HTMLVideoElement): Promise<Blob> {
   canvas.width = Math.max(1, Math.round(video.videoWidth * scale))
   canvas.height = Math.max(1, Math.round(video.videoHeight * scale))
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('浏览器无法截取视频帧')
+  if (!context) throw new Error(translateGlobal('components.canvas.node.video.video.subject.editor.21fbea51'))
   try { context.drawImage(video, 0, 0, canvas.width, canvas.height) }
-  catch { throw new Error('视频资源未允许跨域截帧，请检查媒体 CORS 配置') }
+  catch { throw new Error(translateGlobal('components.canvas.node.video.video.subject.editor.f42d9beb')) }
   return new Promise<Blob>((resolve, reject) => {
-    try { canvas.toBlob((value) => value ? resolve(value) : reject(new Error('视频截帧失败')), 'image/jpeg', 0.85) }
-    catch { reject(new Error('视频资源未允许跨域截帧，请检查媒体 CORS 配置')) }
+    try { canvas.toBlob((value) => value ? resolve(value) : reject(new Error(translateGlobal('components.canvas.node.video.video.subject.editor.d85b3095'))), 'image/jpeg', 0.85) }
+    catch { reject(new Error(translateGlobal('components.canvas.node.video.video.subject.editor.f42d9beb'))) }
   })
 }
 
@@ -70,6 +72,7 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
   onClose: () => void
   onConfirm: (edit: VideoSubjectEdit) => Promise<boolean>
 }) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const videoRef = useRef<HTMLVideoElement>(null)
   const overlayRef = useRef<HTMLDivElement>(null)
@@ -113,7 +116,7 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
   const sourceValid = liveSource?.data.mediaUrl === source.data.mediaUrl
   const edit: VideoSubjectEdit = { mode, sourceNodeId: source.id, sourceVideoUrl: source.data.mediaUrl!, sourceTitle: source.data.title,
     sourceRecordId: Number(source.data.recordId) || undefined, range, marks }
-  const problem = !ready ? '视频加载中' : !sourceValid ? '源视频已变化，请重新打开编辑' : busy || uploading ? '请等待当前操作完成' : draft ? '请先确认或取消当前选区' : subjectEditProblem(edit)
+  const problem = !ready ? translate('components.canvas.node.video.video.subject.editor.a4f71f86') : !sourceValid ? translate('components.canvas.node.video.video.subject.editor.227cca01') : busy || uploading ? translate('components.canvas.node.video.video.subject.editor.a55c0adb') : draft ? translate('components.canvas.node.video.video.subject.editor.980b4c5f') : subjectEditProblem(edit)
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; requestVersion.current += 1 } }, [])
   useEffect(() => { setReady(false) }, [opened, source.data.mediaUrl])
@@ -156,7 +159,7 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
         const video = videoRef.current
         const workspaceId = canvasRuntime.project?.workspace?.workspaceId
         if (!video || !workspaceId || !video.videoWidth || !video.videoHeight || video.readyState < 2) {
-          throw new Error('当前视频帧尚未就绪')
+          throw new Error(translate('components.canvas.node.video.video.subject.editor.0d7e85e6'))
         }
         const key = JSON.stringify([workspaceId, source.id, source.data.mediaUrl, frameSeconds])
         if (frameDetectionRef.current?.key !== key) {
@@ -166,7 +169,7 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
             const state = useUiStore.getState()
             if (!alive.current || state.scopeKey !== scopeKey.current
               || state.nodes.find((node) => node.id === source.id)?.data.mediaUrl !== source.data.mediaUrl) {
-              throw new Error('源视频或画布已变化，请重新打开主体编辑')
+              throw new Error(translate('components.canvas.node.video.video.subject.editor.bdf08f96'))
             }
             return { candidates: await detectCanvasVideoSubject(String(workspaceId), String(frame.resourceId)), frameUrl: frame.resourceUrl }
           })()
@@ -189,7 +192,7 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
           })
         }
         if (!candidates.length && selection.tool !== 'point') {
-          candidates = [{ id: 'manual-selection', label: '手动选区', rect: selectionBounds(selection),
+          candidates = [{ id: 'manual-selection', label: translate('components.canvas.node.video.video.subject.editor.4b3b6056'), rect: selectionBounds(selection),
             thumbnailUrl: detected.frameUrl }]
         }
       } else {
@@ -197,7 +200,7 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
           ...(Number(projectId) > 0 ? { projectId: Number(projectId) } : {}),
           ...(episodeId != null ? { episodeId: Number(episodeId) } : {}) })
       }
-      if (!candidates.length) throw new Error('未识别到所选位置的主体，请改用框选')
+      if (!candidates.length) throw new Error(translate('components.canvas.node.video.video.subject.editor.80fd3098'))
       const state = useUiStore.getState()
       if (!alive.current || version !== requestVersion.current || state.scopeKey !== scopeKey.current
         || state.nodes.find((node) => node.id === source.id)?.data.mediaUrl !== source.data.mediaUrl) return
@@ -210,7 +213,7 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
       setSelection(null)
     } catch (error) {
       if (alive.current && version === requestVersion.current) message.error(
-        error instanceof Error ? error.message : '主体分析未完成，请重试')
+        error instanceof Error ? error.message : translate('components.canvas.node.video.video.subject.editor.0f4492d4'))
     } finally {
       if (alive.current && version === requestVersion.current) { busyRef.current = false; setBusy(false) }
     }
@@ -221,12 +224,12 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
     videoRef.current?.pause()
     const point = clientPointToNormalized(event.clientX, event.clientY, event.currentTarget.getBoundingClientRect())
     if (tool === 'eraser' && !draftRef.current?.strokes.length) {
-      if (active?.selection.tool !== 'brush') { message.info('请先点击画笔主体的编号，再擦除选区'); return }
+      if (active?.selection.tool !== 'brush') { message.info(translate('components.canvas.node.video.video.subject.editor.2afc8553')); return }
       refiningMark.current = active.id
       setSelection(structuredClone(active.selection))
     }
     if (tool !== 'eraser') refiningMark.current = null
-    if (tool !== 'eraser' && marks.length >= SUBJECT_LIMIT) { message.info('最多选择 4 个主体'); return }
+    if (tool !== 'eraser' && marks.length >= SUBJECT_LIMIT) { message.info(translate('components.canvas.node.video.video.subject.editor.b9da29f7')); return }
     setActiveId(null)
     event.preventDefault()
     if (tool === 'point') {
@@ -239,7 +242,7 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
     if (tool === 'rectangle') setSelection({ tool: 'rectangle', rect: normalizeRect(point, point), strokes: [] })
     else {
       const previous = draftRef.current?.tool === 'brush' ? draftRef.current.strokes : []
-      if (previous.length >= 128) { gesture.current = null; message.info('笔迹过多，请确认或重新绘制'); return }
+      if (previous.length >= 128) { gesture.current = null; message.info(translate('components.canvas.node.video.video.subject.editor.aa0f4695')); return }
       setSelection({ tool: 'brush', rect: { x: 0, y: 0, w: 1, h: 1 }, strokes: [...previous, stroke!] })
     }
   }
@@ -267,20 +270,20 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
   }
   async function chooseReplacement(ref: ComposerRef) {
     const id = activeId
-    if (!id || ref.mediaKind !== 'image' || !ref.previewUrl) { message.warning('请选择图片'); return }
-    if (/^(blob:|data:)/.test(ref.previewUrl)) { message.warning('请通过本地上传将图片上传后使用'); return }
+    if (!id || ref.mediaKind !== 'image' || !ref.previewUrl) { message.warning(translate('components.canvas.node.video.video.subject.editor.6c980889')); return }
+    if (/^(blob:|data:)/.test(ref.previewUrl)) { message.warning(translate('components.canvas.node.video.video.subject.editor.462bfc7e')); return }
     try {
       const resource = canvasRuntime ? await canvasRuntime.resolveResourceReference(ref) : null
-      if (canvasRuntime && resource?.mediaType !== 'IMAGE') throw new Error('替换素材必须为图片')
+      if (canvasRuntime && resource?.mediaType !== 'IMAGE') throw new Error(translate('components.canvas.node.video.video.subject.editor.b45e30af'))
       patchMark(id, { replacementUrl: resource?.resourceUrl ?? ref.previewUrl,
         replacementNodeId: ref.nodeId, replacementResourceId: resource?.resourceId, confirmed: false })
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '替换图片登记失败')
+      message.error(error instanceof Error ? error.message : translate('components.canvas.node.video.video.subject.editor.6272be8f'))
     }
   }
   async function upload(file: File) {
     const id = activeId
-    if (!id || uploading || !/^image\/(jpeg|png|webp)$/.test(file.type)) { message.warning('请选择 JPG、PNG 或 WebP 图片'); return }
+    if (!id || uploading || !/^image\/(jpeg|png|webp)$/.test(file.type)) { message.warning(translate('components.canvas.node.video.video.subject.editor.0ecf185c')); return }
     setUploading(true)
     try {
       if (canvasRuntime) {
@@ -292,7 +295,7 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
         if (url && alive.current) patchMark(id, { replacementUrl: url, replacementNodeId: undefined, confirmed: false })
       }
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '替换图片上传失败')
+      message.error(error instanceof Error ? error.message : translate('components.canvas.node.video.video.subject.editor.a2701703'))
     } finally { if (alive.current) setUploading(false) }
   }
   return <Modal open centered footer={null} closable={false} keyboard={false} mask={{ closable: false }} width="min(1200px, 96vw)"
@@ -304,14 +307,14 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
       if (event.key === 'Escape') { event.preventDefault(); if (draft || busy) cancelDraft(); else onClose() }
     }}>
       <div className="subject__toolbar" role="toolbar" aria-label={SUBJECT_MODES[mode].label}>
-        <SubjectButton label="退出主体编辑" icon={<CloseOutlined />} onClick={onClose} />
+        <SubjectButton label={translate('components.canvas.node.video.video.subject.editor.8588b18e')} icon={<CloseOutlined />} onClick={onClose} />
         <strong>{SUBJECT_MODES[mode].label} <small>({marks.filter((mark) => mark.confirmed).length}/{SUBJECT_LIMIT})</small></strong>
         <i />
         {(['point', 'rectangle', 'brush', 'eraser'] as const).map((value, index) => <SubjectButton key={value}
-          label={['点选', '框选', '画笔', '橡皮擦'][index]} icon={[<AimOutlined key="p" />, <BorderOutlined key="r" />, <HighlightOutlined key="b" />, <ClearOutlined key="e" />][index]}
+          label={[translate('components.canvas.node.video.video.subject.editor.5ceb67b4'), translate('components.canvas.node.video.video.subject.editor.5eef35ca'), translate('components.canvas.node.video.video.subject.editor.e5ddb044'), translate('components.canvas.node.video.video.subject.editor.a5b362c6')][index]} icon={[<AimOutlined key="p" />, <BorderOutlined key="r" />, <HighlightOutlined key="b" />, <ClearOutlined key="e" />][index]}
           onClick={() => { setTool(value); if (value !== 'eraser') setActiveId(null); if (value === 'point' || value === 'rectangle') setSelection(null) }} activeTool={tool === value} disabled={busy || uploading} />)}
-        {(tool === 'brush' || tool === 'eraser') && <input aria-label="画笔粗细" type="range" min="0.008" max="0.15" step="0.002" value={brushSize} onChange={(event) => setBrushSize(Number(event.target.value))} />}
-        <i /><SubjectButton label="重置所有标记" icon={<ReloadOutlined />} onClick={() => { cancelDraft(); setMarks([]); setActiveId(null) }} disabled={uploading} />
+        {(tool === 'brush' || tool === 'eraser') && <input aria-label={translate('components.canvas.node.video.video.subject.editor.a1d1bb55')} type="range" min="0.008" max="0.15" step="0.002" value={brushSize} onChange={(event) => setBrushSize(Number(event.target.value))} />}
+        <i /><SubjectButton label={translate('components.canvas.node.video.video.subject.editor.20c3109a')} icon={<ReloadOutlined />} onClick={() => { cancelDraft(); setMarks([]); setActiveId(null) }} disabled={uploading} />
       </div>
       <div className="subject__stage" style={{ width: `min(100%, calc(58vh * ${ratio}))`, aspectRatio: ratio }}>
         <video ref={videoRef} crossOrigin={playbackCrossOrigin}
@@ -321,7 +324,7 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
           onError={() => {
             if (!opened) return
             setReady(false)
-            message.error('视频无法加载，请检查源文件')
+            message.error(translate('components.canvas.node.video.video.subject.editor.e9ead158'))
           }}
           onTimeUpdate={(event) => { const video = event.currentTarget; frameRef.current = video.currentTime; setFrame(video.currentTime)
             if (!video.paused && video.currentTime >= range.endSeconds) { video.pause(); video.currentTime = range.endSeconds } }}
@@ -333,8 +336,8 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
             const item = selectedSubject(mark)
             if (!item) return null
             return <div key={mark.id} className={`subject__box${activeId === mark.id ? ' is-active' : ''}`} style={boxStyle(item.rect)}>
-              <button className="subject__badge" type="button" aria-label={`编辑主体 ${marks.indexOf(mark) + 1}`} onClick={() => { setActiveId(mark.id); setCandidateOpen(false) }}>{marks.indexOf(mark) + 1}</button>
-              <button className="subject__delete" type="button" aria-label={`删除主体 ${marks.indexOf(mark) + 1}`} onClick={() => { setMarks((current) => current.filter((entry) => entry.id !== mark.id)); setActiveId(null) }}><CloseOutlined /></button>
+              <button className="subject__badge" type="button" aria-label={translate('components.canvas.node.video.video.subject.editor.ccfde7ce', { p0: marks.indexOf(mark) + 1 })} onClick={() => { setActiveId(mark.id); setCandidateOpen(false) }}>{marks.indexOf(mark) + 1}</button>
+              <button className="subject__delete" type="button" aria-label={translate('components.canvas.node.video.video.subject.editor.01ce7e8d', { p0: marks.indexOf(mark) + 1 })} onClick={() => { setMarks((current) => current.filter((entry) => entry.id !== mark.id)); setActiveId(null) }}><CloseOutlined /></button>
             </div>
           })}
           {draft?.tool === 'rectangle' || draft?.tool === 'point' ? <div className="subject__draft" style={boxStyle(draft.rect)} /> : null}
@@ -346,58 +349,58 @@ export function VideoSubjectEditor({ source, mode, onClose, onConfirm }: {
               strokeWidth={stroke.size * Math.min(ratio, 1) * 1000} strokeLinecap="round" strokeLinejoin="round" />)}</mask></defs>
             <rect width="100%" height="100%" fill="var(--ant-color-primary)" opacity="0.65" mask={`url(#subject-mask-${source.id})`} />
           </svg> : null}
-          {busy && <div className="subject__analysis" role="status"><span className="node-card__loader" />分析中…</div>}
+          {busy && <div className="subject__analysis" role="status"><span className="node-card__loader" />{translate('components.canvas.node.video.video.subject.editor.14eb675c')}</div>}
           {draft?.tool === 'rectangle' && !busy && <div className="subject__draft-actions" style={{
             left: `clamp(48px, ${(draft.rect.x + draft.rect.w / 2) * 100}%, calc(100% - 48px))`,
             top: `clamp(4px, calc(${(draft.rect.y + draft.rect.h) * 100}% + 8px), calc(100% - 48px))`
           }}>
-            <SubjectButton label="取消选区，重新选择" icon={<CloseOutlined />} onClick={() => setSelection(null)} />
-            <SubjectButton label="确认选区并分析主体" icon={<CheckOutlined />} onClick={() => void analyze(draft)} />
+            <SubjectButton label={translate('components.canvas.node.video.video.subject.editor.ed7bead6')} icon={<CloseOutlined />} onClick={() => setSelection(null)} />
+            <SubjectButton label={translate('components.canvas.node.video.video.subject.editor.b004bd16')} icon={<CheckOutlined />} onClick={() => void analyze(draft)} />
           </div>}
           {active && candidate && Math.abs(active.frameSeconds - frame) < 0.12 && <div className="subject__region-menu"
             style={{ left: `min(${candidate.rect.x * 100}%, max(0px, calc(100% - 430px)))`, top: `min(${candidate.rect.y * 100}%, max(0px, calc(100% - 100px)))` }}>
-            <CanvasDropdownPopover open={candidateOpen} onOpenChange={setCandidateOpen} placement="bottomLeft" ariaLabel="识别出的主体" activeKey={active.candidateId}
+            <CanvasDropdownPopover open={candidateOpen} onOpenChange={setCandidateOpen} placement="bottomLeft" ariaLabel={translate('components.canvas.node.video.video.subject.editor.dbced092')} activeKey={active.candidateId}
               items={active.candidates.map((item) => ({ key: item.id, label: item.label }))}
               onSelect={(id) => patchMark(active.id, { candidateId: id, confirmed: false })}
               trigger={<button type="button">♙ {candidate.label}⌄</button>} getPopupContainer={(trigger) => trigger.closest('.subject') as HTMLElement} />
-            {mode === 'modify' && <input aria-label="主体修改内容" placeholder="描述想要如何更改画面" maxLength={1000} value={active.instruction}
+            {mode === 'modify' && <input aria-label={translate('components.canvas.node.video.video.subject.editor.619c91da')} placeholder={translate('components.canvas.node.video.video.subject.editor.9fd06f9f')} maxLength={1000} value={active.instruction}
               onChange={(event) => patchMark(active.id, { instruction: event.target.value, confirmed: false })} />}
-            {mode === 'replace' && <CanvasDropdownPopover open={replacementOpen} onOpenChange={setReplacementOpen} placement="bottom" ariaLabel="选择替换图片"
-              items={[{ key: 'upload', label: '本地上传' }, { key: 'asset', label: '资产库' }]}
+            {mode === 'replace' && <CanvasDropdownPopover open={replacementOpen} onOpenChange={setReplacementOpen} placement="bottom" ariaLabel={translate('components.canvas.node.video.video.subject.editor.d0eb69b2')}
+              items={[{ key: 'upload', label: translate('components.canvas.node.video.video.subject.editor.d4c70a95') }, { key: 'asset', label: translate('components.canvas.node.video.video.subject.editor.2cd6400a') }]}
               onSelect={(key) => key === 'upload' ? fileRef.current?.click() : setLibraryOpen(true)}
-              trigger={<button type="button" aria-label="选择替换图片" disabled={uploading}>{active.replacementUrl ? <img src={active.replacementUrl} alt="替换图片" /> : '＋ 替换图片'}</button>}
+              trigger={<button type="button" aria-label={translate('components.canvas.node.video.video.subject.editor.d0eb69b2')} disabled={uploading}>{active.replacementUrl ? <img src={active.replacementUrl} alt={translate('components.canvas.node.video.video.subject.editor.df7bd708')} /> : translate('components.canvas.node.video.video.subject.editor.fc006c4e')}</button>}
               getPopupContainer={(trigger) => trigger.closest('.subject') as HTMLElement} />}
-            <SubjectButton label="确认主体标记" icon={<CheckOutlined />} onClick={() => { patchMark(active.id, { confirmed: true }); setActiveId(null) }}
+            <SubjectButton label={translate('components.canvas.node.video.video.subject.editor.5019948e')} icon={<CheckOutlined />} onClick={() => { patchMark(active.id, { confirmed: true }); setActiveId(null) }}
               disabled={uploading || (mode === 'modify' && !active.instruction.trim()) || (mode === 'replace' && !active.replacementUrl)} />
           </div>}
         </div>
       </div>
       <div className="subject__playback">
-        <SubjectButton label={playing ? '暂停' : '播放所选片段'} icon={playing ? <PauseOutlined /> : <CaretRightOutlined />} onClick={() => {
+        <SubjectButton label={playing ? translate('components.canvas.node.video.video.subject.editor.706a8603') : translate('components.canvas.node.video.video.subject.editor.6b0c37a1')} icon={playing ? <PauseOutlined /> : <CaretRightOutlined />} onClick={() => {
           const video = videoRef.current; if (!video) return
           if (playing) video.pause(); else { setActiveId(null); if (frame < range.startSeconds || frame >= range.endSeconds) video.currentTime = range.startSeconds
-            void video.play().catch(() => message.warning('暂时无法播放视频')) }
+            void video.play().catch(() => message.warning(translate('components.canvas.node.video.video.subject.editor.4605fd1a'))) }
         }} disabled={!ready || busy || Boolean(draft)} />
-        <input type="range" aria-label="选择视频当前帧" min="0" max={range.durationSeconds} step="0.01" value={frame} disabled={!ready || busy} onChange={(event) => seek(Number(event.target.value))} />
-        <span>{frame.toFixed(2)} / {range.durationSeconds.toFixed(2)} 秒</span>
+        <input type="range" aria-label={translate('components.canvas.node.video.video.subject.editor.df7b5292')} min="0" max={range.durationSeconds} step="0.01" value={frame} disabled={!ready || busy} onChange={(event) => seek(Number(event.target.value))} />
+        <span>{translate('components.canvas.node.video.video.subject.editor.8e85e49d', { p0: frame.toFixed(2), p1: range.durationSeconds.toFixed(2) })}</span>
       </div>
       <div className="subject__bottom" aria-busy={busy}>
         <div className="subject__timeline">
-          {opened && ready ? <StudioVideoClipTimeline videoUrl={source.data.mediaUrl!} value={range} showCount={false} playheadSeconds={frame} onChange={changeRange} /> : <div className="subject__timeline-loading" role="status">正在加载视频…</div>}
-          <div className="subject__markers">{marks.map((mark, index) => <button key={mark.id} type="button" aria-label={`定位主体 ${index + 1} 标记帧`} style={{ left: `${mark.frameSeconds / range.durationSeconds * 100}%` }}
+          {opened && ready ? <StudioVideoClipTimeline videoUrl={source.data.mediaUrl!} value={range} showCount={false} playheadSeconds={frame} onChange={changeRange} /> : <div className="subject__timeline-loading" role="status">{translate('components.canvas.node.video.video.subject.editor.7be10f93')}</div>}
+          <div className="subject__markers">{marks.map((mark, index) => <button key={mark.id} type="button" aria-label={translate('components.canvas.node.video.video.subject.editor.0bd544ab', { p0: index + 1 })} style={{ left: `${mark.frameSeconds / range.durationSeconds * 100}%` }}
             onClick={() => { if (busy) return; seek(mark.frameSeconds); setActiveId(mark.id) }}>{index + 1}</button>)}</div>
         </div>
-        <CanvasTooltip title={problem || (mode === 'modify' || mode === 'replace' ? '确认并创建视频节点' : '生成处理后的视频')}>
-          <button className="subject__submit" type="button" aria-label={mode === 'modify' || mode === 'replace' ? '确认并创建视频节点' : '生成处理后的视频'} disabled={Boolean(problem)} onClick={() => {
+        <CanvasTooltip title={problem || (mode === 'modify' || mode === 'replace' ? translate('components.canvas.node.video.video.subject.editor.e5d5f8ff') : translate('components.canvas.node.video.video.subject.editor.9da05f57'))}>
+          <button className="subject__submit" type="button" aria-label={mode === 'modify' || mode === 'replace' ? translate('components.canvas.node.video.video.subject.editor.e5d5f8ff') : translate('components.canvas.node.video.video.subject.editor.9da05f57')} disabled={Boolean(problem)} onClick={() => {
             if (problem || confirming.current || useUiStore.getState().scopeKey !== scopeKey.current) return
             confirming.current = true
             void onConfirm(structuredClone(edit)).finally(() => { confirming.current = false })
           }}>
-            {mode === 'modify' || mode === 'replace' ? '确定' : <ArrowUpOutlined />}
+            {mode === 'modify' || mode === 'replace' ? translate('components.canvas.node.video.video.subject.editor.276b46df') : <ArrowUpOutlined />}
           </button>
         </CanvasTooltip>
       </div>
-      <p className="subject__hint">{problem || '已确认主体，可创建处理视频'} · 点击序号可查看和编辑标记</p>
+      <p className="subject__hint">{translate('components.canvas.node.video.video.subject.editor.76f24328', { p0: (problem || translate('components.canvas.node.video.video.subject.editor.9044b670')) ?? '' })}</p>
       <input ref={fileRef} hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void upload(file) }} />
       {libraryOpen && <StudioAssetLibraryModal open onOpenChange={setLibraryOpen} nodes={nodes} assets={assets} projectId={Number(projectId) || 0} episodeId={episodeId == null ? null : Number(episodeId)} onSelect={(ref) => void chooseReplacement(ref)} />}
     </div>

@@ -1,11 +1,13 @@
 "use client";
 
+import { useTranslation } from '@/locales'
 import { useState, type ReactNode } from "react";
 import { DownOutlined } from "@ant-design/icons";
 import { CanvasDropdownPopover } from '@/components/canvas/chrome/canvas-dropdown-menu';
 import { CanvasTooltip } from '@/components/canvas/chrome/canvas-tooltip';
 
 export function BoxMark({ small = false }: { small?: boolean }) {
+  useTranslation()
   return (
     <svg
       width={small ? 24 : 42}
@@ -46,6 +48,7 @@ export function Tool({
   controls?: string;
   children?: ReactNode;
 }) {
+  useTranslation()
   return (
     <CanvasTooltip title={label}>
       <button
@@ -79,6 +82,7 @@ export function Choice({
   disabled?: boolean;
   showLabel?: boolean;
 }) {
+  const translate = useTranslation()
   const [open, setOpen] = useState(false);
   const menu = (
     <CanvasDropdownPopover
@@ -100,7 +104,7 @@ export function Choice({
         >
           <span>
             {items.find((i) => i.key === value)?.label ??
-              (value === "add" ? "添加对象" : value)}
+              (value === "add" ? translate('components.previz.previz.controls.fa95136f') : value)}
           </span>
           <DownOutlined />
         </button>
@@ -124,6 +128,7 @@ export function NumberField({
   max?: number;
   step?: number;
 }) {
+  useTranslation()
   return (
     <label className="pv-number">
       <span data-axis={label.match(/ [XYZ]$/)?.[0].trim()}>{label}</span>

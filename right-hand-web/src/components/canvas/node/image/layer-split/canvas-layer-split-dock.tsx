@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { requestNodeToolFocus } from '@/utils/studio/canvas-focus'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -26,7 +27,7 @@ import { regionThumbStyle } from '@/utils/studio/region-thumb-style'
 
 const FUNC_CODE = 'canvas.image.layer_split'
 const CAPABILITY_CODE = 'image_layer_decomposition'
-const DEFAULT_PROMPT = '将主体分离成可编辑的透明图层并补全底图'
+const DEFAULT_PROMPT_KEY = 'components.canvas.node.image.layer.split.canvas.layer.split.dock.e15eb3fc'
 
 type PreparedQuote = {
   fingerprint: string
@@ -36,6 +37,7 @@ type PreparedQuote = {
 }
 
 export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
+  const translate = useTranslation()
   const runtime = useCanvasProjectRuntime()
   const { identity, connected } = useCanvasGatewayIdentity()
   const session = useUiStore((state) => state.layerSplitSession)
@@ -49,7 +51,7 @@ export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
   const [size, setSize] = useState('')
   const [layerCount, setLayerCount] = useState<number | null>(null)
   const [textRecognition, setTextRecognition] = useState(false)
-  const [prompt, setPrompt] = useState(session?.draftPrompt?.trim() || DEFAULT_PROMPT)
+  const [promptOverride, setPromptOverride] = useState<string | null>(() => session?.draftPrompt?.trim() || null)
   const [prepared, setPrepared] = useState<PreparedQuote | null>(null)
   const [modelOpen, setModelOpen] = useState(false)
   const [sizeOpen, setSizeOpen] = useState(false)
@@ -57,11 +59,12 @@ export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
   const busyRef = useRef(false)
   const regions = session?.regions ?? []
   const activeRegion = regions.find((region) => region.id === session?.activeRegionId) ?? regions.at(-1)
+  const prompt = promptOverride ?? translate(DEFAULT_PROMPT_KEY)
   const selectionInstruction = regions.map((region, index) => {
     const { x, y, w, h } = region.rect
-    return `选区${index + 1}：左上角(${Math.round(x * 100)}%,${Math.round(y * 100)}%)，宽高(${Math.round(w * 100)}%,${Math.round(h * 100)}%)`
-  }).join('；')
-  const requestPrompt = selectionInstruction ? `${prompt.trim()}。重点分离框选对象：${selectionInstruction}` : prompt.trim()
+    return translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.1614b325', { p0: index + 1, p1: Math.round(x * 100), p2: Math.round(y * 100), p3: Math.round(w * 100), p4: Math.round(h * 100) })
+  }).join(translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.selectionSeparator'))
+  const requestPrompt = selectionInstruction ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.34c083bf', { p0: (prompt.trim()) ?? '', p1: (selectionInstruction) ?? '' }) : prompt.trim()
 
   useEffect(() => {
     if (!projectId || !connected) return
@@ -69,7 +72,7 @@ export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
     void canvasUserModelListByFuncCodes([FUNC_CODE], projectId).then((groups) => {
       if (active) setCatalog({ projectId, identity, group: groups.find((group) => group.funcCode === FUNC_CODE) || null, error: '' })
     }).catch((error: unknown) => {
-      if (active) setCatalog({ projectId, identity, group: null, error: apiErrorMessage(error, '图层分离模型加载失败') })
+      if (active) setCatalog({ projectId, identity, group: null, error: apiErrorMessage(error, translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.df2ac977')) })
     })
     return () => { active = false }
   }, [projectId, identity, connected])
@@ -97,13 +100,13 @@ export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
     || sizes.find((item) => item.toLowerCase() === defaultSize.toLowerCase()) || sizes[0] || ''
   const fingerprint = JSON.stringify({ projectId, nodeId: node.id, mediaUrl: node.data.mediaUrl, modelCode: selectedCode, size: selectedSize, count, parameters, prompt: requestPrompt })
   const prepareSource = runtime?.prepareLayerSplitSource
-  const unavailable = !connected ? '画布连接尚未就绪，连接后将重新读取模型'
-    : !runtime?.canEdit ? '当前账号只有查看权限'
-    : !runtime.canUseFeature('canvas.generate') ? '当前账号没有画布生成权限'
-      : runtime.isNodeBusy(node.id) ? '原图节点正在生成中'
-        : !model ? currentCatalog ? currentCatalog.error || '暂无可用的图层分离模型，请检查业务模型配置' : '正在读取可用模型'
-          : !selectedSize ? '所选模型未配置可用清晰度'
-            : !countValid ? `最多输出张数需在 ${minCount} 至 ${maxCount} 之间` : ''
+  const unavailable = !connected ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.ed14b29a')
+    : !runtime?.canEdit ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.1ec4b019')
+    : !runtime.canUseFeature('canvas.generate') ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.ee5e93f1')
+      : runtime.isNodeBusy(node.id) ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.6eb19cb8')
+        : !model ? currentCatalog ? currentCatalog.error || translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.140c4ee4') : translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.bcddfba3')
+          : !selectedSize ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.ff71d3a9')
+            : !countValid ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.6a0de685', { p0: (minCount) ?? '', p1: (maxCount) ?? '' }) : ''
 
   const requestFor = (source: PreparedQuote['source']): UserImageGenerationRequest => ({
     modelName: selectedCode,
@@ -126,13 +129,13 @@ export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
 
   const pricing = useCanvasQuote('layer-split', session?.nodeId === node.id && prepareSource && !unavailable && prompt.trim() && regions.length
     ? JSON.parse(fingerprint) as Record<string, unknown> : null, async (_request, signal) => {
-    if (!prepareSource) throw new Error('原图资源尚未就绪')
+    if (!prepareSource) throw new Error(translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.9357c5b9'))
     const identity = canvasQuoteIdentity()
     const source = await prepareSource(node.id)
     signal.throwIfAborted()
     const nextQuote = await requestCanvasImageQuote(requestFor(source))
     signal.throwIfAborted()
-    if (canvasQuoteIdentity() !== identity) throw new Error('画布账号或连接已变化，请重新报价')
+    if (canvasQuoteIdentity() !== identity) throw new Error(translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.4aa2f8f6'))
     setPrepared({ fingerprint, identity, source, quote: nextQuote })
     return nextQuote
   })
@@ -142,11 +145,11 @@ export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
 
   if (!session || session.nodeId !== node.id || !runtime) return null
 
-  const submitDisabledReason = !regions.length ? '请先在图片上框选想要拆分的对象'
-    : unavailable || (!prompt.trim() ? '请填写图层分离提示词' : '')
-      || (pricing.error || (!quote && !pricing.loading ? '请完善当前参数' : ''))
-  const actionHint = !regions.length ? '请先在图片上框选想要拆分的对象'
-    : !prompt.trim() ? '请填写图层分离提示词' : ''
+  const submitDisabledReason = !regions.length ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.4584a0ed')
+    : unavailable || (!prompt.trim() ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.dc207490') : '')
+      || (pricing.error || (!quote && !pricing.loading ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.d15b92c8') : ''))
+  const actionHint = !regions.length ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.4584a0ed')
+    : !prompt.trim() ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.dc207490') : ''
 
   const run = () => {
     if (busyRef.current || unavailable || !quote || !readySource || !regions.length) return
@@ -154,19 +157,19 @@ export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
     setBusy(true)
     let resultId = ''
     try {
-      if (!prompt.trim()) throw new Error('请填写图层分离提示词')
+      if (!prompt.trim()) throw new Error(translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.dc207490'))
       const source = readySource
       const state = useUiStore.getState()
       const sourceNode = state.nodes.find((item) => item.id === node.id)
-      if (!sourceNode?.data.mediaUrl) throw new Error('原图节点已失效')
+      if (!sourceNode?.data.mediaUrl) throw new Error(translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.a7460827'))
       const occupied = state.nodes.map(toNodeRect)
       const position = placeNodeWithoutOverlap(
         { x: sourceNode.position.x + 310, y: sourceNode.position.y },
         { width: 240, height: 180 }, occupied
       )
       resultId = addNode('image', position, {
-        title: `${sourceNode.data.title} · 图层分离`,
-        subtitle: `由 ${sourceNode.data.title} 分离`,
+        title: translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.8bc74bac', { p0: (sourceNode.data.title) ?? '' }),
+        subtitle: translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.2ab4dc16', { p0: (sourceNode.data.title) ?? '' }),
         zoneId: sourceNode.data.zoneId,
         storyboardId: sourceNode.data.storyboardId,
         status: 'queued',
@@ -181,7 +184,7 @@ export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
         generationOptions: { ...sourceNode.data.generationOptions, count },
         composerRefs: [nodeToComposerRef(sourceNode)],
         imageToolOptions: { sourceNodeId: sourceNode.id, modelCode: model!.modelCode },
-        resultSummary: '等待图层分离任务'
+        resultSummary: translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.6bf541d2')
       })
       addConnection({ source: sourceNode.id, target: resultId, sourceHandle: null, targetHandle: null }, 'reference')
       selectNodes([resultId])
@@ -201,15 +204,15 @@ export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
         }
       }).then((accepted) => {
         if (!accepted && useUiStore.getState().nodes.find((item) => item.id === resultId)?.data.status === 'queued') {
-          useUiStore.getState().updateNodeData(resultId, { status: 'failed', errorMessage: '图层分离提交失败' })
+          useUiStore.getState().updateNodeData(resultId, { status: 'failed', errorMessage: translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.035e869f') })
         }
       }).catch((error: unknown) => {
-        useUiStore.getState().updateNodeData(resultId, { status: 'failed', errorMessage: apiErrorMessage(error, '图层分离提交失败') })
-        message.error(apiErrorMessage(error, '图层分离提交失败'))
+        useUiStore.getState().updateNodeData(resultId, { status: 'failed', errorMessage: apiErrorMessage(error, translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.035e869f')) })
+        message.error(apiErrorMessage(error, translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.035e869f')))
       })
     } catch (error: unknown) {
-      if (resultId) useUiStore.getState().updateNodeData(resultId, { status: 'failed', errorMessage: apiErrorMessage(error, '图层分离提交失败') })
-      message.error(apiErrorMessage(error, '图层分离提交失败'))
+      if (resultId) useUiStore.getState().updateNodeData(resultId, { status: 'failed', errorMessage: apiErrorMessage(error, translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.035e869f')) })
+      message.error(apiErrorMessage(error, translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.035e869f')))
     } finally {
       busyRef.current = false
       setBusy(false)
@@ -217,11 +220,10 @@ export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
   }
 
   return (
-    <div className="layer-split-panel" role="dialog" aria-label="图层分离面板">
-      <h3 className="layer-split-panel__title">图层分离</h3>
+    <div className="layer-split-panel" role="dialog" aria-label={translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.a68f0996')}>
+      <h3 className="layer-split-panel__title">{translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.b24494e8')}</h3>
       <div className="layer-split-panel__fields">
-        <label>模型
-          <CanvasDropdownPopover ariaLabel="选择图层分离模型" open={modelOpen} onOpenChange={setModelOpen}
+        <label>{translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.17775bee')}<CanvasDropdownPopover ariaLabel={translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.312eab1c')} open={modelOpen} onOpenChange={setModelOpen}
             items={models.map((item) => ({ key: item.modelCode, label: item.modelName }))}
             activeKey={selectedCode} onSelect={(value) => {
               if (value === selectedCode) return
@@ -231,53 +233,50 @@ export function CanvasLayerSplitDock({ node }: { node: CanvasNode }) {
               setTextRecognition(false)
               setPrepared(null)
             }}
-            trigger={<button type="button" className="layer-split-panel__select" disabled={busy || !models.length}>{model?.modelName || '暂无可用模型'}<span aria-hidden>⌄</span></button>} />
+            trigger={<button type="button" className="layer-split-panel__select" disabled={busy || !models.length}>{model?.modelName || translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.0e5c0f55')}<span aria-hidden>⌄</span></button>} />
         </label>
-        <label>清晰度
-          <CanvasDropdownPopover ariaLabel="选择图层分离清晰度" open={sizeOpen} onOpenChange={setSizeOpen}
+        <label>{translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.fc11012b')}<CanvasDropdownPopover ariaLabel={translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.85680d66')} open={sizeOpen} onOpenChange={setSizeOpen}
             items={sizes.map((item) => ({ key: item, label: item }))}
             activeKey={selectedSize} onSelect={(value) => { if (value === selectedSize) return; setSize(value); setPrepared(null) }}
-            trigger={<button type="button" className="layer-split-panel__select" disabled={busy || !sizes.length}>{selectedSize || '暂无可用规格'}<span aria-hidden>⌄</span></button>} />
+            trigger={<button type="button" className="layer-split-panel__select" disabled={busy || !sizes.length}>{selectedSize || translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.ed64c592')}<span aria-hidden>⌄</span></button>} />
         </label>
       </div>
       {maxCount > minCount || canRecognizeText ? (
         <div className="layer-split-panel__fields">
-          {maxCount > minCount ? <label>最多输出张数（含底图）
-            <input type="number" className="layer-split-panel__select" min={minCount} max={maxCount}
+          {maxCount > minCount ? <label>{translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.37051c28')}<input type="number" className="layer-split-panel__select" min={minCount} max={maxCount}
               value={layerCount !== null && Number.isNaN(layerCount) ? '' : count} disabled={busy}
               aria-invalid={!countValid} onChange={(event) => setLayerCount(event.target.valueAsNumber)} />
           </label> : null}
-          {canRecognizeText ? <label>识别文字及样式
-            <input type="checkbox" checked={textRecognition} disabled={busy}
+          {canRecognizeText ? <label>{translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.18b07bae')}<input type="checkbox" checked={textRecognition} disabled={busy}
               onChange={(event) => setTextRecognition(event.target.checked)} />
           </label> : null}
         </div>
       ) : null}
       <div className="layer-split-panel__prompt-wrap">
         {activeRegion && node.data.mediaUrl ? <span className="layer-split-panel__thumb"
-          role="img" aria-label="框选区域预览" style={regionThumbStyle(node.data.mediaUrl, activeRegion.rect, 48)} /> : null}
+          role="img" aria-label={translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.f2b262ff')} style={regionThumbStyle(node.data.mediaUrl, activeRegion.rect, 48)} /> : null}
         <textarea className="layer-split-panel__prompt" value={prompt} rows={3}
-          placeholder="先在图片上框选想要拆分的对象，再描述图层"
-          onChange={(event) => { setPrompt(event.target.value); setPrepared(null) }} />
+          placeholder={translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.63692e07')}
+          onChange={(event) => { setPromptOverride(event.target.value); setPrepared(null) }} />
       </div>
       {unavailable ? <p className="layer-split-panel__status" role="status">{unavailable}</p> : null}
       {!unavailable && pricing.error ? (
         <div className="layer-split-panel__status">
           <p role="status">{pricing.error}</p>
           <button type="button" className="layer-split-panel__btn layer-split-panel__btn--ghost"
-            disabled={busy || pricing.loading} onClick={pricing.refresh}>重新报价</button>
+            disabled={busy || pricing.loading} onClick={pricing.refresh}>{translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.c36f5b04')}</button>
         </div>
       ) : null}
 
       <div className="layer-split-panel__actions">
         {actionHint && !busy ? <p className="layer-split-panel__reason" role="status">{actionHint}</p> : null}
-        <button type="button" className="layer-split-panel__btn layer-split-panel__btn--ghost" onClick={() => closeSession()}>取消</button>
+        <button type="button" className="layer-split-panel__btn layer-split-panel__btn--ghost" onClick={() => closeSession()}>{translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.000894d0')}</button>
         <CanvasTooltip title={submitDisabledReason || undefined}>
           <span><button type="button" className="layer-split-panel__btn layer-split-panel__btn--primary"
             disabled={busy || Boolean(unavailable) || !prompt.trim() || !quote || !readySource || !regions.length}
             onClick={run}>
-            {busy ? '处理中…' : <><StudioCreditAmount credits={quotedCredits ?? 0} isFree={quote?.isFree === true} authoritative={quotedCredits != null}
-              pendingQuote={quotedCredits == null} loading={pricing.loading} error={pricing.error} quoteStatus={pricing.status} />确认拆分</>}
+            {busy ? translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.b5c590ac') : <><StudioCreditAmount credits={quotedCredits ?? 0} isFree={quote?.isFree === true} authoritative={quotedCredits != null}
+              pendingQuote={quotedCredits == null} loading={pricing.loading} error={pricing.error} quoteStatus={pricing.status} />{translate('components.canvas.node.image.layer.split.canvas.layer.split.dock.4d809de5')}</>}
           </button></span>
         </CanvasTooltip>
       </div>

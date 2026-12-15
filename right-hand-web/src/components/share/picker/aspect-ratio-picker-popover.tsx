@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   cloneElement,
   isValidElement,
@@ -45,12 +46,16 @@ export function AspectRatioPickerPopover<T extends string>({
   onChange,
   disabled = false,
   placement = 'bottomLeft',
-  ariaLabel = '选择比例',
+  ariaLabel,
   children
 }: AspectRatioPickerPopoverProps<T>) {
+  const translate = useTranslation()
+  const resolvedAriaLabel =
+    ariaLabel ??
+    translate('components.share.picker.aspect.ratio.picker.popover.4f51c9d4')
   const [open, setOpen] = useState(false)
   const selected = options.find((item) => item.value === value)
-  const triggerLabel = selected?.label || value || '比例'
+  const triggerLabel = selected?.label || value || translate('components.share.picker.aspect.ratio.picker.popover.e0b9174a')
 
   useEffect(() => {
     if (!open) return undefined
@@ -95,7 +100,7 @@ export function AspectRatioPickerPopover<T extends string>({
         />
       }
     >
-      {renderRatioTrigger(children, open, disabled, ariaLabel, value, triggerLabel)}
+      {renderRatioTrigger(children, open, disabled, resolvedAriaLabel, value, triggerLabel)}
     </Popover>
   )
 }
@@ -111,6 +116,7 @@ function AspectRatioPickerPanel<T extends string>({
   disabled: boolean
   onSelect: (value: T) => void
 }) {
+  const translate = useTranslation()
   const rowRef = useRef<HTMLDivElement | null>(null)
   const itemRefs = useRef(new Map<string, HTMLButtonElement>())
   const [hovered, setHovered] = useState<T | null>(null)
@@ -145,12 +151,12 @@ function AspectRatioPickerPanel<T extends string>({
 
   return (
     <div className="aspect-ratio-picker__panel">
-      <header className="aspect-ratio-picker__head">比例</header>
+      <header className="aspect-ratio-picker__head">{translate('components.share.picker.aspect.ratio.picker.popover.e0b9174a')}</header>
       <div
         ref={rowRef}
         className="aspect-ratio-picker__row"
         role="listbox"
-        aria-label="选择比例"
+        aria-label={translate('components.share.picker.aspect.ratio.picker.popover.4f51c9d4')}
         onMouseLeave={() => setHovered(null)}
       >
         <span

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { revealCanvasChrome } from '../chrome/canvas-chrome-motion'
 
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
@@ -50,6 +51,7 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
   revealBelow: (nodeId: string, offset: number) => void
 }>(
   function NodeAgentDock({ nodeId, exiting, revealBelow }, ref) {
+  const translate = useTranslation()
     const elementRef = useRef<HTMLDivElement>(null)
     const overlaysRef = useRef<HTMLDivElement>(null)
     const boxRef = useRef<HTMLDivElement>(null)
@@ -135,13 +137,13 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
     const composerPresentation = useMemo(() => centerEnabled ? {
       centered, expandOnly: !centered && expandOnly, toggleCentered, restore, getOverlayContainer: () => overlaysRef.current
     } : null, [centerEnabled, centered, expandOnly, restore, toggleCentered])
-    const dockLabel = showEmotion ? '情绪调节面板' : showAudio ? '音频编辑面板' : showVideoDepth ? '深度动作捕捉面板' : showMultiAngle
-      ? '节点多角度面板'
+    const dockLabel = showEmotion ? translate('components.canvas.node.node.agent.dock.2acb32b7') : showAudio ? translate('components.canvas.node.node.agent.dock.e46b8f1e') : showVideoDepth ? translate('components.canvas.node.node.agent.dock.488c7361') : showMultiAngle
+      ? translate('components.canvas.node.node.agent.dock.425ef81b')
       : showLighting
-        ? '节点打光面板'
+        ? translate('components.canvas.node.node.agent.dock.20deb78d')
         : showHd || showVideoHd
-          ? showVideoHd ? '视频高清面板' : '高清放大面板'
-          : '节点 Agent 输入框'
+          ? showVideoHd ? translate('components.canvas.node.node.agent.dock.cfd33c52') : translate('components.canvas.node.node.agent.dock.a9b93b34')
+          : translate('components.canvas.node.node.agent.dock.df3e73ca')
 
     const applyPosition = useCallback((
       nodeId: string,
@@ -197,7 +199,7 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
       if (viewportLayout === 'expand-only' && previousViewportLayout !== viewportLayout) {
         const activeElement = document.activeElement
         if (activeElement instanceof HTMLElement && (element.contains(activeElement) || overlaysRef.current?.contains(activeElement))) {
-          element.querySelector<HTMLButtonElement>('[aria-label="放大输入面板"]')?.focus({ preventScroll: true })
+          element.querySelector<HTMLButtonElement>(translate('components.canvas.node.node.agent.dock.b885d05a'))?.focus({ preventScroll: true })
         }
       }
       const entering = element.dataset.anchorNodeId !== nodeId
@@ -213,7 +215,7 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
         }
       }
       realignComposerPopups()
-    }, [centerEnabled, centered, dockMode, exiting, presentationKey, revealBelow, canvasMode])
+    }, [centerEnabled, centered, dockMode, exiting, presentationKey, revealBelow, canvasMode, translate])
 
     const emptyAspectHeight = node && isEmptyAspectNode(node.data) ? nodeDimensions(node).height : null
     const previousEmptyAspectHeight = useRef<number | null>(null)
@@ -350,7 +352,7 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
       if (exiting) return
       if (centered) element?.querySelector<HTMLElement>('[contenteditable="true"], textarea')?.focus({ preventScroll: true })
       else if (wasCentered.current && (element?.contains(document.activeElement) || document.activeElement === document.body)) {
-        element?.querySelector<HTMLElement>('[aria-label="放大输入面板"]')?.focus({ preventScroll: true })
+        element?.querySelector<HTMLElement>(translate('components.canvas.node.node.agent.dock.b885d05a'))?.focus({ preventScroll: true })
       }
       wasCentered.current = centered
     }, [centered, exiting])
@@ -431,9 +433,9 @@ export const NodeAgentDock = memo(forwardRef<NodeAgentDockHandle, {
           )}
         </div>
         {centered ? (
-          <CanvasTooltip title="拖动或按方向键调整面板宽高" placement="top">
+          <CanvasTooltip title={translate('components.canvas.node.node.agent.dock.f30bc950')} placement="top">
             <span className="node-agent-dock__resize-trigger">
-              <button type="button" className="node-agent-dock__resize" aria-label="调整面板宽高"
+              <button type="button" className="node-agent-dock__resize" aria-label={translate('components.canvas.node.node.agent.dock.c41f3e54')}
                 onPointerDown={startResize} onPointerMove={moveResize} onPointerUp={stopResize}
                 onPointerCancel={stopResize} onLostPointerCapture={stopResize} onKeyDown={resizeWithKeyboard} />
             </span>

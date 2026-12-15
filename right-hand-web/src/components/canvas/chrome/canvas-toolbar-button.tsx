@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { ReactNode } from 'react'
 import { DownOutlined } from '@ant-design/icons'
 import { CanvasTooltip } from './canvas-tooltip'
@@ -28,6 +29,7 @@ export function CanvasToolbarButton({
   expanded = false,
   onClick
 }: CanvasToolbarButtonProps) {
+  const translate = useTranslation()
   const button = (
     <button
       type="button"
@@ -52,7 +54,7 @@ export function CanvasToolbarButton({
   if (showLabel || caret) return button
 
   return (
-    <CanvasTooltip title={disabled ? `${label}暂不可用` : label}>
+    <CanvasTooltip title={disabled ? translate('components.canvas.chrome.canvas.toolbar.button.d4adabd6', { p0: (label) ?? '' }) : label}>
       {button}
     </CanvasTooltip>
   )

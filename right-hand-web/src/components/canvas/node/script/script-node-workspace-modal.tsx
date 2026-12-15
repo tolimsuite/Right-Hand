@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button, message, Modal } from 'antd'
@@ -65,6 +66,8 @@ export function ScriptNodeWorkspaceModal({
   onClose: () => void
   onExited: () => void
 }) {
+  const translate = useTranslation()
+  const locale = useLocale()
   const [mounted, setMounted] = useState(false)
   const workspaceRef = useRef<HTMLDivElement>(null)
   const presence = usePanelPresence(open)
@@ -81,7 +84,7 @@ export function ScriptNodeWorkspaceModal({
   const canvasRuntime = useCanvasProjectRuntime()
   const saveScript = useScriptNodeSave(nodeId, flowBinding, plainText)
   const canEdit = !readOnly && (!canvasRuntime || Boolean(flowBinding) || canvasRuntime.canEdit)
-  const contentLabel = plainText ? '正文' : '剧本'
+  const contentLabel = plainText ? translate('components.canvas.node.script.script.node.workspace.modal.b8d230cc') : translate('components.canvas.node.script.script.node.workspace.modal.39fb1497')
 
   const globalSetting = useCreationStore((state) => state.formData.globalSetting)
   const workTitle = useCreationStore((state) => state.workTitle)
@@ -117,7 +120,7 @@ export function ScriptNodeWorkspaceModal({
   const localAgent = useStoryScriptAgent({
     projectId,
     episodeId,
-    projectTitle: workTitle || globalSetting.title || title || '未命名作品',
+    projectTitle: workTitle || globalSetting.title || title || translate('components.canvas.node.script.script.node.workspace.modal.9a5f9082'),
     projectStyle,
     enabled: open && canEdit && matchingSharedAgentScope == null && !(canvasRuntime?.project && !flowBinding)
   })
@@ -166,17 +169,17 @@ export function ScriptNodeWorkspaceModal({
   const requestClose = useCallback(() => {
     if (dirty) {
       Modal.confirm({
-        title: '放弃未保存的修改？',
-        content: `当前${contentLabel}有未保存改动，关闭后将丢失。`,
-        okText: '放弃修改',
-        cancelText: '继续编辑',
+        title: translate('components.canvas.node.script.script.node.workspace.modal.a2ac41d9'),
+        content: translate('components.canvas.node.script.script.node.workspace.modal.cbb2fdf4', { p0: (contentLabel) ?? '' }),
+        okText: translate('components.canvas.node.script.script.node.workspace.modal.9cfe40f3'),
+        cancelText: translate('components.canvas.node.script.script.node.workspace.modal.163d0d0c'),
         className: 'create-flow-modal',
         onOk: onClose
       })
       return
     }
     onClose()
-  }, [contentLabel, dirty, onClose])
+  }, [contentLabel, dirty, onClose, translate])
 
   useEffect(() => {
     if (!open) return
@@ -201,21 +204,21 @@ export function ScriptNodeWorkspaceModal({
     if (!root) return
     const selection = readPlainTextSelectionFromElement(root, draft)
     if (!selection) {
-      message.info('请先在左侧选中要批注的剧本段落')
+      message.info(translate('components.canvas.node.script.script.node.workspace.modal.60c92bb0'))
       return
     }
     if (references.some((item) => editorTextSelectionKey(item) === editorTextSelectionKey(selection))) {
-      message.info('该选段已在批注列表中')
+      message.info(translate('components.canvas.node.script.script.node.workspace.modal.f14364df'))
       return
     }
     if (references.some((item) => storyScriptAgentReferencesOverlap(item, selection))) {
-      message.warning('该选段与已有批注重叠，请重新选择')
+      message.warning(translate('components.canvas.node.script.script.node.workspace.modal.f62ce4a0'))
       return
     }
     setReferences((current) => normalizeStoryScriptAgentReferences([...current, selection]))
     setSelectionHint(formatEditorSelectionLocation(selection))
     window.getSelection()?.removeAllRanges()
-  }, [draft, references])
+  }, [draft, references, translate])
 
   const applyAgentScript = useCallback(
     (raw: string, agentReferences?: EditorTextSelection[]) => {
@@ -232,7 +235,7 @@ export function ScriptNodeWorkspaceModal({
         } else {
           const parsed = parseStoryScriptAgentReplacements(raw, normalizedReferences.length)
           if (!parsed) {
-            message.warning('Agent 未返回完整的多批注修改结果，请补充要求后重新生成')
+            message.warning(translate('components.canvas.node.script.script.node.workspace.modal.2ed20236'))
             return
           }
           replacements = parsed.map((item) => ({
@@ -249,25 +252,25 @@ export function ScriptNodeWorkspaceModal({
             setSelectionHint(null)
             message.success(
               normalizedReferences.length > 1
-                ? `已应用 ${normalizedReferences.length} 个批注到草稿`
-                : '已替换所选段落'
+                ? translate('components.canvas.node.script.script.node.workspace.modal.6b85a358', { p0: (normalizedReferences.length) ?? '' })
+                : translate('components.canvas.node.script.script.node.workspace.modal.af904507')
             )
             return
           }
           if (result === 'stale') {
-            message.warning('原选段已发生变化，请重新选择后再带入')
+            message.warning(translate('components.canvas.node.script.script.node.workspace.modal.780a37c7'))
             return
           }
-          message.warning('Agent 暂未返回可替换内容')
+          message.warning(translate('components.canvas.node.script.script.node.workspace.modal.168ebb51'))
         }
         Modal.confirm({
           title:
             normalizedReferences.length > 1
-              ? `应用 ${normalizedReferences.length} 个批注？`
-              : '替换选中的剧本段落？',
-          content: '确认后将更新左侧草稿，记得点击「保存」同步到节点。',
-          okText: '确认带入',
-          cancelText: '取消',
+              ? translate('components.canvas.node.script.script.node.workspace.modal.a897ade3', { p0: (normalizedReferences.length) ?? '' })
+              : translate('components.canvas.node.script.script.node.workspace.modal.f98d2185'),
+          content: translate('components.canvas.node.script.script.node.workspace.modal.40582e37'),
+          okText: translate('components.canvas.node.script.script.node.workspace.modal.9d5c4bd1'),
+          cancelText: translate('components.canvas.node.script.script.node.workspace.modal.000894d0'),
           className: 'create-flow-modal',
           onOk: applySelections
         })
@@ -276,7 +279,7 @@ export function ScriptNodeWorkspaceModal({
 
       const nextHtml = scriptApiTextToEditorHtml(raw)
       if (!nextHtml) {
-        message.warning('Agent 文档暂无可带入内容')
+        message.warning(translate('components.canvas.node.script.script.node.workspace.modal.9ce2fc59'))
         return
       }
       const maxLength =
@@ -284,7 +287,7 @@ export function ScriptNodeWorkspaceModal({
           ? STORY_SCRIPT_MAX_CHARS_SERIES
           : STORY_SCRIPT_MAX_CHARS_MOVIE
       if (htmlPureTextCharCount(nextHtml) > maxLength) {
-        message.warning(`生成内容超过当前剧本 ${maxLength.toLocaleString('zh-CN')} 字上限，请先精简`)
+        message.warning(translate('components.canvas.node.script.script.node.workspace.modal.88525bf7', { p0: maxLength.toLocaleString(locale) }))
         return
       }
       const nextText = htmlToPlainText(nextHtml)
@@ -293,22 +296,22 @@ export function ScriptNodeWorkspaceModal({
         setMode('edit')
         setReferences([])
         setSelectionHint(null)
-        message.success('已带入草稿，确认无误后点击「保存」')
+        message.success(translate('components.canvas.node.script.script.node.workspace.modal.a53464f3'))
       }
       if (isHtmlContentEmpty(draft)) {
         apply()
         return
       }
       Modal.confirm({
-        title: '替换当前草稿？',
-        content: '带入 Agent 文档会覆盖左侧草稿内容；保存后才会写入节点。',
-        okText: '确认带入',
-        cancelText: '取消',
+        title: translate('components.canvas.node.script.script.node.workspace.modal.6966c3cb'),
+        content: translate('components.canvas.node.script.script.node.workspace.modal.48fa79aa'),
+        okText: translate('components.canvas.node.script.script.node.workspace.modal.9d5c4bd1'),
+        cancelText: translate('components.canvas.node.script.script.node.workspace.modal.000894d0'),
         className: 'create-flow-modal',
         onOk: apply
       })
     },
-    [currentProjectType, draft, references]
+    [currentProjectType, draft, locale, references, translate]
   )
 
   const handleSave = useCallback(async () => {
@@ -331,17 +334,17 @@ export function ScriptNodeWorkspaceModal({
     <div ref={workspaceRef} className="script-workspace" role="dialog" tabIndex={-1}
       aria-modal={open || undefined} aria-hidden={presence.exiting || undefined} inert={presence.exiting}
       data-text-workspace-exiting={presence.exiting ? '' : undefined}
-      aria-label={`${title} · ${plainText ? '文本工作区' : '剧本工作区'}`}>
+      aria-label={`${title} · ${plainText ? translate('components.canvas.node.script.script.node.workspace.modal.1481223d') : translate('components.canvas.node.script.script.node.workspace.modal.b37cfe13')}`}>
       <div className="script-workspace__toolbar">
         {mode === 'view' ? (
           <>
             <Button
               type="text"
               icon={<CopyOutlined />}
-              aria-label={`复制${contentLabel}`}
+              aria-label={translate('components.canvas.node.script.script.node.workspace.modal.67e6a2db', { p0: (contentLabel) ?? '' })}
               onClick={() => void copyScriptText(draft, title)}
             />
-            {canEdit ? <Button type="text" icon={<EditOutlined />} aria-label={`编辑${contentLabel}`}
+            {canEdit ? <Button type="text" icon={<EditOutlined />} aria-label={translate('components.canvas.node.script.script.node.workspace.modal.07efe149', { p0: (contentLabel) ?? '' })}
               onClick={() => setMode('edit')} /> : null}
           </>
         ) : (
@@ -355,14 +358,12 @@ export function ScriptNodeWorkspaceModal({
                 setSelectionHint(null)
               }}
             >
-              取消编辑
-            </Button>
+              {translate('components.canvas.node.script.script.node.workspace.modal.e50dc700')}</Button>
             <Button type="primary" disabled={!canEdit || !dirty || saving || externalConflict} loading={saving} onClick={() => void handleSave()}>
-              保存
-            </Button>
+              {translate('components.canvas.node.script.script.node.workspace.modal.5b4f366c')}</Button>
           </>
         )}
-        <Button type="text" icon={<CloseOutlined />} aria-label="关闭" onClick={requestClose} />
+        <Button type="text" icon={<CloseOutlined />} aria-label={translate('components.canvas.node.script.script.node.workspace.modal.5d549bfd')} onClick={requestClose} />
       </div>
 
       <div className="script-workspace__body">
@@ -372,18 +373,17 @@ export function ScriptNodeWorkspaceModal({
             {mode === 'view' && canEdit ? (
               <button type="button" className="script-workspace__annotate" onClick={addReferenceFromSelection}>
                 <HighlightOutlined />
-                选段批注
-              </button>
+                {translate('components.canvas.node.script.script.node.workspace.modal.a0e7608c')}</button>
             ) : mode === 'edit' && canEdit ? (
-              <span className="script-workspace__edit-hint">可直接修改正文，保存后写入节点</span>
+              <span className="script-workspace__edit-hint">{translate('components.canvas.node.script.script.node.workspace.modal.434f7d5c')}</span>
             ) : null}
           </header>
           {externalConflict ? <div role="alert" className="script-workspace__selection-hint">
-            <p>节点正文已更新。你的未保存草稿已保留，请核对后处理冲突。</p>
-            <Button size="small" onClick={() => Modal.confirm({ title: '载入最新节点正文？', content: '当前未保存草稿将被替换，请先复制需要保留的内容。', okText: '载入最新正文', cancelText: '保留草稿', className: 'create-flow-modal', onOk: () => { setBaseline(initialContent); setDraft(initialContent); setExternalConflict(false); setReferences([]); setSelectionHint(null); setMode('view') } })}>载入最新正文</Button>
+            <p>{translate('components.canvas.node.script.script.node.workspace.modal.4fae72db')}</p>
+            <Button size="small" onClick={() => Modal.confirm({ title: translate('components.canvas.node.script.script.node.workspace.modal.e0e6163c'), content: translate('components.canvas.node.script.script.node.workspace.modal.13937cfe'), okText: translate('components.canvas.node.script.script.node.workspace.modal.8f58674a'), cancelText: translate('components.canvas.node.script.script.node.workspace.modal.464d9dc9'), className: 'create-flow-modal', onOk: () => { setBaseline(initialContent); setDraft(initialContent); setExternalConflict(false); setReferences([]); setSelectionHint(null); setMode('view') } })}>{translate('components.canvas.node.script.script.node.workspace.modal.8f58674a')}</Button>
           </div> : null}
           {selectionHint ? (
-            <p className="script-workspace__selection-hint">已选：{selectionHint}</p>
+            <p className="script-workspace__selection-hint">{translate('components.canvas.node.script.script.node.workspace.modal.6fa7ec22', { p0: (selectionHint) ?? '' })}</p>
           ) : null}
           {references.length ? (
             <div className="script-workspace__reference-chips">
@@ -395,8 +395,7 @@ export function ScriptNodeWorkspaceModal({
                     setReferences((current) => current.filter((item) => item !== reference))
                   }
                 >
-                  批注 {index + 1} · {formatEditorSelectionLocation(reference)}
-                </button>
+                  {translate('components.canvas.node.script.script.node.workspace.modal.ff38ab39', { p0: index + 1, p1: formatEditorSelectionLocation(reference) })}</button>
               ))}
             </div>
           ) : null}
@@ -407,7 +406,7 @@ export function ScriptNodeWorkspaceModal({
           ) : (
             <textarea
               className="script-workspace__script-editor"
-              aria-label={`编辑${contentLabel}`}
+              aria-label={translate('components.canvas.node.script.script.node.workspace.modal.07efe149', { p0: (contentLabel) ?? '' })}
               readOnly={!canEdit}
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
@@ -450,13 +449,13 @@ export function ScriptNodeWorkspaceModal({
               references={references}
               onReferencesChange={setReferences}
               onApplyScript={applyAgentScript}
-              emptyHint="描述你想如何修改剧本，或在左侧选段后在此提出批注要求。"
+              emptyHint={translate('components.canvas.node.script.script.node.workspace.modal.e272c93a')}
             />
           ) : (
             <div className="script-workspace__agent-empty">
-              <strong>Agent 暂不可用</strong>
-              <p>当前为本地剧本节点。关联项目后，可在右侧使用 Agent 修改、选段批注与重新生成。</p>
-              <p>你仍可在左侧直接编辑并保存到节点。</p>
+              <strong>{translate('components.canvas.node.script.script.node.workspace.modal.a3b3b3b2')}</strong>
+              <p>{translate('components.canvas.node.script.script.node.workspace.modal.cb6bf2d3')}</p>
+              <p>{translate('components.canvas.node.script.script.node.workspace.modal.49e99d45')}</p>
             </div>
           )}
         </section>
