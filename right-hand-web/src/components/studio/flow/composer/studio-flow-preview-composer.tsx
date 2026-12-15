@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Button } from 'antd'
 import { PlayCircleOutlined } from '@ant-design/icons'
 import type { CanvasNode as StudioCanvasNode } from "@/types"
@@ -11,6 +12,7 @@ import { StudioFlowComposerHeader } from './studio-flow-composer-shared'
 import { StudioFlowDeliveryMenu } from '../studio-flow-delivery-menu'
 
 export function StudioFlowPreviewComposer({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const runtime = useStudioFlowRuntime()
   const projectType = useCreationStore((state) => state.currentProjectType)
   const previewReady = Boolean(node.data.mediaUrl)
@@ -19,13 +21,13 @@ export function StudioFlowPreviewComposer({ node }: { node: StudioCanvasNode }) 
     <div className="studio-flow-composer nodrag nowheel">
       <StudioFlowComposerHeader
         node={node}
-        subtitle={projectType === 'series' ? '剧集成品预览' : '电影成品预览'}
+        subtitle={projectType === 'series' ? translate('components.studio.flow.composer.studio.flow.preview.composer.babfe606') : translate('components.studio.flow.composer.studio.flow.preview.composer.e59f2853')}
       />
       <StudioComposerFrame
         node={node}
         readOnly
         showSend={false}
-        placeholder={previewReady ? '成品视频已就绪，可在下方预览、导出或发布。' : '尚未生成成品，请先在分镜视频与配音步骤完成生成。'}
+        placeholder={previewReady ? translate('components.studio.flow.composer.studio.flow.preview.composer.cad7b531') : translate('components.studio.flow.composer.studio.flow.preview.composer.f526ae8d')}
       />
       <div className="studio-flow-composer__actions-row">
         <Button
@@ -36,11 +38,9 @@ export function StudioFlowPreviewComposer({ node }: { node: StudioCanvasNode }) 
             openVideoPreviewModal({ url: node.data.mediaUrl, title: node.data.title })
           }}
         >
-          预览成品
-        </Button>
+          {translate('components.studio.flow.composer.studio.flow.preview.composer.a7351d57')}</Button>
         <Button onClick={() => void runtime?.refresh({ taskIntent: 'mutate' })}>
-          刷新预览状态
-        </Button>
+          {translate('components.studio.flow.composer.studio.flow.preview.composer.676633f0')}</Button>
         <StudioFlowDeliveryMenu disabled={!previewReady} />
       </div>
     </div>

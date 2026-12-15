@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { readCanvasHomeAssistantDraft, readCanvasHomeAssistantLaunch } from '@/utils/canvas/canvas-home-assistant-draft'
 import dynamic from 'next/dynamic'
@@ -26,6 +27,7 @@ import { StudioReadOnlyTopbar } from './shell/studio-read-only-topbar'
 import { canvasPublicationHref } from '@/utils/canvas/canvas-publication-navigation'
 import type { CanvasPublicationSource } from '@/hooks/studio/use-canvas-publication-workspace'
 import { AppLoadingIndicator } from "@/components/share/feedback/app-loading-indicator"
+import { STUDIO_LEGACY_DEFAULT_WORKSPACE_TITLES } from '@/utils/studio/studio-compatibility'
 
 const DirectorStage = dynamic(() => import('./director/director-stage'), {
   ssr: false,
@@ -35,6 +37,7 @@ const StudioSmartEditEditor = dynamic(() => import("@/components/canvas/node/sma
 const WORKSPACE_LOADING_MIN_MS = 680
 
 export function StudioWorkspace(props: Parameters<typeof StudioWorkspaceContent>[0]) {
+  useTranslation()
   return (
     <StudioFreeThemeProvider enabled={props.studioMode === 'free'} syncWithSiteTheme={props.studioMode === 'free'}>
       <StudioChromeProvider><StudioWorkspaceContent {...props} /></StudioChromeProvider>
@@ -62,6 +65,7 @@ function StudioWorkspaceContent({
   episodeId: number | null
   readOnly?: boolean
 }) {
+  const translate = useTranslation()
   const loading = useStudioUiStore((state) => state.loading)
   const hydrated = useStudioUiStore((state) => state.hydrated)
   const hydratedScope = useStudioUiStore((state) => state.scopeKey)
@@ -132,9 +136,9 @@ function StudioWorkspaceContent({
         className="app-loading-screen"
         role="status"
         aria-live="polite"
-        aria-label="正在打开创作空间，准备当前页面"
+        aria-label={translate('components.studio.studio.workspace.c85f7c96')}
       >
-        <AppLoadingIndicator label="正在打开创作空间" detail="准备当前页面" />
+        <AppLoadingIndicator label={translate('components.studio.studio.workspace.61bdf163')} detail={translate('components.studio.studio.workspace.46ab1f26')} />
       </div>
     )
   }
@@ -144,9 +148,9 @@ function StudioWorkspaceContent({
       <div className="studio-loading-screen">
         <Result
           status="error"
-          title="Studio 工作区加载失败"
+          title={translate('components.studio.studio.workspace.a3b26bd3')}
           subTitle={loadError}
-          extra={<Button type="primary" onClick={() => window.location.reload()}>重新加载</Button>}
+          extra={<Button type="primary" onClick={() => window.location.reload()}>{translate('components.studio.studio.workspace.ca03b1cf')}</Button>}
         />
       </div>
     )
@@ -190,6 +194,6 @@ export function shouldApplyStudioWorkspaceDisplayTitle(
   title: string,
   displayTitle: string
 ): boolean {
-  const isDefaultTitle = title === 'Right-Hand · 未命名作品' || title === 'Right-Hand Studio · 未命名作品'
+  const isDefaultTitle = STUDIO_LEGACY_DEFAULT_WORKSPACE_TITLES.some((defaultTitle) => defaultTitle === title)
   return studioMode === 'free' && hydrated && isDefaultTitle && Boolean(displayTitle)
 }

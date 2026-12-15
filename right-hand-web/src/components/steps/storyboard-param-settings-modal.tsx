@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import { Button, Image, Modal } from 'antd'
 import { CloseOutlined } from '@ant-design/icons'
@@ -14,7 +15,7 @@ import {
 } from '@/utils/storyboard-prompt-asset-ref'
 import {
   buildGridItems,
-  categoryDefaultNames,
+  categoryDefaultNameKeys,
   cloneList,
   computeDraftPromptAssets,
   createEmptyParamSettingsDraft,
@@ -82,17 +83,18 @@ export interface StoryboardParamSettingsModalHandle {
 }
 
 const uploadCategories = [
-  { key: 'scene' as const, label: '导入场景' },
-  { key: 'character' as const, label: '导入角色' },
-  { key: 'prop' as const, label: '导入道具' },
-  { key: 'pose' as const, label: '导入姿态图' },
-  { key: 'expression' as const, label: '导入表情图' },
-  { key: 'effect' as const, label: '导入特效图' },
-  { key: 'draft' as const, label: '导入手绘图' }
+  { key: 'scene' as const, label: 'components.steps.storyboard.param.settings.modal.f0b8b843' },
+  { key: 'character' as const, label: 'components.steps.storyboard.param.settings.modal.32869c19' },
+  { key: 'prop' as const, label: 'components.steps.storyboard.param.settings.modal.f88568e2' },
+  { key: 'pose' as const, label: 'components.steps.storyboard.param.settings.modal.9dec356b' },
+  { key: 'expression' as const, label: 'components.steps.storyboard.param.settings.modal.22480535' },
+  { key: 'effect' as const, label: 'components.steps.storyboard.param.settings.modal.ef67003f' },
+  { key: 'draft' as const, label: 'components.steps.storyboard.param.settings.modal.d38cd072' }
 ]
 
 export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsModalHandle, Props>(
   function StoryboardParamSettingsModal(props, ref) {
+  const translate = useTranslation()
     const {
       open,
       mode,
@@ -120,7 +122,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
       mode === 'storyboard' || mode === 'imageToVideo' || mode === 'storyboardVideo'
 
     const draftPromptAssetsOf = (d: ParamSettingsDraftState): PromptAssetItem[] =>
-      computeDraftPromptAssets(propsRef.current.mode, d, propsRef.current.extraPromptAssets ?? [])
+      computeDraftPromptAssets(propsRef.current.mode, d, propsRef.current.extraPromptAssets ?? [], translate)
 
     function findPromptAssetForGridItem(
       item: GridImageItem,
@@ -139,7 +141,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
       const ids = extractReferencedAssetIdsFromHtml(propsRef.current.prompt ?? '')
       if (!ids.size) return new Set()
       const keys = new Set<string>()
-      for (const item of buildGridItems(propsRef.current.mode, d)) {
+      for (const item of buildGridItems(propsRef.current.mode, d, translate)) {
         const assetId = String(item.img?.id ?? '')
         if (assetId && ids.has(assetId)) keys.add(item.key)
       }
@@ -222,7 +224,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
       if (open) initDraftFromProps()
     }, [open])
 
-    const allGridImages = buildGridItems(mode, draft)
+    const allGridImages = buildGridItems(mode, draft, translate)
 
     function onImportClick(type: AssetCategoryKey) {
       onOpenSelectModal?.(type)
@@ -294,7 +296,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
         title:
           item.title ||
           item.name ||
-          `${categoryDefaultNames[type === 'other' ? 'pose' : type] || '参考'}`
+          `${translate(categoryDefaultNameKeys[type === 'other' ? 'pose' : type]) || translate('components.steps.storyboard.param.settings.modal.2fc12261')}`
       }))
       if (type === 'scene') {
         patchDraft({ sceneImages: [...draftRef.current.sceneImages, ...list] })
@@ -307,7 +309,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
       }
 
       const newAssets: PromptAssetItem[] = []
-      const gridItems = buildGridItems(propsRef.current.mode, draftRef.current)
+      const gridItems = buildGridItems(propsRef.current.mode, draftRef.current, translate)
       for (const img of list) {
         const assetId = String(img.id)
         const gridItem = gridItems.find((g) => String(g.img?.id) === assetId)
@@ -330,7 +332,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
         id: item.id || `ref-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
         url: item.url || item.thumbnail,
         thumbnail: item.thumbnail || item.url,
-        title: item.title || item.name || '参考图'
+        title: item.title || item.name || translate('components.steps.storyboard.param.settings.modal.044b17cd')
       }))
       if (propsRef.current.mode === 'storyboardVideo') {
         const referenceImages = list.slice(0, 1)
@@ -425,21 +427,19 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
       >
         <div className="spsm-inner">
           <header className="spsm-header">
-            <h2 className="spsm-title">灵感空间</h2>
-            <button type="button" className="spsm-close" aria-label="关闭" onClick={handleCancel}>
+            <h2 className="spsm-title">{translate('components.steps.storyboard.param.settings.modal.83ca69d8')}</h2>
+            <button type="button" className="spsm-close" aria-label={translate('components.steps.storyboard.param.settings.modal.5d549bfd')} onClick={handleCancel}>
               <CloseOutlined />
             </button>
           </header>
 
           <div className="spsm-body">
-            undefined
             <aside className="spsm-left">
-              undefined
               {mode === 'storyboardVideo' ? (
                 <div className="spsm-upload-row">
                   <button type="button" className="spsm-upload-btn" onClick={() => onImportReference?.()}>
                     <img src={dialogAddIcon} alt="" />
-                    <div>导入参考图</div>
+                    <div>{translate('components.steps.storyboard.param.settings.modal.3a7b7e08')}</div>
                   </button>
                 </div>
               ) : (
@@ -447,7 +447,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                   {mode === 'storyboard' && onImportReference ? <button
                     type="button" className="spsm-upload-btn" onClick={onImportReference}>
                     <img src={dialogAddIcon} alt="" />
-                    <div>导入图片</div>
+                    <div>{translate('components.steps.storyboard.param.settings.modal.e2ab9353')}</div>
                   </button> : null}
                   {uploadCategories.map((cat) => (
                     <button
@@ -457,7 +457,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                       onClick={() => onImportClick(cat.key)}
                     >
                       <img src={dialogAddIcon} alt="" />
-                      <div>{cat.label}</div>
+                      <div>{translate(cat.label)}</div>
                     </button>
                   ))}
                 </div>
@@ -502,7 +502,7 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                           <button
                             type="button"
                             className="spsm-grid-remove"
-                            title="移除"
+                            title={translate('components.steps.storyboard.param.settings.modal.cde7cc12')}
                             onClick={(e) => {
                               e.stopPropagation()
                               removeGridItem(item)
@@ -516,13 +516,12 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
                   </div>
                 ) : (
                   <div className="spsm-grid-empty">
-                    <span>暂无图片，请点击上方按钮导入</span>
+                    <span>{translate('components.steps.storyboard.param.settings.modal.14a4a128')}</span>
                   </div>
                 )}
               </div>
             </aside>
 
-            undefined
             <aside className="spsm-right">
               <div
                 className={
@@ -553,11 +552,10 @@ export const StoryboardParamSettingsModal = forwardRef<StoryboardParamSettingsMo
 
           <footer className="spsm-footer">
             <Button className="spsm-btn-cancel" onClick={handleCancel}>
-              <span className="text-gradient">取消</span>
+              <span className="text-gradient">{translate('components.steps.storyboard.param.settings.modal.000894d0')}</span>
             </Button>
             <Button type="primary" className="spsm-btn-ok" onClick={handleConfirm}>
-              确定
-            </Button>
+              {translate('components.steps.storyboard.param.settings.modal.276b46df')}</Button>
           </footer>
         </div>
       </Modal>

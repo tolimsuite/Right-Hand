@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { CanvasNode as StudioCanvasNode } from "@/types"
 import { useStudioFlowStoryboardImageActions } from '@/hooks/studio/use-flow-storyboard-image-actions'
 import { useUiStore as useStudioUiStore } from "@/stores/canvas/ui"
@@ -26,6 +27,7 @@ export function StudioFlowStoryboardComposer({ node }: { node: StudioCanvasNode 
 }
 
 function StudioFlowStoryboardScriptComposer({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const { message } = App.useApp()
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const runtime = useStudioFlowRuntime()
@@ -49,12 +51,12 @@ function StudioFlowStoryboardScriptComposer({ node }: { node: StudioCanvasNode }
       store.updateFormData({
         storyboardScript: { ...store.formData.storyboardScript, panels }
       })
-      message.success('分镜脚本已保存到本地工作区')
+      message.success(translate('components.studio.flow.composer.studio.flow.storyboard.composer.eff655b9'))
       return true
     }
     const storyboardId = Number(node.data.flowBinding?.serverId ?? node.data.storyboardId)
     if (!Number.isFinite(storyboardId) || storyboardId <= 0) {
-      message.warning('未绑定服务端分镜')
+      message.warning(translate('components.studio.flow.composer.studio.flow.storyboard.composer.418d2c0d'))
       return false
     }
     const scopeKey = useStudioUiStore.getState().scopeKey
@@ -76,10 +78,10 @@ function StudioFlowStoryboardScriptComposer({ node }: { node: StudioCanvasNode }
           storyboardScript: { ...store.formData.storyboardScript, panels }
         })
         await runtime?.refresh({ taskIntent: 'read' })
-        message.success('分镜脚本已保存')
+        message.success(translate('components.studio.flow.composer.studio.flow.storyboard.composer.3841a861'))
         return true
       } catch (error) {
-        message.error(error instanceof Error ? error.message : '分镜脚本保存失败')
+        message.error(error instanceof Error ? error.message : translate('components.studio.flow.composer.studio.flow.storyboard.composer.25c50612'))
         return false
       }
     })
@@ -90,14 +92,14 @@ function StudioFlowStoryboardScriptComposer({ node }: { node: StudioCanvasNode }
       <StudioFlowComposerHeader
         node={node}
         subtitle={localOnly
-          ? '分镜脚本 · 本地工作区'
+          ? translate('components.studio.flow.composer.studio.flow.storyboard.composer.c7e7e0b0')
           : skipImage
-            ? '分镜脚本 · 手动编辑后保存'
-            : '分镜脚本 · 可编辑，出图请选中右侧分镜图节点'}
+            ? translate('components.studio.flow.composer.studio.flow.storyboard.composer.bf07f051')
+            : translate('components.studio.flow.composer.studio.flow.storyboard.composer.d764ae01')}
       />
       <StudioComposerFrame
         node={node}
-        placeholder="编辑分镜脚本，Enter 保存到当前镜头"
+        placeholder={translate('components.studio.flow.composer.studio.flow.storyboard.composer.465bdf87')}
         submitDisabledReason={null}
         onSubmit={saveScript}
       />
@@ -106,6 +108,7 @@ function StudioFlowStoryboardScriptComposer({ node }: { node: StudioCanvasNode }
 }
 
 function StudioFlowStoryboardImageComposer({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const actions = useStudioFlowStoryboardImageActions(node)
   const sceneCode = resolveStudioComposerGenSceneCode(node.data)
@@ -114,11 +117,11 @@ function StudioFlowStoryboardImageComposer({ node }: { node: StudioCanvasNode })
     <div className="studio-flow-composer nodrag nowheel">
       <StudioFlowComposerHeader
         node={node}
-        subtitle="分镜图 · 选中后直接出图，不经 AI 编辑"
+        subtitle={translate('components.studio.flow.composer.studio.flow.storyboard.composer.d292d4b2')}
       />
       <StudioComposerFrame
         node={node}
-        placeholder="确认分镜图提示词后发送，即可生成当前镜头画面"
+        placeholder={translate('components.studio.flow.composer.studio.flow.storyboard.composer.935a99f3')}
         submitDisabledReason={actions.submitDisabledReason}
         resolveBillingRequest={actions.resolveBillingRequest}
         onSubmit={actions.regenerate}
@@ -146,7 +149,7 @@ function StudioFlowStoryboardImageComposer({ node }: { node: StudioCanvasNode })
               onChange={(generationOptions) => updateNodeData(node.id, { generationOptions })}
             />
             <StudioComposerChip
-              label={node.data.mediaUrl ? '重新出图' : '生成分镜图'}
+              label={node.data.mediaUrl ? translate('components.studio.flow.composer.studio.flow.storyboard.composer.eb89340d') : translate('components.studio.flow.composer.studio.flow.storyboard.composer.d445acb5')}
               arrow={false}
               disabled={Boolean(actions.submitDisabledReason)}
               title={actions.submitDisabledReason ?? undefined}

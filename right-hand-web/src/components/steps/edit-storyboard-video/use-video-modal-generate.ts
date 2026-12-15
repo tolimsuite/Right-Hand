@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import {
 captureCreationLiveGenScope,
@@ -33,6 +34,7 @@ import { formatTaskSseLiveText } from '@/utils/task-sse-progress-text'
 import type { VideoModalCtx,VideoModalGenerateApi,VideoTaskKind } from './types'
 
 export function useVideoModalGenerate(ctx: VideoModalCtx): void {
+  const translate = useTranslation()
   async function runStoryboardVideoGenerateForScene(
     sceneIdx: number,
     opts: {
@@ -71,7 +73,7 @@ export function useVideoModalGenerate(ctx: VideoModalCtx): void {
           ctx.defaultVideoProgressTextForTaskKind(opts.taskKind)
       )
     } else {
-      ctx.videoGenerateProgressText.set(opts.progressSubmit || '分镜视频提交中…')
+      ctx.videoGenerateProgressText.set(opts.progressSubmit || translate('components.steps.edit.storyboard.video.use.video.modal.generate.d8b07b99'))
     }
     ctx.ensureGeneratingPlaceholderVideo(sceneIdx)
 
@@ -188,7 +190,7 @@ export function useVideoModalGenerate(ctx: VideoModalCtx): void {
       if (!result.ok) {
         if (!opts.silentComplete) {
           message.error(
-            'errorMessage' in result ? result.errorMessage || '视频生成失败' : '视频生成失败'
+            'errorMessage' in result ? result.errorMessage || translate('components.steps.edit.storyboard.video.use.video.modal.generate.574ce1f3') : translate('components.steps.edit.storyboard.video.use.video.modal.generate.574ce1f3')
           )
         }
         ctx.clearModalStoryboardVideoLoadingUi(storyboardId, sceneIdx, opts.taskKind)
@@ -204,7 +206,7 @@ export function useVideoModalGenerate(ctx: VideoModalCtx): void {
         ctx.applyTerminalVideoItemsToScene(sceneIdx, result.data)
       }
       if (!opts.silentComplete) {
-        message.success('视频生成完成')
+        message.success(translate('components.steps.edit.storyboard.video.use.video.modal.generate.d1ded49e'))
       }
     } catch (e: unknown) {
       if (!matchesCreationLiveGenScope(taskScope)) {

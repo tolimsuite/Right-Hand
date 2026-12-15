@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Button, InputNumber, Select, Slider } from 'antd'
 import { RotateLeftOutlined } from '@ant-design/icons'
 import type {
@@ -35,7 +36,8 @@ export interface DirectorCameraConfigurationValue {
   aimObjectId?: string
 }
 
-const CAMERA_MOTION_HINT = '监视器拖动只旋转拍摄方向，机位 XYZ 保持固定；滚轮调整视野并同步焦距。'
+const CAMERA_MOTION_HINT_KEY = 'components.studio.director.director.camera.configuration.92e546eb'
+const APERTURE_LABEL_PREFIX = 'f/'
 
 export function DirectorCameraConfiguration({
   value,
@@ -54,13 +56,20 @@ export function DirectorCameraConfiguration({
   motionPreview?: { sceneId: string; cameraId: string }
   onChange: (value: DirectorCameraConfigurationValue) => void
 }) {
+  const translate = useTranslation()
   const lens = normalizeDirectorLensSpec(value.lens)
   const body = findDirectorCameraBody(lens.cameraBody)
   const series = findDirectorLensSeries(lens.lensSeries)
   const orientation = resolveDirectorCameraOrientation(value.camera)
   const sensorOptions = DIRECTOR_SENSOR_FORMATS
     .filter((item) => body.sensorFormats.includes(item.id))
-    .map((item) => ({ value: item.id, label: `${item.label} · ${item.sensorWidthMm}mm` }))
+    .map((item) => ({
+      value: item.id,
+      label: translate('components.studio.director.director.camera.configuration.7c266750', {
+        p0: item.label,
+        p1: item.sensorWidthMm
+      })
+    }))
   const focalLengths = series.focalLengths.includes(lens.focalLengthMm)
     ? series.focalLengths
     : [lens.focalLengthMm, ...series.focalLengths]
@@ -98,20 +107,20 @@ export function DirectorCameraConfiguration({
 
   return (
     <div className={`director-camera-config${disabled ? ' is-locked' : ''}`}>
-      <section className="director-control-section director-control-section--flat" aria-label="机位属性">
+      <section className="director-control-section director-control-section--flat" aria-label={translate('components.studio.director.director.camera.configuration.76a012e3')}>
         <div className="director-section-title">
           <div className="director-camera-config__heading">
-            {showTitle ? <strong>机位属性</strong> : null}
-            <span>拍摄系统与光学参数</span>
+            {showTitle ? <strong>{translate('components.studio.director.director.camera.configuration.76a012e3')}</strong> : null}
+            <span>{translate('components.studio.director.director.camera.configuration.00d7dcb7')}</span>
           </div>
           <em className="director-camera-config__fov">FOV {value.camera.fov.toFixed(1)}°</em>
         </div>
 
-        <div className="director-camera-config__grid" role="group" aria-label="光学参数">
+        <div className="director-camera-config__grid" role="group" aria-label={translate('components.studio.director.director.camera.configuration.dc00994f')}>
           <label className="director-camera-config__cell">
-            <span>摄像机</span>
+            <span>{translate('components.studio.director.director.camera.configuration.aff2006a')}</span>
             <Select
-              aria-label="摄像机"
+              aria-label={translate('components.studio.director.director.camera.configuration.aff2006a')}
               size="small"
               disabled={disabled}
               value={lens.cameraBody ?? 'digital-cinema'}
@@ -120,9 +129,9 @@ export function DirectorCameraConfiguration({
             />
           </label>
           <label className="director-camera-config__cell">
-            <span>镜头系列</span>
+            <span>{translate('components.studio.director.director.camera.configuration.0e23ccf2')}</span>
             <Select
-              aria-label="镜头系列"
+              aria-label={translate('components.studio.director.director.camera.configuration.0e23ccf2')}
               size="small"
               disabled={disabled}
               value={lens.lensSeries ?? 'cine-prime'}
@@ -131,36 +140,38 @@ export function DirectorCameraConfiguration({
             />
           </label>
           <label className="director-camera-config__cell">
-            <span>焦距</span>
+            <span>{translate('components.studio.director.director.camera.configuration.14b4f7f1')}</span>
             <Select
-              aria-label="焦距"
+              aria-label={translate('components.studio.director.director.camera.configuration.14b4f7f1')}
               size="small"
               disabled={disabled}
               value={lens.focalLengthMm}
               options={focalLengths.map((item, index) => ({
                 value: item,
-                label: `${item}mm${index === 0 && !series.focalLengths.includes(item) ? ' · 当前视角' : ''}`,
+                label: index === 0 && !series.focalLengths.includes(item)
+                  ? translate('components.studio.director.director.camera.configuration.251b9d89', { p0: item })
+                  : `${item}mm`,
               }))}
               onChange={(focalLengthMm) => commitLens({ ...lens, focalLengthMm: Number(focalLengthMm) })}
             />
           </label>
           <label className="director-camera-config__cell">
-            <span>光圈</span>
+            <span>{translate('components.studio.director.director.camera.configuration.6beea392')}</span>
             <Select
-              aria-label="光圈"
+              aria-label={translate('components.studio.director.director.camera.configuration.6beea392')}
               size="small"
               disabled={disabled}
               value={lens.apertureF ?? series.defaultAperture}
-              options={series.apertures.map((item) => ({ value: item, label: `f/${item}` }))}
+              options={series.apertures.map((item) => ({ value: item, label: `${APERTURE_LABEL_PREFIX}${item}` }))}
               onChange={(apertureF) => commitLens({ ...lens, apertureF: Number(apertureF) })}
             />
           </label>
         </div>
 
         <label className="director-field">
-          <span>画幅设置</span>
+          <span>{translate('components.studio.director.director.camera.configuration.a7ca6953')}</span>
           <Select
-            aria-label="画幅设置"
+            aria-label={translate('components.studio.director.director.camera.configuration.a7ca6953')}
             size="small"
             disabled={disabled}
             value={lens.bodyName}
@@ -171,36 +182,39 @@ export function DirectorCameraConfiguration({
 
         <dl className="director-camera-config__specs">
           <div>
-            <dt>最高画质</dt>
+            <dt>{translate('components.studio.director.director.camera.configuration.483f4cb2')}</dt>
             <dd>{body.maxResolution}</dd>
           </div>
           <div>
-            <dt>帧率</dt>
+            <dt>{translate('components.studio.director.director.camera.configuration.11f59408')}</dt>
             <dd>{body.frameRate}</dd>
           </div>
           <div>
-            <dt>原生感光度</dt>
+            <dt>{translate('components.studio.director.director.camera.configuration.75122e4c')}</dt>
             <dd>{body.nativeIso}</dd>
           </div>
           <div>
-            <dt>镜头卡口</dt>
+            <dt>{translate('components.studio.director.director.camera.configuration.3deccda0')}</dt>
             <dd>{body.mount}</dd>
           </div>
-          <p>{body.summary} · {series.summary}</p>
+          <p>{translate('components.studio.director.director.camera.configuration.475e8654', {
+            p0: body.summary,
+            p1: series.summary
+          })}</p>
         </dl>
       </section>
 
-      <section className="director-control-section director-control-section--flat" aria-label="位置与朝向">
+      <section className="director-control-section director-control-section--flat" aria-label={translate('components.studio.director.director.camera.configuration.bde6801b')}>
         <div className="director-section-title">
           <div className="director-camera-config__heading">
-            <strong>位置与朝向</strong>
-            <span>机身坐标与拍摄方向独立控制</span>
+            <strong>{translate('components.studio.director.director.camera.configuration.bde6801b')}</strong>
+            <span>{translate('components.studio.director.director.camera.configuration.b41b5017')}</span>
           </div>
-          <span className="director-camera-config__unit">单位：m / °</span>
+          <span className="director-camera-config__unit">{translate('components.studio.director.director.camera.configuration.16cd4805')}</span>
         </div>
 
-        <div className="director-vector-control" aria-label="机位坐标">
-          <span>机位坐标</span>
+        <div className="director-vector-control" aria-label={translate('components.studio.director.director.camera.configuration.fdad978f')}>
+          <span>{translate('components.studio.director.director.camera.configuration.fdad978f')}</span>
           {(['X', 'Y', 'Z'] as const).map((axis, index) => (
             <label key={axis}>
               {axis}
@@ -208,7 +222,7 @@ export function DirectorCameraConfiguration({
                 size="small"
                 step={0.1}
                 precision={2}
-                aria-label={`位置 ${axis}`}
+                aria-label={translate('components.studio.director.director.camera.configuration.4d56b600', { p0: (axis) ?? '' })}
                 value={value.camera.position[index]}
                 disabled={disabled}
                 onChange={(next) => patchPosition(index, next)}
@@ -217,17 +231,17 @@ export function DirectorCameraConfiguration({
           ))}
         </div>
 
-        <OrientationControl label="水平" value={orientation.yaw} min={-180} max={180} disabled={disabled} onChange={(next) => patchOrientation('yaw', next)} />
-        <OrientationControl label="俯仰" value={orientation.pitch} min={-89} max={89} disabled={disabled} onChange={(next) => patchOrientation('pitch', next)} />
-        <OrientationControl label="横滚" value={orientation.roll} min={-180} max={180} disabled={disabled} onChange={(next) => patchOrientation('roll', next)} />
+        <OrientationControl label={translate('components.studio.director.director.camera.configuration.03f2332c')} value={orientation.yaw} min={-180} max={180} disabled={disabled} onChange={(next) => patchOrientation('yaw', next)} />
+        <OrientationControl label={translate('components.studio.director.director.camera.configuration.57672efd')} value={orientation.pitch} min={-89} max={89} disabled={disabled} onChange={(next) => patchOrientation('pitch', next)} />
+        <OrientationControl label={translate('components.studio.director.director.camera.configuration.fd8ad13d')} value={orientation.roll} min={-180} max={180} disabled={disabled} onChange={(next) => patchOrientation('roll', next)} />
 
         <label className="director-field">
-          <span>看向场景对象</span>
+          <span>{translate('components.studio.director.director.camera.configuration.4a0fa9b3')}</span>
           <Select
-            aria-label="看向对象"
+            aria-label={translate('components.studio.director.director.camera.configuration.37cffd3c')}
             size="small"
             allowClear
-            placeholder="选择对象"
+            placeholder={translate('components.studio.director.director.camera.configuration.d97b355d')}
             disabled={disabled}
             value={value.aimObjectId}
             options={objects.map((item) => ({ value: item.id, label: item.name }))}
@@ -236,7 +250,7 @@ export function DirectorCameraConfiguration({
         </label>
 
         <p className="director-field__hint">
-          {motionPreview ? <CameraMotionHint {...motionPreview} /> : CAMERA_MOTION_HINT}
+          {motionPreview ? <CameraMotionHint {...motionPreview} /> : translate(CAMERA_MOTION_HINT_KEY)}
         </p>
       </section>
     </div>
@@ -244,12 +258,13 @@ export function DirectorCameraConfiguration({
 }
 
 function CameraMotionHint({ sceneId, cameraId }: { sceneId: string; cameraId: string }) {
-  const hint = useDirectorCameraPreviewStore((state) => {
-    if (state.sceneId !== sceneId || state.cameraId !== cameraId || !state.camera) return CAMERA_MOTION_HINT
-    const { yaw, pitch } = resolveDirectorCameraOrientation(state.camera)
-    return `实时取景 · 水平 ${yaw.toFixed(0)}° · 俯仰 ${pitch.toFixed(0)}° · FOV ${state.camera.fov.toFixed(1)}°`
-  })
-  return hint
+  const translate = useTranslation()
+  const camera = useDirectorCameraPreviewStore((state) =>
+    state.sceneId === sceneId && state.cameraId === cameraId ? state.camera : null
+  )
+  if (!camera) return translate(CAMERA_MOTION_HINT_KEY)
+  const { yaw, pitch } = resolveDirectorCameraOrientation(camera)
+  return translate('components.studio.director.director.camera.configuration.e7b3d8f8', { p0: (yaw.toFixed(0)) ?? '', p1: (pitch.toFixed(0)) ?? '', p2: (camera.fov.toFixed(1)) ?? '' })
 }
 
 function OrientationControl({
@@ -267,13 +282,14 @@ function OrientationControl({
   disabled: boolean
   onChange: (value: number | null) => void
 }) {
+  const translate = useTranslation()
   return (
     <div className="director-camera-config__orient">
       <span>{label}</span>
       <Button
         type="text"
         size="small"
-        aria-label={`重置${label}`}
+        aria-label={translate('components.studio.director.director.camera.configuration.d46244ad', { p0: (label) ?? '' })}
         icon={<RotateLeftOutlined />}
         disabled={disabled || value === 0}
         onClick={() => onChange(0)}

@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { Button, Input, Switch, message } from 'antd'
 import { CopyOutlined, DeleteOutlined } from '@ant-design/icons'
 import SettingSelectField from '../setting-select-field'
@@ -30,16 +31,17 @@ interface Props {
 function copyDraftText(text: string) {
   if (!text) return
   navigator.clipboard.writeText(text)
-  message.success('已复制')
+  message.success(translateGlobal('components.steps.storyboard.param.settings.param.settings.right.panel.b975768e'))
 }
 
 function copyDraftHtml(html: string) {
   if (!htmlPlainTextLength(html)) return
   navigator.clipboard.writeText(html)
-  message.success('已复制')
+  message.success(translateGlobal('components.steps.storyboard.param.settings.param.settings.right.panel.b975768e'))
 }
 
 export function ParamSettingsRightPanel({ mode, draft, dict, onPatchDraft }: Props) {
+  const translate = useTranslation()
   const draftI2vPrimaryReference = (() => {
     const first = draft.i2vReferenceImages[0]
     if (!first?.url && !first?.thumbnail) return null
@@ -49,30 +51,29 @@ export function ParamSettingsRightPanel({ mode, draft, dict, onPatchDraft }: Pro
   if (mode === 'storyboardVideo') {
     return (
       <>
-        <div className="spsm-readonly-hint">右侧内容仅支持多参生视频</div>
+        <div className="spsm-readonly-hint">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.436b9b4f')}</div>
         <div className="spsm-readonly-block">
           <div className="spsm-field">
             <div className="spsm-switch-row">
               <div className="spsm-switch-label">
                 <span className="spsm-dot" />
-                九宫格多机位
-              </div>
+                {translate('components.steps.storyboard.param.settings.param.settings.right.panel.6edce571')}</div>
               <Switch checked={draft.nineGridEnabled} disabled={true} size="small" />
             </div>
           </div>
           <div className="spsm-field">
-            <div className="spsm-field-title">镜头运动</div>
+            <div className="spsm-field-title">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.978d39c4')}</div>
             <SettingSelectField
               modelValue={draft.selectedCameraMovement}
               options={dict.cameraMovementOptions}
-              placeholder="请选择镜头运动"
-              panelTitle="选择镜头运动"
+              placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.e816841e')}
+              panelTitle={translate('components.steps.storyboard.param.settings.param.settings.right.panel.5fd6fb32')}
               open={false}
             />
             <div className="spsm-textarea-wrap">
               <Input
                 value={draft.cameraMovementDesc}
-                placeholder="请输入镜头运动描述"
+                placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.9b80c0cb')}
                 className="spsm-input-actions"
                 disabled
                 readOnly
@@ -80,12 +81,12 @@ export function ParamSettingsRightPanel({ mode, draft, dict, onPatchDraft }: Pro
             </div>
           </div>
           <div className="spsm-field">
-            <div className="spsm-field-title">特殊拍摄手法</div>
+            <div className="spsm-field-title">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.92c9b568')}</div>
             <SettingSelectField
               modelValue={draft.selectedShootingTechnique}
               options={dict.shootingTechniqueOptions}
-              placeholder="请选择特殊拍摄手法"
-              panelTitle="选择特殊拍摄手法"
+              placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.8d09e888')}
+              panelTitle={translate('components.steps.storyboard.param.settings.param.settings.right.panel.f77e67b0')}
               open={false}
             />
           </div>
@@ -101,8 +102,7 @@ export function ParamSettingsRightPanel({ mode, draft, dict, onPatchDraft }: Pro
           <div className="spsm-switch-row">
             <div className="spsm-switch-label">
               <span className="spsm-dot" />
-              九宫格多机位
-            </div>
+              {translate('components.steps.storyboard.param.settings.param.settings.right.panel.6edce571')}</div>
             <Switch
               checked={draft.i2vNineGridEnabled}
               onChange={(v) => onPatchDraft({ i2vNineGridEnabled: v })}
@@ -112,13 +112,13 @@ export function ParamSettingsRightPanel({ mode, draft, dict, onPatchDraft }: Pro
           </div>
         </div>
         <div className="spsm-field">
-          <div className="spsm-field-title">镜头运动</div>
+          <div className="spsm-field-title">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.978d39c4')}</div>
           <SettingSelectField
             modelValue={draft.i2vSelectedCameraMovement}
             onModelValueChange={(v) => onPatchDraft({ i2vSelectedCameraMovement: v })}
             options={dict.cameraMovementOptions}
-            placeholder="请选择镜头运动"
-            panelTitle="选择镜头运动"
+            placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.e816841e')}
+            panelTitle={translate('components.steps.storyboard.param.settings.param.settings.right.panel.5fd6fb32')}
             open={draft.i2vActiveVideoSettingKey === 'cameraMovement'}
             onOpenChange={(v) =>
               onPatchDraft({ i2vActiveVideoSettingKey: v ? 'cameraMovement' : null })
@@ -128,7 +128,7 @@ export function ParamSettingsRightPanel({ mode, draft, dict, onPatchDraft }: Pro
             <Input
               value={draft.i2vCameraMovementDesc}
               onChange={(e) => onPatchDraft({ i2vCameraMovementDesc: e.target.value })}
-              placeholder="请输入镜头运动描述"
+              placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.9b80c0cb')}
               className="spsm-input-actions"
               suffix={
                 <>
@@ -152,13 +152,13 @@ export function ParamSettingsRightPanel({ mode, draft, dict, onPatchDraft }: Pro
           </div>
         </div>
         <div className="spsm-field">
-          <div className="spsm-field-title">特殊拍摄手法</div>
+          <div className="spsm-field-title">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.92c9b568')}</div>
           <SettingSelectField
             modelValue={draft.i2vSelectedShootingTechnique}
             onModelValueChange={(v) => onPatchDraft({ i2vSelectedShootingTechnique: v })}
             options={dict.shootingTechniqueOptions}
-            placeholder="请选择特殊拍摄手法"
-            panelTitle="选择特殊拍摄手法"
+            placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.8d09e888')}
+            panelTitle={translate('components.steps.storyboard.param.settings.param.settings.right.panel.f77e67b0')}
             open={draft.i2vActiveVideoSettingKey === 'shootingTechnique'}
             onOpenChange={(v) =>
               onPatchDraft({ i2vActiveVideoSettingKey: v ? 'shootingTechnique' : null })
@@ -172,13 +172,13 @@ export function ParamSettingsRightPanel({ mode, draft, dict, onPatchDraft }: Pro
   return (
     <>
       <div className="spsm-field">
-        <div className="spsm-field-title">构图</div>
+        <div className="spsm-field-title">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.60b805c4')}</div>
         <SettingSelectField
           modelValue={draft.selectedComposition}
           onModelValueChange={(v) => onPatchDraft({ selectedComposition: v })}
           options={dict.compositionOptions}
-          placeholder="请选择构图"
-          panelTitle="选择构图"
+          placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.62654206')}
+          panelTitle={translate('components.steps.storyboard.param.settings.param.settings.right.panel.14a9f765')}
           open={draft.activeSettingKey === 'composition'}
           onOpenChange={(v) => onPatchDraft({ activeSettingKey: v ? 'composition' : null })}
         />
@@ -187,7 +187,7 @@ export function ParamSettingsRightPanel({ mode, draft, dict, onPatchDraft }: Pro
             value={draft.compositionDesc}
             onChange={(v) => onPatchDraft({ compositionDesc: v })}
             minHeight="238px"
-            placeholder="请输入构图描述"
+            placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.730435af')}
           />
           <div className="spsm-textarea-actions">
             <Button type="text" size="small" onClick={() => copyDraftHtml(draft.compositionDesc)}>
@@ -200,73 +200,73 @@ export function ParamSettingsRightPanel({ mode, draft, dict, onPatchDraft }: Pro
         </div>
       </div>
       <div className="spsm-field">
-        <div className="spsm-field-title">景别</div>
+        <div className="spsm-field-title">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.d56da378')}</div>
         <SettingSelectField
           modelValue={draft.selectedShotSize}
           onModelValueChange={(v) => onPatchDraft({ selectedShotSize: v })}
           options={dict.shotSizeOptions}
-          placeholder="请选择景别"
-          panelTitle="选择景别"
+          placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.87646b8d')}
+          panelTitle={translate('components.steps.storyboard.param.settings.param.settings.right.panel.fb5e468f')}
           open={draft.activeSettingKey === 'shotSize'}
           onOpenChange={(v) => onPatchDraft({ activeSettingKey: v ? 'shotSize' : null })}
         />
       </div>
       <div className="spsm-field">
-        <div className="spsm-field-title">拍摄角度</div>
+        <div className="spsm-field-title">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.d8634fd3')}</div>
         <SettingSelectField
           modelValue={draft.selectedCameraAngle}
           onModelValueChange={(v) => onPatchDraft({ selectedCameraAngle: v })}
           options={dict.cameraAngleOptions}
-          placeholder="请选择拍摄角度"
-          panelTitle="选择拍摄角度"
+          placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.2b514581')}
+          panelTitle={translate('components.steps.storyboard.param.settings.param.settings.right.panel.73b0025a')}
           open={draft.activeSettingKey === 'cameraAngle'}
           onOpenChange={(v) => onPatchDraft({ activeSettingKey: v ? 'cameraAngle' : null })}
         />
       </div>
       <div className="spsm-field">
-        <div className="spsm-field-title">镜头焦距</div>
+        <div className="spsm-field-title">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.ebb2a33a')}</div>
         <SettingSelectField
           modelValue={draft.selectedFocalLength}
           onModelValueChange={(v) => onPatchDraft({ selectedFocalLength: v })}
           options={dict.focalLengthOptions}
-          placeholder="请选择镜头焦距"
-          panelTitle="选择镜头焦距"
+          placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.2a307bf2')}
+          panelTitle={translate('components.steps.storyboard.param.settings.param.settings.right.panel.fa72fa7f')}
           open={draft.activeSettingKey === 'focalLength'}
           onOpenChange={(v) => onPatchDraft({ activeSettingKey: v ? 'focalLength' : null })}
         />
       </div>
       <div className="spsm-field">
-        <div className="spsm-field-title">色彩倾向</div>
+        <div className="spsm-field-title">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.2c75f617')}</div>
         <SettingSelectField
           modelValue={draft.selectedColorTone}
           onModelValueChange={(v) => onPatchDraft({ selectedColorTone: v })}
           options={dict.colorToneOptions}
-          placeholder="请选择色彩倾向"
-          panelTitle="选择色彩倾向"
+          placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.c34c371c')}
+          panelTitle={translate('components.steps.storyboard.param.settings.param.settings.right.panel.ef5e4313')}
           open={draft.activeSettingKey === 'colorTone'}
           onOpenChange={(v) => onPatchDraft({ activeSettingKey: v ? 'colorTone' : null })}
         />
       </div>
       <div className="spsm-field">
-        <div className="spsm-field-title">光线</div>
+        <div className="spsm-field-title">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.06f095e9')}</div>
         <SettingSelectField
           modelValue={draft.selectedLighting}
           onModelValueChange={(v) => onPatchDraft({ selectedLighting: v })}
           options={dict.lightingOptions}
-          placeholder="请选择光线"
-          panelTitle="选择光线"
+          placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.220b91db')}
+          panelTitle={translate('components.steps.storyboard.param.settings.param.settings.right.panel.79b025e6')}
           open={draft.activeSettingKey === 'lighting'}
           onOpenChange={(v) => onPatchDraft({ activeSettingKey: v ? 'lighting' : null })}
         />
       </div>
       <div className="spsm-field">
-        <div className="spsm-field-title">摄影技法</div>
+        <div className="spsm-field-title">{translate('components.steps.storyboard.param.settings.param.settings.right.panel.aa39191b')}</div>
         <SettingSelectField
           modelValue={draft.selectedTechnique}
           onModelValueChange={(v) => onPatchDraft({ selectedTechnique: v })}
           options={dict.techniqueOptions}
-          placeholder="请选择摄影技法"
-          panelTitle="选择摄影技法"
+          placeholder={translate('components.steps.storyboard.param.settings.param.settings.right.panel.56daf246')}
+          panelTitle={translate('components.steps.storyboard.param.settings.param.settings.right.panel.30611e63')}
           open={draft.activeSettingKey === 'technique'}
           onOpenChange={(v) => onPatchDraft({ activeSettingKey: v ? 'technique' : null })}
         />

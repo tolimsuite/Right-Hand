@@ -1,3 +1,4 @@
+import { useTranslation } from '@/locales'
 import { AppLoadingIndicator } from '@/components/share/feedback/app-loading-indicator'
 
 interface CreateFlowStepLoadingProps {
@@ -5,16 +6,19 @@ interface CreateFlowStepLoadingProps {
 }
 
 export function CreateFlowStepLoading({
-  label = '正在准备流程页面…'
+  label
 }: CreateFlowStepLoadingProps) {
+  const translate = useTranslation()
+  const resolvedLabel =
+    label ?? translate('components.create.create.flow.shell.create.flow.step.loading.be7cef40')
   return (
     <div
       className="create-step-swap-placeholder"
       role="status"
       aria-live="polite"
-      aria-label={label}
+      aria-label={resolvedLabel}
     >
-      <AppLoadingIndicator label={label} inline />
+      <AppLoadingIndicator label={resolvedLabel} inline />
     </div>
   )
 }

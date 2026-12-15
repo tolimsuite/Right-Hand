@@ -1,3 +1,4 @@
+import { translate as translateGlobal, type Locale } from '@/locales'
 import { message } from 'antd'
 import { useCreationStore } from '@/stores/canvas/creation'
 import { userScriptUpload } from '@/utils/business-api'
@@ -11,6 +12,7 @@ import {
 export interface ImportScriptFilePickerOptions {
   acceptAssetType: 'image' | 'video' | 'media' | 'script' | 'all'
   multiple: boolean
+  locale: Locale
   currentScriptMaxChars?: number
   getProjectId: () => string | null
   getImportEpisodeId: () => number
@@ -49,7 +51,7 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
           if (!urls) return
           urls.forEach((url, index) => {
             const file = imageFiles[index]!
-            const name = file.name.replace(/\.[^/.]+$/, '') || `图片${index + 1}`
+            const name = file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.import.script.import.script.file.select.50be2922', { p0: (index + 1) })
             items.push({
               id: `local-img-${Date.now()}-${index}`,
               type: 'image',
@@ -67,7 +69,7 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
             const file = videoFiles[index]!
             const url = await uploadVideoToOssWithToast(file)
             if (!url) continue
-            const name = file.name.replace(/\.[^/.]+$/, '') || `视频${index + 1}`
+            const name = file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.import.script.import.script.file.select.1ad08bf2', { p0: (index + 1) })
             items.push({
               id: `local-video-${Date.now()}-${index}`,
               type: 'video',
@@ -79,27 +81,27 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
           }
         }
         if (!items.length) {
-          message.error('仅支持导入图片或视频文件')
+          message.error(translateGlobal('components.steps.import.script.import.script.file.select.f511179b'))
           return
         }
         if (!(await opts.emitImportMultiple(items))) return
         opts.closeModal()
-        message.success(`已导入 ${items.length} 项素材`)
+        message.success(translateGlobal('components.steps.import.script.import.script.file.select.893e1ff2', { p0: (items.length) ?? '' }))
         return
       }
       if (opts.acceptAssetType === 'video') {
         const file = files[0]
         if (!file.type.startsWith('video/')) {
-          message.error('仅支持导入视频，请选择视频文件')
+          message.error(translateGlobal('components.steps.import.script.import.script.file.select.7a7a4b7a'))
           return
         }
         const { uploadVideoToOssWithToast } = await import('@/utils/oss-upload')
         const url = await uploadVideoToOssWithToast(file)
         if (!url) return
-        const name = file.name.replace(/\.[^/.]+$/, '') || '视频'
+        const name = file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.import.script.import.script.file.select.f0387568')
         if (!(await opts.emitImport({ type: 'video', url, name, title: name }))) return
         opts.closeModal()
-        message.success('视频已导入')
+        message.success(translateGlobal('components.steps.import.script.import.script.file.select.6a3af0cb'))
         return
       }
       if (opts.acceptAssetType === 'image') {
@@ -107,7 +109,7 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
         for (let i = 0; i < files.length; i++) {
           const file = files[i]
           if (!file.type.startsWith('image/')) {
-            message.warning(`已跳过非图片：${file.name}`)
+            message.warning(translateGlobal('components.steps.import.script.import.script.file.select.32ba1dd3', { p0: (file.name) ?? '' }))
             continue
           }
           imageFiles.push(file)
@@ -119,7 +121,7 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
         const now = new Date().toISOString()
         const items: any[] = urls.map((url, i) => {
           const file = imageFiles[i]!
-          const base = file.name.replace(/\.[^/.]+$/, '') || `图片${i + 1}`
+          const base = file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.import.script.import.script.file.select.50be2922', { p0: (i + 1) })
           return {
             id: `local-img-${Date.now()}-${i}`,
             type: 'image',
@@ -136,7 +138,7 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
           if (!(await opts.emitImport(items[0]))) return
         }
         opts.closeModal()
-        message.success(`已导入 ${items.length} 张图片`)
+        message.success(translateGlobal('components.steps.import.script.import.script.file.select.d360e082', { p0: (items.length) ?? '' }))
         return
       }
       const file = files[0]
@@ -162,16 +164,20 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
             try {
               await assertScriptPlainTextFile(file)
               if (opts.currentScriptMaxChars !== undefined) {
-                if (file.size > 10 * 1024 * 1024) throw new Error('剧本文件不能超过 10MB')
+                if (file.size > 10 * 1024 * 1024) throw new Error(translateGlobal('components.steps.import.script.import.script.file.select.ac3b3ac5'))
                 const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())
                 const charCount = plainPureTextCharCount(text.replace(/<\/?br\s*\/?>/gi, ''))
                 if (charCount > opts.currentScriptMaxChars) {
-                  throw new Error('本集剧本超过 ' + opts.currentScriptMaxChars.toLocaleString('zh-CN') + ' 字')
+                  throw new Error(
+                    translateGlobal('components.steps.import-script-file-select.max-chars', {
+                      p0: opts.currentScriptMaxChars.toLocaleString(opts.locale)
+                    })
+                  )
                 }
               }
             } catch (err: unknown) {
               const errObj = err as { message?: string }
-              message.error(err instanceof TypeError ? '请将剧本另存为 UTF-8 编码的 TXT 文件' : errObj?.message || '内容非文本')
+              message.error(err instanceof TypeError ? translateGlobal('components.steps.import.script.import.script.file.select.33ccb569') : errObj?.message || translateGlobal('components.steps.import.script.import.script.file.select.2dc1aa8f'))
               return
             }
             const importEpisodeId = opts.getImportEpisodeId()
@@ -183,10 +189,10 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
             const html = scriptApiTextToEditorHtml(String(row.originalText ?? ''))
             if (!(await opts.emitImport(html))) return
             opts.closeModal()
-            message.success('剧本上传成功')
+            message.success(translateGlobal('components.steps.import.script.import.script.file.select.36355fba'))
           } catch (err: unknown) {
             const errObj = err as { msg?: string; message?: string }
-            message.error(errObj?.msg || errObj?.message || '剧本上传失败')
+            message.error(errObj?.msg || errObj?.message || translateGlobal('components.steps.import.script.import.script.file.select.97555125'))
           }
           return
         }
@@ -196,7 +202,7 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
           void (async () => {
             if (!(await opts.emitImport(content))) return
             opts.closeModal()
-            message.success('导入成功')
+            message.success(translateGlobal('components.steps.import.script.import.script.file.select.ff69099d'))
           })()
         }
         reader.readAsText(file, 'UTF-8')
@@ -208,7 +214,7 @@ export function openImportScriptFilePicker(opts: ImportScriptFilePickerOptions) 
         void (async () => {
           if (!(await opts.emitImport(content))) return
           opts.closeModal()
-          message.success('导入成功')
+          message.success(translateGlobal('components.steps.import.script.import.script.file.select.ff69099d'))
         })()
       }
       reader.readAsText(file, 'UTF-8')

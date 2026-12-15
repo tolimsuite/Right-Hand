@@ -1,3 +1,4 @@
+import type { MessageParams } from '@/locales'
 import { buildMultiAnglePromptParts } from '@/utils/multi-angle-camera-prompt'
 
 export type MultiAnglePresetId =
@@ -25,25 +26,25 @@ export const DEFAULT_MULTI_ANGLE: StudioMultiAngleValues = {
   promptHint: false
 }
 
-export const MULTI_ANGLE_PRESET_TABS: Array<{ id: MultiAnglePresetId; label: string }> = [
-  { id: 'custom', label: '自定义' },
-  { id: 'fisheye', label: '鱼眼视角' },
-  { id: 'dutch', label: '倾斜视角' },
-  { id: 'frontHigh', label: '正面俯拍' },
-  { id: 'frontLow', label: '正面仰拍' },
-  { id: 'panoramic', label: '全景俯视' },
-  { id: 'back', label: '背面视角' }
+export const MULTI_ANGLE_PRESET_TABS: Array<{ id: MultiAnglePresetId; labelKey: string }> = [
+  { id: 'custom', labelKey: 'components.studio.composer.multi.angle.multi.angle.scene.math.4547aaf5' },
+  { id: 'fisheye', labelKey: 'components.studio.composer.multi.angle.multi.angle.scene.math.222cea23' },
+  { id: 'dutch', labelKey: 'components.studio.composer.multi.angle.multi.angle.scene.math.b97c8704' },
+  { id: 'frontHigh', labelKey: 'components.studio.composer.multi.angle.multi.angle.scene.math.b8cb8349' },
+  { id: 'frontLow', labelKey: 'components.studio.composer.multi.angle.multi.angle.scene.math.07024a24' },
+  { id: 'panoramic', labelKey: 'components.studio.composer.multi.angle.multi.angle.scene.math.5cf16ddd' },
+  { id: 'back', labelKey: 'components.studio.composer.multi.angle.multi.angle.scene.math.a40d24a7' }
 ]
 
 export const MULTI_ANGLE_PRESETS: Record<
   Exclude<MultiAnglePresetId, 'custom'>,
-  Pick<StudioMultiAngleValues, 'horizontal' | 'vertical' | 'focal'> & { promptExtra: string }
+  Pick<StudioMultiAngleValues, 'horizontal' | 'vertical' | 'focal'> & { promptExtra?: string; promptExtraKey?: string }
 > = {
   fisheye: {
     horizontal: 0,
     vertical: 30,
     focal: 9,
-    promptExtra: '极度特写镜头，广角镜头，边缘带有鱼眼畸变效果'
+    promptExtraKey: 'components.studio.composer.multi.angle.multi.angle.scene.math.bf3c7665'
   },
   dutch: {
     horizontal: 45,
@@ -105,13 +106,15 @@ export function cubeRotationFromAngles(horizontalDeg: number, verticalDeg: numbe
   }
 }
 
-export function focalToLabel(focal: number): string {
+type Translate = (key: string, params?: MessageParams) => string
+
+export function focalToLabel(focal: number, translate: Translate): string {
   const f = clampFocal(focal)
-  if (f >= 8.5) return '特写'
-  if (f >= 6.5) return '近景'
-  if (f >= 4) return '中景'
-  if (f >= 2) return '远景'
-  return '全景'
+  if (f >= 8.5) return translate('components.studio.composer.multi.angle.multi.angle.scene.math.8f048c95')
+  if (f >= 6.5) return translate('components.studio.composer.multi.angle.multi.angle.scene.math.5ba2f854')
+  if (f >= 4) return translate('components.studio.composer.multi.angle.multi.angle.scene.math.0a4bddec')
+  if (f >= 2) return translate('components.studio.composer.multi.angle.multi.angle.scene.math.087a1f2a')
+  return translate('components.studio.composer.multi.angle.multi.angle.scene.math.a57551d0')
 }
 
 export function cameraPositionFromAngles(
@@ -144,19 +147,27 @@ export function applyMultiAnglePreset(preset: MultiAnglePresetId): StudioMultiAn
     horizontal: p.horizontal,
     vertical: p.vertical,
     focal: p.focal,
-    promptHint: Boolean(p.promptExtra)
+    promptHint: Boolean(p.promptExtra || p.promptExtraKey)
   }
 }
 
-export function buildStudioMultiAnglePrompt(values: StudioMultiAngleValues): string {
+function resolvePromptExtra(
+  preset: Exclude<MultiAnglePresetId, 'custom'>,
+  translate: Translate
+): string {
+  const extra = MULTI_ANGLE_PRESETS[preset]
+  return extra.promptExtraKey ? translate(extra.promptExtraKey) : extra.promptExtra ?? ''
+}
+
+export function buildStudioMultiAnglePrompt(values: StudioMultiAngleValues, translate: Translate): string {
   const parts = buildMultiAnglePromptParts(values.horizontal, values.vertical, values.focal)
   if (!values.promptHint || values.preset === 'custom') return parts.concat
-  const extra = MULTI_ANGLE_PRESETS[values.preset as Exclude<MultiAnglePresetId, 'custom'>]?.promptExtra
+  const extra = resolvePromptExtra(values.preset, translate)
   if (!extra) return parts.concat
   return `${parts.concat}, ${extra}`
 }
 
-export function presetPromptHint(preset: MultiAnglePresetId): string {
+export function presetPromptHint(preset: MultiAnglePresetId, translate: Translate): string {
   if (preset === 'custom') return ''
-  return MULTI_ANGLE_PRESETS[preset]?.promptExtra ?? ''
+  return resolvePromptExtra(preset, translate)
 }

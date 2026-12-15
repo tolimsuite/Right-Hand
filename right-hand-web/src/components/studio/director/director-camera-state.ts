@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorCamera, DirectorLensSpec, DirectorSceneData } from "@/types"
 import { normalizeDirectorLensSpec } from "@/utils/studio/director-camera-catalog"
 
@@ -13,7 +14,7 @@ export function listDirectorAuthoredCameras(scene: DirectorSceneData) {
   return [
     ...(scene.mainCameraPresent === false ? [] : [{
       id: 'main-camera',
-      name: '主机位',
+      name: translateGlobal('components.studio.director.director.camera.state.bf595450'),
       camera: scene.camera,
       lens: scene.mainCameraLens,
       visible: scene.mainCameraVisible,

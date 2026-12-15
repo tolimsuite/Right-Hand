@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Button, Input, Modal } from 'antd'
 import { CameraOutlined, CheckOutlined } from '@ant-design/icons'
@@ -11,6 +12,8 @@ import { DirectorCameraConfiguration, type DirectorCameraConfigurationValue } fr
 import { createDirectorPreviewFrameClock } from '@/utils/studio/director-preview-frame-clock'
 import { DirectorPrevizRenderer } from './director-previz-renderer'
 import type { DirectorViewportHandle } from './director-viewport'
+import { DIRECTOR_CAMERA_PRESET_LABEL_KEYS } from '@/utils/studio/director-label-keys'
+import { DIRECTOR_CURRENT_VIEW_PRESET_ID } from '@/utils/studio/director-compatibility'
 
 export interface DirectorCameraSetupRequest {
   key: number
@@ -36,14 +39,25 @@ export function DirectorCameraSetupModal({
   onCancel: () => void
   onCreate: (result: DirectorCameraSetupResult) => void
 }) {
+  const translate = useTranslation()
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const sceneRef = useRef(scene)
   const draftRef = useRef<DirectorCameraConfigurationValue | null>(null)
   const aspect = resolveDirectorAspectRatio(scene.aspectRatio) ?? 16 / 9
   const initialLens = createDirectorLensSpecForCamera(request.camera, aspect)
-  const [name, setName] = useState(() => request.preset === '当前视角'
-    ? `机位 ${(scene.cameraBookmarks?.length ?? 0) + 1}`
-    : `${request.preset} ${(scene.cameraBookmarks?.length ?? 0) + 1}`)
+  const [name, setName] = useState(() => {
+    const nextIndex = (scene.cameraBookmarks?.length ?? 0) + 1
+    if (request.preset === DIRECTOR_CURRENT_VIEW_PRESET_ID) {
+      return translate('components.studio.director.director.camera.setup.modal.e7847987', { p0: nextIndex })
+    }
+    const presetLabel = DIRECTOR_CAMERA_PRESET_LABEL_KEYS[request.preset]
+      ? translate(DIRECTOR_CAMERA_PRESET_LABEL_KEYS[request.preset])
+      : request.preset
+    return translate('components.studio.director.director.camera.setup.modal.576b6f2b', {
+      p0: presetLabel,
+      p1: nextIndex
+    })
+  })
   const [draft, setDraft] = useState<DirectorCameraConfigurationValue>(() => ({
     camera: { ...structuredClone(request.camera), fov: directorLensFov(initialLens, aspect), roll: request.camera.roll ?? 0 },
     lens: initialLens,
@@ -84,7 +98,7 @@ export function DirectorCameraSetupModal({
       runtimeRenderer.setInteractionEnabled(true)
       host.append(runtimeRenderer.previewCanvas)
     } catch (error) {
-      setPreviewError(error instanceof Error ? error.message : '当前设备无法初始化机位预览')
+      setPreviewError(error instanceof Error ? error.message : translate('components.studio.director.director.camera.setup.modal.50d45162'))
       return
     }
     let animation = 0
@@ -106,7 +120,7 @@ export function DirectorCameraSetupModal({
           }
         } catch (error) {
           stopped = true
-          setPreviewError(error instanceof Error ? error.message : '机位预览渲染失败')
+          setPreviewError(error instanceof Error ? error.message : translate('components.studio.director.director.camera.setup.modal.26d3bae3'))
         }
       }
       if (!stopped) animation = requestAnimationFrame(tick)
@@ -130,15 +144,14 @@ export function DirectorCameraSetupModal({
       open
       centered
       width="min(1080px, calc(100vw - 32px))"
-      title="摄像机创建"
+      title={translate('components.studio.director.director.camera.setup.modal.39dd0f23')}
       footer={(
         <div className="director-camera-setup__footer">
-          <span>创建后可在机位属性中继续调整</span>
+          <span>{translate('components.studio.director.director.camera.setup.modal.02c20355')}</span>
           <div className="director-camera-setup__actions">
-            <Button aria-label="取消" onClick={onCancel}>取消</Button>
+            <Button aria-label={translate('components.studio.director.director.camera.setup.modal.000894d0')} onClick={onCancel}>{translate('components.studio.director.director.camera.setup.modal.000894d0')}</Button>
             <Button type="primary" icon={<CheckOutlined aria-hidden="true" />} disabled={!name.trim()} onClick={create}>
-              创建机位
-            </Button>
+              {translate('components.studio.director.director.camera.setup.modal.175b3ce7')}</Button>
           </div>
         </div>
       )}
@@ -149,7 +162,7 @@ export function DirectorCameraSetupModal({
       onCancel={onCancel}
     >
       <div className="director-camera-setup">
-        <section className="director-camera-setup__stage" aria-label="机位预览">
+        <section className="director-camera-setup__stage" aria-label={translate('components.studio.director.director.camera.setup.modal.4775583c')}>
           <div className="director-camera-setup__preview">
             <div ref={setHost} className="director-camera-setup__preview-host" />
             <div className="director-camera-setup__crosshair" aria-hidden="true">
@@ -158,7 +171,7 @@ export function DirectorCameraSetupModal({
             </div>
             <div className="director-camera-setup__badge">
               <CameraOutlined />
-              <span>{previewError ? '预览不可用' : previewReady ? '实时取景' : '正在连接场景'}</span>
+              <span>{previewError ? translate('components.studio.director.director.camera.setup.modal.3b782522') : previewReady ? translate('components.studio.director.director.camera.setup.modal.3f502aa1') : translate('components.studio.director.director.camera.setup.modal.dfae2d1a')}</span>
             </div>
             {previewError ? (
               <div className="director-camera-setup__preview-error">{previewError}</div>
@@ -167,24 +180,24 @@ export function DirectorCameraSetupModal({
 
           <div className="director-camera-setup__hint">
             <div>
-              <strong>固定机位试拍</strong>
-              <p>拖动旋转拍摄方向，滚轮调整视野；机位 XYZ 始终保持当前配置。</p>
+              <strong>{translate('components.studio.director.director.camera.setup.modal.d5cdeb6e')}</strong>
+              <p>{translate('components.studio.director.director.camera.setup.modal.40cc2e8a')}</p>
             </div>
             <em>{draft.camera.fov.toFixed(1)}° FOV</em>
           </div>
 
           <label className="director-camera-setup__name">
-            <span>机位名称</span>
+            <span>{translate('components.studio.director.director.camera.setup.modal.78c9ee25')}</span>
             <Input
               value={name}
               maxLength={60}
-              placeholder="输入机位名称"
+              placeholder={translate('components.studio.director.director.camera.setup.modal.ca3feaa3')}
               onChange={(event) => setName(event.target.value)}
             />
           </label>
         </section>
 
-        <aside className="director-camera-setup__sidebar" aria-label="机位参数">
+        <aside className="director-camera-setup__sidebar" aria-label={translate('components.studio.director.director.camera.setup.modal.342240c5')}>
           <DirectorCameraConfiguration
             value={draft}
             objects={scene.objects}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useRef } from 'react'
 import type { ShimmerVideoHandle } from '@/components/share/media/shimmer-video'
@@ -10,6 +11,7 @@ export function useDubbingHeroVideo(options: {
   getPreviewUrl: () => string
   getDownloadName: () => string
 }) {
+  const translate = useTranslation()
   const heroVideoComponentRef = useRef<ShimmerVideoHandle | null>(null)
   const heroVideoPlaying = useMirrored(false)
   const heroVideoMediaReady = useMirrored(false)
@@ -63,7 +65,7 @@ export function useDubbingHeroVideo(options: {
     } catch {
       heroVideoPlaying.set(false)
       videoEl.muted = true
-      message.warning('无法自动播放，请稍后重试')
+      message.warning(translate('components.steps.edit.storyboard.dubbing.use.dubbing.hero.video.4f0df98c'))
     }
   }
 
@@ -93,17 +95,17 @@ export function useDubbingHeroVideo(options: {
       }
       await videoEl.requestFullscreen()
     } catch {
-      message.warning('全屏预览不可用')
+      message.warning(translate('components.steps.edit.storyboard.dubbing.use.dubbing.hero.video.7cad8a00'))
     }
   }
 
   function downloadPreviewVideo() {
     const url = optionsRef.current.getPreviewUrl()
     if (!url) {
-      message.warning('暂无视频可下载')
+      message.warning(translate('components.steps.edit.storyboard.dubbing.use.dubbing.hero.video.fe462855'))
       return
     }
-    void downloadMediaFileWithToast(url, optionsRef.current.getDownloadName(), '视频')
+    void downloadMediaFileWithToast(url, optionsRef.current.getDownloadName(), translate('components.steps.edit.storyboard.dubbing.use.dubbing.hero.video.f0387568'))
   }
 
   return {

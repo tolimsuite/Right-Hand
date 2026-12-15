@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Modal, Select, Tooltip, message } from 'antd'
 import { CloseOutlined, InfoCircleOutlined } from '@ant-design/icons'
@@ -99,7 +100,7 @@ function computeCardList(
     let canSelect = action === 'delete' ? parseServerStoryboardId(panel.id) != null : isAutoPanel
     let disabledTooltip = ''
     if (action === 'delete') {
-      if (!canSelect) disabledTooltip = '该分镜尚未保存到服务器，无法批量删除'
+      if (!canSelect) disabledTooltip = translateGlobal('components.steps.batch.generate.storyboard.modal.79f35613')
     } else {
       if (mode === 'video') {
         if (!isAutoPanel) {
@@ -107,7 +108,7 @@ function computeCardList(
           disabledTooltip = manualStoryboardTooltip('video')
         } else if (!hasStoryboardImage && !skipsStoryboardImageGeneration(projectCreationMode)) {
           canSelect = false
-          disabledTooltip = '需要先生成当前分镜视频对应的分镜图'
+          disabledTooltip = translateGlobal('components.steps.batch.generate.storyboard.modal.825e877e')
         }
       } else if (!isAutoPanel) {
         canSelect = false
@@ -120,7 +121,7 @@ function computeCardList(
       panelIndex: index,
       cover: displayCover,
       coverKind,
-      label: panel.title || `分镜${index + 1}`,
+      label: panel.title || translateGlobal('components.steps.batch.generate.storyboard.modal.46227906', { p0: (index + 1) }),
       canSelect,
       disabledTooltip
     }
@@ -138,6 +139,7 @@ export function BatchGenerateStoryboardModal({
   onOpenChange,
   onConfirm
 }: Props) {
+  const translate = useTranslation()
   const route = useRouteLike()
   const routeRef = useRef(route)
   routeRef.current = route
@@ -244,17 +246,17 @@ export function BatchGenerateStoryboardModal({
     ? title
     : action === 'delete'
       ? mode === 'image'
-        ? '批量删除分镜图'
-        : '批量删除分镜视频'
+        ? translate('components.steps.batch.generate.storyboard.modal.a3e25cea')
+        : translate('components.steps.batch.generate.storyboard.modal.b3cdcdb3')
       : mode === 'image'
-        ? '批量生成分镜图'
-        : '批量生成分镜视频'
+        ? translate('components.steps.batch.generate.storyboard.modal.8d6dd413')
+        : translate('components.steps.batch.generate.storyboard.modal.dd84ad78')
 
   const modalSubtitle =
     action === 'delete'
-      ? '请选择需要删除的分镜，删除后将同步移除对应的分镜脚本、视频和配音'
+      ? translate('components.steps.batch.generate.storyboard.modal.bf4c65e1')
       : mode === 'image'
-        ? '生成结果将更新到分镜图，历史记录可在生图历史中查看'
+        ? translate('components.steps.batch.generate.storyboard.modal.d6ec4659')
         : ''
 
   const effectivePanels = refreshedPanels ?? panels
@@ -425,7 +427,7 @@ export function BatchGenerateStoryboardModal({
     try {
       const loaded = await refreshStoryboardPanelsFromApiForBatchModal(routeRef.current)
       if (!loaded) {
-        message.warning('缺少项目信息，请从「我的作品」打开作品后再操作')
+        message.warning(translate('components.steps.batch.generate.storyboard.modal.7465eb32'))
         return
       }
       setRefreshedPanels(loaded)
@@ -434,7 +436,7 @@ export function BatchGenerateStoryboardModal({
       )
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '刷新分镜列表失败')
+      message.warning(err?.msg || err?.message || translate('components.steps.batch.generate.storyboard.modal.8a0a1440'))
     } finally {
       setListLoadingBoth(false)
     }
@@ -479,15 +481,15 @@ export function BatchGenerateStoryboardModal({
       .map((id) => parseServerStoryboardId(id))
       .filter((sid): sid is number => sid != null)
     if (!selectedStoryboardIds.length) {
-      message.warning('所选分镜尚未保存到服务器')
+      message.warning(translate('components.steps.batch.generate.storyboard.modal.ea33b685'))
       return
     }
     if (action === 'generate' && mode === 'image' && !String(agent || '').trim()) {
-      message.warning('请选择智能体')
+      message.warning(translate('components.steps.batch.generate.storyboard.modal.bac9f814'))
       return
     }
     if (action === 'generate' && mode === 'video' && !String(videoModel || '').trim()) {
-      message.warning('请选择生视频模型')
+      message.warning(translate('components.steps.batch.generate.storyboard.modal.c8d0194f'))
       return
     }
     const soundEffects: 'none' | 'with-sound' = videoConfigShowAudio
@@ -575,10 +577,10 @@ export function BatchGenerateStoryboardModal({
   )
 
   const ratioExplanation = videoModel && projectAspectRatio !== videoAspectRatio
-    ? `项目比例 ${projectAspectRatio} 不受此模型支持，实际使用 ${videoAspectRatio === 'adaptive' ? '自适应' : videoAspectRatio}。${videoAspectRatio === 'adaptive' ? '输出比例跟随首帧图片或输入视频。' : ''}`
-    : videoAspectRatio === 'adaptive' ? '输出比例跟随首帧图片或输入视频。' : ''
+    ? translate('components.steps.batch.generate.storyboard.modal.9da29117', { p0: (projectAspectRatio) ?? '', p1: (videoAspectRatio === 'adaptive' ? translate('components.steps.batch.generate.storyboard.modal.468a17c0') : videoAspectRatio) ?? '', p2: (videoAspectRatio === 'adaptive' ? translate('components.steps.batch.generate.storyboard.modal.4949c99d') : '') ?? '' })
+    : videoAspectRatio === 'adaptive' ? translate('components.steps.batch.generate.storyboard.modal.4949c99d') : ''
   const quoteExplanation = [billingQuoteTextForDisplay(generationQuote.quote), generationQuote.quote?.skuName]
-    .filter(Boolean).join(' · ') || generationQuote.error || (generationQuote.loading ? '正在获取预计费用…' : '请选择分镜以预估费用')
+    .filter(Boolean).join(' · ') || generationQuote.error || (generationQuote.loading ? translate('components.steps.batch.generate.storyboard.modal.872a025a') : translate('components.steps.batch.generate.storyboard.modal.370d0741'))
 
   return (
     <Modal
@@ -602,7 +604,7 @@ export function BatchGenerateStoryboardModal({
           <button
             type="button"
             className="bgsm-close"
-            aria-label="关闭"
+            aria-label={translate('components.steps.batch.generate.storyboard.modal.5d549bfd')}
             disabled={confirmLoading}
             onClick={handleCancel}
           >
@@ -618,19 +620,16 @@ export function BatchGenerateStoryboardModal({
               alt=""
             />
             <span className="bgsm-select-all-text">
-              全选 ({selectedIds.size}/{selectableCount})
-            </span>
+              {translate('components.steps.batch.generate.storyboard.modal.1862e662', { p0: (selectedIds.size) ?? '', p1: (selectableCount) ?? '' })}</span>
           </button>
           {action === 'delete' ? (
             <span className="bgsm-pending bgsm-pending--muted">
-              可选择 ({selectableCount}/{effectivePanels.length})
-            </span>
+              {translate('components.steps.batch.generate.storyboard.modal.d4608bfb', { p0: (selectableCount) ?? '', p1: (effectivePanels.length) ?? '' })}</span>
           ) : mode === 'video' ? (
-            <span className="bgsm-pending">待处理 ({pendingCount})</span>
+            <span className="bgsm-pending">{translate('components.steps.batch.generate.storyboard.modal.8a2e599e', { p0: (pendingCount) ?? '' })}</span>
           ) : (
             <span className="bgsm-pending bgsm-pending--muted">
-              已有图片 ({withImageCount}/{effectivePanels.length})
-            </span>
+              {translate('components.steps.batch.generate.storyboard.modal.0fe3594c', { p0: (withImageCount) ?? '', p1: (effectivePanels.length) ?? '' })}</span>
           )}
         </div>
 
@@ -684,7 +683,7 @@ export function BatchGenerateStoryboardModal({
             {action === 'generate' && mode === 'video' ? (
               <>
                 <div className="bgsm-field bgsm-field--video-model">
-                  <label className="bgsm-label">生视频模型</label>
+                  <label className="bgsm-label">{translate('components.steps.batch.generate.storyboard.modal.7b1529c8')}</label>
                   {videoModelOptions.length ? (
                     <ModelSelectDropdown
                       value={selectedVideoModel}
@@ -695,15 +694,15 @@ export function BatchGenerateStoryboardModal({
                       onSelect={handleSelectVideoModel}
                     />
                   ) : videoModelsLoading ? (
-                    <div className="bgsm-video-model-placeholder">加载中…</div>
+                    <div className="bgsm-video-model-placeholder">{translate('components.steps.batch.generate.storyboard.modal.f54539fd')}</div>
                   ) : (
-                    <div className="bgsm-video-model-placeholder">暂无可用模型</div>
+                    <div className="bgsm-video-model-placeholder">{translate('components.steps.batch.generate.storyboard.modal.0e5c0f55')}</div>
                   )}
                 </div>
                 <div className="bgsm-field bgsm-field--video-param bgsm-video-ratio">
-                  <label className="bgsm-label">画面比例</label>
+                  <label className="bgsm-label">{translate('components.steps.batch.generate.storyboard.modal.565038f3')}</label>
                   <div className="bgsm-readonly bgsm-ratio-value">
-                    <span role="status" aria-live="polite" aria-atomic="true">{videoAspectRatio === 'adaptive' ? '自适应' : videoAspectRatio}</span>
+                    <span role="status" aria-live="polite" aria-atomic="true">{videoAspectRatio === 'adaptive' ? translate('components.steps.batch.generate.storyboard.modal.468a17c0') : videoAspectRatio}</span>
                     {ratioExplanation ? (
                       <Tooltip title={ratioExplanation} trigger={['hover', 'focus', 'click']}>
                         <button type="button" className="bgsm-ratio-info" aria-label={ratioExplanation}>
@@ -715,7 +714,7 @@ export function BatchGenerateStoryboardModal({
                 </div>
                 {videoQualityOptions.length ? (
                   <div className="bgsm-field bgsm-field--video-param">
-                    <label className="bgsm-label">清晰度</label>
+                    <label className="bgsm-label">{translate('components.steps.batch.generate.storyboard.modal.fc11012b')}</label>
                     <Select
                       value={videoQuality}
                       onChange={(v) => setVideoQuality(v)}
@@ -729,7 +728,7 @@ export function BatchGenerateStoryboardModal({
                 ) : null}
                 {videoConfigShowAudio && videoAudioOptions.length ? (
                   <div className="bgsm-field bgsm-field--video-param bgsm-field--video-audio">
-                    <label className="bgsm-label">音频</label>
+                    <label className="bgsm-label">{translate('components.steps.batch.generate.storyboard.modal.4ff8df03')}</label>
                     <Select
                       value={videoAudio}
                       onChange={(v) => setVideoAudio(v)}
@@ -747,12 +746,12 @@ export function BatchGenerateStoryboardModal({
           <div className="bgsm-actions">
             {action === 'generate' && mode === 'video' ? (
               <Tooltip title={quoteExplanation} trigger={['hover', 'focus', 'click']}>
-                <div className="bgsm-fee-value" tabIndex={0} aria-label={`预计费用：${quoteExplanation}`}>
+                <div className="bgsm-fee-value" tabIndex={0} aria-label={translate('components.steps.batch.generate.storyboard.modal.ef1bec07', { p0: (quoteExplanation) ?? '' })}>
                   <BillingQuoteHint
                     quote={generationQuote.quote}
                     loading={generationQuote.loading}
                     error={generationQuote.error}
-                    idleText="选择分镜后显示"
+                    idleText={translate('components.steps.batch.generate.storyboard.modal.30d5354b')}
                     active
                   />
                 </div>
@@ -767,7 +766,7 @@ export function BatchGenerateStoryboardModal({
               />
             )}
             <Button className="bgsm-btn-cancel" disabled={confirmLoading} onClick={handleCancel}>
-              <div className="text-gradient">取消</div>
+              <div className="text-gradient">{translate('components.steps.batch.generate.storyboard.modal.000894d0')}</div>
             </Button>
             <Button
               type="primary"
@@ -777,7 +776,7 @@ export function BatchGenerateStoryboardModal({
               disabled={selectedIds.size === 0 || listLoading || confirmLoading}
               onClick={handleConfirm}
             >
-              {action === 'delete' ? '确定' : '批量生成'}
+              {action === 'delete' ? translate('components.steps.batch.generate.storyboard.modal.276b46df') : translate('components.steps.batch.generate.storyboard.modal.30a90c76')}
             </Button>
           </div>
         </footer>

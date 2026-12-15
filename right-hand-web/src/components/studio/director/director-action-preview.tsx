@@ -1,4 +1,5 @@
 'use client'
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -13,6 +14,7 @@ import {
 import { disposeDirectorObjectTree } from './director-runtime-resources'
 
 export function DirectorActionPreview({ clip }: { clip: DirectorActorActionClip }) {
+  const translate = useTranslation()
   const dirty = useRef(true), restart = useRef(true)
   const host = useRef<HTMLDivElement>(null), live = useRef(clip), [error, setError] = useState('')
   useEffect(() => { live.current = clip; dirty.current = true }, [clip])
@@ -24,7 +26,7 @@ export function DirectorActionPreview({ clip }: { clip: DirectorActorActionClip 
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     } catch {
-      setError('3D预览无法启动，请开启浏览器图形加速')
+      setError(translate('components.studio.director.director.action.preview.cdc98b31'))
       return
     }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
@@ -112,7 +114,7 @@ export function DirectorActionPreview({ clip }: { clip: DirectorActorActionClip 
     }
   }, [])
   return (
-    <div ref={host} className="director-motion-preview" role="img" aria-label="所选动作实时3D预览">
+    <div ref={host} className="director-motion-preview" role="img" aria-label={translate('components.studio.director.director.action.preview.18ccdcd7')}>
       {error ? <p role="alert">{error}</p> : null}
     </div>
   )

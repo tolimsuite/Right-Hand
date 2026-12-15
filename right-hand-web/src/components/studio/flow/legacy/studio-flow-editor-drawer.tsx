@@ -1,3 +1,4 @@
+import { useTranslation } from '@/locales'
 import {
   Drawer,
   Flex,
@@ -14,6 +15,7 @@ export interface StudioFlowEditorDrawerProps {
 }
 
 function FlowEditorDrawer({ width }: Required<StudioFlowEditorDrawerProps>) {
+  const translate = useTranslation()
   const { token } = antdTheme.useToken();
   const { activeStep, isEditorOpen, closeStepEditor } =
     useStudioFlowRuntime();
@@ -24,8 +26,8 @@ function FlowEditorDrawer({ width }: Required<StudioFlowEditorDrawerProps>) {
       onClose={closeStepEditor}
       title={
         <Flex align="center" gap={token.marginXS}>
-          <Typography.Text strong>步骤编辑</Typography.Text>
-          <Tag variant="filled">本地</Tag>
+          <Typography.Text strong>{translate('components.studio.flow.legacy.studio.flow.editor.drawer.c7df3013')}</Typography.Text>
+          <Tag variant="filled">{translate('components.studio.flow.legacy.studio.flow.editor.drawer.85f74785')}</Tag>
         </Flex>
       }
       size={width}
@@ -51,6 +53,7 @@ function FlowEditorDrawer({ width }: Required<StudioFlowEditorDrawerProps>) {
 export function StudioFlowEditorDrawer({
   width = 560,
 }: StudioFlowEditorDrawerProps) {
+  useTranslation()
   return (
     <ThemeProvider appearance="dark">
       <FlowEditorDrawer width={width} />

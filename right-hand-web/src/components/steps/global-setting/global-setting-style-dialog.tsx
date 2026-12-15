@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Modal } from 'antd'
 import type { ReactNode } from 'react'
 import { ThemeProvider } from '@/styles/antd-style'
@@ -15,11 +16,12 @@ export function GlobalSettingStyleDialog({
   onOpenChange,
   children
 }: GlobalSettingStyleDialogProps) {
+  const translate = useTranslation()
   return (
     <ThemeProvider theme={{ token: { zIndexPopupBase: 12000 } }}>
       <Modal
         open={open}
-        title="更多风格"
+        title={translate('components.steps.global.setting.global.setting.style.dialog.c4fff4d3')}
         width={840}
         footer={null}
         centered

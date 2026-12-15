@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { BgColorsOutlined } from '@ant-design/icons'
 import { StudioChromeIcon } from '../theme/studio-chrome-icon'
@@ -19,6 +20,7 @@ import "@/components/steps/global-setting/global-setting-styles"
 type SelectedStyle = NonNullable<GlobalSettingData['selectedStyle']>
 
 export function StudioStylePicker({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const [open, setOpen] = useState(false)
   const { rendered } = useStudioPanelPresence(open)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -31,7 +33,7 @@ export function StudioStylePicker({ node }: { node: StudioCanvasNode }) {
   const options = node.data.generationOptions ?? {}
   const selectedStyle: SelectedStyle | null = options.styleId ? {
     id: options.styleId,
-    name: options.styleName ?? '已选风格',
+    name: options.styleName ?? translate('components.studio.composer.studio.style.picker.ca070d14'),
     thumbnail: options.stylePreviewUrl ?? '',
     promptText: options.stylePrompt
   } : null
@@ -41,7 +43,7 @@ export function StudioStylePicker({ node }: { node: StudioCanvasNode }) {
       <StudioComposerChip
         ref={triggerRef}
         icon={<StudioChromeIcon name="nodeStyle" fallback={<BgColorsOutlined />} />}
-        label={options.styleName ?? '风格'}
+        label={options.styleName ?? translate('components.studio.composer.studio.style.picker.f9bcf74a')}
         active={Boolean(options.styleId)}
         onClick={() => {
           restoreFocus.current = true
@@ -82,6 +84,7 @@ export function StudioStyleLibraryDialog({
   onSelect: (style: SelectedStyle) => void
   onClose: () => void
 }) {
+  const translate = useTranslation()
   const globalSetting = useCreationStore((state) => state.formData.globalSetting)
   const modelValue = useMemo<GlobalSettingData>(() => ({
     ...globalSetting,
@@ -126,7 +129,7 @@ export function StudioStyleLibraryDialog({
           id={style.id} name={style.name} thumbnail={style.thumbnail} featured={style.featured} selected={library.isCurrentStyle(style)}
           onSelect={() => {
             if (!style.promptText?.trim()) {
-              message.warning('该风格尚未配置中文提示词，请在后台补齐后使用')
+              message.warning(translate('components.studio.composer.studio.style.picker.d35e0c3f'))
               return
             }
             if (library.isCurrentStyle(style)) {

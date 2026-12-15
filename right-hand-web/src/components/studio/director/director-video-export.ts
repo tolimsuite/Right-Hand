@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { useDirectorPlaybackStore } from './director-playback-store'
 import { resolveDirectorRecordCamera } from '@/utils/studio/director-record-camera'
 import { applyDirectorMannequinPose, findDirectorMannequinModelRoot } from './director-mannequin-runtime'
@@ -46,7 +47,7 @@ function downloadBlob(blob: Blob, filename: string) {
 function waitNextFrame(signal?: AbortSignal, count = 2): Promise<void> {
   return new Promise((resolve, reject) => {
     let frame = 0
-    const abort = () => { cancelAnimationFrame(frame); signal?.removeEventListener('abort', abort); reject(new Error('录制已取消')) }
+    const abort = () => { cancelAnimationFrame(frame); signal?.removeEventListener('abort', abort); reject(new Error(translateGlobal('components.studio.director.director.video.export.729f0850'))) }
     const tick = () => {
       if (--count > 0) frame = requestAnimationFrame(tick)
       else { signal?.removeEventListener('abort', abort); resolve() }
@@ -69,9 +70,17 @@ export async function exportDirectorVideo(options: {
   renderFrame: (time: number) => Promise<ImageBitmap>
 }): Promise<File> {
   const { canvas, view, duration, beginCapture, signal } = options
-  const assertActive = () => { if (signal?.aborted) throw new Error('录制已取消') }
+  const viewLabel = view === 'director'
+    ? translateGlobal('components.studio.director.director.video.export.c2ae1446')
+    : translateGlobal('components.studio.director.director.video.export.049c889d')
+  const buildFilename = (ext: string) => translateGlobal('components.studio.director.director.video.export.c4066ac5', {
+    p0: viewLabel,
+    p1: Date.now(),
+    p2: ext
+  })
+  const assertActive = () => { if (signal?.aborted) throw new Error(translateGlobal('components.studio.director.director.video.export.729f0850')) }
   assertActive()
-  if (!canvas.width || !canvas.height) throw new Error('三维视口尺寸为空，无法录制')
+  if (!canvas.width || !canvas.height) throw new Error(translateGlobal('components.studio.director.director.video.export.6c97b9a5'))
   const encodedWidth = canvas.width & ~1
   const encodedHeight = canvas.height & ~1
   if (encodedWidth >= 2 && encodedHeight >= 2 && typeof VideoEncoder !== 'undefined' && typeof OffscreenCanvas !== 'undefined') {
@@ -114,14 +123,14 @@ export async function exportDirectorVideo(options: {
         await compositor.addSprite(sprite, { main: true })
         const encoding = new Response(compositor.output({ maxTime: lastFrameTimeUs })).blob()
         const blob = await (signal ? Promise.race([encoding, new Promise<never>((_resolve, reject) => {
-          abortEncoding = () => reject(new Error('录制已取消'))
+          abortEncoding = () => reject(new Error(translateGlobal('components.studio.director.director.video.export.729f0850')))
           signal.addEventListener('abort', abortEncoding, { once: true })
           if (signal.aborted) abortEncoding()
         })]) : encoding)
         assertActive()
         options.onProgress?.(duration)
-        if (!blob.size) throw new Error('时间轴视频编码结果为空')
-        const filename = `director-desk-${view === 'director' ? '上帝视角' : '机位视角'}-${Date.now()}.mp4`
+        if (!blob.size) throw new Error(translateGlobal('components.studio.director.director.video.export.ec2868f3'))
+        const filename = buildFilename('mp4')
         if (options.download) downloadBlob(blob, filename)
         return new File([blob], filename, { type: 'video/mp4' })
       } finally {
@@ -135,9 +144,9 @@ export async function exportDirectorVideo(options: {
     }
   }
   if (typeof MediaRecorder === 'undefined') {
-    throw new Error('当前浏览器不支持视频录制（MediaRecorder），请用 Chrome/Edge/Firefox')
+    throw new Error(translateGlobal('components.studio.director.director.video.export.89c05751'))
   }
-  if (!canvas.width || !canvas.height) throw new Error('三维视口尺寸为空，无法录制')
+  if (!canvas.width || !canvas.height) throw new Error(translateGlobal('components.studio.director.director.video.export.6c97b9a5'))
 
   const { mimeType, ext } = pickMimeType()
   const fps = 30
@@ -168,7 +177,7 @@ export async function exportDirectorVideo(options: {
 
   const stopped = new Promise<void>((resolve, reject) => {
     recorder.onstop = () => resolve()
-    recorder.onerror = () => reject(new Error('浏览器视频录制失败'))
+    recorder.onerror = () => reject(new Error(translateGlobal('components.studio.director.director.video.export.7ab19bec')))
   })
 
   try {
@@ -201,10 +210,9 @@ export async function exportDirectorVideo(options: {
     finishCapture()
   }
 
-  const viewLabel = view === 'director' ? '上帝视角' : '机位视角'
   const blob = new Blob(chunks, { type: mimeType || 'video/webm' })
-  if (!blob.size) throw new Error('录制结果为空，请检查浏览器画布录制权限')
-  const filename = `director-desk-${viewLabel}-${Date.now()}.${ext}`
+  if (!blob.size) throw new Error(translateGlobal('components.studio.director.director.video.export.9bcd1bcc'))
+  const filename = buildFilename(ext)
   if (options.download) downloadBlob(blob, filename)
   return new File([blob], filename, { type: blob.type })
 }

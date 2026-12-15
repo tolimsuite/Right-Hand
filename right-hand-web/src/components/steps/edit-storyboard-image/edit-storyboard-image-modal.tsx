@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { FlowActionIcon } from '@/components/share/feedback/flow-action-icon'
 
 import { CreateEditorViewport } from '@/components/share/viewport/create-editor-viewport'
@@ -59,7 +60,8 @@ import {
   buildStoryboardModalEditRequest,
   buildStoryboardModalGenerateRequest
 } from './storyboard-modal-generate-request'
-import { STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE } from './types'
+import { STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY } from './types'
+import { resolveMediaSourceLabel } from '@/utils/steps/media-source'
 import type { CanvasToolbarKey, EditStoryboardImageModalProps } from './types'
 import './edit-storyboard-image-modal-styles'
 
@@ -85,6 +87,7 @@ const canvasToolbarIconMap: Record<CanvasToolbarKey, { nor: string; sel: string 
 export type { EditStoryboardImageModalProps }
 
 export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
+  const translate = useTranslation()
   const { ctx, headerTabsForDisplay } = useEditStoryboardImageModalController(props)
   const referenceImport = useStoryboardReferenceImport(ctx, props.open)
 
@@ -206,7 +209,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
   const generationQuote = useBillingQuote(quoteRequest)
   const quoteModel = leftActiveTab === 'generate' ? selectedGenerateModel : selectedDialogueModel
   const quoteModelSelected = Boolean(quoteModel?.id)
-  const quoteIdleText = quoteModelSelected && !quoteRequest ? '正在准备预计费用…' : ''
+  const quoteIdleText = quoteModelSelected && !quoteRequest ? translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.29541231') : ''
   const promptAgentCode = resolveStoryboardPromptAgentCode(
     ctx.store().storyboardStylistGenerateSettings
   )
@@ -253,7 +256,6 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
       onCancel={ctx.handleCancel}
     >
       <CreateEditorViewport className="edit-scene-image-container">
-        undefined
         <div className="modal-header">
           <Button
             type="text"
@@ -261,7 +263,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
             icon={<ArrowLeftOutlined />}
             onClick={ctx.handleCancel}
           >
-            <span>返回</span>
+            <span>{translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.a10537c5')}</span>
           </Button>
           <HorizontalScrollTabBar
             ref={ctx.sceneTabBarRef}
@@ -305,25 +307,23 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
           </HorizontalScrollTabBar>
         </div>
 
-        undefined
         <div className="main-content-wrapper">
           <div className="right-panel storyboard-right-panel">
             {ctx.leftPanelLoading.value || ctx.rightPanelLoading.value ? (
               <StoryboardModalSkeleton />
             ) : (
               <div className="figma-stage-layout storyboard-figma-stage">
-                undefined
                 <aside className="stage-history-panel">
-                  <h4 className="panel-title">生成记录</h4>
+                  <h4 className="panel-title">{translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.170e4628')}</h4>
                   <div className="history-list">
                     {currentSceneImages.map((img, index) => (
                       <HistoryRecordWrap
                         key={`history-${index}`}
                         showSetMain={ctx.canSetMainFromHistory(index)}
                         isMain={ctx.isHistoryItemMain(index)}
-                        setMainLabel="添加分镜图"
-                        selectedMainLabel="已设置主图"
-                        unsetMainLabel="取消主图"
+                        setMainLabel={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.b029fac4')}
+                        selectedMainLabel={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.3fff8d6e')}
+                        unsetMainLabel={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.8ad1b396')}
                         setMainLoading={ctx.isSettingFinalImage.value}
                         onSetMain={() => void ctx.handleSetMainFromHistory(index)}
                         onUnsetMain={() => void ctx.handleCancelAddImage(index)}
@@ -343,13 +343,13 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                           {img.url ? (
                             <ShimmerImage
                               src={img.url}
-                              alt={`历史图${index + 1}`}
+                              alt={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.8f0b96d8', { p0: (index + 1) })}
                               imgClass="history-item__image"
                               objectFit="cover"
                               revealDirection="fade"
                             />
                           ) : !ctx.isHistoryItemGenerating(index) ? (
-                            <div className="history-empty">空</div>
+                            <div className="history-empty">{translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.c5713785')}</div>
                           ) : null}
                           {ctx.isHistoryItemGenerating(index) && (
                             <div className="history-generating-mask" role="status" aria-live="polite">
@@ -373,7 +373,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                                 ctx.handleDeleteImage(index)
                               }}
                             >
-                              <img src={deleteIcon} alt="删除" />
+                              <img src={deleteIcon} alt={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.274c0925')} />
                             </div>
                           )}
                         </button>
@@ -388,21 +388,19 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                       icon={<UploadOutlined />}
                       onClick={ctx.handleUploadLocalImage}
                     >
-                      <EllipsisTooltip title="选择本地文件" />
+                      <EllipsisTooltip title={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.14afd08c')} />
                     </Button>
                     <Button block icon={<FolderOutlined />} onClick={ctx.handleOpenAssetLibrary}>
-                      <EllipsisTooltip title="资产库导入" />
+                      <EllipsisTooltip title={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.6fe326de')} />
                     </Button>
                   </div>
                 </aside>
 
-                undefined
                 <section className="stage-canvas-panel storyboard-stage-canvas">
                   <div
                     ref={ctx.mainContentRef}
                     className="canvas-content-stack storyboard-canvas-stack"
                   >
-                    undefined
                     <div className="canvas-toolbar">
                       {ctx.showTouchEditToolbar && (
                         <Button
@@ -418,8 +416,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                             <FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('drawing')} />
                           }
                         >
-                          点选改图
-                        </Button>
+                          {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.06a6e283')}</Button>
                       )}
                       <Button
                         type="text"
@@ -432,8 +429,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                         onClick={() => ctx.handleDialogueImage(currentImageIndex)}
                         icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('chat')} />}
                       >
-                        对话作图
-                      </Button>
+                        {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.e0aa7452')}</Button>
                       <UpscaleModelPopover
                         imageIndex={currentImageIndex}
                         resolutionFormat="upper"
@@ -456,8 +452,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                           onMouseLeave={() => ctx.canvasToolbarHoverKey.set(null)}
                           icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('hd')} />}
                         >
-                          变清晰
-                        </Button>
+                          {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.3fc59932')}</Button>
                       </UpscaleModelPopover>
                       <Button
                         type="text"
@@ -470,8 +465,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                         onClick={() => ctx.handleMultiAngle(currentImageIndex)}
                         icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('camera')} />}
                       >
-                        多机位
-                      </Button>
+                        {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.681dbb1a')}</Button>
                       {ctx.showCancelAddStoryboardImage() ? (
                         <Button
                           type="text"
@@ -484,8 +478,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                           onClick={() => void ctx.handleCancelAddImage(currentImageIndex)}
                           icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('add')} />}
                         >
-                          取消添加
-                        </Button>
+                          {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.bf6dfec2')}</Button>
                       ) : (
                         <Button
                           type="text"
@@ -496,8 +489,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                           onClick={() => void ctx.handleAddStoryboardImage()}
                           icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('add')} />}
                         >
-                          添加分镜图
-                        </Button>
+                          {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.b029fac4')}</Button>
                       )}
                     </div>
 
@@ -518,10 +510,14 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                               className="storyboard-canvas-meta-title"
                               onClick={() => ctx.startEditImageTitle(currentImageIndex)}
                             >
-                              {currentImg.title || STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE}
+                              {currentImg.title || translate(STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY)}
                             </span>
                           )}
-                          {currentImg.source && <span className="image-source">{currentImg.source}</span>}
+                          {currentImg.source && (
+                            <span className="image-source">
+                              {resolveMediaSourceLabel(currentImg.source, translate)}
+                            </span>
+                          )}
                           {currentImg.importDate && (
                             <span className="image-date">{ctx.formatDate(currentImg.importDate)}</span>
                           )}
@@ -544,8 +540,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                           <div className="canvas-upscale-mask canvas-upscale-mask--failed" role="alert">
                             <p className="canvas-upscale-mask__err">{ctx.upscaleFailedMessage.value}</p>
                             <Button size="small" type="primary" ghost onClick={ctx.clearUpscaleOverlay}>
-                              知道了
-                            </Button>
+                              {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.2dd92c70')}</Button>
                           </div>
                         ) : null}
                         {currentImg?.angles && currentImg.angles.length === 4 ? (
@@ -579,14 +574,13 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                             <p className="canvas-generating__text">{ctx.storyboardGenerateOverlayText()}</p>
                           </div>
                         ) : (
-                          <div className="canvas-empty">还没有内容,先去左侧创建一个吧</div>
+                          <div className="canvas-empty">{translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.a5ec8e97')}</div>
                         )}
                       </div>
                     </div>
                   </div>
                 </section>
 
-                undefined
                 <aside className="stage-config-panel storyboard-stage-config">
                   <div className="config-tabs">
                     <button
@@ -594,17 +588,14 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                       className={['config-tab', leftActiveTab === 'generate' ? 'active' : ''].filter(Boolean).join(' ')}
                       onClick={() => ctx.leftActiveTab.set('generate')}
                     >
-                      生成分镜图
-                    </button>
+                      {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.d445acb5')}</button>
                     <button
                       type="button"
                       className={['config-tab', leftActiveTab === 'dialogue' ? 'active' : ''].filter(Boolean).join(' ')}
                       onClick={() => ctx.leftActiveTab.set('dialogue')}
                     >
-                      对话作图
-                    </button>
+                      {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.e0aa7452')}</button>
                   </div>
-                  undefined
                   <div className="storyboard-config-below-tabs">
                     <div className="storyboard-config-scroll create-modal-config-scroll">
                       <div className="config-body storyboard-config-body create-modal-config-body">
@@ -615,7 +606,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                               mode="storyboard"
                               usePreciseLayout={false}
                               useParamSettingsModal={referenceImport.enabled}
-                              referenceImportLabel={referenceImport.busy ? '正在导入…' : '导入图片'}
+                              referenceImportLabel={referenceImport.busy ? translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.697a137e') : translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.e2ab9353')}
                               onImportReference={referenceImport.enabled ? referenceImport.openPicker : undefined}
                               suppressPromptReactiveSync={
                                 ctx.storyboardPromptProgrammaticSyncDepth.value > 0
@@ -630,7 +621,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                               prompt={ctx.storyboardPrompt.value}
                               promptMaxLength={storyboardPromptMaxLength}
                               onPromptChange={ctx.handleStoryboardPromptEditorChange}
-                              promptPlaceholder="描述想要生成的画面，如：一只可爱的猫咪"
+                              promptPlaceholder={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.84432b10')}
                               sceneImages={ctx.sceneImages.value}
                               characterImages={ctx.characterImages.value}
                               propImages={ctx.propImages.value}
@@ -765,8 +756,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                           }
                           onClick={() => void ctx.handleStartGenerate()}
                         >
-                          开始生图
-                        </Button>
+                          {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.e32e0c2c')}</Button>
                       </div>
                     ) : leftActiveTab === 'dialogue' ? (
                       <div className="storyboard-config-footer">
@@ -787,8 +777,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
                           disabled={ctx.showGeneratingDialogueButton()}
                           onClick={() => void ctx.handleStartDialogueDraw()}
                         >
-                          开始作图
-                        </Button>
+                          {translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.810e3a2b')}</Button>
                       </div>
                     ) : null}
                   </div>
@@ -799,11 +788,10 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
         </div>
       </CreateEditorViewport>
 
-      undefined
       <ImportScriptModal
         open={ctx.showAssetLibraryModal.value}
         onOpenChange={(v) => ctx.showAssetLibraryModal.set(v)}
-        title="导入图片"
+        title={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.e2ab9353')}
         acceptAssetType="image"
         onImport={ctx.handleAssetLibraryImport}
       />
@@ -813,14 +801,13 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
         scenes={props.scenes}
         editingSceneIndex={currentSceneIndex}
         multiple
-        title="选择分镜画面"
+        title={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.b87a934d')}
         onSelectMultiple={ctx.handleDialogueImportMultiple}
       />
-      undefined
       <ImportScriptModal
         open={ctx.showMaterialFromLibraryModal.value}
         onOpenChange={(v) => ctx.showMaterialFromLibraryModal.set(v)}
-        title="导入图片"
+        title={translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.e2ab9353')}
         multiple={true}
         acceptAssetType="image"
         initialTab="material"
@@ -828,12 +815,11 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
         onImportMultiple={ctx.handleMaterialLibraryOtherImport}
       />
 
-      undefined
       <SelectAssetImageModal
         open={ctx.selectAssetModalOpen.value}
         onOpenChange={(v) => ctx.selectAssetModalOpen.set(v)}
         type={ctx.selectAssetModalType.value}
-        stepTabName={currentScene.name?.trim() || `分镜${currentSceneIndex + 1}`}
+        stepTabName={currentScene.name?.trim() || translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.46227906', { p0: (currentSceneIndex + 1) })}
         stepPanelImages={currentSceneImages}
         onConfirm={ctx.onSelectAssetConfirm}
       />
@@ -842,7 +828,7 @@ export function EditStoryboardImageModal(props: EditStoryboardImageModalProps) {
         onOpenChange={referenceImport.onOpenChange}
         type="reference"
         stepPanelImages={currentSceneImages}
-        stepTabName={currentScene.name?.trim() || `分镜${currentSceneIndex + 1}`}
+        stepTabName={currentScene.name?.trim() || translate('components.steps.edit.storyboard.image.edit.storyboard.image.modal.46227906', { p0: (currentSceneIndex + 1) })}
         onConfirm={items => void referenceImport.onConfirm(items)}
       /> : null}
 

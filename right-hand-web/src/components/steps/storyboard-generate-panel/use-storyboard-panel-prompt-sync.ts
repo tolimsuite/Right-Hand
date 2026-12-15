@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect,useMemo,useRef,useState,type RefObject } from 'react'
 import type { RichTextEditorHandle } from '@/components/share/editor/rich-text-editor'
 import type { ParamSettingsConfirmPayload } from '@/components/steps/storyboard-param-settings-modal'
@@ -35,6 +36,7 @@ interface PromptSyncOptions {
 }
 
 export function useStoryboardPanelPromptSync(options: PromptSyncOptions) {
+  const translate = useTranslation()
   const { props, propsRef, promptEditorExpandedRef, promptEditorCollapsedRef } = options
 
   const [paramSettingsOpen, setParamSettingsOpenState] = useState(false)
@@ -271,7 +273,7 @@ export function useStoryboardPanelPromptSync(options: PromptSyncOptions) {
         if (cameraMovement?.value && cameraMovement.key !== 'none') {
           const editor = getMainPromptEditor()
           const plain = editor?.getPlainPrompt?.() || storyboardPromptHtmlToPlain(p.prompt)
-          const nextPlain = insertParamLabelIntoMarkdownSection(plain, '运镜', cameraMovement.value)
+          const nextPlain = insertParamLabelIntoMarkdownSection(plain, translate('components.steps.storyboard.generate.panel.use.storyboard.panel.prompt.sync.6e0af0ad'), cameraMovement.value)
           if (nextPlain !== plain) {
             const html = storyboardPromptPlainToHtml(
               nextPlain,

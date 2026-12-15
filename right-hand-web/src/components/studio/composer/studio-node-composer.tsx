@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { CanvasNode as StudioCanvasNode } from "@/types"
 import type { ReactNode } from 'react'
 import { useUiStore as useStudioUiStore } from "@/stores/canvas/ui"
@@ -16,6 +17,7 @@ import { StudioFlowComposerRouter } from '@/components/studio/flow/composer/stud
 import './studio-composer-styles'
 
 export function StudioNodeComposer({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const studioMode = useStudioUiStore((state) => state.canvasMode)
   if (node.data.flowBinding) return <StudioFlowComposerRouter node={node} />
   let content: ReactNode = null
@@ -39,8 +41,8 @@ export function StudioNodeComposer({ node }: { node: StudioCanvasNode }) {
   return (
     <div className="studio-composer-canvas-only">
       <div className="studio-composer-canvas-only__notice">
-        <strong>画布专属 · 本地预演</strong>
-        <span>此节点及其 Mock 结果不会写入七步流程业务数据。</span>
+        <strong>{translate('components.studio.composer.studio.node.composer.398d4174')}</strong>
+        <span>{translate('components.studio.composer.studio.node.composer.74ce244b')}</span>
       </div>
       {content}
     </div>

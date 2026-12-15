@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Modal, message } from 'antd'
 import { UploadOutlined, RightOutlined, CloseOutlined } from '@ant-design/icons'
@@ -62,24 +63,30 @@ export function ImportScriptModal({
   onImport,
   onImportMultiple
 }: ImportScriptModalProps) {
+  const translate = useTranslation()
+  const locale = useLocale()
+  const materialCategories = MATERIAL_CATEGORIES.map((category) => ({
+    ...category,
+    label: translate(category.label)
+  }))
   const modalZIndex = useStackedModalZIndex(open, zIndex)
   const modalTitle =
     title ||
-    (acceptAssetType === 'mixed' ? '导入素材' : acceptAssetType === 'image'
-      ? '导入图片'
+    (acceptAssetType === 'mixed' ? translate('components.steps.import.script.modal.97daf3e0') : acceptAssetType === 'image'
+      ? translate('components.steps.import.script.modal.e2ab9353')
       : acceptAssetType === 'video'
-        ? '导入视频'
+        ? translate('components.steps.import.script.modal.9abd1c5e')
         : acceptAssetType === 'media'
-          ? '导入图片或视频'
-        : '导入剧本')
+          ? translate('components.steps.import.script.modal.f07246d1')
+        : translate('components.steps.import.script.modal.b882ca5c'))
   const sidebarTitle =
-    acceptAssetType === 'mixed' ? '导入素材' : acceptAssetType === 'image'
-      ? '导入图片'
+    acceptAssetType === 'mixed' ? translate('components.steps.import.script.modal.97daf3e0') : acceptAssetType === 'image'
+      ? translate('components.steps.import.script.modal.e2ab9353')
       : acceptAssetType === 'video'
-        ? '导入视频'
+        ? translate('components.steps.import.script.modal.9abd1c5e')
         : acceptAssetType === 'media'
-          ? '导入素材'
-        : '导入文档'
+          ? translate('components.steps.import.script.modal.97daf3e0')
+        : translate('components.steps.import.script.modal.9763634a')
   const storeCurrentEpisodeId = useCreationStore((s) => s.currentEpisodeId)
   const storeCurrentProjectId = useCreationStore((s) => s.currentProjectId)
   const storeWorkTitle = useCreationStore((s) => s.workTitle)
@@ -150,7 +157,7 @@ export function ImportScriptModal({
       const { rows } = await userProjectList({ pageNum: 1, pageSize: 200 })
       const list = rows.map((r) => ({
         id: String(r.id),
-        name: r.projectName?.trim() || `项目${r.id}`
+        name: r.projectName?.trim() || translate('components.steps.import.script.modal.6debc964', { p0: (r.id) ?? '' })
       }))
       if (cid && list.some((p) => p.id === String(cid))) {
         setProjects(list)
@@ -158,7 +165,7 @@ export function ImportScriptModal({
       } else if (cid) {
         list.unshift({
           id: String(cid),
-          name: workTitle || `项目${cid}`
+          name: workTitle || translate('components.steps.import.script.modal.6debc964', { p0: (cid) ?? '' })
         })
         setProjects(list)
         setCurrentProjectId(String(cid))
@@ -168,7 +175,7 @@ export function ImportScriptModal({
       }
     } catch {
       if (cid) {
-        setProjects([{ id: String(cid), name: workTitle || `项目${cid}` }])
+        setProjects([{ id: String(cid), name: workTitle || translate('components.steps.import.script.modal.6debc964', { p0: (cid) ?? '' }) }])
         setCurrentProjectId(String(cid))
       }
     }
@@ -202,11 +209,11 @@ export function ImportScriptModal({
 
     if (activeTab === 'material') {
       if (selectedNode === 'material-library') {
-        path.push('素材库')
+        path.push(translate('components.steps.import.script.modal.ae26058f'))
       } else if (selectedNode?.startsWith('material-')) {
-        path.push('素材库')
+        path.push(translate('components.steps.import.script.modal.ae26058f'))
         const categoryKey = selectedNode.replace('material-', '')
-        const category = MATERIAL_CATEGORIES.find((c) => c.key === categoryKey)
+        const category = materialCategories.find((c) => c.key === categoryKey)
         if (category) {
           path.push(category.label)
         }
@@ -217,7 +224,7 @@ export function ImportScriptModal({
         if (parts[0] === 'project' && parts.length === 2) {
           const projectId = Number(parts[1])
           const project = assetCenterTree.find((p) => p.projectId === projectId)
-          if (project) path.push(project.projectName || `项目${projectId}`)
+          if (project) path.push(project.projectName || translate('components.steps.import.script.modal.6debc964', { p0: (projectId) ?? '' }))
         } else if (
           parts.length >= 3 &&
           /^\d+$/.test(parts[0] ?? '') &&
@@ -229,7 +236,7 @@ export function ImportScriptModal({
           const project = assetCenterTree.find((p) => p.projectId === projectId)
           const episode = project?.children?.find((ep) => (ep.episodeId ?? 0) === episodeId)
           const category = episode?.children?.find((c) => c.categoryCode === categoryCode)
-          if (project) path.push(project.projectName || `项目${projectId}`)
+          if (project) path.push(project.projectName || translate('components.steps.import.script.modal.6debc964', { p0: (projectId) ?? '' }))
           if (episode) {
             path.push(episodeDisplayLabel(episode))
           }
@@ -291,7 +298,7 @@ export function ImportScriptModal({
 
   function selectMaterialLibrary() {
     setSelectedNode('material-library')
-    setSelectedCategory({ key: 'material-library', label: '素材库' })
+    setSelectedCategory({ key: 'material-library', label: translate('components.steps.import.script.modal.ae26058f') })
     setExpandedNodes((m) => ({ ...m, 'material-library': true }))
     setCurrentPath([])
     setSelectedAsset(null)
@@ -309,7 +316,7 @@ export function ImportScriptModal({
     if (!open || initialTab !== 'material' || !initialMaterialCategory) return
     setActiveTab('material')
     setTimeout(() => {
-      const cat = MATERIAL_CATEGORIES.find((c) => c.key === initialMaterialCategory)
+      const cat = materialCategories.find((c) => c.key === initialMaterialCategory)
       if (cat) {
         setExpandedNodes((m) => ({ ...m, 'material-library': true }))
         selectMaterialCategory(cat)
@@ -388,7 +395,7 @@ export function ImportScriptModal({
     setSelectedCategory({
       projectId: project.projectId,
       episodeId: epId,
-      label: episode.episodeTitle || `第${episode.episodeNo ?? ''}集`
+      label: episode.episodeTitle || translate('components.steps.import.script.modal.64a2df8f', { p0: (episode.episodeNo ?? '') ?? '' })
     })
     setSelectedAsset(null)
     setSelectedAssets([])
@@ -464,7 +471,7 @@ export function ImportScriptModal({
     const result = await invokeImportModalCallback(callback, payload)
     if (result.error) {
       const cause = result.error as { msg?: string; message?: string }
-      message.error(cause?.msg || cause?.message || '导入失败，请重试')
+      message.error(cause?.msg || cause?.message || translate('components.steps.import.script.modal.e58866ca'))
     }
     return result.accepted
   }
@@ -498,10 +505,10 @@ export function ImportScriptModal({
         ? directContent
         : scriptApiTextToEditorHtml(directContent)
     }
-    throw new Error('该资产暂无可导入的文本内容')
+    throw new Error(translate('components.steps.import.script.modal.8a660676'))
   }
 
-  async function emitScriptImport(content: string, successMessage = '导入成功') {
+  async function emitScriptImport(content: string, successMessage = translate('components.steps.import.script.modal.ff69099d')) {
     if (!(await confirmScriptImportIfNeeded())) return false
     if (!(await runImportCallback(onImport, content))) return false
     onOpenChange(false)
@@ -511,10 +518,11 @@ export function ImportScriptModal({
 
   function handleSelectFile() {
     if (onLocalFileSelect) { onLocalFileSelect(); return }
-    if (acceptAssetType === 'mixed') { message.warning('本地混合素材上传入口尚未配置'); return }
+    if (acceptAssetType === 'mixed') { message.warning(translate('components.steps.import.script.modal.1cfab7f3')); return }
     openImportScriptFilePicker({
       acceptAssetType,
       multiple,
+      locale,
       getProjectId: currentScriptMaxChars === undefined ? getProjectId
         : () => String(useCreationStore.getState().currentProjectId ?? '') || null,
       currentScriptMaxChars,
@@ -540,8 +548,8 @@ export function ImportScriptModal({
     if (!isAcceptedImportAsset(asset, acceptAssetType)) {
       message.warning(
         isScriptImportContext()
-          ? '剧本导入仅支持文本脚本'
-          : `请选择有效的${acceptAssetType === 'image' ? '图片' : acceptAssetType === 'video' ? '视频' : '图片或视频'}资产`
+          ? translate('components.steps.import.script.modal.8dfb324b')
+          : translate('components.steps.import.script.modal.6f59f233', { p0: (acceptAssetType === 'image' ? translate('components.steps.import.script.modal.1f7ddfb7') : acceptAssetType === 'video' ? translate('components.steps.import.script.modal.f0387568') : translate('components.steps.import.script.modal.3707b73c')) ?? '' })
       )
       return
     }
@@ -561,7 +569,7 @@ export function ImportScriptModal({
     setCurrentPath((p) => [...p, folderName])
 
     if (activeTab === 'material') {
-      const category = MATERIAL_CATEGORIES.find((c) => c.label === folderName)
+      const category = materialCategories.find((c) => c.label === folderName)
       if (category) {
         setSelectedNode(`material-${category.key}`)
         setSelectedCategory(category)
@@ -660,46 +668,46 @@ export function ImportScriptModal({
   async function handleConfirm() {
     if (multiple) {
       if (selectedAssets.length === 0) {
-        message.warning('请至少选择一项资产')
+        message.warning(translate('components.steps.import.script.modal.16018df7'))
         return
       }
       if (selectedAssets.some((asset) => !isAcceptedImportAsset(asset, acceptAssetType))) {
-        message.error('所选内容包含不支持的资产类型，请重新选择')
+        message.error(translate('components.steps.import.script.modal.96deea14'))
         return
       }
       const count = selectedAssets.length
       if (!(await runImportCallback(onImportMultiple, [...selectedAssets]))) return
       onOpenChange(false)
       setSelectedAssets([])
-      message.success(`已选择 ${count} 项`)
+      message.success(translate('components.steps.import.script.modal.d1801f66', { p0: (count) ?? '' }))
     } else {
       if (!selectedAsset) {
-        message.warning('请选择要导入的资产')
+        message.warning(translate('components.steps.import.script.modal.56df80bc'))
         return
       }
       if (!isAcceptedImportAsset(selectedAsset, acceptAssetType)) {
         message.error(
           isScriptImportContext()
-            ? '剧本导入仅支持文本脚本'
-            : `仅支持导入${acceptAssetType === 'image' ? '图片' : acceptAssetType === 'video' ? '视频' : '图片或视频'}`
+            ? translate('components.steps.import.script.modal.8dfb324b')
+            : translate('components.steps.import.script.modal.404a6244', { p0: (acceptAssetType === 'image' ? translate('components.steps.import.script.modal.1f7ddfb7') : acceptAssetType === 'video' ? translate('components.steps.import.script.modal.f0387568') : translate('components.steps.import.script.modal.3707b73c')) ?? '' })
         )
         return
       }
       if (acceptAssetType === 'mixed') {
         if (!(await runImportCallback(onImport, selectedAsset))) return
-        onOpenChange(false); setSelectedAsset(null); message.success('素材已导入'); return
+        onOpenChange(false); setSelectedAsset(null); message.success(translate('components.steps.import.script.modal.3de90d85')); return
       }
       if (isVideoAsset(selectedAsset)) {
         if (!(await runImportCallback(onImport, selectedAsset))) return
         onOpenChange(false)
-        message.success('视频已导入')
+        message.success(translate('components.steps.import.script.modal.6a3af0cb'))
         setSelectedAsset(null)
         return
       }
       if (isImageAsset(selectedAsset)) {
         if (!(await runImportCallback(onImport, selectedAsset))) return
         onOpenChange(false)
-        message.success('图片已导入')
+        message.success(translate('components.steps.import.script.modal.a440b8f7'))
         setSelectedAsset(null)
       } else if (isScriptAsset(selectedAsset)) {
         try {
@@ -707,10 +715,10 @@ export function ImportScriptModal({
           await emitScriptImport(content)
         } catch (error: unknown) {
           const cause = error as { msg?: string; message?: string }
-          message.error(cause?.msg || cause?.message || '读取剧本文本失败')
+          message.error(cause?.msg || cause?.message || translate('components.steps.import.script.modal.4fd945b7'))
         }
       } else {
-        message.warning('请选择要导入的资产')
+        message.warning(translate('components.steps.import.script.modal.56df80bc'))
       }
     }
   }
@@ -738,7 +746,7 @@ export function ImportScriptModal({
             <button
               type="button"
               className="import-script-close"
-              aria-label="关闭"
+              aria-label={translate('components.steps.import.script.modal.5d549bfd')}
               onClick={handleCancel}
             >
               <CloseOutlined />
@@ -752,29 +760,25 @@ export function ImportScriptModal({
                   className={`import-tab${activeTab === 'current' ? ' import-tab--active' : ''}`}
                   onClick={() => setActiveTab('current')}
                 >
-                  本作品资产
-                </button>
+                  {translate('components.steps.import.script.modal.581fc4ad')}</button>
                 <button
                   type="button"
                   className={`import-tab${activeTab === 'history' ? ' import-tab--active' : ''}`}
                   onClick={() => setActiveTab('history')}
                 >
-                  历史作品资产
-                </button>
+                  {translate('components.steps.import.script.modal.d5e05a9f')}</button>
                 <button
                   type="button"
                   className={`import-tab${activeTab === 'material' ? ' import-tab--active' : ''}`}
                   onClick={() => setActiveTab('material')}
                 >
-                  素材库
-                </button>
+                  {translate('components.steps.import.script.modal.ae26058f')}</button>
                 <button
                   type="button"
                   className={`import-tab${activeTab === 'shared' ? ' import-tab--active' : ''}`}
                   onClick={() => setActiveTab('shared')}
                 >
-                  共享给我的资产
-                </button>
+                  {translate('components.steps.import.script.modal.456b5941')}</button>
               </div>
             </div>
           </div>
@@ -805,9 +809,7 @@ export function ImportScriptModal({
             />
           </div>
 
-          undefined
           <div className="main-content">
-            undefined
             <div className="breadcrumb">
               <span
                 className={`breadcrumb-item ${
@@ -815,8 +817,7 @@ export function ImportScriptModal({
                 }`}
                 onClick={navigateToRoot}
               >
-                个人资产库
-              </span>
+                {translate('components.steps.import.script.modal.d6378660')}</span>
               {breadcrumbPath.map((item, index) => (
                 <span key={index} style={{ display: 'contents' }}>
                   <RightOutlined className="breadcrumb-separator" />
@@ -832,7 +833,6 @@ export function ImportScriptModal({
               ))}
             </div>
 
-            undefined
             <div className="content-area">
               <AssetList
                 category={selectedNode}
@@ -854,24 +854,21 @@ export function ImportScriptModal({
           </div>
         </div>
 
-        undefined
         <div className="modal-footer">
           <div className="footer-left">
             <Button className="import-btn-dashed" onClick={handleSelectFile} icon={<UploadOutlined />}>
-              选择本地文件
-            </Button>
+              {translate('components.steps.import.script.modal.14afd08c')}</Button>
           </div>
           <div className="footer-right">
             <Button onClick={handleCancel}>
-              <div className="text-gradient">取消</div>
+              <div className="text-gradient">{translate('components.steps.import.script.modal.000894d0')}</div>
             </Button>
             <Button
               type="primary"
               disabled={multiple ? selectedAssets.length === 0 : !selectedAsset}
               onClick={() => void handleConfirm()}
             >
-              确定
-            </Button>
+              {translate('components.steps.import.script.modal.276b46df')}</Button>
           </div>
         </div>
       </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useMemo } from 'react'
 import { useUiStore as useStudioUiStore } from "@/stores/canvas/ui"
 import type { ComposerRef as StudioComposerRef, MediaKind as StudioMediaKind } from "@/types"
@@ -59,6 +60,7 @@ export function StudioComposerAttachmentStrip({
   issueForRef?: (ref: Pick<StudioComposerRef, 'nodeId' | 'assetId' | 'kind' | 'mediaKind' | 'previewUrl'>) =>
     { resourceId: string; index: number; invalid: boolean } | undefined
 }) {
+  const translate = useTranslation()
   const visibleRefs = useMemo(
     () => (refs ?? []).filter((ref) => isComposerRefStripVisible(ref)),
     [refs]
@@ -125,7 +127,7 @@ export function StudioComposerAttachmentStrip({
   if (!upstream.length && !items.length) return null
 
   return (
-    <div className="studio-composer-attachment-strip" aria-label="引用附件">
+    <div className="studio-composer-attachment-strip" aria-label={translate('components.studio.composer.studio.composer.attachment.strip.8e6a31c0')}>
       {orderedUpstream.map((item) => {
         const issue = issueForRef?.({ ...item, kind: 'node', mediaKind: item.mediaKind ?? 'image' })
         return <StudioComposerThumb key={`up-${item.key}`} showMention={showMention} showRemove={Boolean(onRemove)}

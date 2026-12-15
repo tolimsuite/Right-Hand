@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { message } from 'antd'
 import { suspendAllTaskSseFollows } from '@/hooks/use-task-sse-follow'
@@ -53,6 +54,7 @@ import './create-flow-shell/create-flow-shell-styles'
 import './create-flow-shell/create-flow-shell-steps-styles'
 
 export function CreateFlowShell({ children }: { children: ReactNode }) {
+  const translate = useTranslation()
   const route = useRouteLike()
   const publicProjectReadOnly = isPublicProjectPreviewQuery(route.query)
   const routeRef = useRef(route)
@@ -178,11 +180,11 @@ export function CreateFlowShell({ children }: { children: ReactNode }) {
 
   const openProjectGenConfig = useCallback(() => {
     if (!activeProjectIdRef.current) {
-      message.warning('请先选择作品后再配置生成参数')
+      message.warning(translate('components.create.create.flow.shell.6124a7f4'))
       return
     }
     setShowProjectGenConfigModal(true)
-  }, [setShowProjectGenConfigModal])
+  }, [setShowProjectGenConfigModal, translate])
 
 
   const prevActivePidRef = useRef<number | null | undefined>(undefined)
@@ -241,7 +243,7 @@ export function CreateFlowShell({ children }: { children: ReactNode }) {
     if (seriesProjectConfigCheckingRef.current) return
     const pid = activeProjectIdRef.current
     if (!pid) {
-      message.warning('缺少项目信息')
+      message.warning(translate('components.create.create.flow.shell.404f67c8'))
       return
     }
     seriesProjectConfigCheckingRef.current = true
@@ -256,7 +258,7 @@ export function CreateFlowShell({ children }: { children: ReactNode }) {
       if (activeProjectIdRef.current !== pid) return
       const access = resolveSeriesProjectConfigAccess(guard)
       if (access.mode === 'blocked') {
-        message.error(access.message || '无法确认分镜状态，暂不可修改项目配置')
+        message.error(access.message || translate('components.create.create.flow.shell.9e98d4a4'))
         return
       }
       const hydrated = await hydrateFromProjectApi(routeRef.current, { force: true })
@@ -272,12 +274,12 @@ export function CreateFlowShell({ children }: { children: ReactNode }) {
       globalSetting.openGlobalSettingModal()
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '打开项目配置失败')
+      message.error(err?.msg || err?.message || translate('components.create.create.flow.shell.116a92d1'))
     } finally {
       seriesProjectConfigCheckingRef.current = false
       setSeriesProjectConfigChecking(false)
     }
-  }, [globalSetting, hydrateFromProjectApi])
+  }, [globalSetting, hydrateFromProjectApi, translate])
 
   const globalTasks = useCreateFlowGlobalTasks({ goToCreateStep })
 
@@ -377,12 +379,12 @@ export function CreateFlowShell({ children }: { children: ReactNode }) {
 
   const syncWorkTitleSaveBaseline = useCallback(() => {
     workTitleSaveBaselineRef.current =
-      (useCreationStore.getState().workTitle || '').trim() || '未命名作品'
-  }, [])
+      (useCreationStore.getState().workTitle || '').trim() || translate('components.create.create.flow.shell.9a5f9082')
+  }, [translate])
 
   const onSeriesWorkTitleBlur = useCallback(async () => {
     const store = useCreationStore.getState()
-    const trimmed = (store.workTitle || '').trim() || '未命名作品'
+    const trimmed = (store.workTitle || '').trim() || translate('components.create.create.flow.shell.9a5f9082')
     store.setWorkTitle(trimmed)
     if (trimmed === workTitleSaveBaselineRef.current) {
       setTimeout(() => syncTitleInputWidth(), 0)
@@ -414,12 +416,12 @@ export function CreateFlowShell({ children }: { children: ReactNode }) {
         return
       }
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '保存标题失败')
+      message.error(err?.msg || err?.message || translate('components.create.create.flow.shell.84223c99'))
       useCreationStore.getState().setWorkTitle(workTitleSaveBaselineRef.current)
     } finally {
       setTimeout(() => syncTitleInputWidth(), 0)
     }
-  }, [syncTitleInputWidth])
+  }, [syncTitleInputWidth, translate])
 
   const shellContextValue: CreateFlowShellContext = {
     goToStep: (stepIndex: number) => {
@@ -682,7 +684,7 @@ export function CreateFlowShell({ children }: { children: ReactNode }) {
           <div className="preview_bg_box">
             {previewAuditFailureReason ? (
               <div className="preview-audit-failure" role="alert">
-                <span className="preview-audit-failure__title">审核失败</span>
+                <span className="preview-audit-failure__title">{translate('components.create.create.flow.shell.cc5c756a')}</span>
                 <span className="preview-audit-failure__reason">{previewAuditFailureReason}</span>
               </div>
             ) : null}
@@ -695,7 +697,7 @@ export function CreateFlowShell({ children }: { children: ReactNode }) {
                 aria-busy={stepNavigation.pendingStep != null}
               >
                 {stepNavigation.pendingStep ? (
-                  <CreateFlowStepLoading label={`正在打开${pendingStepTitle ?? '流程页面'}…`} />
+                  <CreateFlowStepLoading label={translate('components.create.create.flow.shell.68ff2622', { p0: (pendingStepTitle ?? translate('components.create.create.flow.shell.0433741f')) ?? '' })} />
                 ) : null}
                 {children}
               </div>

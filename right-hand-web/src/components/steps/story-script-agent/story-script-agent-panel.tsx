@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   CheckOutlined,
@@ -86,6 +87,7 @@ interface StoryScriptAgentPanelProps {
 }
 
 function AgentReferenceQuotes({ references }: { references: EditorTextSelection[] }) {
+  const translate = useTranslation()
   return (
     <div className="story-agent-reference-quotes">
       {references.map((reference, index) => (
@@ -94,8 +96,7 @@ function AgentReferenceQuotes({ references }: { references: EditorTextSelection[
           className="story-agent-reference-quote"
         >
           <span>
-            批注 {index + 1} · {formatEditorSelectionLocation(reference)}
-          </span>
+            {translate('components.steps.story.script.agent.story.script.agent.panel.ff38ab39', { p0: (index + 1), p1: (formatEditorSelectionLocation(reference)) ?? '' })}</span>
           <p>{reference.text}</p>
         </div>
       ))}
@@ -137,6 +138,7 @@ function AgentChatMessage({
   paused: boolean
   statusText: string
 }) {
+  const translate = useTranslation()
   const display = storyScriptAgentResponseForDisplay(item.content, item.references)
   const displayContent = display.text
   const hasContent = Boolean(displayContent.trim()) && display.placeholder !== true
@@ -144,9 +146,9 @@ function AgentChatMessage({
     if (!displayContent) return
     try {
       await navigator.clipboard.writeText(displayContent)
-      message.success('内容已复制')
+      message.success(translate('components.steps.story.script.agent.story.script.agent.panel.fb54bee5'))
     } catch {
-      message.error('复制失败')
+      message.error(translate('components.steps.story.script.agent.story.script.agent.panel.d84a4a0c'))
     }
   }
 
@@ -156,8 +158,8 @@ function AgentChatMessage({
       return (
         <article className="story-agent-assistant-message is-streaming is-paused">
           <div className="story-agent-assistant-message__bubble is-placeholder">
-            <p>{statusText || '已暂停'}</p>
-            <span className="story-agent-assistant-message__paused-label">已暂停</span>
+            <p>{statusText || translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}</p>
+            <span className="story-agent-assistant-message__paused-label">{translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}</span>
           </div>
         </article>
       )
@@ -173,19 +175,19 @@ function AgentChatMessage({
       {hasContent || item.status === 'error' ? (
         <div className={`story-agent-assistant-message__bubble${display.placeholder ? ' is-placeholder' : ''}`}>
           <p aria-live={item.status === 'streaming' ? 'polite' : undefined}>
-            {hasContent ? displayContent : displayContent || '暂无内容'}
+            {hasContent ? displayContent : displayContent || translate('components.steps.story.script.agent.story.script.agent.panel.3f187044')}
           </p>
           {item.status === 'streaming' && !paused ? (
-            <span className="story-agent-assistant-message__stream-dot" aria-label="生成中" />
+            <span className="story-agent-assistant-message__stream-dot" aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.11f883ff')} />
           ) : paused ? (
-            <span className="story-agent-assistant-message__paused-label">已暂停</span>
+            <span className="story-agent-assistant-message__paused-label">{translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}</span>
           ) : null}
         </div>
       ) : null}
       {hasContent && item.status !== 'streaming' && item.status !== 'error' ? (
         <div className="story-agent-assistant-message__toolbar">
-          <Tooltip title="复制">
-            <button type="button" aria-label="复制" onClick={() => void copyContent()}>
+          <Tooltip title={translate('components.steps.story.script.agent.story.script.agent.panel.16fafb4f')}>
+            <button type="button" aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.16fafb4f')} onClick={() => void copyContent()}>
               <CopyOutlined />
             </button>
           </Tooltip>
@@ -211,6 +213,7 @@ function AgentDocumentCard({
   onToggle: () => void
   onApply: () => void
 }) {
+  const translate = useTranslation()
   const display = storyScriptAgentResponseForDisplay(item.content, item.references)
   const displayContent = display.text
   const stoppedPartialTrusted = item.status !== 'stopped' || item.partialOutputTrusted === true
@@ -226,9 +229,9 @@ function AgentDocumentCard({
     if (!displayContent) return
     try {
       await navigator.clipboard.writeText(displayContent)
-      message.success('剧本内容已复制')
+      message.success(translate('components.steps.story.script.agent.story.script.agent.panel.20db682e'))
     } catch {
-      message.error('复制失败')
+      message.error(translate('components.steps.story.script.agent.story.script.agent.panel.d84a4a0c'))
     }
   }
 
@@ -247,9 +250,9 @@ function AgentDocumentCard({
           <small>{view.subtitle}</small>
         </span>
         {item.status === 'streaming' && !paused ? (
-          <span className="story-agent-document__stream-dot" aria-label="生成中" />
+          <span className="story-agent-document__stream-dot" aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.11f883ff')} />
         ) : paused ? (
-          <span className="story-agent-document__paused-label">已暂停</span>
+          <span className="story-agent-document__paused-label">{translate('components.steps.story.script.agent.story.script.agent.panel.8e042318')}</span>
         ) : null}
       </header>
 
@@ -266,18 +269,18 @@ function AgentDocumentCard({
 
       {view.showActions ? (
         <footer className="story-agent-document__actions">
-          <Tooltip title={expanded ? '收起全文' : '展开全文'}>
+          <Tooltip title={expanded ? translate('components.steps.story.script.agent.story.script.agent.panel.c8cf11dd') : translate('components.steps.story.script.agent.story.script.agent.panel.1bc08ae0')}>
             <button
               type="button"
-              aria-label={expanded ? '收起全文' : '展开全文'}
+              aria-label={expanded ? translate('components.steps.story.script.agent.story.script.agent.panel.c8cf11dd') : translate('components.steps.story.script.agent.story.script.agent.panel.1bc08ae0')}
               aria-expanded={expanded}
               onClick={onToggle}
             >
               {expanded ? <UpOutlined /> : <DownOutlined />}
             </button>
           </Tooltip>
-          <Tooltip title="复制剧本">
-            <button type="button" aria-label="复制剧本" onClick={() => void copyContent()}>
+          <Tooltip title={translate('components.steps.story.script.agent.story.script.agent.panel.48106ebb')}>
+            <button type="button" aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.48106ebb')} onClick={() => void copyContent()}>
               <CopyOutlined />
             </button>
           </Tooltip>
@@ -291,9 +294,9 @@ function AgentDocumentCard({
               <span>
                 {item.references?.length
                   ? item.references.length > 1
-                    ? `应用 ${item.references.length} 个批注`
-                    : '替换选中段落'
-                  : '带入当前剧本'}
+                    ? translate('components.steps.story.script.agent.story.script.agent.panel.e6a22214', { p0: (item.references.length) ?? '' })
+                    : translate('components.steps.story.script.agent.story.script.agent.panel.d178e7fa')
+                  : translate('components.steps.story.script.agent.story.script.agent.panel.22e828a6')}
               </span>
             </button>
           ) : null}
@@ -325,6 +328,7 @@ function StoryScriptAgentAssistantTurn({
   onToggle: () => void
   onApply: () => void
 }) {
+  useTranslation()
   const display = storyScriptAgentResponseForDisplay(item.content, item.references)
   const { thinkingLive, thinkingSteps } = assistantThinkingState(
     item,
@@ -403,11 +407,13 @@ export function StoryScriptAgentPanel({
   references,
   onReferencesChange,
   onApplyScript,
-  emptyHint = '生成剧本后，可直接带入左侧编辑器。',
+  emptyHint: emptyHintProp,
   contextSlot,
   composerContextSlot,
   runtimeFeedbackEnabled = false
 }: StoryScriptAgentPanelProps) {
+  const translate = useTranslation()
+  const emptyHint = emptyHintProp ?? translate('components.steps.story.script.agent.story.script.agent.panel.64281f57')
   const [draft, setDraft] = useState('')
   const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(new Set())
   const [composerFlowing, setComposerFlowing] = useState(false)
@@ -453,17 +459,17 @@ export function StoryScriptAgentPanel({
   const draftHasContent = Boolean(draft.trim())
   const showResumeButton = paused && (!sending || runtimeFeedbackEnabled)
   const selectedSkill = skills.find((skill) => skill.skillCode === selectedSkillCode)
-  const selectedSkillLabel = selectedSkill?.name || selectedSkill?.skillCode || '创作'
+  const selectedSkillLabel = selectedSkill?.name || selectedSkill?.skillCode || translate('components.steps.story.script.agent.story.script.agent.panel.5f0a8e26')
   const pauseTooltip = hasPendingInput
-    ? '取消本次任务'
+    ? translate('components.steps.story.script.agent.story.script.agent.panel.b447214d')
     : activeResponseMode === 'DIAGNOSTIC'
-        ? '停止诊断'
-        : '停止生成'
+        ? translate('components.steps.story.script.agent.story.script.agent.panel.1e433c7e')
+        : translate('components.steps.story.script.agent.story.script.agent.panel.803bdf43')
   const pauseAriaLabel = hasPendingInput
-    ? '取消本次任务'
+    ? translate('components.steps.story.script.agent.story.script.agent.panel.b447214d')
     : activeResponseMode === 'DIAGNOSTIC'
-        ? '停止诊断'
-        : '停止生成'
+        ? translate('components.steps.story.script.agent.story.script.agent.panel.1e433c7e')
+        : translate('components.steps.story.script.agent.story.script.agent.panel.803bdf43')
 
   function submit() {
     const value = draft.trim()
@@ -486,13 +492,13 @@ export function StoryScriptAgentPanel({
   return (
     <aside
       className={`story-script-agent-panel${open ? ' is-open' : ''}`}
-      aria-label="新对话"
+      aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.15410133')}
       aria-hidden={!open}
       inert={!open}
     >
       <AgentConversationPanel
         open={open}
-        title="新对话"
+        title={translate('components.steps.story.script.agent.story.script.agent.panel.15410133')}
         brandIcon={<img className="story-script-agent-panel__brand-icon" src={agentIconUrl} alt="" width={28} height={28} />}
         onClose={onClose}
         statusText={statusText}
@@ -513,7 +519,7 @@ export function StoryScriptAgentPanel({
           !messagesLoading && messages.length === 0 ? (
             <div className="story-agent-empty">
               <img src={agentIconUrl} alt="" width={28} height={28} />
-              <strong>从一个创作要求开始</strong>
+              <strong>{translate('components.steps.story.script.agent.story.script.agent.panel.6821bf20')}</strong>
               <p className="min-w-0 max-w-full break-words">{emptyHint}</p>
             </div>
           ) : null
@@ -533,15 +539,13 @@ export function StoryScriptAgentPanel({
                 <div className="story-script-agent-panel__references-head">
                   <span>
                     <CommentOutlined />
-                    已添加 {references.length} 个剧本批注
-                  </span>
+                    {translate('components.steps.story.script.agent.story.script.agent.panel.3df6988a', { p0: (references.length) ?? '' })}</span>
                   <button
                     type="button"
                     disabled={sending}
                     onClick={() => onReferencesChange([])}
                   >
-                    清空
-                  </button>
+                    {translate('components.steps.story.script.agent.story.script.agent.panel.289268fd')}</button>
                 </div>
                 <div className="story-script-agent-panel__reference-list">
                   {references.map((reference, index) => (
@@ -551,13 +555,12 @@ export function StoryScriptAgentPanel({
                     >
                       <div>
                         <span>
-                          批注 {index + 1} · {formatEditorSelectionLocation(reference)}
-                        </span>
+                          {translate('components.steps.story.script.agent.story.script.agent.panel.ff38ab39', { p0: (index + 1), p1: (formatEditorSelectionLocation(reference)) ?? '' })}</span>
                       </div>
                       <p>{reference.text}</p>
                       <button
                         type="button"
-                        aria-label={`移除批注 ${index + 1}`}
+                        aria-label={translate('components.steps.story.script.agent.story.script.agent.panel.ac71c3c7', { p0: (index + 1) })}
                         disabled={sending}
                         onClick={() =>
                           onReferencesChange(
@@ -577,7 +580,7 @@ export function StoryScriptAgentPanel({
               value={draft}
               rows={3}
               maxLength={100_000}
-              placeholder={references.length ? '输入针对这些选段的统一修改要求' : '输入内容'}
+              placeholder={references.length ? translate('components.steps.story.script.agent.story.script.agent.panel.6ee7a698') : translate('components.steps.story.script.agent.story.script.agent.panel.58538800')}
               disabled={sending}
               onFocus={() => setComposerFlowing(true)}
               onBlur={() => setComposerFlowing(false)}
@@ -615,9 +618,9 @@ export function StoryScriptAgentPanel({
                   showResume={showResumeButton}
                   pauseTooltip={pauseTooltip}
                   pauseAriaLabel={pauseAriaLabel}
-                  pauseBusyTooltip="正在停止…"
-                  resumeTooltip="恢复生成"
-                  resumeAriaLabel="恢复生成"
+                  pauseBusyTooltip={translate('components.steps.story.script.agent.story.script.agent.panel.b07927fc')}
+                  resumeTooltip={translate('components.steps.story.script.agent.story.script.agent.panel.090a6e5e')}
+                  resumeAriaLabel={translate('components.steps.story.script.agent.story.script.agent.panel.090a6e5e')}
                   disabled={!selectedSkillCode || stopping}
                   className="story-script-agent-panel__send"
                   onSend={submit}
@@ -634,8 +637,7 @@ export function StoryScriptAgentPanel({
             <span />
             <span />
             <span />
-            正在读取对话…
-          </div>
+            {translate('components.steps.story.script.agent.story.script.agent.panel.4392b42e')}</div>
         ) : null}
         {messages.map((item, index) => {
           if (item.role === 'user') {
@@ -692,8 +694,7 @@ export function StoryScriptAgentPanel({
         {lastError && canRetry ? (
           <button type="button" className="story-agent-retry" onClick={onRetry}>
             <ReloadOutlined />
-            恢复上次生成
-          </button>
+            {translate('components.steps.story.script.agent.story.script.agent.panel.90b801eb')}</button>
         ) : null}
       </AgentConversationPanel>
     </aside>

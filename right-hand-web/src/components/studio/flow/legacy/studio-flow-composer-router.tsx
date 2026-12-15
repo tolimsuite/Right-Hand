@@ -1,3 +1,4 @@
+import { useTranslation } from '@/locales'
 import { Empty } from 'antd';
 import type { FlowStep as StudioFlowStep } from "@/types";
 import { StudioFlowStepComposer } from './studio-flow-step-composer';
@@ -10,6 +11,7 @@ export interface StudioFlowComposerRouterProps {
 export function StudioFlowComposerRouter({
   stepId,
 }: StudioFlowComposerRouterProps) {
+  const translate = useTranslation()
   const { activeStep } = useStudioFlowRuntime();
   const resolvedStepId = stepId ?? activeStep?.definition.id;
 
@@ -17,7 +19,7 @@ export function StudioFlowComposerRouter({
     return (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description="请从流程面板选择一个步骤。"
+        description={translate('components.studio.flow.legacy.studio.flow.composer.router.3e521e6d')}
       />
     );
   }

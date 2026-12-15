@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -36,6 +37,7 @@ export interface UseGlobalSettingStyleLibraryOptions {
 }
 
 export function useGlobalSettingStyleLibrary(options: UseGlobalSettingStyleLibraryOptions) {
+  const translate = useTranslation()
   const modelValueRef = useRef(options.modelValue)
   modelValueRef.current = options.modelValue
   const emitRef = useRef(options.onModelValueChange)
@@ -261,7 +263,7 @@ export function useGlobalSettingStyleLibrary(options: UseGlobalSettingStyleLibra
 
     if (requestId !== locateRequestIdRef.current) return
     if (!target) {
-      message.warning(getFlagsNow().loadError ? '风格加载失败，请稍后重试' : '未找到当前风格')
+      message.warning(getFlagsNow().loadError ? translate('components.steps.global.setting.use.global.setting.style.library.5f8948fd') : translate('components.steps.global.setting.use.global.setting.style.library.8c5a9659'))
       return
     }
 
@@ -270,7 +272,7 @@ export function useGlobalSettingStyleLibrary(options: UseGlobalSettingStyleLibra
       await nextFrame()
     }
     if (!scrollStyleCardIntoView(target.id)) {
-      message.warning('未找到当前风格')
+      message.warning(translate('components.steps.global.setting.use.global.setting.style.library.8c5a9659'))
     }
   }
 

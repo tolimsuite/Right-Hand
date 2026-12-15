@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CloseOutlined } from '@ant-design/icons'
 import { Button,Modal } from 'antd'
 import { useEffect,useState } from 'react'
@@ -25,7 +26,8 @@ export function SpeakerRolePickerModal({
   onOpenChange,
   onConfirm
 }: SpeakerRolePickerModalProps) {
-  const list = characters && characters.length ? characters : ['旁白', '陌生人']
+  const translate = useTranslation()
+  const list = characters && characters.length ? characters : [translate('components.steps.speaker.role.picker.modal.3bb1c2c0'), translate('components.steps.speaker.role.picker.modal.9f7d06ee')]
   const displayCharacters = [...new Set(list.map((s) => (s || '').trim()).filter(Boolean))]
 
   const [selectedName, setSelectedName] = useState<string | null>(null)
@@ -33,7 +35,7 @@ export function SpeakerRolePickerModal({
   useEffect(() => {
     if (open) {
       const initial = (initialName || '').trim()
-      const current = characters && characters.length ? characters : ['旁白', '陌生人']
+      const current = characters && characters.length ? characters : [translate('components.steps.speaker.role.picker.modal.3bb1c2c0'), translate('components.steps.speaker.role.picker.modal.9f7d06ee')]
       const display = [...new Set(current.map((s) => (s || '').trim()).filter(Boolean))]
       setSelectedName(display.includes(initial) ? initial : (display[0] ?? null))
     }
@@ -76,7 +78,7 @@ export function SpeakerRolePickerModal({
       closeIcon={<CloseOutlined className="speaker-picker-close" />}
     >
       <div className="speaker-picker-shell">
-        <h2 className="speaker-picker-title">发言角色</h2>
+        <h2 className="speaker-picker-title">{translate('components.steps.speaker.role.picker.modal.85af0d7e')}</h2>
 
         <div className="speaker-picker-list">
           {displayCharacters.map((name, idx) => (
@@ -93,19 +95,19 @@ export function SpeakerRolePickerModal({
                   <img src={characterPlaceholderUrl} alt="" />
                 </div>
               )}
-              <span className="speaker-picker-name">{name || '未命名'}</span>
+              <span className="speaker-picker-name">{name || translate('components.steps.speaker.role.picker.modal.e62776b1')}</span>
             </button>
           ))}
           {displayCharacters.length === 0 ? (
             <div className="speaker-picker-empty">
-              <p>暂无角色，请先在「素材准备」中添加角色</p>
+              <p>{translate('components.steps.speaker.role.picker.modal.d01d7679')}</p>
             </div>
           ) : null}
         </div>
 
         <div className="speaker-picker-footer">
           <Button className="speaker-picker-btn-cancel" onClick={handleCancel}>
-            <div className="text-gradient">取消</div>
+            <div className="text-gradient">{translate('components.steps.speaker.role.picker.modal.000894d0')}</div>
           </Button>
           <Button
             type="primary"
@@ -113,8 +115,7 @@ export function SpeakerRolePickerModal({
             disabled={selectedName === null}
             onClick={handleConfirm}
           >
-            确定
-          </Button>
+            {translate('components.steps.speaker.role.picker.modal.276b46df')}</Button>
         </div>
       </div>
     </Modal>

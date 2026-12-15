@@ -19,6 +19,7 @@ findVideoIndexesLostFromPrompt,
 promptAssetItemKey
 } from '@/utils/storyboard-prompt-asset-strip-sync'
 import type { PromptParamType } from '@/utils/storyboard-prompt-param-ref'
+import { hasLegacyPromptImageAssetPlaceholder } from '@/utils/steps/legacy-zh'
 import type { PanelSelection,ResolvedStoryboardGeneratePanelProps } from './types'
 interface StoryboardPromptAssetSyncOptions {
   props: ResolvedStoryboardGeneratePanelProps
@@ -327,7 +328,7 @@ function syncStripVideosFromPromptRefDiff(html: string) {
 }
 
 function plainHasPromptImageAssetPlaceholder(plain: string): boolean {
-  return /@图片\d*(?:\[[^\]]+\])?/.test(plain)
+  return hasLegacyPromptImageAssetPlaceholder(plain)
 }
 
 const storyboardVideoReferenceList = useMemo(() => {

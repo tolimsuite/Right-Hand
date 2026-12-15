@@ -1,11 +1,13 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useRef } from 'react'
 import { downloadMediaFileWithToast } from '@/utils/media-file-download'
 import type { VideoModalCtx,VideoPreviewPlaybackApi } from './types'
 
 export function useVideoPreviewPlayback(ctx: VideoModalCtx): void {
+  const translate = useTranslation()
   const videoPreviewRefsRef = useRef<Map<number, HTMLVideoElement> | null>(null)
   const videoPreviewComponentRefsRef = useRef<Map<number, unknown> | null>(null)
   if (!videoPreviewRefsRef.current) videoPreviewRefsRef.current = new Map()
@@ -85,7 +87,7 @@ export function useVideoPreviewPlayback(ctx: VideoModalCtx): void {
     } catch {
       ctx.playingVideoIdx.set(-1)
       videoEl.muted = true
-      message.warning('无法自动播放，请稍后重试')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.preview.playback.4f0df98c'))
     }
   }
 
@@ -133,17 +135,17 @@ export function useVideoPreviewPlayback(ctx: VideoModalCtx): void {
       }
       await videoEl.requestFullscreen()
     } catch {
-      message.warning('全屏预览不可用')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.preview.playback.7cad8a00'))
     }
   }
 
   function handleDownloadVideo(_idx: number, v: any) {
     const url = v?.url
     if (!url) {
-      message.warning('暂无视频可下载')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.preview.playback.fe462855'))
       return
     }
-    void downloadMediaFileWithToast(url, v?.title || '分镜视频', '视频')
+    void downloadMediaFileWithToast(url, v?.title || translate('components.steps.edit.storyboard.video.use.video.preview.playback.201273e6'), translate('components.steps.edit.storyboard.video.use.video.preview.playback.f0387568'))
   }
 
   const api: VideoPreviewPlaybackApi = {

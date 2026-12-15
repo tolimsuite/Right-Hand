@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import {
 buildStoryboardVideoReferenceOverrides,
@@ -23,6 +24,7 @@ import {
 import type { VideoModalCtx,VideoModalGenerateActionsApi } from './types'
 
 export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
+  const translate = useTranslation()
 
   async function runStoryboardImageVideoGenerateTaskForScene(opts: {
     sceneIdx: number
@@ -33,7 +35,7 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
   }) {
     const storyboardId = ctx.currentStoryboardId()
     if (!storyboardId) {
-      message.warning('分镜ID缺失，无法发起生成')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
       return
     }
 
@@ -42,7 +44,7 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
 
     const modelName = String(ctx.imageToVideoModel.get() || '').trim()
     if (!modelName) {
-      message.warning('请先选择图生视频模型')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.2e469a7c'))
       return
     }
 
@@ -84,13 +86,13 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
   }) {
     const storyboardId = ctx.currentStoryboardId()
     if (!storyboardId) {
-      message.warning('分镜ID缺失，无法发起生成')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
       return
     }
 
     const modelName = String(ctx.multiParamVideoModel.get() || '').trim()
     if (!modelName) {
-      message.warning('请先选择多参生视频模型')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.01e241fa'))
       return
     }
     const referenceVideoCheck = validateReferenceVideoCount(
@@ -152,13 +154,13 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
   }) {
     const storyboardId = ctx.currentStoryboardId()
     if (!storyboardId) {
-      message.warning('分镜ID缺失，无法发起生成')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
       return
     }
 
     const modelName = String(ctx.gridVideoModel.get() || '').trim()
     if (!modelName) {
-      message.warning('请先选择宫格视频模型')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.3d77d9fe'))
       return
     }
 
@@ -198,7 +200,7 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
   }) {
     const storyboardId = ctx.currentStoryboardId()
     if (!storyboardId) {
-      message.warning('分镜ID缺失，无法发起生成')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
       return
     }
 
@@ -271,7 +273,7 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
     if (ctx.showImageToVideoGenerateLoadingGet()) return
     const promptPlain = ctx.imageToVideoPromptPlain().trim()
     if (!promptPlain) {
-      message.warning('请输入视频提示词，或先生成提示词')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.6a7f9df5'))
       return
     }
     const validation = validateImageToVideoPromptPlain(
@@ -285,8 +287,8 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
     const supplementary = ctx.cameraMovementDesc.get().trim().slice(0, 500)
     await runStoryboardImageVideoGenerateTaskForScene({
       sceneIdx: ctx.currentSceneIndex.get(),
-      progressSubmit: '图生视频任务提交中…',
-      progressRunning: '图生视频生成中…',
+      progressSubmit: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.6436b979'),
+      progressRunning: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.a05f89f0'),
       videoPrompt: promptPlain,
       userInputText: supplementary || undefined
     })
@@ -296,7 +298,7 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
     if (ctx.showGridVideoGenerateLoadingGet()) return
     const promptPlain = ctx.imageToVideoPromptPlain().trim()
     if (!promptPlain) {
-      message.warning('请输入视频提示词，或先生成提示词')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.6a7f9df5'))
       return
     }
     const validation = validateGridVideoPromptPlain(
@@ -310,8 +312,8 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
     const supplementary = ctx.cameraMovementDesc.get().trim().slice(0, 500)
     await runStoryboardGridVideoGenerateTaskForScene({
       sceneIdx: ctx.currentSceneIndex.get(),
-      progressSubmit: '宫格视频任务提交中…',
-      progressRunning: '宫格视频生成中…',
+      progressSubmit: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.63990cc9'),
+      progressRunning: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.4bbc66a9'),
       videoPrompt: promptPlain,
       userInputText: supplementary || undefined
     })
@@ -321,7 +323,7 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
     if (ctx.showMultiParamGenerateLoadingGet()) return
     const promptPlain = ctx.multiParamPromptPlain().trim()
     if (!promptPlain) {
-      message.warning('请输入描述内容，或先生成提示词')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.51a3bf01'))
       return
     }
     const validation = validateMultiParamVideoPromptPlain(
@@ -333,14 +335,14 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
       return
     }
     if (!ctx.currentStoryboardId()) {
-      message.warning('分镜ID缺失，无法发起生成')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
       return
     }
     const supplementary = ctx.multiParamShootingTechnique.get()?.value?.trim().slice(0, 500)
     await runStoryboardMultiVideoGenerateTaskForScene({
       sceneIdx: ctx.currentSceneIndex.get(),
-      progressSubmit: '多参生视频任务提交中…',
-      progressRunning: '多参视频生成中…',
+      progressSubmit: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.f1dee15c'),
+      progressRunning: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.cf16cea5'),
       videoPrompt: promptPlain,
       userInputText: supplementary || undefined
     })
@@ -360,13 +362,13 @@ export function useVideoModalGenerateActions(ctx: VideoModalCtx): void {
       }
     }
     if (!ctx.currentStoryboardId()) {
-      message.warning('分镜ID缺失，无法发起生成')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.0c691b92'))
       return
     }
     await runStoryboardEdgeVideoGenerateTaskForScene({
       sceneIdx: ctx.currentSceneIndex.get(),
-      progressSubmit: '首尾帧视频任务提交中…',
-      progressRunning: '首尾帧视频生成中…',
+      progressSubmit: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.14d53f58'),
+      progressRunning: translate('components.steps.edit.storyboard.video.use.video.modal.generate.actions.cba5174a'),
       videoPrompt: promptPlain || undefined
     })
   }

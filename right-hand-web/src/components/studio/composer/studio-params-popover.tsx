@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { CanvasPopover as StudioCanvasPopover } from "@/components/canvas/chrome/canvas-popover"
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Slider } from 'antd'
@@ -59,6 +60,7 @@ export function StudioParamsPopover({
   syncDefaults?: boolean
   audioControls?: boolean
 }) {
+  const translate = useTranslation()
   const [open, setOpen] = useState(false)
   const resolvedMediaKind = mediaKind ?? mode
   const catalog = useStudioModels(resolvedMediaKind, { enabled: modelOptions == null })
@@ -189,11 +191,11 @@ export function StudioParamsPopover({
     ratioOptions.find((item) => item.value === activeRatio)?.label ?? (ratioOptions.length ? activeRatio ?? snapshot.defaultAspectRatio : ''),
     activeQualityLabel,
     mode === 'video' && supportsDuration
-      ? (value.duration ?? resolvedRecommendedDuration ?? snapshot.defaultDurationSeconds) === -1 ? '自动时长' : `${value.duration ?? resolvedRecommendedDuration ?? snapshot.defaultDurationSeconds}s`
+      ? (value.duration ?? resolvedRecommendedDuration ?? snapshot.defaultDurationSeconds) === -1 ? translate('components.studio.composer.studio.params.popover.7fe8d9c7') : `${value.duration ?? resolvedRecommendedDuration ?? snapshot.defaultDurationSeconds}s`
       : '',
-    showCount ? `${value.count ?? 1}${mode === 'video' ? '个' : '张'}` : '',
-    audioOptions.length ? value.audioEnabled ? '含音频' : '无声' : ''
-  ].filter(Boolean).join(' · ')
+    showCount ? translate(mode === 'video' ? 'components.studio.composer.studio.params.popover.b1667548' : 'components.studio.composer.studio.params.popover.3cfb276c', { p0: (value.count ?? 1) ?? '' }) : '',
+    audioOptions.length ? value.audioEnabled ? translate('components.studio.composer.studio.params.popover.181d8e2f') : translate('components.studio.composer.studio.params.popover.990a8c11') : ''
+  ].filter(Boolean).join(translate('common.list.separator'))
 
   return (
     <StudioCanvasPopover
@@ -205,9 +207,9 @@ export function StudioParamsPopover({
       getPopupContainer={getStudioComposerPopupContainer}
       classNames={{ root: 'studio-composer-popover studio-composer-popover--canvas' }}
       content={
-        <div className="studio-params-panel studio-params-panel--generation" role="dialog" aria-label={mode === 'image' ? '图片生成参数' : '视频生成参数'}>
+        <div className="studio-params-panel studio-params-panel--generation" role="dialog" aria-label={mode === 'image' ? translate('components.studio.composer.studio.params.popover.04b65c87') : translate('components.studio.composer.studio.params.popover.dbfee7ec')}>
           {ratioOptions.length ? (
-            <ParamGroup title="比例" variant="ratios">
+            <ParamGroup title={translate('components.studio.composer.studio.params.popover.e0b9174a')} variant="ratios">
               {ratioOptions.map(({ value: ratio, label }) => (
                 <button
                   key={ratio}
@@ -225,12 +227,12 @@ export function StudioParamsPopover({
             </ParamGroup>
           ) : null}
           {supportsDuration ? (
-            <ParamGroup title={resolvedRecommendedDuration == null ? '视频时长' : `视频时长 · 推荐 ${resolvedRecommendedDuration}s`}>
+            <ParamGroup title={resolvedRecommendedDuration == null ? translate('components.studio.composer.studio.params.popover.5e7894f6') : translate('components.studio.composer.studio.params.popover.57ef30c0', { p0: (resolvedRecommendedDuration) ?? '' })}>
               {supportsAutomaticDuration && <button type="button" aria-pressed={value.duration === -1} className={value.duration === -1 ? 'is-active' : ''}
-                onClick={() => onChange({ ...value, duration: -1 })}>自动时长</button>}
+                onClick={() => onChange({ ...value, duration: -1 })}>{translate('components.studio.composer.studio.params.popover.7fe8d9c7')}</button>}
               {supportsAutomaticDuration && durationValues.length > 0 && <button type="button"
                 aria-pressed={value.duration !== -1} className={value.duration !== -1 ? 'is-active' : ''}
-                onClick={() => { if (value.duration === -1) onChange({ ...value, duration: manualDuration }) }}>指定秒数</button>}
+                onClick={() => { if (value.duration === -1) onChange({ ...value, duration: manualDuration }) }}>{translate('components.studio.composer.studio.params.popover.ce71a492')}</button>}
               {manualDuration != null && <StudioVideoDurationSlider
                 key={JSON.stringify([modelCode, durationValues, value.duration === -1])}
                 values={durationValues}
@@ -242,19 +244,18 @@ export function StudioParamsPopover({
               />}
             </ParamGroup>
           ) : null}
-          {audioOptions.length ? <ParamGroup title="音频" variant="segmented">
+          {audioOptions.length ? <ParamGroup title={translate('components.studio.composer.studio.params.popover.4ff8df03')} variant="segmented">
             {audioOptions.map(option => <button key={option.value} type="button"
               aria-pressed={(value.audioEnabled === true) === (option.value === 'with_audio')}
               className={(value.audioEnabled === true) === (option.value === 'with_audio') ? 'is-active' : ''}
               onClick={() => onChange({ ...value, audioEnabled: option.value === 'with_audio' })}>
-              {option.value === 'with_audio' ? '生成音频' : '无声视频'}
+              {option.value === 'with_audio' ? translate('components.studio.composer.studio.params.popover.692d932f') : translate('components.studio.composer.studio.params.popover.b3edf192')}
             </button>)}
           </ParamGroup> : null}
           {showCount ? (
-            <ParamGroup title={mode === 'video' ? '视频数' : '张数'} variant="choices">
+            <ParamGroup title={mode === 'video' ? translate('components.studio.composer.studio.params.popover.48533395') : translate('components.studio.composer.studio.params.popover.b1e59a99')} variant="choices">
               {countOptions.length === 1 ? <p className="studio-params-panel__fixed-count">
-                当前模型仅支持 {countOptions[0].label}
-              </p> : countOptions.map(({ value: count, label }) => (
+                {translate('components.studio.composer.studio.params.popover.fab19d91', { p0: (countOptions[0].label) ?? '' })}</p> : countOptions.map(({ value: count, label }) => (
                 <button
                   key={count}
                   type="button"
@@ -268,7 +269,7 @@ export function StudioParamsPopover({
             </ParamGroup>
           ) : null}
           {qualityOptions.length ? (
-            <ParamGroup title="清晰度" variant="quality">
+            <ParamGroup title={translate('components.studio.composer.studio.params.popover.fc11012b')} variant="quality">
               {qualityOptions.map(({ value: quality, label }) => (
                 <button
                   key={quality}
@@ -283,8 +284,8 @@ export function StudioParamsPopover({
             </ParamGroup>
           ) : null}
           {imageControls.length && resolveCapabilityRecord(model).allowCustomWH ? (
-            <ParamGroup title="自定义尺寸">
-              <input type="text" aria-label="自定义尺寸（宽x高）" placeholder="宽x高，例如 1280x720"
+            <ParamGroup title={translate('components.studio.composer.studio.params.popover.803926a0')}>
+              <input type="text" aria-label={translate('components.studio.composer.studio.params.popover.0c69b074')} placeholder={translate('components.studio.composer.studio.params.popover.5ae5447e')}
                 value={value.imageCustomSize ?? ''} maxLength={30}
                 onChange={(event) => onChange({ ...value, imageCustomSize: event.target.value })} />
             </ParamGroup>
@@ -299,8 +300,8 @@ export function StudioParamsPopover({
                     className={selected ? 'is-active' : ''}
                     disabled={parameter.name === 'output_format' && option === 'jpeg' && imageOptions.background === 'transparent'}
                     onClick={() => setImageOption(parameter.name, option)}>
-                    {option === true ? '开启' : option === false ? '关闭'
-                      : option === 'auto' ? '自动' : option === 'transparent' ? '透明' : option === 'opaque' ? '不透明' : option.toUpperCase()}
+                    {option === true ? translate('components.studio.composer.studio.params.popover.2f4bc44b') : option === false ? translate('components.studio.composer.studio.params.popover.5d549bfd')
+                      : option === 'auto' ? translate('components.studio.composer.studio.params.popover.34c3352a') : option === 'transparent' ? translate('components.studio.composer.studio.params.popover.72864153') : option === 'opaque' ? translate('components.studio.composer.studio.params.popover.281e20df') : option.toUpperCase()}
                   </button>
                 )
               })}
@@ -315,7 +316,7 @@ export function StudioParamsPopover({
             className={`studio-composer-chip--params studio-composer-chip--params-${mode}`}
             icon={<StudioChromeIcon name="generationParams" fallback={<ControlOutlined />} />}
             label={chipLabel}
-            aria-label={`生成参数：${chipLabel}`}
+            aria-label={translate('components.studio.composer.studio.params.popover.795eade3', { p0: (chipLabel) ?? '' })}
             aria-haspopup="dialog"
             aria-expanded={open}
           />
@@ -331,6 +332,7 @@ function StudioVideoDurationSlider({ values, value, disabled, onCommit }: {
   disabled: boolean
   onCommit: (duration: number) => void
 }) {
+  const translate = useTranslation()
   const [draft, setDraft] = useState<number | null>(null)
   const preview = draft ?? value
   const first = values[0]
@@ -348,8 +350,8 @@ function StudioVideoDurationSlider({ values, value, disabled, onCommit }: {
           value={preview}
           disabled={disabled}
           tooltip={{ open: false }}
-          ariaLabelForHandle="视频时长"
-          ariaValueTextFormatterForHandle={(seconds) => `${seconds} 秒`}
+          ariaLabelForHandle={translate('components.studio.composer.studio.params.popover.5e7894f6')}
+          ariaValueTextFormatterForHandle={(seconds) => translate('components.studio.composer.studio.params.popover.276bfdc0', { p0: (seconds) ?? '' })}
           onChange={setDraft}
           onChangeComplete={(duration) => {
             setDraft(null)
@@ -358,17 +360,18 @@ function StudioVideoDurationSlider({ values, value, disabled, onCommit }: {
         />
       ) : null}
       <span className="studio-video-duration__value" aria-hidden={first !== last || undefined}>
-        {disabled ? '自动' : `${preview} 秒`}
+        {disabled ? translate('components.studio.composer.studio.params.popover.34c3352a') : translate('components.studio.composer.studio.params.popover.276bfdc0', { p0: (preview) ?? '' })}
       </span>
     </div>
   )
 }
 
 function ParamGroup({ title, children, variant }: { title: string; children: React.ReactNode; variant?: 'ratios' | 'segmented' | 'choices' | 'quality' }) {
+  useTranslation()
   return <section className={`studio-params-panel__group${variant ? ` studio-params-panel__group--${variant}` : ''}`}><h4>{title}</h4><div>{children}</div></section>
 }
 
 function formatQualityLabel(label: string): string {
-  if (/^auto$/i.test(label)) return '自动'
+  if (/^auto$/i.test(label)) return translateGlobal('components.studio.composer.studio.params.popover.34c3352a')
   return label.replace(/^(\d+)\s*[x×*]\s*(\d+)$/i, '$1 × $2')
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { ImportScriptModal } from '../import-script-modal'
 import { SelectAssetImageModal } from '../select-asset-image-modal'
 import { StoryboardScriptModal } from '../storyboard-script-modal'
@@ -20,12 +21,12 @@ export function VideoModalSubModals({
   onSaveScript,
   onScriptTitleChange
 }: SubModalsProps) {
+  const translate = useTranslation()
   const projectId = Number(currentProjectId) || 0
   const episodeId = Number(currentEpisodeId) || 0
 
   return (
     <>
-      undefined
       <SelectAssetImageModal
         open={ctx.selectEdgeFrameModalOpen.value}
         type="reference"
@@ -39,7 +40,6 @@ export function VideoModalSubModals({
         onOpenChange={(v) => ctx.selectEdgeFrameModalOpen.set(v)}
         onConfirm={ctx.onSelectEdgeFrameConfirm}
       />
-      undefined
       <SelectAssetImageModal
         open={ctx.selectReferenceModalOpen.value}
         type="reference"
@@ -53,7 +53,6 @@ export function VideoModalSubModals({
         onOpenChange={(v) => ctx.selectReferenceModalOpen.set(v)}
         onConfirm={ctx.onSelectReferenceConfirm}
       />
-      undefined
       <SelectAssetImageModal
         open={ctx.selectAssetModalOpen.value}
         type={ctx.selectAssetModalType.value}
@@ -63,7 +62,6 @@ export function VideoModalSubModals({
         onOpenChange={(v) => ctx.selectAssetModalOpen.set(v)}
         onConfirm={ctx.onSelectAssetConfirm}
       />
-      undefined
       <SelectAssetImageModal
         open={ctx.selectMultiParamReferenceModalOpen.value}
         type="multiParamReference"
@@ -80,18 +78,16 @@ export function VideoModalSubModals({
         onOpenChange={(v) => ctx.selectMultiParamReferenceModalOpen.set(v)}
         onConfirm={ctx.onSelectMultiParamReferenceConfirm}
       />
-      undefined
       <ImportScriptModal
         open={ctx.showVideoLibraryModal.value}
-        title="导入视频"
+        title={translate('components.steps.edit.storyboard.video.video.modal.sub.modals.9abd1c5e')}
         acceptAssetType="video"
         onOpenChange={(v) => ctx.showVideoLibraryModal.set(v)}
         onImport={ctx.handleVideoLibraryImport}
       />
-      undefined
       <ImportScriptModal
         open={ctx.showMaterialFromLibraryModal.value}
-        title="导入图片"
+        title={translate('components.steps.edit.storyboard.video.video.modal.sub.modals.e2ab9353')}
         multiple
         acceptAssetType="image"
         initialTab="material"

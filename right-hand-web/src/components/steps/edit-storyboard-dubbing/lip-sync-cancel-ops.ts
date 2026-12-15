@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { useCreationStore } from '@/stores/canvas/creation'
 import type { DubbingPanel } from '@/types/creation'
@@ -35,7 +36,7 @@ export function cancelPendingDubbing(ctx: DubbingModalCtx) {
   delete pp[i]
   S.pendingPayloadByIndex.set(pp)
   loadDraftForIndex(ctx, i)
-  message.success('已取消设置')
+  message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.811f3d65'))
 }
 
 export async function onCancelDubbingSetting(ctx: DubbingModalCtx) {
@@ -86,10 +87,10 @@ export async function onCancelDubbingSetting(ctx: DubbingModalCtx) {
       clearDubbingLipSyncLocal(ctx, i)
       await refreshServerVideoRecords(ctx, i, { force: true })
       restoreNavSelection()
-      message.success('取消成功')
+      message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.0461596f'))
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '取消音画同步失败')
+      message.error(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.b60d3159'))
     } finally {
       S.isSettingFinalDubbing.set(false)
     }
@@ -113,7 +114,7 @@ export async function onCancelDubbingSetting(ctx: DubbingModalCtx) {
         await refreshServerVideoRecords(ctx, i, { force: true })
       } catch (e: unknown) {
         const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || '取消音画同步失败')
+        message.error(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.b60d3159'))
         S.isSettingFinalDubbing.set(false)
         return
       } finally {
@@ -136,15 +137,15 @@ export async function onCancelDubbingSetting(ctx: DubbingModalCtx) {
     delete pre[i]
     S.preConfirmPanelByIndex.set(pre)
     restoreNavSelection()
-    message.success('取消成功')
+    message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.0461596f'))
     return
   }
 
   if (isPanelDubbingConfigured(ctx.props().dubbingPanels[i])) {
     clearDubbingLipSyncLocal(ctx, i)
     restoreNavSelection()
-    message.success('取消成功')
+    message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.0461596f'))
     return
   }
-  message.info('当前无可取消的设置')
+  message.info(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.cancel.ops.7c175251'))
 }

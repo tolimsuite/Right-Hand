@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
 import type { DirectorCamera } from "@/types"
 import { resolveDirectorCameraOrientation } from "@/utils/studio/director-camera-pose"
@@ -107,7 +108,7 @@ export class DirectorFixedCameraControls {
   ) {
     canvas.tabIndex = 0
     canvas.setAttribute('role', 'application')
-    canvas.setAttribute('aria-label', '固定机位环视：拖动旋转拍摄角度，滚轮调整视野，方向键微调角度')
+    canvas.setAttribute('aria-label', translateGlobal('components.studio.director.director.fixed.camera.controls.8b7f2001'))
     canvas.addEventListener('pointerdown', this.handlePointerDown)
     canvas.addEventListener('pointermove', this.handlePointerMove)
     canvas.addEventListener('pointerup', this.handlePointerUp)

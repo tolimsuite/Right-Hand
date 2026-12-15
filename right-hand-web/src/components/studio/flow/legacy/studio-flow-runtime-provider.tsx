@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { useTranslation } from '@/locales';
 import { useUiStore as useStudioUiStore } from "@/stores/canvas/ui";
 import type { FlowStepDefinition } from '@/types/flow';
 import type {
@@ -49,6 +50,7 @@ export interface StudioFlowRuntimeProviderProps {
 export function StudioFlowRuntimeProvider({
   children,
 }: StudioFlowRuntimeProviderProps) {
+  const translate = useTranslation();
   const nodes = useStudioUiStore((state) => state.nodes);
   const setCanvasMode = useStudioUiStore((state) => state.setCanvasMode);
   const selectNodes = useStudioUiStore((state) => state.selectNodes);
@@ -59,7 +61,14 @@ export function StudioFlowRuntimeProvider({
 
   const steps = useMemo(
     () =>
-      LEGACY_STUDIO_FLOW_STEPS.map((definition) => {
+      LEGACY_STUDIO_FLOW_STEPS.map((step) => {
+        const definition: FlowStepDefinition = {
+          id: step.id,
+          label: translate(step.labelKey),
+          description: translate(step.descriptionKey),
+          entityType: step.entityType,
+          nodeKind: step.nodeKind,
+        };
         const node = nodes.find(
           (item) => item.data.flowBinding?.step === definition.id,
         );
@@ -72,7 +81,7 @@ export function StudioFlowRuntimeProvider({
           status: node?.data.status ?? 'empty',
         };
       }),
-    [nodes],
+    [nodes, translate],
   );
 
   const ensureStepNode = useCallback((step: StudioFlowStep) => {

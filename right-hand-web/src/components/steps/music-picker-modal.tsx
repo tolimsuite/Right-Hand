@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Slider, message } from 'antd'
@@ -11,6 +12,7 @@ import { assetUrl } from '@/utils/asset-url'
 import { userAssetOfficialQuery } from '@/utils/business-api'
 import { uploadAudioToOssWithToast } from '@/utils/oss-upload'
 import type { UserAssetOfficialRow } from '@/types/business-api'
+import { isLegacyNoMusicName } from '@/utils/steps/legacy-zh'
 import './music-picker-modal-styles'
 
 const iconStartUrl = assetUrl(iconStartRaw)
@@ -70,6 +72,7 @@ export function MusicPickerModal({
   onOpenChange,
   onConfirm
 }: MusicPickerModalProps) {
+  const translate = useTranslation()
   const [musicLibrary, setMusicLibrary] = useState<MusicLibraryItem[]>([])
   const [, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
@@ -98,7 +101,7 @@ export function MusicPickerModal({
           if (!audioUrl) return null
           return {
             id: String(row.id),
-            name: row.assetName || '未命名音乐',
+            name: row.assetName || translate('components.steps.music.picker.modal.836cb638'),
             audioUrl,
             coverUrl: resolveBgmCoverUrl(row, audioUrl)
           } satisfies MusicLibraryItem
@@ -158,7 +161,7 @@ export function MusicPickerModal({
     a.src = item.audioUrl
     a.volume = Math.max(0, Math.min(1, volumePercentRef.current / 100))
     a.play().catch(() => {
-      message.warning('试听加载失败，请检查网络或替换为有效音频地址')
+      message.warning(translate('components.steps.music.picker.modal.98d0a64c'))
       setPlayingId(null)
     })
   }
@@ -178,7 +181,7 @@ export function MusicPickerModal({
     input.value = ''
     if (!file) return
     if (!file.type.startsWith('audio/') && !/\.(mp3|wav|m4a|aac|ogg|flac)$/i.test(file.name)) {
-      message.warning('请选择音频文件')
+      message.warning(translate('components.steps.music.picker.modal.eae622d4'))
       return
     }
     uploadingRef.current = true
@@ -205,7 +208,7 @@ export function MusicPickerModal({
       setVolumePercent(volumeToPercent(typeof initialVolume === 'number' ? initialVolume : 0.25))
       loadMusicLibrary().then((list) => {
         const name = initialMusicName?.trim()
-        if (!name || name === '无音乐') {
+        if (!name || isLegacyNoMusicName(name)) {
           setSelectedId(NO_MUSIC_ID)
           return
         }
@@ -229,7 +232,7 @@ export function MusicPickerModal({
   return (
     <AudioPickerModal
       open={open}
-      title="背景音乐"
+      title={translate('components.steps.music.picker.modal.2c10be9d')}
       wrapClassName="music-picker-wrap"
       className="music-picker-modal"
       onCancel={onCancel}
@@ -243,8 +246,8 @@ export function MusicPickerModal({
               <AudioMutedOutlined className="music-card-none-icon" />
             </div>
             <div className="music-card-text">
-              <div className="music-card-name">无音乐</div>
-              <div className="music-card-tags">不添加背景音乐</div>
+              <div className="music-card-name">{translate('components.steps.music.picker.modal.932e720b')}</div>
+              <div className="music-card-tags">{translate('components.steps.music.picker.modal.0266d1fa')}</div>
             </div>
             <button
               type="button"
@@ -254,8 +257,7 @@ export function MusicPickerModal({
                 confirmNoMusic()
               }}
             >
-              选择
-            </button>
+              {translate('components.steps.music.picker.modal.fa28141c')}</button>
           </div>
 
           {musicLibrary.map((item) => (
@@ -282,13 +284,13 @@ export function MusicPickerModal({
                   </div>
                 ) : (
                   <div className="music-card-play-inner">
-                    <img className="music-card-play-icon" src={iconStartUrl} alt="试听" width={24} height={24} />
+                    <img className="music-card-play-icon" src={iconStartUrl} alt={translate('components.steps.music.picker.modal.247eebf1')} width={24} height={24} />
                   </div>
                 )}
               </div>
               <div className="music-card-text">
                 <div className="music-card-name">{item.name}</div>
-                <div className="music-card-tags">官方音乐库</div>
+                <div className="music-card-tags">{translate('components.steps.music.picker.modal.65df5d23')}</div>
               </div>
               <button
                 type="button"
@@ -298,15 +300,14 @@ export function MusicPickerModal({
                   confirmMusic(item)
                 }}
               >
-                选择
-              </button>
+                {translate('components.steps.music.picker.modal.fa28141c')}</button>
             </div>
           ))}
         </div>
 
         <div className="music-picker-footer">
           <div className="music-picker-volume-row">
-            <span className="music-picker-volume-label">音量</span>
+            <span className="music-picker-volume-label">{translate('components.steps.music.picker.modal.0318c7ef')}</span>
             <Slider
               value={volumePercent}
               onChange={(v: number) => setVolumePercent(v)}
@@ -314,7 +315,7 @@ export function MusicPickerModal({
               max={100}
               step={1}
               className="music-picker-volume-slider"
-              ariaLabelForHandle="背景音乐音量"
+              ariaLabelForHandle={translate('components.steps.music.picker.modal.2487fa16')}
               tooltip={{ formatter: (value) => `${value}%` }}
             />
             <span className="music-picker-volume-value">{volumePercent}%</span>
@@ -326,7 +327,7 @@ export function MusicPickerModal({
             onClick={triggerUpload}
           >
             <CloudUploadOutlined className="music-picker-upload-icon" />
-            <span className="music-picker-upload-text">{uploading ? '上传中…' : '上传本地音频'}</span>
+            <span className="music-picker-upload-text">{uploading ? translate('components.steps.music.picker.modal.76759768') : translate('components.steps.music.picker.modal.1bb2c711')}</span>
           </button>
           <input
             ref={fileInputRef}

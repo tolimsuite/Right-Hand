@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n, useTranslation } from '@/locales'
 import { StarFilled } from '@ant-design/icons'
 import { useState } from 'react'
 import { CanvasPopover as StudioCanvasPopover } from "@/components/canvas/chrome/canvas-popover"
@@ -7,6 +8,8 @@ import { LOCAL_STUDIO_CREDITS, StudioCreditMenuPanel } from './studio-credit-men
 import './studio-user-menu-styles'
 
 export function StudioCreditMenu() {
+  const i18n = useI18n()
+  const translate = useTranslation()
   const [open, setOpen] = useState(false)
 
   return (
@@ -22,12 +25,12 @@ export function StudioCreditMenu() {
       <button
         type="button"
         className="studio-credit-menu__trigger"
-        aria-label={`积分 ${LOCAL_STUDIO_CREDITS}`}
+        aria-label={translate('components.studio.shell.studio.user.menu.53e2437f', { p0: (LOCAL_STUDIO_CREDITS) ?? '' })}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
         <StarFilled className="studio-credit-menu__trigger-icon" aria-hidden />
-        <span>{LOCAL_STUDIO_CREDITS.toLocaleString('zh-CN')}</span>
+        <span>{i18n.formatNumber(LOCAL_STUDIO_CREDITS)}</span>
       </button>
     </StudioCanvasPopover>
   )

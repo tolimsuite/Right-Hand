@@ -1,4 +1,6 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
+import { MEDIA_SOURCE } from '@/utils/steps/media-source'
 import { createClientId } from '@/utils/client-id'
 import type { EditSceneImageModalCtx } from './types'
 import { resolveSettingEditBlockedTooltip } from './setting-edit-permission'
@@ -42,16 +44,16 @@ const handleSaveSceneSetting = (content: string) => {
   sceneSettingContent.set(content)
   showSceneSettingModal.set(false)
   propsRef.current.onUpdate(currentSceneIndex.get(), { setting: content })
-  message.success('场景设定已保存')
+  message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.2cc241ee'))
 }
 
 const handleSaveAndUpdateSceneSetting = (content: string) => {
   sceneSettingContent.set(content)
   showSceneSettingModal.set(false)
   propsRef.current.onUpdate(currentSceneIndex.get(), { setting: content })
-  message.info('正在调用提取场景模型生成场景图...')
+  message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.ca73ce0e'))
   setTimeout(() => {
-    message.success('场景图已生成')
+    message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.04a05792'))
   }, 2000)
 }
 
@@ -72,7 +74,7 @@ const handleAddSceneImageAfter = (index: number) => {
 const selectSceneImageFromTab = (sceneIndex: number) => {
   const firstImage = getFirstSceneImage(sceneIndex)
   if (!firstImage) {
-    message.warning('该场景暂无场景图')
+    message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.831d1b72'))
     return
   }
 
@@ -96,7 +98,7 @@ const handleCancel = () => {
         const newImage = {
           ...firstImage,
           id: createClientId(),
-          source: '场景关联',
+          source: MEDIA_SOURCE.SCENE_LINK,
           importDate: now.toISOString(),
           createdAt: now.toISOString()
         }
@@ -115,7 +117,7 @@ const handleCancel = () => {
         }
 
         propsRef.current.onUpdate(currentSceneIndex.get(), updatedScenes[currentSceneIndex.get()])
-        message.success('场景图已添加')
+        message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.interaction.handlers.b250ad72'))
       }
     }
 

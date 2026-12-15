@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { KeyboardEvent, MouseEvent } from 'react'
 import { LoadingOutlined } from '@ant-design/icons'
 import { HistoryRecordWrap } from '@/components/share/feedback/history-record-wrap'
@@ -34,6 +35,7 @@ export function DubbingHistoryPanel({
   onUnsetMainFromHistory,
   onDeleteHistoryDubbing
 }: DubbingHistoryPanelProps) {
+  const translate = useTranslation()
   function handleDeleteClick(event: MouseEvent<HTMLDivElement>, nav: DubbingNavEntry) {
     event.stopPropagation()
     event.preventDefault()
@@ -49,19 +51,19 @@ export function DubbingHistoryPanel({
 
   return (
     <aside className="stage-history-panel">
-      <h4 className="panel-title">生成记录</h4>
+      <h4 className="panel-title">{translate('components.steps.edit.storyboard.dubbing.dubbing.history.panel.170e4628')}</h4>
       <div className="history-list">
         {navEntries.length === 0 ? (
-          <div className="history-empty-msg">暂无记录</div>
+          <div className="history-empty-msg">{translate('components.steps.edit.storyboard.dubbing.dubbing.history.panel.49d74def')}</div>
         ) : (
           navEntries.map((nav) => (
             <HistoryRecordWrap
               key={nav.key}
               showSetMain={canSetMainFromHistory(nav)}
               isMain={isHistoryDubbingMain(nav)}
-              setMainLabel="设置为音画同步结果"
-              selectedMainLabel="已设置音画同步结果"
-              unsetMainLabel="取消音画同步结果"
+              setMainLabel={translate('components.steps.edit.storyboard.dubbing.dubbing.history.panel.7360de74')}
+              selectedMainLabel={translate('components.steps.edit.storyboard.dubbing.dubbing.history.panel.8fecf1ed')}
+              unsetMainLabel={translate('components.steps.edit.storyboard.dubbing.dubbing.history.panel.c1778282')}
               setMainLoading={isSettingFinalDubbing}
               onSetMain={() => onSetMainFromHistory(nav)}
               onUnsetMain={() => onUnsetMainFromHistory(nav)}
@@ -109,7 +111,7 @@ export function DubbingHistoryPanel({
                     onClick={(e) => handleDeleteClick(e, nav)}
                     onKeyDown={(e) => handleDeleteKeydown(e, nav)}
                   >
-                    <img src={deleteIcon} alt="删除" />
+                    <img src={deleteIcon} alt={translate('components.steps.edit.storyboard.dubbing.dubbing.history.panel.274c0925')} />
                   </div>
                 ) : null}
               </button>

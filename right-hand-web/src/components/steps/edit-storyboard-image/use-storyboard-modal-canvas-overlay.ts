@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import {
 captureCreationLiveGenScope,
@@ -96,6 +97,7 @@ export interface StoryboardModalCanvasOverlayApi {
 export function useStoryboardModalCanvasOverlay(
   ctx: EditStoryboardImageModalCtx
 ): StoryboardModalCanvasOverlayApi {
+  const translate = useTranslation()
   function beginCanvasTaskOverlay(
     sceneIdx: number,
     imgIdx: number,
@@ -137,7 +139,7 @@ export function useStoryboardModalCanvasOverlay(
   function endCanvasTaskOverlay(clearSession = true) {
     ctx.upscaleUiPhase.set('idle')
     ctx.upscaleTargetKey.set('')
-    ctx.upscaleProgressText.set('高清处理中…')
+    ctx.upscaleProgressText.set(translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.0970b0f4'))
     ctx.canvasOverlayTaskKind.set(null)
     if (clearSession) {
       clearModalImageGenSession(ctx.storyboardImageModalSessionScope())
@@ -189,7 +191,7 @@ export function useStoryboardModalCanvasOverlay(
     ctx.upscaleUiPhase.set('idle')
     ctx.upscaleTargetKey.set('')
     ctx.upscaleFailedMessage.set('')
-    ctx.upscaleProgressText.set('高清处理中…')
+    ctx.upscaleProgressText.set(translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.0970b0f4'))
     ctx.upscaleContext.current = null
     ctx.canvasOverlayTaskKind.set(null)
   }
@@ -229,25 +231,25 @@ export function useStoryboardModalCanvasOverlay(
   function canvasOverlayDefaultProgressText(
     taskKind: Extract<StoryboardCanvasOverlayTaskKind, 'upscale' | 'multiangle' | 'ninegrid'>
   ): string {
-    if (taskKind === 'upscale') return '高清处理中…'
-    if (taskKind === 'ninegrid') return '九宫格生图中...'
-    return '多机位生图中...'
+    if (taskKind === 'upscale') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.0970b0f4')
+    if (taskKind === 'ninegrid') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.1771cce8')
+    return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.be0c3b60')
   }
 
   function canvasOverlaySuccessMessage(
     taskKind: Extract<StoryboardCanvasOverlayTaskKind, 'upscale' | 'multiangle' | 'ninegrid'>
   ): string {
-    if (taskKind === 'upscale') return '高清处理完成'
-    if (taskKind === 'ninegrid') return '九宫格生图完成'
-    return '多机位生图完成'
+    if (taskKind === 'upscale') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.f610555b')
+    if (taskKind === 'ninegrid') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.232e7f24')
+    return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.5cc78dde')
   }
 
   function canvasOverlayFailureMessage(
     taskKind: Extract<StoryboardCanvasOverlayTaskKind, 'upscale' | 'multiangle' | 'ninegrid'>
   ): string {
-    if (taskKind === 'upscale') return '高清任务失败'
-    if (taskKind === 'ninegrid') return '九宫格生图失败'
-    return '多机位生图失败'
+    if (taskKind === 'upscale') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.be14e1d4')
+    if (taskKind === 'ninegrid') return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.43040847')
+    return translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.822a47a6')
   }
 
   async function runStoryboardCanvasOverlayFollowForScene(
@@ -313,7 +315,7 @@ export function useStoryboardModalCanvasOverlay(
           onProgress
         })
       } else {
-        const taskLabel = taskKind === 'ninegrid' ? '九宫格' : '多机位'
+        const taskLabel = taskKind === 'ninegrid' ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.033303a1') : translate('components.steps.edit.storyboard.image.use.storyboard.modal.canvas.overlay.681dbb1a')
         result = await followStoryboardMultiViewGridImageTask({
           taskId: opts.resumeTaskId,
           taskLabel,

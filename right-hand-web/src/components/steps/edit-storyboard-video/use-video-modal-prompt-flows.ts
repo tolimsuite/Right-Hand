@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { buildModalTaskOverlayKey } from '@/hooks/use-modal-task-scope'
 import { isStoryboardVideoTaskOngoing } from '@/hooks/use-storyboard-video-generate-task'
@@ -21,10 +22,12 @@ sanitizeStoryboardPromptModelCode
 } from '@/utils/storyboard-prompt-generate-flow'
 import { confirmTaskResumeWithBilling } from '@/utils/task-resume-billing'
 import { resolveStoryScriptSaveContext } from '@/utils/story-script-save-context'
+import { isLegacyCancelledTaskMessage } from '@/utils/steps/legacy-zh'
 import type { VideoModalCtx,VideoModalPromptFlowsApi,VideoPromptGenTaskKind } from './types'
 import type { Mirrored } from './use-mirrored'
 
 export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
+  const translate = useTranslation()
   async function fetchStoryboardImageToVideoPromptAfterGenerate(
     storyboardId: number
   ): Promise<string> {
@@ -142,10 +145,10 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
       if (taskOutcome.ok && 'partial' in taskOutcome && taskOutcome.partial) {
         const partialWarning = taskOutcome.partialWarning
         const shouldResume = await confirmTaskResumeWithBilling(taskId, {
-          title: '部分生成失败',
+          title: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.071a7c0d'),
           content: partialWarning,
-          okText: '续生',
-          cancelText: '暂不续生'
+          okText: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.b089f1f0'),
+          cancelText: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.5fe2f31b')
         })
         if (shouldResume) {
           taskOutcome = await resumeStoryboardPromptGenerateTask(taskId, 'video')
@@ -213,7 +216,7 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
 
     const storyboardId = ctx.currentStoryboardId()
     if (!storyboardId) {
-      message.warning('分镜ID缺失，无法生成提示词')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.2804f7b2'))
       return
     }
     const promptChannel =
@@ -231,14 +234,14 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
     try {
       const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
       if (!saveCtx) {
-        message.warning('缺少项目信息，请从「我的作品」打开作品后再操作')
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.7465eb32'))
         return
       }
 
       const submitted = await opts.submit(saveCtx, storyboardId)
       const taskId = Number(submitted.taskId)
       if (!Number.isFinite(taskId) || taskId <= 0) {
-        message.error('提交失败：未返回任务ID')
+        message.error(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.d8affc76'))
         return
       }
 
@@ -260,7 +263,7 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
           return
         }
         const errMsg = taskOutcome.errorMessage
-        if (errMsg.includes('取消')) {
+        if (isLegacyCancelledTaskMessage(errMsg)) {
           message.warning(errMsg)
         } else {
           message.error(errMsg)
@@ -271,10 +274,10 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
         const partialWarning = taskOutcome.partialWarning
         message.warning(partialWarning)
         const shouldResume = await confirmTaskResumeWithBilling(taskId, {
-          title: '部分生成失败',
+          title: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.071a7c0d'),
           content: partialWarning,
-          okText: '续生',
-          cancelText: '暂不续生'
+          okText: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.b089f1f0'),
+          cancelText: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.5fe2f31b')
         })
         if (shouldResume) {
           taskOutcome = await resumeStoryboardPromptGenerateTask(taskId, 'video')
@@ -294,13 +297,13 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
 
       const prompt = await opts.fetchPromptAfterGenerate(storyboardId)
       if (!prompt) {
-        message.warning('生成完成，但未获取到视频提示词内容')
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.2aea48c9'))
         return
       }
 
       const applied = await opts.applyPrompt(prompt, promptApplyTicket)
       if (!applied) {
-        message.warning('检测到分镜切换或手动修改，已保留当前提示词')
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.195dcbc9'))
         return
       }
       if (opts.sceneIdx === ctx.currentSceneIndex.get()) {
@@ -333,8 +336,8 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
       await runStoryboardVideoPromptGenerateFlow({
         sceneIdx,
         taskKind: 'grid-video-prompt-gen',
-        loadingMessage: '正在生成宫格视频提示词...',
-        successMessage: '宫格视频提示词生成成功',
+        loadingMessage: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.c227743c'),
+        successMessage: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.3018c7fa'),
         isGenerating: ctx.isGeneratingVideoPrompt,
         targetKey: ctx.videoPromptGenerateTargetKey,
         submit: async (saveCtx, storyboardId) => {
@@ -354,8 +357,8 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
     await runStoryboardVideoPromptGenerateFlow({
       sceneIdx,
       taskKind: 'video-prompt-gen',
-      loadingMessage: '正在生成视频提示词...',
-      successMessage: '视频提示词生成成功',
+      loadingMessage: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.38bd6204'),
+      successMessage: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.2ea4f287'),
       isGenerating: ctx.isGeneratingVideoPrompt,
       targetKey: ctx.videoPromptGenerateTargetKey,
       submit: async (saveCtx, storyboardId) => {
@@ -377,8 +380,8 @@ export function useVideoModalPromptFlows(ctx: VideoModalCtx): void {
     await runStoryboardVideoPromptGenerateFlow({
       sceneIdx,
       taskKind: 'multi-video-prompt-gen',
-      loadingMessage: '正在生成多参视频提示词...',
-      successMessage: '多参视频提示词生成成功',
+      loadingMessage: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.c8c631b1'),
+      successMessage: translate('components.steps.edit.storyboard.video.use.video.modal.prompt.flows.a773490f'),
       isGenerating: ctx.isGeneratingMultiParamPrompt,
       targetKey: ctx.multiParamPromptGenerateTargetKey,
       submit: async (saveCtx, storyboardId) => {

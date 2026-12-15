@@ -55,7 +55,7 @@ export const CANVAS_OVERLAY_TASK_KINDS = ['upscale', 'dialogue', 'multiangle', '
 
 export type StoryboardCanvasOverlayTaskKind = (typeof CANVAS_OVERLAY_TASK_KINDS)[number]
 
-export const STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE = '未命名'
+export const STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY = 'components.steps.edit.storyboard.image.types.e62776b1'
 
 export type GenerationSettingsValue = {
   model: string

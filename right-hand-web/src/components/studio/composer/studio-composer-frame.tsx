@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n, useTranslation } from '@/locales'
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CompressOutlined, ExpandAltOutlined, SettingOutlined } from '@ant-design/icons'
 import { Tooltip, message } from 'antd'
@@ -19,7 +20,7 @@ import type { BillingQuoteRequest, BillingQuoteVO, UserModelListItem } from "@/t
 import type { CanvasNode as StudioCanvasNode, ComposerRef as StudioComposerRef } from "@/types"
 import { billingQuoteCreditsForDisplay } from '@/utils/billing-quote-display'
 import { canvasQuoteCredits as studioCanvasQuoteCredits } from "@/utils/studio/canvas-quote-display"
-import { applyStudioNumberedImageMentions, studioComposerAttachmentOrder, studioComposerOrderedImages } from '@/utils/studio/composer-image-order'
+import { applyStudioNumberedImageMentions, findStudioImageOrdinals, studioComposerAttachmentOrder, studioComposerOrderedImages } from '@/utils/studio/composer-image-order'
 import {
   applyStudioAutoLink,
   collectStudioAutoLinkCandidates,
@@ -85,7 +86,7 @@ export function StudioComposerFrame({
   bottomLeft,
   promptLeading,
   promptTrailing,
-  placeholder = '描述你想要生成的画面内容，@引用素材',
+  placeholder,
   showCredits,
   pricingModel,
   pricingLoading = false,
@@ -124,6 +125,9 @@ export function StudioComposerFrame({
   cameraLibrary?: boolean
   attachmentControl?: ReactNode
 }) {
+  const i18n = useI18n()
+  const translate = useTranslation()
+  const resolvedPlaceholder = placeholder ?? translate('components.studio.composer.studio.composer.frame.5c1b587f')
   const canvasRuntime = useCanvasProjectRuntime()
   const presentation = useStudioComposerPresentation()
   const [rejectedInput, setRejectedInput] = useState<{ node: string; model?: string; capability?: string | null; prompt: string; message: string } | null>(null)
@@ -156,7 +160,7 @@ export function StudioComposerFrame({
   }
   useLayoutEffect(() => {
     if (!expandOnly || !viewportTransition.restoreMentionFocus) return
-    frameRef.current?.querySelector<HTMLButtonElement>('[aria-label="放大输入面板"]')?.focus({ preventScroll: true })
+    frameRef.current?.querySelector<HTMLButtonElement>('[data-composer-expand]')?.focus({ preventScroll: true })
   }, [expandOnly, viewportTransition.restoreMentionFocus])
   useLayoutEffect(() => {
     const panel = advancedPanelRef.current
@@ -218,9 +222,9 @@ export function StudioComposerFrame({
   const ordinaryMedia = Boolean(canvasRuntime && !resolveCanvasQuoteRequest && !quoteOverride && (node.data.kind === 'image' || node.data.kind === 'video'))
   const canSendEmpty = allowEmptySubmit || (ordinaryMedia && promptPolicy.optional)
   const promptError = ordinaryMedia && !promptPolicy.acceptsText && promptDraft.trim()
-    ? '当前模型能力不接受提示词，请清空文字或选择支持文本输入的模型。'
+    ? translate('components.studio.composer.studio.composer.frame.28488c89')
     : canvasRuntime && promptDraft.length > promptLimit
-    ? `当前模型的提示词最多支持 ${promptLimit.toLocaleString('zh-CN')} 个字符，已输入 ${promptDraft.length.toLocaleString('zh-CN')} 个，请缩短内容。`
+    ? translate('components.studio.composer.studio.composer.frame.0dc18bed', { p0: i18n.formatNumber(promptLimit), p1: i18n.formatNumber(promptDraft.length) })
     : ''
   const quoteReferenceSignature = useStudioUiStore(state => JSON.stringify(
     [...new Set([...(node.data.composerRefs ?? []).flatMap(ref => ref.nodeId ? [ref.nodeId] : []), ...(node.data.imageDescribe ? [node.data.imageDescribe.sourceNodeId] : [])])]
@@ -239,7 +243,7 @@ export function StudioComposerFrame({
     } catch (error) {
       return {
         input: null,
-        error: canvasErrorMessage(error, '当前引用暂不可报价'),
+        error: canvasErrorMessage(error, translate('components.studio.composer.studio.composer.frame.da658229')),
         requiresPreparation: error instanceof CanvasQuoteReferenceNotReadyError
       }
     }
@@ -278,9 +282,9 @@ export function StudioComposerFrame({
   const authoritativeQuote = quotedCredits != null && !referencePreparationBlocked
   const serverQuoteExpected = Boolean(canvasRuntime && creditsVisible)
   const quoteInputReason = serverQuoteExpected && !pricingLoading && activeCanvasQuote.status === 'IDLE'
-    ? ordinaryQuote.error || submitDisabledReason || (node.data.kind === 'text' && !promptDraft.trim() ? '输入要求后获取报价'
-      : !pricingModel && (node.data.kind === 'image' || node.data.kind === 'video') ? '请选择当前业务可用的模型'
-        : '请完善当前模型所需的报价参数') : ''
+    ? ordinaryQuote.error || submitDisabledReason || (node.data.kind === 'text' && !promptDraft.trim() ? translate('components.studio.composer.studio.composer.frame.bbd15f6a')
+      : !pricingModel && (node.data.kind === 'image' || node.data.kind === 'video') ? translate('components.studio.composer.studio.composer.frame.601d76b4')
+        : translate('components.studio.composer.studio.composer.frame.7a51f8c4')) : ''
   const isFree = authoritativeQuote
     ? Boolean(activeQuote.quote?.isFree || (!canvasRuntime && quotedCredits === 0))
     : !serverQuoteExpected && localIsFree
@@ -387,7 +391,7 @@ export function StudioComposerFrame({
       promptEditorRef.current?.scrollToEnd()
       if (candidate.length > limit) {
         voice.stop()
-        message.warning(`提示词已达到 ${limit.toLocaleString('zh-CN')} 个字符，语音输入已停止`)
+        message.warning(translate('components.studio.composer.studio.composer.frame.65edec64', { p0: i18n.formatNumber(limit) }))
       }
     },
     onFinish: () => {
@@ -485,7 +489,7 @@ export function StudioComposerFrame({
     const editorOffsets = studioMode === 'free' ? promptEditorRef.current?.getMentionOffsets() : undefined
     const savedRefs = current.data.composerRefs
     const boundRefs = editorOffsets ? withStudioPromptMentionOffsets(savedRefs, rawPrompt, editorOffsets) : savedRefs
-    const numbered = studioMode === 'free' && rawPrompt.includes('图片')
+    const numbered = studioMode === 'free' && findStudioImageOrdinals(rawPrompt).length > 0
       ? applyStudioNumberedImageMentions(rawPrompt, boundRefs, studioComposerOrderedImages(node.id, nodes, edges, savedRefs))
       : { prompt: rawPrompt, refs: boundRefs }
     const liveRefs = numbered.refs
@@ -545,7 +549,7 @@ export function StudioComposerFrame({
 
   const reportRejectedLength = (length: number, limit: number) => {
     setRejectedInput({ node: node.id, model: node.data.model, capability: selectedCapability, prompt: promptDraft,
-      message: `本次输入共 ${length.toLocaleString('zh-CN')} 个字符，超过当前模型的 ${limit.toLocaleString('zh-CN')} 字符上限，已保留原文。` })
+      message: translate('components.studio.composer.studio.composer.frame.ec986347', { p0: i18n.formatNumber(length), p1: i18n.formatNumber(limit) }) })
   }
   const rejectedMessage = rejectedInput?.node === node.id && rejectedInput.model === node.data.model
     && rejectedInput.capability === selectedCapability && rejectedInput.prompt === promptDraft ? rejectedInput.message : ''
@@ -553,7 +557,7 @@ export function StudioComposerFrame({
     ruleError: promptError,
     referenceError: referencePreparation.error,
     quoteError: activeQuote.error || ordinaryQuote.error,
-    disabledReason: submitDisabledReason || (!onSubmit ? '当前节点尚未接入真实提交接口，请使用节点工具完成操作' : ''),
+    disabledReason: submitDisabledReason || (!onSubmit ? translate('components.studio.composer.studio.composer.frame.35c20970') : ''),
     idleReason: quoteInputReason,
     missingPrompt: !promptDraft.trim() && !canSendEmpty,
     unmatched: activeQuote.quote?.matched === false,
@@ -573,7 +577,7 @@ export function StudioComposerFrame({
     if (canvasRuntime) {
       const promptMaxLength = resolvePromptMaxLength(latest)
       if (latest.length > promptMaxLength) {
-        message.warning(`提示词不能超过 ${promptMaxLength.toLocaleString('zh-CN')} 个字符`)
+        message.warning(translate('components.studio.composer.studio.composer.frame.37ea26ad', { p0: i18n.formatNumber(promptMaxLength) }))
         return
       }
     }
@@ -586,7 +590,7 @@ export function StudioComposerFrame({
       if (!submittedPrompt.trim() && !canSendEmpty) return
       if (usesGenerationQuote && canvasRuntime && ordinaryKind && pricingModel) {
         const current = useStudioUiStore.getState().nodes.find(item => item.id === node.id)
-        if (!current) throw new Error('节点已变化，请重新选择')
+        if (!current) throw new Error(translate('components.studio.composer.studio.composer.frame.392d2b9e'))
         const projected = !current.data.model && node.data.model ? { ...current, data: { ...current.data, model: node.data.model,
           generationOptions: node.data.generationOptions } } : current
         const request = canvasRuntime.prepareGenerationQuote(ordinaryKind, projected, pricingModel, submittedPrompt)
@@ -597,7 +601,7 @@ export function StudioComposerFrame({
       }
       if (resolveCanvasQuoteRequest) {
         const currentRequest = resolveCanvasQuoteRequest(submittedPrompt.trim())
-        if (!currentRequest) throw new Error('当前图片 Skill 报价参数已失效，请重新选择')
+        if (!currentRequest) throw new Error(translate('components.studio.composer.studio.composer.frame.26e63bf1'))
         if (!canvasQuote.quote || JSON.stringify(currentRequest) !== JSON.stringify(canvasQuoteRequest)) {
           await requestCanvasImageQuote(currentRequest)
         }
@@ -605,7 +609,7 @@ export function StudioComposerFrame({
       presentation?.restore()
       await onSubmit(submittedPrompt)
     } catch (error: unknown) {
-      message.error(canvasRuntime ? canvasErrorMessage(error, '生成失败') : apiErrorMessage(error, '生成失败'))
+      message.error(canvasRuntime ? canvasErrorMessage(error, translate('components.studio.composer.studio.composer.frame.f133f05a')) : apiErrorMessage(error, translate('components.studio.composer.studio.composer.frame.f133f05a')))
     } finally {
       submittingRef.current = false
       setSubmitting(false)
@@ -662,7 +666,7 @@ export function StudioComposerFrame({
   }, [insertInlineMention, node.data.composerRefs, node.id, removeReference, richPrompt, studioMode, upstreamSignature])
 
   const quoteFeedbackError = pricingLoading ? '' : referencePreparation.error || activeQuote.error || quoteInputReason
-    || (activeQuote.quote?.matched === false ? '当前参数没有可用计费规则' : '')
+    || (activeQuote.quote?.matched === false ? translate('components.studio.composer.studio.composer.frame.33e56812') : '')
   const quoteFeedbackStatus = serverQuoteExpected ? pricingLoading ? 'LOADING' : activeCanvasQuote.status : undefined
   const quoteFeedbackLoading = Boolean(serverQuoteExpected && (pricingLoading || activeQuote.loading))
   const imageIssues = ordinaryCanvasQuote.referenceIssues
@@ -746,7 +750,7 @@ export function StudioComposerFrame({
       window.requestAnimationFrame(() => window.dispatchEvent(new CustomEvent('studio:focus-node', {
         detail: { nodeId: source.id }
       })))
-    }}>{crop ? '裁剪原图' : '定位原图'}</button>
+    }}>{crop ? translate('components.studio.composer.studio.composer.frame.4ef8bcbe') : translate('components.studio.composer.studio.composer.frame.05278957')}</button>
   }
 
   return (
@@ -768,28 +772,28 @@ export function StudioComposerFrame({
         <div className="studio-composer__top-end">
           {!presentation?.expandOnly ? headerTools : null}
           {!presentation?.centered && !presentation?.expandOnly ? topRight : null}
-          {presentation?.centered ? <StudioCanvasTooltip title="还原到节点底部">
-            <button type="button" className="studio-composer__expand is-active" aria-label="缩小输入面板" onClick={presentation.toggleCentered}>
+          {presentation?.centered ? <StudioCanvasTooltip title={translate('components.studio.composer.studio.composer.frame.a9a0d241')}>
+            <button type="button" className="studio-composer__expand is-active" aria-label={translate('components.studio.composer.studio.composer.frame.91a2b0e6')} onClick={presentation.toggleCentered}>
               <StudioIconGlyph name="composerRestore" />
             </button>
           </StudioCanvasTooltip> : <>
-          {!presentation?.expandOnly && (studioMode === 'free' ? <StudioCanvasTooltip title={expanded ? '还原输入框高度' : '拉高输入框'}>
-            <button type="button" className={`studio-composer__expand${expanded ? ' is-active' : ''}`} aria-label={expanded ? '还原输入框高度' : '拉高输入框'} aria-pressed={expanded} onClick={() => setExpanded(value => !value)}>
+          {!presentation?.expandOnly && (studioMode === 'free' ? <StudioCanvasTooltip title={expanded ? translate('components.studio.composer.studio.composer.frame.f044ab78') : translate('components.studio.composer.studio.composer.frame.f16f4311')}>
+            <button type="button" className={`studio-composer__expand${expanded ? ' is-active' : ''}`} aria-label={expanded ? translate('components.studio.composer.studio.composer.frame.f044ab78') : translate('components.studio.composer.studio.composer.frame.f16f4311')} aria-pressed={expanded} onClick={() => setExpanded(value => !value)}>
               <StudioIconGlyph name={expanded ? 'composerShorten' : 'composerGrow'} />
             </button>
-          </StudioCanvasTooltip> : <Tooltip title={expanded ? '还原输入框' : '放大输入框'}>
+          </StudioCanvasTooltip> : <Tooltip title={expanded ? translate('components.studio.composer.studio.composer.frame.c21ee4a5') : translate('components.studio.composer.studio.composer.frame.031d9892')}>
             <button
               type="button"
               className={`studio-composer__expand${expanded ? ' is-active' : ''}`}
-              aria-label={expanded ? '还原输入框' : '放大输入框'}
+              aria-label={expanded ? translate('components.studio.composer.studio.composer.frame.c21ee4a5') : translate('components.studio.composer.studio.composer.frame.031d9892')}
               aria-pressed={expanded}
               onClick={() => setExpanded((value) => !value)}
             >
               {expanded ? <CompressOutlined /> : <ExpandAltOutlined />}
             </button>
           </Tooltip>)}
-          {presentation ? <StudioCanvasTooltip title="在画布中央放大编辑">
-            <button type="button" className="studio-composer__expand" aria-label="放大输入面板" onClick={presentation.toggleCentered}>
+          {presentation ? <StudioCanvasTooltip title={translate('components.studio.composer.studio.composer.frame.9c2bec8f')}>
+            <button type="button" className="studio-composer__expand" data-composer-expand aria-label={translate('components.studio.composer.studio.composer.frame.d566f8b5')} onClick={presentation.toggleCentered}>
               <StudioIconGlyph name="expand" />
             </button>
           </StudioCanvasTooltip> : null}
@@ -815,7 +819,7 @@ export function StudioComposerFrame({
               <StudioComposerPromptEditor
                 key={node.id}
                 ref={promptEditorRef}
-                placeholder={voice.active ? '聆听中…' : placeholder}
+                placeholder={voice.active ? translate('components.studio.composer.studio.composer.frame.d39648c2') : resolvedPlaceholder}
                 readOnly={voice.active}
                 initialPrompt={voice.active ? promptDraft : node.data.prompt}
                 initialRefs={node.data.composerRefs ?? EMPTY_COMPOSER_REFS}
@@ -854,7 +858,7 @@ export function StudioComposerFrame({
                 value={promptDraft}
                 readOnly={voice.active}
                 rows={3}
-                placeholder={voice.active ? '聆听中…' : placeholder}
+                placeholder={voice.active ? translate('components.studio.composer.studio.composer.frame.d39648c2') : resolvedPlaceholder}
                 onChange={(event) => {
                   const nextPrompt = event.target.value
                   if (canvasRuntime && !canApplyStudioComposerPromptChange(
@@ -893,7 +897,7 @@ export function StudioComposerFrame({
         ) : null}
         {promptTrailing}
         {showAdvanced && advancedOpen && !presentation?.expandOnly ? (
-          <div ref={advancedPanelRef} id={advancedPanelId} role="region" aria-label="高级设置">
+          <div ref={advancedPanelRef} id={advancedPanelId} role="region" aria-label={translate('components.studio.composer.studio.composer.frame.d5be3403')}>
           <StudioComposerAdvancedSettings
             autoLinkEnabled={autoLinkEnabled}
             onAutoLinkChange={(autoLink) => {
@@ -916,15 +920,15 @@ export function StudioComposerFrame({
             active={voice.active}
             state={voice.state}
             level={voice.level}
-            disabledReason={!voiceEnabled ? '当前节点不可编辑或任务正在运行' : voice.unavailable}
+            disabledReason={!voiceEnabled ? translate('components.studio.composer.studio.composer.frame.1b7e148f') : voice.unavailable}
             onStart={startVoice}
             onStop={voice.stop}
             leading={showAdvanced ? (
-              <Tooltip title="高级设置">
+              <Tooltip title={translate('components.studio.composer.studio.composer.frame.d5be3403')}>
                 <button
                   type="button"
                   className={`studio-composer__advanced-trigger${advancedOpen ? ' is-active' : ''}`}
-                  aria-label="高级设置"
+                  aria-label={translate('components.studio.composer.studio.composer.frame.d5be3403')}
                   aria-pressed={advancedOpen}
                   aria-expanded={advancedOpen}
                   aria-controls={advancedOpen ? advancedPanelId : undefined}
@@ -952,12 +956,12 @@ export function StudioComposerFrame({
                 authoritative={authoritativeQuote}
                 pendingQuote={Boolean(serverQuoteExpected && !authoritativeQuote)}
                 estimateLoading={quoteFeedbackLoading}
-                estimateLoadingLabel={pricingLoading ? '读取模型' : undefined}
+                estimateLoadingLabel={pricingLoading ? translate('components.studio.composer.studio.composer.frame.45ac1be5') : undefined}
                 estimateError={quoteFeedbackError}
                 quoteStatus={quoteFeedbackStatus}
 
                 disabled={Boolean(promptError || submitDisabledReason || !onSubmit || referencePreparationBlocked || (serverQuoteExpected && !authoritativeQuote))}
-                disabledReason={rejectedMessage || generationBlockReason || submitDisabledReason || (!onSubmit ? '当前节点尚未接入真实提交接口，请使用节点工具完成操作' : '')}
+                disabledReason={rejectedMessage || generationBlockReason || submitDisabledReason || (!onSubmit ? translate('components.studio.composer.studio.composer.frame.35c20970') : '')}
               />
             ) : null}
           />

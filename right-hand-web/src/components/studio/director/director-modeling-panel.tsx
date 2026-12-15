@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { App } from 'antd'
 import { ArrowRightOutlined, FolderOpenOutlined } from '@ant-design/icons'
@@ -18,6 +19,7 @@ export function DirectorModelingTools({ onImport, children, ...authoring }: Omit
   onImport: (project: PrevizProject) => void
   children: (tools: PrevizAuthoringTools) => React.ReactNode
 }) {
+  const translate = useTranslation()
   const { message } = App.useApp()
   const { owner, session } = authoring
   const gateway = useMemo(() => createPrevizWorkingCopyStore(owner), [owner])
@@ -29,7 +31,7 @@ export function DirectorModelingTools({ onImport, children, ...authoring }: Omit
   useEffect(() => {
     if (!projectsOpen) return
     let current = true
-    void gateway.list().then(items => { if (current) setWorkingCopies(items) }).catch(error => { if (current) message.error(error instanceof Error ? error.message : '本机旧工程读取失败') })
+    void gateway.list().then(items => { if (current) setWorkingCopies(items) }).catch(error => { if (current) message.error(error instanceof Error ? error.message : translate('components.studio.director.director.modeling.panel.4180fcb0')) })
     return () => { current = false }
   }, [gateway, projectsOpen, message])
   const open = async (id: string) => {
@@ -37,7 +39,7 @@ export function DirectorModelingTools({ onImport, children, ...authoring }: Omit
     flight.current = true
     setOpening(true)
     const guard = () => {
-      if (useStudioUiStore.getState().scopeKey !== scopeKey) throw new Error('画布已切换，未载入旧工程')
+      if (useStudioUiStore.getState().scopeKey !== scopeKey) throw new Error(translate('components.studio.director.director.modeling.panel.4fa64a9e'))
     }
     try {
       await session.flush()
@@ -45,21 +47,21 @@ export function DirectorModelingTools({ onImport, children, ...authoring }: Omit
       const local = await gateway.get(id)
       guard()
       const project = local
-      if (!project) throw new Error('未找到本机旧工程')
+      if (!project) throw new Error(translate('components.studio.director.director.modeling.panel.059314a3'))
       onImport(project)
       setProjectsOpen(false)
-    } catch (error) { message.error(error instanceof Error ? error.message : '旧工程载入失败') }
+    } catch (error) { message.error(error instanceof Error ? error.message : translate('components.studio.director.director.modeling.panel.189a8690')) }
     finally { flight.current = false; setOpening(false) }
   }
   const localProjects = workingCopies.filter(project => !project.remoteWorkspaceId)
   return <PrevizModalProvider>
     <PrevizAuthoring key={session.project.id} initial={session.project} {...authoring} onOpenProjects={() => setProjectsOpen(true)}>{children}</PrevizAuthoring>
-    <PrevizProjectDialog title="迁入旧建模工程" open={projectsOpen} onCancel={() => { if (!opening) setProjectsOpen(false) }}>
+    <PrevizProjectDialog title={translate('components.studio.director.director.modeling.panel.69a39a7d')} open={projectsOpen} onCancel={() => { if (!opening) setProjectsOpen(false) }}>
       <div className="pv-project-import">
-        <p className="pv-project-import__note">迁入会替换当前建模内容，保留人物表演、机位、动作和手机轨迹。可使用撤销恢复。</p>
+        <p className="pv-project-import__note">{translate('components.studio.director.director.modeling.panel.90f6ce06')}</p>
         {localProjects.length > 0 && (
-          <section className="pv-local-projects" aria-label="本机旧工程">
-            <h2>本机旧工程</h2>
+          <section className="pv-local-projects" aria-label={translate('components.studio.director.director.modeling.panel.4cc7979e')}>
+            <h2>{translate('components.studio.director.director.modeling.panel.4cc7979e')}</h2>
             <div className="pv-local-projects__list">
               {localProjects.map(project => (
                 <StudioCanvasTooltip key={project.id} title={project.title} trigger={['hover', 'focus']}>

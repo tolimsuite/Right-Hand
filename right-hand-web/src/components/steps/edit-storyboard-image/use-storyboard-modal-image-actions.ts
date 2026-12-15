@@ -1,5 +1,7 @@
 'use client'
 
+import { useTranslation } from '@/locales'
+import { MEDIA_SOURCE } from '@/utils/steps/media-source'
 import { message,Modal } from 'antd'
 import {
 userStoryboardRecordDelete,
@@ -19,7 +21,7 @@ import { resolveStoryScriptSaveContext } from '@/utils/story-script-save-context
 import { downloadMediaFileWithToast } from '@/utils/media-file-download'
 import { createStoryboardModalImportOps } from './storyboard-modal-import-ops'
 import type { EditStoryboardImageModalCtx } from './types'
-import { STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE } from './types'
+import { STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY } from './types'
 import { nextTick } from './use-mirrored'
 
 export interface StoryboardModalImageActionsApi {
@@ -47,25 +49,26 @@ export interface StoryboardModalImageActionsApi {
 export function useStoryboardModalImageActions(
   ctx: EditStoryboardImageModalCtx
 ): StoryboardModalImageActionsApi {
+  const translate = useTranslation()
   const { handleAssetLibraryImport, handleOpenAssetLibrary, handleUploadLocalImage, isUploadingLocalImage, switchImage, switchScene } = createStoryboardModalImportOps(ctx)
   const startEditImageTitle = (index: number) => {
     ctx.editingImageTitleIndex.set(index)
     ctx.editingImageTitle.set(
-      ctx.currentSceneImages()[index]?.title || STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE
+      ctx.currentSceneImages()[index]?.title || translate(STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY)
     )
   }
 
   const handleImageTitleBlur = (index: number) => {
     if (ctx.editingImageTitleIndex.get() === index) {
       const nextTitle =
-        ctx.editingImageTitle.get().trim() || STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE
+        ctx.editingImageTitle.get().trim() || translate(STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY)
       const updatedScenes = [...ctx.props().scenes]
       if (updatedScenes[ctx.currentSceneIndex.get()].images?.[index]) {
         updatedScenes[ctx.currentSceneIndex.get()].images![index].title = nextTitle
         ctx.emitUpdate(ctx.currentSceneIndex.get(), {
           images: updatedScenes[ctx.currentSceneIndex.get()].images
         })
-        message.success('标题已更新')
+        message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.8f7812b4'))
       }
     }
     ctx.editingImageTitleIndex.set(null)
@@ -112,24 +115,24 @@ export function useStoryboardModalImageActions(
   const handleDownloadImage = (imageIndex: number) => {
     const img = ctx.currentSceneImages()[imageIndex]
     if (img && img.url) {
-      void downloadMediaFileWithToast(img.url, img.title || `场景图${imageIndex + 1}.png`, '图片')
+      void downloadMediaFileWithToast(img.url, img.title || translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.177a7241', { p0: (imageIndex + 1) }), translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.1f7ddfb7'))
     } else {
-      message.warning('暂无图片可下载')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.11ac9743'))
     }
   }
 
   const handleDeleteImage = (imageIndex: number) => {
     const img = ctx.currentSceneImages()[imageIndex]
     if (!canDeleteHistoryImage(img)) {
-      message.warning('当前记录无法删除')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.a128e644'))
       return
     }
 
     Modal.confirm({
-      title: '确认删除',
-      content: '确定要删除这条生成记录吗？删除后不可恢复。',
-      okText: '确定',
-      cancelText: '取消',
+      title: translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.4cb3632c'),
+      content: translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.9db465a8'),
+      okText: translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.276b46df'),
+      cancelText: translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.000894d0'),
       onOk: async () => {
         const recordId = ctx.resolveStoryboardRecordId(img)
         const storyboardId = ctx.currentStoryboardId()
@@ -143,10 +146,10 @@ export function useStoryboardModalImageActions(
             await ctx.refreshSceneRecords(ctx.currentSceneIndex.get(), undefined, undefined, {
               force: true
             })
-            message.success('删除成功')
+            message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.0f3020fb'))
           } catch (e: unknown) {
             const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || '删除失败')
+            message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.808279a7'))
             throw e
           } finally {
             ctx.isDeletingRecord.set(false)
@@ -155,7 +158,7 @@ export function useStoryboardModalImageActions(
         }
 
         removeLocalPendingImage(imageIndex)
-        message.success('已删除')
+        message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.aa89f19c'))
       }
     })
   }
@@ -192,18 +195,18 @@ export function useStoryboardModalImageActions(
 
     const storyboardId = ctx.currentStoryboardId()
     if (!storyboardId) {
-      message.warning('分镜信息异常，请刷新后重试')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e4caf04a'))
       return
     }
 
     const img = ctx.localSceneImages.get()[index] as any
     if (!img) {
-      message.warning('没有可设置的图片')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.7dd237b1'))
       return
     }
 
     if (!String(img.url || '').trim()) {
-      message.warning('产物未完成')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.8d7d5165'))
       return
     }
 
@@ -211,13 +214,13 @@ export function useStoryboardModalImageActions(
     try {
       const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
       if (!saveCtx) {
-        message.warning('缺少项目信息，无法设置主图')
+        message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.4dd9a80c'))
         return
       }
 
       const recordId = await resolveOrPersistStoryboardImageRecordId(img)
       if (!recordId) {
-        message.warning('图片落库失败，无法设为分镜图')
+        message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e082b282'))
         return
       }
 
@@ -240,10 +243,10 @@ export function useStoryboardModalImageActions(
       })
       const imgId = String(recordId)
       ctx.addedImageIds.set(new Set([...ctx.addedImageIds.get(), imgId]))
-      message.success('设置成功')
+      message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.f10852ab'))
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '设置分镜主图失败')
+      message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.2cf0d1d3'))
     } finally {
       ctx.isSettingFinalImage.set(false)
     }
@@ -253,7 +256,7 @@ export function useStoryboardModalImageActions(
     const idx = ctx.currentImageIndex.get()
     const img = ctx.localSceneImages.get()[idx] as any
     if (!img) {
-      message.warning('请先选择一张图片')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.c5e39d70'))
       return
     }
     if (img?._pending) {
@@ -274,7 +277,7 @@ export function useStoryboardModalImageActions(
       await handleConfirmAddImage(idx)
       return
     }
-    message.warning('请先通过「选择本地文件」「资产库导入」导入图片，或选择已生成的分镜图记录')
+    message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.10614706'))
   }
 
   const handleCancelAddImage = async (index: number) => {
@@ -292,7 +295,7 @@ export function useStoryboardModalImageActions(
       const storyboardId = ctx.currentStoryboardId()
       const recordId = ctx.resolveStoryboardRecordId(img)
       if (!storyboardId || !recordId) {
-        message.warning('分镜信息异常，请刷新后重试')
+        message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.e4caf04a'))
         return
       }
 
@@ -308,10 +311,10 @@ export function useStoryboardModalImageActions(
         await ctx.refreshSceneRecords(ctx.currentSceneIndex.get(), undefined, undefined, {
           force: true
         })
-        message.success('已取消添加')
+        message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.6e69ec9e'))
       } catch (e: unknown) {
         const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || '取消分镜主图失败')
+        message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.aab44678'))
       } finally {
         ctx.isSettingFinalImage.set(false)
       }
@@ -339,7 +342,7 @@ export function useStoryboardModalImageActions(
       }
     })
 
-    message.success('已取消添加，请重新点击「添加分镜图」确认添加')
+    message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.121943f6'))
   }
 
   async function handleSetMainFromHistory(imageIndex: number) {
@@ -361,7 +364,7 @@ export function useStoryboardModalImageActions(
           const newImage = {
             ...firstImage,
             id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-            source: '场景关联',
+            source: MEDIA_SOURCE.SCENE_LINK,
             importDate: now.toISOString(),
             createdAt: now.toISOString()
           }
@@ -384,7 +387,7 @@ export function useStoryboardModalImageActions(
           }
 
           ctx.emitUpdate(ctx.currentSceneIndex.get(), updatedScenes[ctx.currentSceneIndex.get()])
-          message.success('分镜图已添加')
+          message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.image.actions.73f9b5ab'))
         }
       }
 

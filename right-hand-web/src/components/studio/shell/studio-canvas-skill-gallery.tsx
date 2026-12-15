@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeftOutlined, CloseOutlined, SearchOutlined, StarFilled, StarOutlined } from '@ant-design/icons'
 import { StudioSegmentedTabs } from '@/components/studio/composer/studio-segmented-tabs'
@@ -44,6 +45,7 @@ export function StudioCanvasSkillGallery({
   onLoadMore?: () => Promise<void>
   loading?: boolean
 }) {
+  const translate = useTranslation()
   const [view, setView] = useState<View>('browse')
   const [groupCode, setGroupCode] = useState('')
   const [query, setQuery] = useState('')
@@ -117,15 +119,15 @@ export function StudioCanvasSkillGallery({
       getContainer={() => document.querySelector<HTMLElement>('.canvas') || document.body}
       destroyOnHidden
     >
-      <section className="canvas-skill-gallery" aria-label="Skill 技能库">
+      <section className="canvas-skill-gallery" aria-label={translate('components.studio.shell.studio.canvas.skill.gallery.554a2133')}>
         <header className="canvas-skill-gallery__top">
-          <StudioSegmentedTabs className="canvas-skill-gallery__views" ariaLabel="Skill 范围" value={view}
-            onChange={key => { setView(key); setDetailCode(null) }} options={[{ value: 'browse', label: 'Skill' }, { value: 'favorites', label: '收藏' }, { value: 'mine', label: '我的' }]} />
+          <StudioSegmentedTabs className="canvas-skill-gallery__views" ariaLabel={translate('components.studio.shell.studio.canvas.skill.gallery.f27ed062')} value={view}
+            onChange={key => { setView(key); setDetailCode(null) }} options={[{ value: 'browse', label: translate('common.term.skill') }, { value: 'favorites', label: translate('components.studio.shell.studio.canvas.skill.gallery.9a07dcee') }, { value: 'mine', label: translate('components.studio.shell.studio.canvas.skill.gallery.2808c7b1') }]} />
           {!detail && <label className="canvas-skill-gallery__search">
             <SearchOutlined />
-            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索 Skill" aria-label="搜索 Skill" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={translate('components.studio.shell.studio.canvas.skill.gallery.bf9023e9')} aria-label={translate('components.studio.shell.studio.canvas.skill.gallery.bf9023e9')} />
           </label>}
-          <button type="button" className="canvas-skill-gallery__close" aria-label="关闭技能库" onClick={onClose}><CloseOutlined /></button>
+          <button type="button" className="canvas-skill-gallery__close" aria-label={translate('components.studio.shell.studio.canvas.skill.gallery.e8f6bfc9')} onClick={onClose}><CloseOutlined /></button>
         </header>
         {detail ? (
           <SkillDetail
@@ -140,8 +142,8 @@ export function StudioCanvasSkillGallery({
           <>
             {view === 'browse' && categories.length > 0 ? <div className="canvas-skill-gallery__filters">
                 <div className="canvas-skill-gallery__categories">
-                  <StudioSegmentedTabs className="canvas-skill-gallery__rail" ariaLabel="Skill 分类" value={groupCode} onChange={setGroupCode}
-                    options={[{ value: '', label: '推荐' }, ...categories.map(group => ({ value: group.groupCode, label: group.name }))]} />
+                  <StudioSegmentedTabs className="canvas-skill-gallery__rail" ariaLabel={translate('components.studio.shell.studio.canvas.skill.gallery.f6c32c34')} value={groupCode} onChange={setGroupCode}
+                    options={[{ value: '', label: translate('components.studio.shell.studio.canvas.skill.gallery.707fc798') }, ...categories.map(group => ({ value: group.groupCode, label: group.name }))]} />
                 </div>
             </div> : null}
             <div ref={gridRef} className="canvas-skill-gallery__grid" role="list">
@@ -152,21 +154,21 @@ export function StudioCanvasSkillGallery({
                     <span className="canvas-skill-gallery__copy">
                       <strong>{item.name}</strong>
                       <small>{item.description || item.group}</small>
-                      <span className="canvas-skill-gallery__meta">{item.group}{item.available ? '' : ` · ${item.unavailableReason || '当前不可调用'}`}</span>
+                      <span className="canvas-skill-gallery__meta">{[item.group, ...(item.available ? [] : [item.unavailableReason || translate('components.studio.shell.studio.canvas.skill.gallery.9abf4a0c')])].join(translate('common.list.separator'))}</span>
                     </span>
                   </button>
                   <div className="canvas-skill-gallery__hover">
                     {item.code ? <em>/{item.code}</em> : <span />}
                     <span className="canvas-skill-gallery__hover-actions">
-                      <button type="button" className="canvas-skill-gallery__star" aria-label={`${favorites.includes(item.code) ? '取消收藏' : '收藏'}${item.name}`} aria-pressed={favorites.includes(item.code)} onClick={() => onToggleFavorite(item.code)}>
+                      <button type="button" className="canvas-skill-gallery__star" aria-label={translate(favorites.includes(item.code) ? 'components.studio.shell.studio.canvas.skill.gallery.0e403595' : 'components.studio.shell.studio.canvas.skill.gallery.244855d9', { p0: item.name })} aria-pressed={favorites.includes(item.code)} onClick={() => onToggleFavorite(item.code)}>
                         {favorites.includes(item.code) ? <StarFilled /> : <StarOutlined />}
                       </button>
-                      <button type="button" disabled={!item.available} onClick={() => choose(item.code)}>使用</button>
+                      <button type="button" disabled={!item.available} onClick={() => choose(item.code)}>{translate('components.studio.shell.studio.canvas.skill.gallery.8c35f5df')}</button>
                     </span>
                   </div>
                 </article>
-              )) : <p className="canvas-skill-gallery__empty">{loading ? '正在加载 Skill…' : query ? '没有找到匹配的 Skill' : '这个分类下还没有 Skill'}</p>}
-              {hasMore ? <p ref={moreRef} className="canvas-skill-gallery__more" role="status">{loading ? '正在加载' : ''}</p> : null}
+              )) : <p className="canvas-skill-gallery__empty">{loading ? translate('components.studio.shell.studio.canvas.skill.gallery.f3df90f6') : query ? translate('components.studio.shell.studio.canvas.skill.gallery.cf5f0a38') : translate('components.studio.shell.studio.canvas.skill.gallery.83c9e330')}</p>}
+              {hasMore ? <p ref={moreRef} className="canvas-skill-gallery__more" role="status">{loading ? translate('components.studio.shell.studio.canvas.skill.gallery.64e29d4f') : ''}</p> : null}
             </div>
           </>
         )}
@@ -176,6 +178,7 @@ export function StudioCanvasSkillGallery({
 }
 
 function SkillCover({ item }: { item: CanvasSkillItem }) {
+  useTranslation()
   return (
     <span className="canvas-skill-cover" style={item.iconUrl ? undefined : { ['--skill-hue' as string]: coverHue(item) }}>
       {item.iconUrl ? <img src={item.iconUrl} alt="" /> : null}
@@ -199,24 +202,25 @@ function SkillDetail({
   onToggleFavorite: () => void
   onSelect: () => void
 }) {
+  const translate = useTranslation()
   const rows = [
-    ['介绍', item.description || '暂无介绍'],
-    ['使用场景', scene || item.group],
-    ['如何使用', item.code ? `在对话输入框输入 /${item.code}，或从列表中选择这个 Skill` : '不附加 Skill，直接描述你的需求'],
-    ['输出内容', `${canvasSkillOutputLabel(item.outputKind)}结果`]
+    [translate('components.studio.shell.studio.canvas.skill.gallery.9896e1c3'), item.description || translate('components.studio.shell.studio.canvas.skill.gallery.09520233')],
+    [translate('components.studio.shell.studio.canvas.skill.gallery.402bdaf6'), scene || item.group],
+    [translate('components.studio.shell.studio.canvas.skill.gallery.fcc01e3c'), item.code ? translate('components.studio.shell.studio.canvas.skill.gallery.d4fcb781', { p0: (item.code) ?? '' }) : translate('components.studio.shell.studio.canvas.skill.gallery.8c365a06')],
+    [translate('components.studio.shell.studio.canvas.skill.gallery.dbab5a87'), translate('components.studio.shell.studio.canvas.skill.gallery.0361060e', { p0: (canvasSkillOutputLabel(item.outputKind)) ?? '' })]
   ]
   return (
     <div className="canvas-skill-detail">
       <div className="canvas-skill-detail__bar">
-        <button type="button" onClick={onBack}><ArrowLeftOutlined /> 返回</button>
-        <button type="button" aria-label={favorite ? '取消收藏' : '收藏 Skill'} aria-pressed={favorite} onClick={onToggleFavorite}>{favorite ? <StarFilled /> : <StarOutlined />}</button>
-        <button type="button" className="canvas-skill-detail__add" disabled={!item.available} onClick={onSelect}>添加 Skill</button>
+        <button type="button" onClick={onBack}><ArrowLeftOutlined /> {translate('components.studio.shell.studio.canvas.skill.gallery.a10537c5')}</button>
+        <button type="button" aria-label={favorite ? translate('components.studio.shell.studio.canvas.skill.gallery.25837d60') : translate('components.studio.shell.studio.canvas.skill.gallery.25f5ede0')} aria-pressed={favorite} onClick={onToggleFavorite}>{favorite ? <StarFilled /> : <StarOutlined />}</button>
+        <button type="button" className="canvas-skill-detail__add" disabled={!item.available} onClick={onSelect}>{translate('components.studio.shell.studio.canvas.skill.gallery.a6eb2a3c')}</button>
       </div>
       <div className="canvas-skill-detail__hero">
         <SkillCover item={item} />
       </div>
       <h2>{item.name}</h2>
-      <p>{item.group}{item.code ? ` · /${item.code}` : ''}{item.available ? '' : ` · ${item.unavailableReason || '当前不可调用'}`}</p>
+      <p>{[item.group, ...(item.code ? [`/${item.code}`] : []), ...(item.available ? [] : [item.unavailableReason || translate('components.studio.shell.studio.canvas.skill.gallery.9abf4a0c')])].join(translate('common.list.separator'))}</p>
       <dl>
         {rows.map(([label, value]) => (
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useMemo, useState } from 'react'
 import { message } from 'antd'
 import { StudioCreditSendButton } from '@/components/studio/composer/studio-credit-send-button'
@@ -30,6 +31,7 @@ export const STUDIO_VIDEO_RESOLUTIONS: StudioVideoResolution[] = ['1080', '2K', 
 export const STUDIO_VIDEO_SLOW_MOTION_FACTORS: StudioVideoSlowMotionFactor[] = [1, 2, 3, 4, 5]
 
 export function StudioVideoHdPanel({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const sourceId = node.data.videoToolOptions?.sourceNodeId
   const source = useStudioUiStore((state) => state.nodes.find((item) => item.id === sourceId))
@@ -50,7 +52,7 @@ export function StudioVideoHdPanel({ node }: { node: StudioCanvasNode }) {
   const slowMotionFactor = supportsSlowMotion ? options.slowMotionFactor ?? 1 : 1
   const processing = node.data.status === 'queued' || node.data.status === 'generating'
   const quote = useCanvasVideoToolQuote(source && resolution && canvasRuntime && !pool.loading && pool.models.some(model => model.modelCode === node.data.model) ? {
-    source, targetNodeId: node.id, operation: 'ENHANCE', label: '视频高清',
+    source, targetNodeId: node.id, operation: 'ENHANCE', label: translate('components.studio.composer.studio.video.hd.panel.714a0512'),
     modelCode: node.data.model, resolution, interpolationMode, slowMotionFactor,
     ...(interpolationMode === 'high_quality' ? { frameRate } : {})
   } : null, canvasRuntime)
@@ -70,33 +72,33 @@ export function StudioVideoHdPanel({ node }: { node: StudioCanvasNode }) {
   }
 
   const interpolationItems = useMemo(() => [
-    { key: 'none', label: '不补帧' },
-    { key: 'high_quality', label: '高质量补帧' }
-  ], [])
+    { key: 'none', label: translate('components.studio.composer.studio.video.hd.panel.5ba2400d') },
+    { key: 'high_quality', label: translate('components.studio.composer.studio.video.hd.panel.fe461733') }
+  ], [translate])
   const frameRateItems = useMemo(() => STUDIO_VIDEO_FRAME_RATES.map((value) => ({
     key: String(value),
     label: `${value} FPS`
   })), [])
   const slowMotionItems = useMemo(() => STUDIO_VIDEO_SLOW_MOTION_FACTORS.map((value) => ({
     key: String(value),
-    label: value === 1 ? '1×（不慢放）' : `${value}×`
-  })), [])
+    label: value === 1 ? translate('components.studio.composer.studio.video.hd.panel.bcd3d22e') : `${value}×`
+  })), [translate])
 
   const submit = async () => {
     if (processing) return
     if (!source?.data.mediaUrl) {
-      message.warning('找不到源视频，请从带视频的节点重新发起高清')
+      message.warning(translate('components.studio.composer.studio.video.hd.panel.08f525db'))
       return
     }
     if (!node.data.model || !resolution) {
-      message.warning('请先选择视频处理模型')
+      message.warning(translate('components.studio.composer.studio.video.hd.panel.39b5e441'))
       return
     }
     await operation.run({
       source,
       targetNodeId: node.id,
       operation: 'ENHANCE',
-      label: '视频高清',
+      label: translate('components.studio.composer.studio.video.hd.panel.714a0512'),
       modelCode: node.data.model,
       resolution,
       interpolationMode,
@@ -109,7 +111,7 @@ export function StudioVideoHdPanel({ node }: { node: StudioCanvasNode }) {
     <div className="studio-image-ai-panel studio-video-hd-panel nodrag nowheel">
       <div className="studio-image-ai-panel__rows">
         <div className="studio-image-ai-panel__row">
-          <span>选择模型</span>
+          <span>{translate('components.studio.composer.studio.video.hd.panel.47eb1006')}</span>
           <StudioModelPicker
             value={node.data.model}
             mediaKind="video"
@@ -127,8 +129,8 @@ export function StudioVideoHdPanel({ node }: { node: StudioCanvasNode }) {
           />
         </div>
         <div className="studio-image-ai-panel__row">
-          <span>分辨率</span>
-          <div className="studio-image-ai-panel__segment studio-video-hd-panel__resolution" role="tablist" aria-label="输出分辨率">
+          <span>{translate('components.studio.composer.studio.video.hd.panel.d6f38374')}</span>
+          <div className="studio-image-ai-panel__segment studio-video-hd-panel__resolution" role="tablist" aria-label={translate('components.studio.composer.studio.video.hd.panel.b0d0dae4')}>
             {resolutions.map((value) => (
               <button
                 key={value}
@@ -142,64 +144,64 @@ export function StudioVideoHdPanel({ node }: { node: StudioCanvasNode }) {
               </button>
             ))}
           </div>
-          {!resolutions.length && <small role="status">{requiresSourceMetadata && sourceHeight == null ? '正在读取源视频规格' : '当前源视频没有可用的高清规格'}</small>}
+          {!resolutions.length && <small role="status">{requiresSourceMetadata && sourceHeight == null ? translate('components.studio.composer.studio.video.hd.panel.6d93ee1a') : translate('components.studio.composer.studio.video.hd.panel.549bdc26')}</small>}
         </div>
         {supportsInterpolation && <div className="studio-image-ai-panel__row">
-          <span>补帧模式</span>
+          <span>{translate('components.studio.composer.studio.video.hd.panel.dbb9cb87')}</span>
           <StudioCanvasDropdownPopover
             placement="topRight"
-            ariaLabel="补帧模式"
+            ariaLabel={translate('components.studio.composer.studio.video.hd.panel.dbb9cb87')}
             activeKey={interpolationMode}
             items={interpolationItems}
             onSelect={(key) => {
               if (key === 'none' && slowMotionFactor > 1) {
                 patchOptions({ interpolationMode: 'none', slowMotionFactor: 1 })
-                message.info('关闭补帧后，慢放倍数已恢复为 1×')
+                message.info(translate('components.studio.composer.studio.video.hd.panel.93db7d43'))
                 return
               }
               patchOptions({ interpolationMode: key as StudioVideoInterpolationMode })
             }}
             trigger={(
               <StudioPanelSelectTrigger
-                label={interpolationMode === 'high_quality' ? '高质量补帧' : '不补帧'}
-                ariaLabel="选择补帧模式"
+                label={interpolationMode === 'high_quality' ? translate('components.studio.composer.studio.video.hd.panel.fe461733') : translate('components.studio.composer.studio.video.hd.panel.5ba2400d')}
+                ariaLabel={translate('components.studio.composer.studio.video.hd.panel.82e1fa10')}
               />
             )}
           />
         </div>}
         {interpolationMode === 'high_quality' ? (
           <div className="studio-image-ai-panel__row">
-            <span>目标帧率</span>
+            <span>{translate('components.studio.composer.studio.video.hd.panel.984473bb')}</span>
             <StudioCanvasDropdownPopover
               placement="topRight"
-              ariaLabel="目标帧率"
+              ariaLabel={translate('components.studio.composer.studio.video.hd.panel.984473bb')}
               activeKey={String(frameRate)}
               items={frameRateItems}
               onSelect={(key) => patchOptions({ frameRate: Number(key) as StudioVideoFrameRate })}
-              trigger={<StudioPanelSelectTrigger label={`${frameRate} FPS`} ariaLabel="选择目标帧率" />}
+              trigger={<StudioPanelSelectTrigger label={`${frameRate} FPS`} ariaLabel={translate('components.studio.composer.studio.video.hd.panel.154d8784')} />}
             />
           </div>
         ) : null}
         {supportsSlowMotion && <div className="studio-image-ai-panel__row">
-          <span>慢放倍数</span>
+          <span>{translate('components.studio.composer.studio.video.hd.panel.31e36801')}</span>
           <StudioCanvasDropdownPopover
             placement="topRight"
-            ariaLabel="慢放倍数"
+            ariaLabel={translate('components.studio.composer.studio.video.hd.panel.31e36801')}
             activeKey={String(slowMotionFactor)}
             items={slowMotionItems}
             onSelect={(key) => {
               const factor = Number(key) as StudioVideoSlowMotionFactor
               if (factor > 1 && interpolationMode === 'none') {
                 patchOptions({ slowMotionFactor: factor, interpolationMode: 'high_quality' })
-                message.info('慢放需要补帧，已开启高质量补帧')
+                message.info(translate('components.studio.composer.studio.video.hd.panel.ba8cf669'))
                 return
               }
               patchOptions({ slowMotionFactor: factor })
             }}
             trigger={(
               <StudioPanelSelectTrigger
-                label={slowMotionFactor === 1 ? '1×（不慢放）' : `${slowMotionFactor}×`}
-                ariaLabel="选择慢放倍数"
+                label={slowMotionFactor === 1 ? translate('components.studio.composer.studio.video.hd.panel.bcd3d22e') : `${slowMotionFactor}×`}
+                ariaLabel={translate('components.studio.composer.studio.video.hd.panel.10a748cc')}
               />
             )}
           />
@@ -219,7 +221,7 @@ export function StudioVideoHdPanel({ node }: { node: StudioCanvasNode }) {
         ) : <span />}
         <div className="studio-image-ai-panel__actions">
           <span className="studio-image-ai-panel__eta">
-            {resolution} · {interpolationMode === 'high_quality' ? `${frameRate} FPS` : '不补帧'} · {slowMotionFactor}×
+            {resolution} · {interpolationMode === 'high_quality' ? `${frameRate} FPS` : translate('components.studio.composer.studio.video.hd.panel.5ba2400d')} · {slowMotionFactor}×
           </span>
           <StudioCreditSendButton
             credits={credits}
@@ -227,8 +229,8 @@ export function StudioVideoHdPanel({ node }: { node: StudioCanvasNode }) {
             authoritative={Boolean(canvasRuntime && quotedCredits != null)}
             pendingQuote={Boolean(canvasRuntime ? quotedCredits == null : pool.loading || !node.data.model || (!node.data.modelIsFree && credits === 0))}
             estimateLoading={Boolean(canvasRuntime && (pool.loading || quote.loading))}
-            estimateLoadingLabel={pool.loading ? '读取模型' : undefined}
-            estimateError={canvasRuntime && !pool.loading ? pool.error || quote.error || (quote.quote?.matched === false ? '当前参数没有可用计费规则' : '') : ''}
+            estimateLoadingLabel={pool.loading ? translate('components.studio.composer.studio.video.hd.panel.45ac1be5') : undefined}
+            estimateError={canvasRuntime && !pool.loading ? pool.error || quote.error || (quote.quote?.matched === false ? translate('components.studio.composer.studio.video.hd.panel.33e56812') : '') : ''}
             quoteStatus={Boolean(canvasRuntime) ? pool.loading ? 'LOADING' : quote.status : undefined}
 
             showCredits

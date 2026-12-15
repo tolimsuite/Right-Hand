@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Modal, message } from 'antd'
 import { UploadOutlined, FolderOutlined, CloseOutlined } from '@ant-design/icons'
@@ -13,6 +14,7 @@ import ImportScriptModal from './import-script-modal'
 import { uploadImageToOssWithToast } from '@/utils/oss-upload'
 import { assetUrl } from '@/utils/asset-url'
 import { useStackedModalZIndex } from '@/hooks/use-stacked-modal-z-index'
+import { MEDIA_SOURCE, resolveMediaSourceLabel } from '@/utils/steps/media-source'
 import './select-scene-image-modal-styles'
 
 const noDataIconUrl = assetUrl(noDataIconRaw)
@@ -28,10 +30,10 @@ export interface SelectSceneImageModalProps {
   onSelectMultiple?: (payload: { sceneIndex: number; images: any[] }) => void
 }
 
-const formatDate = (dateString: string) => {
+const formatDate = (dateString: string, locale: ReturnType<typeof useLocale>) => {
   if (!dateString) return ''
   const date = new Date(dateString)
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -45,11 +47,14 @@ export function SelectSceneImageModal({
   scenes,
   editingSceneIndex,
   multiple = false,
-  title = '导入场景',
+  title: titleProp,
   onOpenChange,
   onSelect,
   onSelectMultiple
 }: SelectSceneImageModalProps) {
+  const translate = useTranslation()
+  const locale = useLocale()
+  const title = titleProp ?? translate('components.steps.select.scene.image.modal.f0b8b843')
   const sceneTabBarRef = useRef<HorizontalScrollTabBarHandle | null>(null)
 
   function refreshSceneTabBar() {
@@ -117,13 +122,13 @@ export function SelectSceneImageModal({
   const handleConfirm = () => {
     if (isMulti) {
       if (selectedImageIndexSet.size === 0) {
-        message.warning('请选择要导入的图片')
+        message.warning(translate('components.steps.select.scene.image.modal.e3608983'))
         return
       }
       const indices = Array.from(selectedImageIndexSet).sort((a, b) => a - b)
       const images = indices.map((i) => currentSceneImages[i]).filter(Boolean)
       if (!images.length) {
-        message.error('选择的图片不存在')
+        message.error(translate('components.steps.select.scene.image.modal.6643db08'))
         return
       }
       onSelectMultiple?.({ sceneIndex: currentSceneIndex, images })
@@ -133,20 +138,20 @@ export function SelectSceneImageModal({
     }
 
     if (selectedImageIndex === null) {
-      message.warning('请选择要添加的场景图')
+      message.warning(translate('components.steps.select.scene.image.modal.a3077c87'))
       return
     }
 
     const image = currentSceneImages[selectedImageIndex]
     if (!image) {
-      message.error('选择的场景图不存在')
+      message.error(translate('components.steps.select.scene.image.modal.ab90efcb'))
       return
     }
 
     onSelect?.(currentSceneIndex, selectedImageIndex, image)
     onOpenChange(false)
     setSelectedImageIndex(null)
-    message.success('场景图已选择')
+    message.success(translate('components.steps.select.scene.image.modal.ca4429a5'))
   }
 
   const handleUploadLocalImage = () => {
@@ -173,14 +178,14 @@ export function SelectSceneImageModal({
               id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
               url,
               thumbnail: url,
-              title: file.name.replace(/\.[^/.]+$/, '') || `场景图${total + 1}`,
-              source: '本地上传',
+              title: file.name.replace(/\.[^/.]+$/, '') || translate('components.steps.select.scene.image.modal.697a70dd', { p0: (total + 1) }),
+              source: MEDIA_SOURCE.UPLOAD,
               importDate: now
             }
           ]
         }
       })
-      message.success('本地图片已添加')
+      message.success(translate('components.steps.select.scene.image.modal.08a5618b'))
     }
     input.click()
   }
@@ -188,7 +193,7 @@ export function SelectSceneImageModal({
   const handleAssetLibraryImport = (asset: any) => {
     const imageUrl = asset?.url || asset?.thumbnail
     if (!imageUrl) {
-      message.warning('未获取到可用图片地址')
+      message.warning(translate('components.steps.select.scene.image.modal.d0c1ad51'))
       return false
     }
 
@@ -204,15 +209,15 @@ export function SelectSceneImageModal({
             id: `asset-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
             url: imageUrl,
             thumbnail: imageUrl,
-            title: asset?.name || `场景图${total + 1}`,
-            source: '资产库导入',
+            title: asset?.name || translate('components.steps.select.scene.image.modal.697a70dd', { p0: (total + 1) }),
+            source: MEDIA_SOURCE.ASSET_LIBRARY,
             importDate: now
           }
         ]
       }
     })
     setShowAssetLibraryModal(false)
-    message.success('已从资产库添加图片')
+    message.success(translate('components.steps.select.scene.image.modal.bf99e6fd'))
     return true
   }
 
@@ -235,21 +240,19 @@ export function SelectSceneImageModal({
       onCancel={handleCancel}
     >
       <div className="select-scene-shell">
-        undefined
         <header className="modal-header">
           <div className="header-top">
             <ModalTitleWatermark title={title} watermark="IMPORT" />
-            <button type="button" className="select-scene-close" aria-label="关闭" onClick={handleCancel}>
+            <button type="button" className="select-scene-close" aria-label={translate('components.steps.select.scene.image.modal.5d549bfd')} onClick={handleCancel}>
               <CloseOutlined />
             </button>
           </div>
-          undefined
           <div className="header-tabs">
             <div className="import-tab-bar__inner">
               <HorizontalScrollTabBar
                 ref={sceneTabBarRef}
                 trackClass="import-tab-inner"
-                suffix={<div className="scene-count">场景数: {scenes.length}项</div>}
+                suffix={<div className="scene-count">{translate('components.steps.select.scene.image.modal.3dddc550', { p0: (scenes.length) ?? '' })}</div>}
               >
                 {scenes.map((scene, index) => (
                   <button
@@ -258,7 +261,7 @@ export function SelectSceneImageModal({
                     className={`import-tab${currentSceneIndex === index ? ' import-tab--active' : ''}`}
                     onClick={() => switchScene(index)}
                   >
-                    <span className="scene-tab-name">{scene.name || `未命名${index + 1}`}</span>
+                    <span className="scene-tab-name">{scene.name || translate('components.steps.select.scene.image.modal.2c8382e5', { p0: (index + 1) })}</span>
                   </button>
                 ))}
               </HorizontalScrollTabBar>
@@ -266,7 +269,6 @@ export function SelectSceneImageModal({
           </div>
         </header>
 
-        undefined
         <div className="select-scene-body">
           <div className="import-container">
             <div className="content-area">
@@ -275,7 +277,7 @@ export function SelectSceneImageModal({
                   <div className="empty-icon-wrapper">
                     <img src={noDataIconUrl} alt="" className="empty-image-icon empty-image-icon--xl" />
                   </div>
-                  <p className="empty-text">该场景暂无场景图</p>
+                  <p className="empty-text">{translate('components.steps.select.scene.image.modal.831d1b72')}</p>
                 </div>
               ) : (
                 <div className="images-grid">
@@ -305,16 +307,20 @@ export function SelectSceneImageModal({
                               alt=""
                               className="empty-image-icon empty-image-icon--md"
                             />
-                            <p>暂无图片</p>
+                            <p>{translate('components.steps.select.scene.image.modal.9ebaa3a2')}</p>
                           </div>
                         )}
                       </div>
                       <div className="image-info">
-                        <p className="image-title">{img.title || `场景图${index + 1}`}</p>
+                        <p className="image-title">{img.title || translate('components.steps.select.scene.image.modal.697a70dd', { p0: (index + 1) })}</p>
                         <div className="image-meta">
-                          {img.source && <span className="image-source">{img.source}</span>}
+                          {img.source && (
+                            <span className="image-source">
+                              {resolveMediaSourceLabel(img.source, translate)}
+                            </span>
+                          )}
                           {img.importDate && (
-                            <span className="image-date">{formatDate(img.importDate)}</span>
+                            <span className="image-date">{formatDate(img.importDate, locale)}</span>
                           )}
                         </div>
                       </div>
@@ -326,24 +332,21 @@ export function SelectSceneImageModal({
           </div>
         </div>
 
-        undefined
         <footer className="modal-footer">
           <div className="footer-left">
             <Button icon={<UploadOutlined />} onClick={handleUploadLocalImage}>
-              选择本地文件
-            </Button>
+              {translate('components.steps.select.scene.image.modal.14afd08c')}</Button>
             <Button icon={<FolderOutlined />} onClick={() => setShowAssetLibraryModal(true)}>
-              资产库导入
-            </Button>
+              {translate('components.steps.select.scene.image.modal.6fe326de')}</Button>
           </div>
           <div className="footer-right">
-            <Button onClick={handleCancel}>取消</Button>
+            <Button onClick={handleCancel}>{translate('components.steps.select.scene.image.modal.000894d0')}</Button>
             <Button
               type="primary"
               onClick={handleConfirm}
               disabled={isMulti ? selectedImageIndexSet.size === 0 : selectedImageIndex === null}
             >
-              {isMulti ? '导入图片' : '选择此场景图'}
+              {isMulti ? translate('components.steps.select.scene.image.modal.e2ab9353') : translate('components.steps.select.scene.image.modal.72902391')}
             </Button>
           </div>
         </footer>
@@ -352,7 +355,7 @@ export function SelectSceneImageModal({
       <ImportScriptModal
         open={showAssetLibraryModal}
         onOpenChange={setShowAssetLibraryModal}
-        title="导入图片"
+        title={translate('components.steps.select.scene.image.modal.e2ab9353')}
         acceptAssetType="image"
         zIndex={assetLibraryZIndex}
         onImport={handleAssetLibraryImport}

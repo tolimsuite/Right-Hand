@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { resolveStoryboardPanelCoverImage } from '@/utils/storyboard-image-cover'
 import { isComposeStoryboardVideoRecord } from '@/utils/storyboard-record-row'
 import { getPanelStoryboardVideoUrl } from '@/utils/storyboard-video-cover'
@@ -67,8 +68,8 @@ export function isSceneGenerating(ctx: DubbingModalCtx, index: number): boolean 
 export function getGeneratingCardTitle(ctx: DubbingModalCtx): string {
   const S = ctx.state
   const m = S.generatingMetaByIndex.get()[S.currentSceneIndex.get()]
-  if (!m) return '文本朗读 | 配音'
-  return `文本朗读 | 配音 ${m.voice} ${m.emotion} ${m.timeLabel}`
+  if (!m) return translateGlobal('components.steps.edit.storyboard.dubbing.derived.24f05b54')
+  return translateGlobal('components.steps.edit.storyboard.dubbing.derived.541724d0', { p0: (m.voice) ?? '', p1: (m.emotion) ?? '', p2: (m.timeLabel) ?? '' })
 }
 
 export function getLoadingCardTitle(ctx: DubbingModalCtx): string {
@@ -77,7 +78,7 @@ export function getLoadingCardTitle(ctx: DubbingModalCtx): string {
     isCurrentSceneBatchGenerating(ctx) &&
     !S.generatingMetaByIndex.get()[S.currentSceneIndex.get()]
   ) {
-    return '正在生成中...'
+    return translateGlobal('components.steps.edit.storyboard.dubbing.derived.44f85760')
   }
   return getGeneratingCardTitle(ctx)
 }
@@ -288,9 +289,9 @@ export function getDubbingPreviewUrl(ctx: DubbingModalCtx): string {
 export function getDubbingPreviewTitle(ctx: DubbingModalCtx): string {
   const k = getSelectedNavKey(ctx)
   if (k === navKeyLoading) return getLoadingCardTitle(ctx)
-  if (k === navKeySource) return '分镜视频'
+  if (k === navKeySource) return translateGlobal('components.steps.edit.storyboard.dubbing.derived.201273e6')
   const item = getGenHistoryForScene(ctx).find((x) => x.id === k)
-  return item?.title || '配音生成'
+  return item?.title || translateGlobal('components.steps.edit.storyboard.dubbing.derived.79640383')
 }
 
 export function onRightNavClick(ctx: DubbingModalCtx, key: string) {

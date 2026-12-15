@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { userReferenceAudioDelete,userReferenceAudioUpload } from '@/utils/business-api'
 import {
@@ -19,7 +20,7 @@ export interface UploadLocalReferenceAudiosOptions {
 export async function uploadLocalReferenceAudios(opts: UploadLocalReferenceAudiosOptions) {
   const projectId = Number(opts.projectId)
   if (!Number.isFinite(projectId) || projectId <= 0) {
-    message.error('项目无效，无法上传参考音频')
+    message.error(translateGlobal('components.steps.select.asset.image.reference.audio.upload.408efc4e'))
     return
   }
   const { uploadAudioToOssWithToast } = await import('@/utils/oss-upload')
@@ -32,13 +33,13 @@ export async function uploadLocalReferenceAudios(opts: UploadLocalReferenceAudio
       next: { durationMs: undefined, audioFormat: ext }
     })
     if (!preCheck.ok) {
-      message.warning('message' in preCheck ? preCheck.message : '参考音频不符合要求')
+      message.warning('message' in preCheck ? preCheck.message : translateGlobal('components.steps.select.asset.image.reference.audio.upload.328e287c'))
       break
     }
     const ossUrl = await uploadAudioToOssWithToast(file)
     if (!ossUrl) continue
     const audioUrl = resolveAudioRelativePath(ossUrl)
-    const audioName = file.name.replace(/\.[^/.]+$/, '') || `参考音频${Date.now()}`
+    const audioName = file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.select.asset.image.reference.audio.upload.07694e07', { p0: (Date.now()) ?? '' })
     try {
       const body: Parameters<typeof userReferenceAudioUpload>[0] = {
         projectId,
@@ -65,16 +66,16 @@ export async function uploadLocalReferenceAudios(opts: UploadLocalReferenceAudio
           await userReferenceAudioDelete({ id: Number(vo.id) })
         } catch {
         }
-        message.warning('message' in postCheck ? postCheck.message : '参考音频不符合要求')
+        message.warning('message' in postCheck ? postCheck.message : translateGlobal('components.steps.select.asset.image.reference.audio.upload.328e287c'))
         break
       }
       opts.appendItem(media)
       okCount += 1
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '参考音频登记失败')
+      message.error(err?.msg || err?.message || translateGlobal('components.steps.select.asset.image.reference.audio.upload.7b144968'))
       break
     }
   }
-  if (okCount > 0) message.success(`已添加 ${okCount} 条参考音频`)
+  if (okCount > 0) message.success(translateGlobal('components.steps.select.asset.image.reference.audio.upload.80636221', { p0: (okCount) ?? '' }))
 }

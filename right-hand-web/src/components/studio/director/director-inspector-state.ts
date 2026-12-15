@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorSceneData, DirectorViewMode } from "@/types"
 
 export type DirectorInspectorPanelKind = 'scene' | 'character' | 'prop' | 'camera' | 'light'
@@ -28,9 +29,9 @@ export function resolveDirectorInspectorPanelKind(
 }
 
 export function resolveDirectorInspectorTitle(kind: DirectorInspectorPanelKind): string {
-  if (kind === 'scene') return '3D 场景'
-  if (kind === 'character') return '角色'
-  if (kind === 'prop') return '物件'
-  if (kind === 'light') return '灯光'
-  return '摄像机'
+  if (kind === 'scene') return translateGlobal('components.studio.director.director.inspector.state.9591bb9f')
+  if (kind === 'character') return translateGlobal('components.studio.director.director.inspector.state.f07d3c17')
+  if (kind === 'prop') return translateGlobal('components.studio.director.director.inspector.state.c15e86a0')
+  if (kind === 'light') return translateGlobal('components.studio.director.director.inspector.state.5a5972d6')
+  return translateGlobal('components.studio.director.director.inspector.state.aff2006a')
 }

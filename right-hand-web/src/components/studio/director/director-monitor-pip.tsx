@@ -1,4 +1,5 @@
 'use client'
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { App, Button, Checkbox, Select } from 'antd'
 import { DirectorRecordingDialogs } from './director-recording-dialogs'
@@ -53,6 +54,7 @@ export function DirectorMonitorPip({
   onCameraPreview: (cameraId: string, camera: DirectorCamera) => void
   onCameraCommit: (cameraId: string, camera: DirectorCamera) => void
 }) {
+  const translate = useTranslation()
   const { message } = App.useApp()
   const canvasRuntime = useCanvasProjectRuntime()
   const host = useRef<HTMLDivElement>(null)
@@ -111,7 +113,7 @@ export function DirectorMonitorPip({
       host.current?.append(r.previewCanvas, r.nameplateCanvas, r.canvas)
       setRendererAvailable(true)
     } catch {
-      message.warning('监视器初始化失败')
+      message.warning(translate('components.studio.director.director.monitor.pip.9a7f727a'))
       return
     }
     return () => {
@@ -177,7 +179,7 @@ export function DirectorMonitorPip({
   const selectedCameraLocked = selectedCameraId ? isDirectorCameraLocked(scene, selectedCameraId) : false
   const authoredCameraOptions = listDirectorAuthoredCameras(scene).map(({ id, name }) => ({ value: id, label: name }))
   const modelCameras = scene.modeling ? generatedCameraChoices(scene.modeling.project.scene) : []
-  const cameraOptions = [...authoredCameraOptions, ...modelCameras.map(camera => ({ value: camera.id, label: camera.name })), ...(modelCameras.length ? [{value:'@sequence',label:'按拍摄镜头预览'}] : [])]
+  const cameraOptions = [...authoredCameraOptions, ...modelCameras.map(camera => ({ value: camera.id, label: camera.name })), ...(modelCameras.length ? [{value:'@sequence',label:translate('components.studio.director.director.monitor.pip.bdbb4fc1')}] : [])]
   const selectedModelView = modelingView ?? (!authoredCameraOptions.length && modelCameras.length
     ? directorModelingCameraResolver(scene)(useDirectorPlaybackStore.getState().playhead) : undefined)
   const upload = async (result: NonNullable<typeof pending>) => {
@@ -186,23 +188,23 @@ export function DirectorMonitorPip({
     setUploading(true)
     try {
       const file = new File([result.blob], result.blob.type.includes('mp4') ? 'previz.mp4' : 'previz.webm', { type: result.blob.type })
-      if (!canvasRuntime) throw new Error('画布资源服务尚未就绪，请重新打开3D预演')
-      if (useStudioUiStore.getState().scopeKey !== result.scope) throw new Error('画布已切换，未上传本次录制')
-      if (!useStudioUiStore.getState().nodes.some(node => node.id === result.targetNodeId)) throw new Error('录制结果节点已删除')
+      if (!canvasRuntime) throw new Error(translate('components.studio.director.director.monitor.pip.5a60c00c'))
+      if (useStudioUiStore.getState().scopeKey !== result.scope) throw new Error(translate('components.studio.director.director.monitor.pip.2ea42903'))
+      if (!useStudioUiStore.getState().nodes.some(node => node.id === result.targetNodeId)) throw new Error(translate('components.studio.director.director.monitor.pip.d8238dc8'))
       const resource = await canvasRuntime.uploadResource(file, 'VIDEO')
       const asset = { mediaId: String(resource.resourceId), url: resource.resourceUrl }
       if (useStudioUiStore.getState().scopeKey !== result.scope) return
-      if (!asset.mediaId || !asset.url) throw new Error('录制资源登记失败，请重试上传')
+      if (!asset.mediaId || !asset.url) throw new Error(translate('components.studio.director.director.monitor.pip.a0a4ef3a'))
       const store = useStudioUiStore.getState()
       if (!store.nodes.some(node => node.id === result.targetNodeId)) return
       store.updateNodeData(result.targetNodeId, {
-        title: `白模预演 · ${result.duration}s`, status: 'success', canvasTransient: false,
+        title: translate('components.studio.director.director.monitor.pip.d9d29566', { p0: (result.duration) ?? '' }), status: 'success', canvasTransient: false,
         mediaUrl: asset.url, mediaId: asset.mediaId, canvasResourceIds: [asset.mediaId], canvasPrimaryResourceId: asset.mediaId,
         previzRecordMode: result.mode, previzFps: 30, previzWidth: result.width, previzHeight: result.height,
         previzBurnedNameplates: result.burn, errorMessage: undefined
       })
       setPending(undefined)
-      message.success('白模预演已添加到画布')
+      message.success(translate('components.studio.director.director.monitor.pip.fb5794c4'))
     } catch (error) {
       if (useStudioUiStore.getState().scopeKey === result.scope) useStudioUiStore.getState().updateNodeData(result.targetNodeId, {
         status: 'failed', errorMessage: (error as Error).message
@@ -220,7 +222,7 @@ export function DirectorMonitorPip({
     if (!runtime || !r) return
     const duration = Math.min(120, motionDuration)
     if (duration <= 0) {
-      message.warning('请先设置时间轴时长')
+      message.warning(translate('components.studio.director.director.monitor.pip.c3a4bead'))
       return
     }
     const snapshot = structuredClone(getLiveScene())
@@ -231,7 +233,7 @@ export function DirectorMonitorPip({
       modelingCameraAt = directorModelingCameraResolver(snapshot, modelingView)
       targetNodeId = beginDirectorPrevizVideo(nodeId, scene.id)
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '无法开始录制')
+      message.error(error instanceof Error ? error.message : translate('components.studio.director.director.monitor.pip.dae9d23e'))
       return
     }
     const controller = new AbortController()
@@ -256,7 +258,7 @@ export function DirectorMonitorPip({
         height = 720
         width = 1280
         r.resize(width, height)
-        message.warning('当前设备无法录制1080p，已降为720p')
+        message.warning(translate('components.studio.director.director.monitor.pip.499fa174'))
       }
       const drawFrame = (time: number) => r.draw(runtime, snapshot, time, mode, burn, modelingCameraAt?.(time))
       const blob = await exportDirectorVideo({
@@ -266,13 +268,13 @@ export function DirectorMonitorPip({
         renderFrame: async time => { drawFrame(time); return createImageBitmap(r.canvas) },
         drawRealtimeFrame: drawFrame,
       })
-      if (!blob.size || blob.size > 500 * 1024 * 1024) throw new Error('录制文件为空或超过 500MB')
+      if (!blob.size || blob.size > 500 * 1024 * 1024) throw new Error(translate('components.studio.director.director.monitor.pip.0b0c88c4'))
       const result = { blob, width, height, duration, mode, burn, scope, targetNodeId }
       setPending(result)
       await upload(result)
     } catch (error) {
       if (useStudioUiStore.getState().scopeKey === scope) useStudioUiStore.getState().updateNodeData(targetNodeId, {
-        status: 'failed', errorMessage: controller.signal.aborted ? '录制已取消' : (error as Error).message
+        status: 'failed', errorMessage: controller.signal.aborted ? translate('components.studio.director.director.monitor.pip.729f0850') : (error as Error).message
       })
       if (!controller.signal.aborted) message.error((error as Error).message)
     } finally {
@@ -287,13 +289,13 @@ export function DirectorMonitorPip({
     <div className={`director-monitor${collapsed ? ' is-collapsed' : ''}`}>
       <div className="director-monitor__head">
         <strong className={recording ? 'is-recording' : undefined}>
-          {recording ? 'REC 正在录制白模预演…' : '机位监视器'}
+          {recording ? translate('components.studio.director.director.monitor.pip.61e19907') : translate('components.studio.director.director.monitor.pip.4b34d33b')}
         </strong>
         <div className="director-monitor__head-actions">
           <button
             type="button"
             className="director-monitor__toggle"
-            aria-label={collapsed ? '展开机位监视器' : '折叠机位监视器'}
+            aria-label={collapsed ? translate('components.studio.director.director.monitor.pip.372fae8b') : translate('components.studio.director.director.monitor.pip.ae33a050')}
             aria-expanded={!collapsed}
             onClick={() => setCollapsed((v) => !v)}
           >
@@ -305,10 +307,10 @@ export function DirectorMonitorPip({
         {cameraOptions.length ? (
           <Select
             className="director-monitor__select"
-            aria-label="监视器机位"
+            aria-label={translate('components.studio.director.director.monitor.pip.61d776a2')}
             size="small"
             value={selectedModelView ?? selectedCameraId ?? undefined}
-            placeholder="选择机位后开启环视"
+            placeholder={translate('components.studio.director.director.monitor.pip.515c34b2')}
             allowClear
             options={cameraOptions}
             onChange={(cameraId) => { if (cameraId === '@sequence' || modelCameras.some(camera => camera.id === cameraId)) onModelingCameraSelect(cameraId); else { onModelingCameraSelect(null); onCameraSelect(cameraId ?? null) } }}
@@ -318,33 +320,31 @@ export function DirectorMonitorPip({
           <div ref={host} className="director-monitor__surface" />
           {!selectedModelView && (!selectedCameraId || selectedCameraLocked) ? (
             <div className="director-monitor__gate">
-              {selectedCameraLocked ? '当前机位已锁定，解锁后可环视' : '请先选择机位，再在监视器内环视'}
+              {selectedCameraLocked ? translate('components.studio.director.director.monitor.pip.f2c54ba0') : translate('components.studio.director.director.monitor.pip.83ae263e')}
             </div>
           ) : null}
         </div>
         <p className="director-monitor__hint">
-          {selectedModelView ? '生成机位随模型动画与分镜播放，保留原有运镜。' : selectedCameraId && !selectedCameraLocked
-            ? '拖动旋转拍摄角度（机位位置固定）· 滚轮调整视野'
-            : '监视器仅在明确选择机位后开放操作'}
+          {selectedModelView ? translate('components.studio.director.director.monitor.pip.0320f51c') : selectedCameraId && !selectedCameraLocked
+            ? translate('components.studio.director.director.monitor.pip.4f89f130')
+            : translate('components.studio.director.director.monitor.pip.106d4d4c')}
         </p>
         <div className="director-monitor__options">
           <Checkbox checked={labels} onChange={(e) => setLabels(e.target.checked)}>
-            预览名牌
-          </Checkbox>
+            {translate('components.studio.director.director.monitor.pip.ab074ecf')}</Checkbox>
           <Checkbox checked={frame} onChange={(e) => setFrame(e.target.checked)}>
-            画幅框
-          </Checkbox>
+            {translate('components.studio.director.director.monitor.pip.ee884f50')}</Checkbox>
         </div>
       </div>
       {pending ? (
         <div className="director-monitor__actions">
-          <Button size="small" loading={uploading} onClick={() => void upload(pending)}>{uploading ? '正在上传' : '重试上传'}</Button>
-          <Button size="small" disabled={uploading} onClick={() => setPending(undefined)}>放弃重试</Button>
+          <Button size="small" loading={uploading} onClick={() => void upload(pending)}>{uploading ? translate('components.studio.director.director.monitor.pip.171b1ccb') : translate('components.studio.director.director.monitor.pip.ae7b6489')}</Button>
+          <Button size="small" disabled={uploading} onClick={() => setPending(undefined)}>{translate('components.studio.director.director.monitor.pip.28248495')}</Button>
         </div>
       ) : null}
       <DirectorRecordingDialogs open={recordingOpen} recording={recording} duration={motionDuration}
         progress={progress} mode={mode} resolution={resolution} burn={burn}
-        disabledReason={!canvasRuntime?.canEdit ? '当前画布没有上传视频的权限' : !ready || !rendererAvailable ? '请等待三维视口和模型加载完成' : uploading ? '正在上传上一次录制，请稍候' : pending ? '请在机位监视器重试上传或放弃上一次录制' : ''}
+        disabledReason={!canvasRuntime?.canEdit ? translate('components.studio.director.director.monitor.pip.367502e3') : !ready || !rendererAvailable ? translate('components.studio.director.director.monitor.pip.c952a345') : uploading ? translate('components.studio.director.director.monitor.pip.ab582103') : pending ? translate('components.studio.director.director.monitor.pip.6129c21c') : ''}
         onClose={() => onRecordingOpenChange(false)} onModeChange={setMode} onResolutionChange={setResolution} onBurnChange={setBurn}
         onStart={() => void start()} onAbort={() => abort.current?.abort()} />
     </div>

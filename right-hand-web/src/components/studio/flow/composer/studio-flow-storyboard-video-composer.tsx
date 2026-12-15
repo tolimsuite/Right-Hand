@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { CanvasNode as StudioCanvasNode } from "@/types"
 import { useStudioFlowStoryboardVideoActions } from '@/hooks/studio/use-flow-storyboard-video-actions'
 import { useCreationStore } from "@/stores/canvas/creation"
@@ -12,6 +13,7 @@ import { useStudioStoryboardRecommendedDuration } from '@/hooks/studio/use-story
 import { StudioFlowComposerHeader } from './studio-flow-composer-shared'
 
 export function StudioFlowStoryboardVideoComposer({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const creationMode = useCreationStore((state) => state.formData.globalSetting.creationMode)
   const actions = useStudioFlowStoryboardVideoActions(node)
@@ -20,10 +22,10 @@ export function StudioFlowStoryboardVideoComposer({ node }: { node: StudioCanvas
 
   return (
     <div className="studio-flow-composer nodrag nowheel">
-      <StudioFlowComposerHeader node={node} subtitle="分镜视频 · 选中后直接生成，不经 AI 编辑" />
+      <StudioFlowComposerHeader node={node} subtitle={translate('components.studio.flow.composer.studio.flow.storyboard.video.composer.080f8754')} />
       <StudioComposerFrame
         node={node}
-        placeholder="描述镜头运动、节奏与画面变化，Enter 生成视频"
+        placeholder={translate('components.studio.flow.composer.studio.flow.storyboard.video.composer.c864b117')}
         submitDisabledReason={actions.submitDisabledReason}
         resolveBillingRequest={actions.resolveBillingRequest}
         onSubmit={actions.generate}

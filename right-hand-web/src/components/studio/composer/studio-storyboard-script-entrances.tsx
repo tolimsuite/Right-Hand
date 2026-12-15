@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useState } from 'react'
 import { FileTextOutlined, LinkOutlined } from '@ant-design/icons'
 import { Button, Modal, Select, Tooltip, message } from 'antd'
@@ -22,6 +23,7 @@ export function StudioStoryboardScriptEntrances({
   node: StudioCanvasNode
   variant?: 'chips' | 'legacy'
 }) {
+  const translate = useTranslation()
   const nodes = useStudioUiStore((state) => state.nodes)
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const addConnection = useStudioUiStore((state) => state.addConnection)
@@ -34,7 +36,7 @@ export function StudioStoryboardScriptEntrances({
     (item.data.kind === 'text' || item.data.kind === 'storyboard_script') &&
     resolveStudioScriptNodeText(item.data))
   const source = candidates.find((item) => item.id === sourceId)
-  const realGenerateReason = '现有批量接口只读取项目中已保存的剧本，不接受任意源节点文本；后端暂缺按源节点生成接口'
+  const realGenerateReason = translate('components.studio.composer.studio.storyboard.script.entrances.ec75cf0b')
 
   useEffect(() => {
     const openEditor = (event: Event) => {
@@ -49,14 +51,14 @@ export function StudioStoryboardScriptEntrances({
     if (!source) return
     const sourceText = resolveStudioScriptNodeText(source.data)
     updateNodeData(node.id, {
-      prompt: `基于剧本源「${source.data.title}」生成分镜脚本：\n${sourceText}`,
+      prompt: translate('components.studio.composer.studio.storyboard.script.entrances.cf89674f', { p0: (source.data.title) ?? '', p1: (sourceText) ?? '' }),
       composerRefs: upsertComposerRef(node.data.composerRefs, studioNodeToComposerRef(source)),
       sourceScriptNodeId: source.id
     })
     if (!useStudioUiStore.getState().edges.some((edge) => edge.source === source.id && edge.target === node.id)) {
       addConnection({ source: source.id, target: node.id, sourceHandle: null, targetHandle: null }, 'reference')
     }
-    message.success('剧本源已连接并写入 Composer')
+    message.success(translate('components.studio.composer.studio.storyboard.script.entrances.636c6b3a'))
   }
 
   const saveDraft = useCallback((draft: StudioStoryboardWorkflowDraft, recordHistory = false) => {
@@ -81,21 +83,21 @@ export function StudioStoryboardScriptEntrances({
         <>
           <StudioComposerChip
             icon={<FileTextOutlined aria-hidden />}
-            label="全屏表格"
+            label={translate('components.studio.composer.studio.storyboard.script.entrances.305a2154')}
             arrow={false}
             onClick={() => setTableOpen(true)}
           />
           <StudioComposerChip
             icon={<LinkOutlined aria-hidden />}
-            label="连接剧本源"
+            label={translate('components.studio.composer.studio.storyboard.script.entrances.c4615149')}
             arrow={false}
             onClick={() => setSourceOpen(true)}
           />
         </>
       ) : (
         <>
-          <Button icon={<FileTextOutlined />} onClick={() => setTableOpen(true)}>全屏表格</Button>
-          <Button icon={<LinkOutlined />} onClick={() => setSourceOpen(true)}>连接剧本源</Button>
+          <Button icon={<FileTextOutlined />} onClick={() => setTableOpen(true)}>{translate('components.studio.composer.studio.storyboard.script.entrances.305a2154')}</Button>
+          <Button icon={<LinkOutlined />} onClick={() => setSourceOpen(true)}>{translate('components.studio.composer.studio.storyboard.script.entrances.c4615149')}</Button>
         </>
       )}
     </div>
@@ -112,19 +114,19 @@ export function StudioStoryboardScriptEntrances({
           onSave={saveDraft}
         />
       ) : null}
-      <Modal open={sourceOpen} title="从剧本生成分镜脚本" footer={null} className="create-flow-modal studio-script-source-modal" onCancel={() => setSourceOpen(false)}>
+      <Modal open={sourceOpen} title={translate('components.studio.composer.studio.storyboard.script.entrances.4cf34e51')} footer={null} className="create-flow-modal studio-script-source-modal" onCancel={() => setSourceOpen(false)}>
         <div className="studio-script-source">
           <Select
             value={sourceId || undefined}
-            placeholder="选择已有文本或剧本节点"
+            placeholder={translate('components.studio.composer.studio.storyboard.script.entrances.6ab68868')}
             options={candidates.map((item) => ({ value: item.id, label: item.data.title }))}
             onChange={setSourceId}
           />
-          {!candidates.length ? <p>画布中暂无可用剧本源。请先创建文本节点或上传剧本。</p> : null}
-          <p>{realGenerateReason}。选择源节点后仍可建立引用边并把文本写入 Composer。</p>
+          {!candidates.length ? <p>{translate('components.studio.composer.studio.storyboard.script.entrances.414af50a')}</p> : null}
+          <p>{translate('components.studio.composer.studio.storyboard.script.entrances.532b2958', { p0: (realGenerateReason) ?? '' })}</p>
           <div>
-            <Button disabled={!source} onClick={connectSource}>连接并写入 Composer</Button>
-            <Tooltip title={realGenerateReason}><span><Button type="primary" disabled>启动真实脚本任务</Button></span></Tooltip>
+            <Button disabled={!source} onClick={connectSource}>{translate('components.studio.composer.studio.storyboard.script.entrances.90447a5c')}</Button>
+            <Tooltip title={realGenerateReason}><span><Button type="primary" disabled>{translate('components.studio.composer.studio.storyboard.script.entrances.47286913')}</Button></span></Tooltip>
           </div>
         </div>
       </Modal>

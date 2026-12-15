@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useTranslation } from '@/locales'
 import { DownOutlined,ThunderboltOutlined } from '@ant-design/icons'
 import { Button,Input } from 'antd'
 import { useEffect,useState } from 'react'
@@ -25,6 +26,7 @@ type SideSettingKey =
 type PromptSelection = { key: string; value: string } | null
 
 export function StoryboardLeftPanel() {
+  const translate = useTranslation()
   const [activeTab, setActiveTab] = useState<'generate' | 'dialogue' | 'grid'>('generate')
   const [sbPrompt, setSbPrompt] = useState('')
   const sbPromptPlainLen = htmlPlainTextLength(sbPrompt)
@@ -105,45 +107,45 @@ export function StoryboardLeftPanel() {
   }> = [
     {
       key: 'cameraAngle',
-      label: '拍摄角度',
-      placeholder: '请选择拍摄角度',
-      panelTitle: '选择拍摄角度',
+      label: translate('components.steps.storyboard.left.panel.d8634fd3'),
+      placeholder: translate('components.steps.storyboard.left.panel.2b514581'),
+      panelTitle: translate('components.steps.storyboard.left.panel.73b0025a'),
       value: selectedCameraAngle,
       options: cameraAngleOptions,
       set: setSelectedCameraAngle
     },
     {
       key: 'focalLength',
-      label: '镜头焦距',
-      placeholder: '请选择镜头焦距',
-      panelTitle: '选择镜头焦距',
+      label: translate('components.steps.storyboard.left.panel.ebb2a33a'),
+      placeholder: translate('components.steps.storyboard.left.panel.2a307bf2'),
+      panelTitle: translate('components.steps.storyboard.left.panel.fa72fa7f'),
       value: selectedFocalLength,
       options: focalLengthOptions,
       set: setSelectedFocalLength
     },
     {
       key: 'colorTone',
-      label: '色彩倾向',
-      placeholder: '请选择色彩倾向',
-      panelTitle: '选择色彩倾向',
+      label: translate('components.steps.storyboard.left.panel.2c75f617'),
+      placeholder: translate('components.steps.storyboard.left.panel.c34c371c'),
+      panelTitle: translate('components.steps.storyboard.left.panel.ef5e4313'),
       value: selectedColorTone,
       options: colorToneOptions,
       set: setSelectedColorTone
     },
     {
       key: 'lighting',
-      label: '光线',
-      placeholder: '请选择光线',
-      panelTitle: '选择光线',
+      label: translate('components.steps.storyboard.left.panel.06f095e9'),
+      placeholder: translate('components.steps.storyboard.left.panel.220b91db'),
+      panelTitle: translate('components.steps.storyboard.left.panel.79b025e6'),
       value: selectedLighting,
       options: lightingOptions,
       set: setSelectedLighting
     },
     {
       key: 'technique',
-      label: '摄影技法',
-      placeholder: '请选择摄影技法',
-      panelTitle: '选择摄影技法',
+      label: translate('components.steps.storyboard.left.panel.aa39191b'),
+      placeholder: translate('components.steps.storyboard.left.panel.56daf246'),
+      panelTitle: translate('components.steps.storyboard.left.panel.30611e63'),
       value: selectedTechnique,
       options: techniqueOptions,
       set: setSelectedTechnique
@@ -158,29 +160,26 @@ export function StoryboardLeftPanel() {
           className={`sb-left-tab${activeTab === 'generate' ? ' active' : ''}`}
           onClick={() => setActiveTab('generate')}
         >
-          生成分镜图
-        </button>
+          {translate('components.steps.storyboard.left.panel.d445acb5')}</button>
         <button
           type="button"
           className={`sb-left-tab${activeTab === 'dialogue' ? ' active' : ''}`}
           onClick={() => setActiveTab('dialogue')}
         >
-          对话作图
-        </button>
+          {translate('components.steps.storyboard.left.panel.e0aa7452')}</button>
         <button
           type="button"
           className={`sb-left-tab${activeTab === 'grid' ? ' active' : ''}`}
           onClick={() => setActiveTab('grid')}
         >
-          九宫格
-        </button>
+          {translate('components.steps.storyboard.left.panel.033303a1')}</button>
       </div>
 
       <div className="sb-left-section">
         <div className="sb-left-header">
           <div className="sb-left-title">
-            <span className="sb-badge">@分镜脚本1：</span>
-            <span className="sb-name">未命名</span>
+            <span className="sb-badge">{translate('components.steps.storyboard.left.panel.6671c9b5')}</span>
+            <span className="sb-name">{translate('components.steps.storyboard.left.panel.e62776b1')}</span>
           </div>
           <Button
             size="small"
@@ -188,59 +187,58 @@ export function StoryboardLeftPanel() {
             className="sb-generate-prompt"
             icon={<ThunderboltOutlined />}
           >
-            生成提示词
-          </Button>
+            {translate('components.steps.storyboard.left.panel.e35725a2')}</Button>
         </div>
 
         <div className="sb-left-grid">
           <div className="sb-left-grid-col sb-left-grid-col-labels">
-            <div className="sb-left-label">场景</div>
-            <div className="sb-left-label">角色</div>
-            <div className="sb-left-label">道具</div>
-            <div className="sb-left-label">其他</div>
+            <div className="sb-left-label">{translate('components.steps.storyboard.left.panel.9b3f6f21')}</div>
+            <div className="sb-left-label">{translate('components.steps.storyboard.left.panel.f07d3c17')}</div>
+            <div className="sb-left-label">{translate('components.steps.storyboard.left.panel.fc405cb4')}</div>
+            <div className="sb-left-label">{translate('components.steps.storyboard.left.panel.aa90484c')}</div>
           </div>
 
           <div className="sb-left-grid-col">
             <button type="button" className="sb-import-card">
               <div className="sb-import-icon">+</div>
-              <div className="sb-import-text">导入场景</div>
+              <div className="sb-import-text">{translate('components.steps.storyboard.left.panel.f0b8b843')}</div>
             </button>
             <button type="button" className="sb-import-card">
               <div className="sb-import-icon">+</div>
-              <div className="sb-import-text">导入角色</div>
+              <div className="sb-import-text">{translate('components.steps.storyboard.left.panel.32869c19')}</div>
             </button>
             <button type="button" className="sb-import-card">
               <div className="sb-import-icon">+</div>
-              <div className="sb-import-text">导入道具</div>
+              <div className="sb-import-text">{translate('components.steps.storyboard.left.panel.f88568e2')}</div>
             </button>
             <div className="sb-other-row">
               <button type="button" className="sb-other-card">
                 <div className="sb-import-icon">+</div>
-                <div className="sb-import-text">姿态图</div>
+                <div className="sb-import-text">{translate('components.steps.storyboard.left.panel.01e7b4cc')}</div>
               </button>
               <button type="button" className="sb-other-card">
                 <div className="sb-import-icon">+</div>
-                <div className="sb-import-text">表情图</div>
+                <div className="sb-import-text">{translate('components.steps.storyboard.left.panel.e02bd0d9')}</div>
               </button>
               <button type="button" className="sb-other-card">
                 <div className="sb-import-icon">+</div>
-                <div className="sb-import-text">特效图</div>
+                <div className="sb-import-text">{translate('components.steps.storyboard.left.panel.4b674b2c')}</div>
               </button>
               <button type="button" className="sb-other-card">
                 <div className="sb-import-icon">+</div>
-                <div className="sb-import-text">手绘稿</div>
+                <div className="sb-import-text">{translate('components.steps.storyboard.left.panel.52c4de1c')}</div>
               </button>
             </div>
           </div>
 
           <div className="sb-left-grid-col sb-left-side sb-left-side--dict">
             <div className="sb-select">
-              <div className="sb-select-label">构图</div>
+              <div className="sb-select-label">{translate('components.steps.storyboard.left.panel.60b805c4')}</div>
               <SettingSelectField
                 modelValue={selectedComposition}
                 options={compositionOptions}
-                placeholder="请选择构图"
-                panelTitle="选择构图"
+                placeholder={translate('components.steps.storyboard.left.panel.62654206')}
+                panelTitle={translate('components.steps.storyboard.left.panel.14a9f765')}
                 open={activeSettingKey === 'composition'}
                 onOpenChange={(v: boolean) => setActiveSettingKey(v ? 'composition' : null)}
                 onModelValueChange={(v) => setSelectedComposition(v)}
@@ -249,26 +247,24 @@ export function StoryboardLeftPanel() {
                 value={compositionDesc}
                 onChange={(e) => setCompositionDesc(e.target.value)}
                 autoSize={{ minRows: 2, maxRows: 4 }}
-                placeholder="请输入构图描述"
+                placeholder={translate('components.steps.storyboard.left.panel.730435af')}
                 className="sb-composition-desc"
               />
               <div className="sb-select-actions">
                 <Button size="small" type="text" onClick={copyCompositionDesc}>
-                  复制
-                </Button>
+                  {translate('components.steps.storyboard.left.panel.16fafb4f')}</Button>
                 <Button size="small" type="text" danger onClick={() => setCompositionDesc('')}>
-                  删除
-                </Button>
+                  {translate('components.steps.storyboard.left.panel.274c0925')}</Button>
               </div>
             </div>
 
             <div className="sb-select">
-              <div className="sb-select-label">景别</div>
+              <div className="sb-select-label">{translate('components.steps.storyboard.left.panel.d56da378')}</div>
               <SettingSelectField
                 modelValue={selectedShotSize}
                 options={shotSizeOptions}
-                placeholder="请选择景别"
-                panelTitle="选择景别"
+                placeholder={translate('components.steps.storyboard.left.panel.87646b8d')}
+                panelTitle={translate('components.steps.storyboard.left.panel.fb5e468f')}
                 open={activeSettingKey === 'shotSize'}
                 onOpenChange={(v: boolean) => setActiveSettingKey(v ? 'shotSize' : null)}
                 onModelValueChange={(v) => setSelectedShotSize(v)}
@@ -297,7 +293,7 @@ export function StoryboardLeftPanel() {
               className="sb-expand"
               onClick={() => setSettingsExpanded((v) => !v)}
             >
-              <span>{settingsExpanded ? '收起' : '展开'}</span>
+              <span>{settingsExpanded ? translate('components.steps.storyboard.left.panel.ca6af83f') : translate('components.steps.storyboard.left.panel.33193a16')}</span>
               <DownOutlined className={settingsExpanded ? 'sb-expand-icon--open' : ''} />
             </button>
           </div>
@@ -309,21 +305,20 @@ export function StoryboardLeftPanel() {
             onChange={setSbPrompt}
             minHeight="160px"
             maxLength={3000}
-            placeholder="描述想要生成的画面，如：一只可爱的猫咪"
+            placeholder={translate('components.steps.storyboard.left.panel.84432b10')}
           />
           <div className="sb-char-count">{sbPromptPlainLen}/3000</div>
         </div>
 
         <div className="sb-bottom">
           <div className="sb-bottom-row">
-            <div className="sb-pill">即梦5.0lite</div>
+            <div className="sb-pill">{translate('components.steps.storyboard.left.panel.f228ef9a')}</div>
             <div className="sb-pill">16:9</div>
-            <div className="sb-pill">1张</div>
+            <div className="sb-pill">{translate('components.steps.storyboard.left.panel.c4730794')}</div>
             <div className="sb-pill">3k</div>
           </div>
           <Button type="primary" block className="sb-generate-btn">
-            开始生图
-          </Button>
+            {translate('components.steps.storyboard.left.panel.e32e0c2c')}</Button>
         </div>
       </div>
     </div>

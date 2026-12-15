@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import {
   forwardRef,
   useEffect,
@@ -25,6 +26,7 @@ import { useBillingQuote } from '@/hooks/use-billing-quote'
 import type { BillingQuoteRequest } from '@/types/business-api'
 import { htmlPlainTextLength, isHtmlContentEmpty } from '@/utils/html-plain'
 import { userReferenceAudioUploadFile } from '@/utils/business/voice'
+import { isLegacyNoVoiceName } from '@/utils/steps/legacy-zh'
 import './dubbing-edit-left-panel-styles'
 
 export interface DubbingEditLeftPanelProps {
@@ -65,7 +67,7 @@ function clamp(value: number, min: number, max: number) {
 
 function formatPreviewDuration(sec: number) {
   if (!Number.isFinite(sec) || sec <= 0) return '—'
-  return `${sec.toFixed(1)} 秒`
+  return translateGlobal('components.steps.dubbing.edit.left.panel.276bfdc0', { p0: (sec.toFixed(1)) ?? '' })
 }
 
 export const DubbingEditLeftPanel = forwardRef<
@@ -95,13 +97,15 @@ export const DubbingEditLeftPanel = forwardRef<
   },
   ref
 ) {
+  const translate = useTranslation()
   const lipSyncLabelId = useId()
   const EMOTIONS = emotionOptions?.length
     ? emotionOptions
-    : ['中性', '开心', '悲伤', '愤怒', '激动']
+    : [translate('components.steps.dubbing.edit.left.panel.a18f2e95'), translate('components.steps.dubbing.edit.left.panel.f4bb1657'), translate('components.steps.dubbing.edit.left.panel.13fbd660'), translate('components.steps.dubbing.edit.left.panel.99843890'), translate('components.steps.dubbing.edit.left.panel.98131397')]
 
   const [emotionExpanded, setEmotionExpanded] = useState(false)
-  const [emotionModel, setEmotionModel] = useState(emotion || '中性')
+  const defaultEmotion = translate('components.steps.dubbing.edit.left.panel.a18f2e95')
+  const [emotionModel, setEmotionModel] = useState(emotion || defaultEmotion)
 
   const emotionOverflowCount = Math.max(0, EMOTIONS.length - EMOTION_COLLAPSED_COUNT)
 
@@ -187,8 +191,8 @@ export const DubbingEditLeftPanel = forwardRef<
     setDialogueModel(dialogue)
   }, [dialogue])
   useEffect(() => {
-    setEmotionModel(emotion || '中性')
-  }, [emotion])
+    setEmotionModel(emotion || defaultEmotion)
+  }, [defaultEmotion, emotion])
   useEffect(() => {
     setLipSyncModel(!!lipSync)
   }, [lipSync])
@@ -234,7 +238,7 @@ export const DubbingEditLeftPanel = forwardRef<
         if (isCurrent()) setReferenceAudioId(recording.id)
       } catch (e) {
         const error = e as { msg?: string; message?: string }
-        if (isCurrent()) setUploadError(error.msg || error.message || '录音登记失败，请重试。')
+        if (isCurrent()) setUploadError(error.msg || error.message || translate('components.steps.dubbing.edit.left.panel.be018739'))
       } finally {
         if (isCurrent()) {
           uploadFlight.current = null
@@ -243,7 +247,7 @@ export const DubbingEditLeftPanel = forwardRef<
       }
     }
     uploadFlight.current = register()
-  }, [episodeId, localFile, needsRecordingQuote, projectId, referenceAudioId, uploadError])
+  }, [episodeId, localFile, needsRecordingQuote, projectId, referenceAudioId, translate, uploadError])
 
   function onRemoveUpload() {
     selectRecording(null)
@@ -252,7 +256,7 @@ export const DubbingEditLeftPanel = forwardRef<
   function onStartDubbingClick() {
     if (leftTabRef.current === 'upload') {
       if (!localAudioFileRef.current) {
-        message.warning('请先上传音频文件')
+        message.warning(translate('components.steps.dubbing.edit.left.panel.762b3296'))
         return
       }
       onStartDubbing({
@@ -263,12 +267,12 @@ export const DubbingEditLeftPanel = forwardRef<
       return
     }
     if (isHtmlContentEmpty(dialogueModelRef.current)) {
-      message.warning('请先为分镜添加台词')
+      message.warning(translate('components.steps.dubbing.edit.left.panel.081e9a04'))
       return
     }
     const vn = (voiceNameModelRef.current || '').trim()
-    if (!vn || vn === '无音色') {
-      message.warning('请先选择配音音色')
+    if (!vn || isLegacyNoVoiceName(vn)) {
+      message.warning(translate('components.steps.dubbing.edit.left.panel.d93f87fd'))
       return
     }
     onStartDubbing({ mode: 'tts', localFile: null })
@@ -289,15 +293,13 @@ export const DubbingEditLeftPanel = forwardRef<
           className={`config-tab${leftTab === 'tts' ? ' active' : ''}`}
           onClick={() => setLeftTab('tts')}
         >
-          文本朗读
-        </button>
+          {translate('components.steps.dubbing.edit.left.panel.633a6b37')}</button>
         <button
           type="button"
           className={`config-tab${leftTab === 'upload' ? ' active' : ''}`}
           onClick={() => setLeftTab('upload')}
         >
-          上传本地配音
-        </button>
+          {translate('components.steps.dubbing.edit.left.panel.69c6bbb7')}</button>
       </div>
 
       <div className="dubbing-edit-scroll">
@@ -309,7 +311,7 @@ export const DubbingEditLeftPanel = forwardRef<
               minHeight={dubbingEditorHeight}
               maxHeight={dubbingEditorHeight}
               maxLength={50}
-              placeholder="请输入要配音的台词"
+              placeholder={translate('components.steps.dubbing.edit.left.panel.de227ff2')}
               className="dubbing-dialogue-input"
             />
             <div className="dubbing-tts-actions">
@@ -331,15 +333,14 @@ export const DubbingEditLeftPanel = forwardRef<
                     <CaretRightOutlined />
                   ) : null}
                   <span>
-                    {ttsPreviewLoading ? '生成中…' : ttsPreviewPlaying ? '播放中' : '试听'}
+                    {ttsPreviewLoading ? translate('components.steps.dubbing.edit.left.panel.fc82352f') : ttsPreviewPlaying ? translate('components.steps.dubbing.edit.left.panel.21b63f05') : translate('components.steps.dubbing.edit.left.panel.247eebf1')}
                   </span>
                 </span>
               </Button>
-              <span className="dubbing-tts-hint">试听音色可获取准确的语调时长</span>
+              <span className="dubbing-tts-hint">{translate('components.steps.dubbing.edit.left.panel.f851c4ff')}</span>
               {ttsPreviewDurationSec != null && !ttsPreviewLoading ? (
                 <span className="dubbing-tts-duration">
-                  时长 {formatPreviewDuration(ttsPreviewDurationSec)}
-                </span>
+                  {translate('components.steps.dubbing.edit.left.panel.e1ac09a0', { p0: (formatPreviewDuration(ttsPreviewDurationSec)) ?? '' })}</span>
               ) : null}
             </div>
             <div className="dubbing-dialogue-footer">
@@ -347,7 +348,7 @@ export const DubbingEditLeftPanel = forwardRef<
               <button
                 type="button"
                 className="dubbing-clear-btn"
-                aria-label="清空"
+                aria-label={translate('components.steps.dubbing.edit.left.panel.289268fd')}
                 onClick={() => updateDialogueModel('')}
               >
                 <DeleteOutlined />
@@ -355,21 +356,21 @@ export const DubbingEditLeftPanel = forwardRef<
             </div>
 
             <div className="dubbing-field dubbing-voice-field">
-              <div className="dubbing-field-label">配音音色：</div>
+              <div className="dubbing-field-label">{translate('components.steps.dubbing.edit.left.panel.043dc2e1')}</div>
               <button type="button" className="dubbing-voice-picker" onClick={() => onPickVoice()}>
                 <div className="dubbing-voice-avatar">
                   {!voiceAvatarUrl ? <UserOutlined /> : <img src={voiceAvatarUrl} alt="" />}
                 </div>
-                <span className="dubbing-voice-name">{voiceNameModel || '无音色'}</span>
+                <span className="dubbing-voice-name">{voiceNameModel || translate('components.steps.dubbing.edit.left.panel.65abf5eb')}</span>
                 <RightOutlined className="dubbing-voice-arrow" />
               </button>
             </div>
 
             <div className="dubbing-field dubbing-emotion-field">
               <div className="dubbing-emotion-header">
-                <div className="dubbing-field-label">情感</div>
+                <div className="dubbing-field-label">{translate('components.steps.dubbing.edit.left.panel.f41dc175')}</div>
                 {emotionOverflowCount > 0 ? (
-                  <span className="dubbing-emotion-count">共 {EMOTIONS.length}</span>
+                  <span className="dubbing-emotion-count">{translate('components.steps.dubbing.edit.left.panel.05980fc8', { p0: (EMOTIONS.length) ?? '' })}</span>
                 ) : null}
               </div>
               <div
@@ -400,7 +401,7 @@ export const DubbingEditLeftPanel = forwardRef<
                   aria-expanded={emotionExpanded}
                   onClick={() => setEmotionExpanded((v) => !v)}
                 >
-                  <span>{emotionExpanded ? '收起' : `展开全部（+${emotionOverflowCount}）`}</span>
+                  <span>{emotionExpanded ? translate('components.steps.dubbing.edit.left.panel.ca6af83f') : translate('components.steps.dubbing.edit.left.panel.87364f08', { p0: (emotionOverflowCount) ?? '' })}</span>
                   {emotionExpanded ? (
                     <UpOutlined className="dubbing-emotion-toggle-icon" />
                   ) : (
@@ -424,12 +425,12 @@ export const DubbingEditLeftPanel = forwardRef<
               <p className="ant-upload-drag-icon">
                 <InboxOutlined />
               </p>
-              <p className="ant-upload-text">点击或拖拽音频文件到此区域</p>
-              <p className="ant-upload-hint">支持常见音频格式，将用于本段分镜配音</p>
+              <p className="ant-upload-text">{translate('components.steps.dubbing.edit.left.panel.077f80f5')}</p>
+              <p className="ant-upload-hint">{translate('components.steps.dubbing.edit.left.panel.162b1b4c')}</p>
             </Upload.Dragger>
             {localAudioUrl ? (
               <audio className="dubbing-recording-player" controls preload="metadata" src={localAudioUrl}
-                aria-label="试听本地录音" />
+                aria-label={translate('components.steps.dubbing.edit.left.panel.131ef058')} />
             ) : null}
           </div>
         )}
@@ -437,7 +438,7 @@ export const DubbingEditLeftPanel = forwardRef<
 
       <div className="dubbing-bottom-actions">
         <div className="dubbing-lip-row">
-          <span className="dubbing-lip-label" id={lipSyncLabelId}>对口型</span>
+          <span className="dubbing-lip-label" id={lipSyncLabelId}>{translate('components.steps.dubbing.edit.left.panel.5067c7fa')}</span>
           <button
             type="button"
             className="dubbing-lip-switch"
@@ -453,7 +454,7 @@ export const DubbingEditLeftPanel = forwardRef<
           <div className="workflow-quote-error" role="status">
             {billingError}{' '}
             <button type="button" onClick={() => uploadError ? setUploadError('') : dubbingQuote.refresh()}>
-              {uploadError ? '重试上传' : '重新报价'}
+              {uploadError ? translate('components.steps.dubbing.edit.left.panel.ae7b6489') : translate('components.steps.dubbing.edit.left.panel.c36f5b04')}
             </button>
           </div>
         ) : (
@@ -462,7 +463,7 @@ export const DubbingEditLeftPanel = forwardRef<
             loading={dubbingQuote.loading}
             active={Boolean(request) || needsRecordingQuote}
             idleText={needsRecordingQuote
-              ? (uploading ? '正在上传录音…' : '上传录音后显示对口型报价')
+              ? (uploading ? translate('components.steps.dubbing.edit.left.panel.e484f43f') : translate('components.steps.dubbing.edit.left.panel.944d87d0'))
               : ''}
             className="billing-quote-hint--submit"
           />
@@ -474,7 +475,7 @@ export const DubbingEditLeftPanel = forwardRef<
           disabled={(usingRecording && !localFile) || (quoteRequired && !quoteReady)}
           onClick={onStartDubbingClick}
         >
-          {needsRecordingQuote ? '开始对口型' : usingRecording ? '使用本地配音' : '开始配音'}
+          {needsRecordingQuote ? translate('components.steps.dubbing.edit.left.panel.d6d1f2e3') : usingRecording ? translate('components.steps.dubbing.edit.left.panel.ec9630ed') : translate('components.steps.dubbing.edit.left.panel.a8311f4e')}
         </Button>
       </div>
     </div>

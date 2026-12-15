@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, type Locale } from '@/locales'
 import { message } from 'antd'
 import { EDIT_ASSET_PROMPT_MAX_CHARS } from '@/utils/html-plain'
 import { resolveModelPromptCharacterLimit } from '@/utils/model-capability'
@@ -34,7 +35,10 @@ import { registerStoryboardImageBindings } from './storyboard-reference-images'
 
 const activeStoryboardImageFollowStoryboardIds = activeStoryboardImageModalGenFollowIds
 
-export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalCtx) {
+export function createStoryboardModalGenerateCore(
+  ctx: EditStoryboardImageModalCtx,
+  locale: Locale
+) {
   const showStoryboardGenerateOverlay = () => {
     const sceneIdx = ctx.currentSceneIndex.get()
     const sid = ctx.currentStoryboardId()
@@ -69,7 +73,7 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
   const sceneImageGenMaskText = () => {
     const sid = ctx.currentStoryboardId()
     if (sid != null && ctx.isDialogueGenerationInProgress(sid)) {
-      return ctx.upscaleProgressText.get() || '对话作图中...'
+      return ctx.upscaleProgressText.get() || translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.93784d5a')
     }
     if (sid != null && ctx.isModalOverlayGenerationInProgress(sid)) {
       const session = ctx.readSessionForScene(ctx.currentSceneIndex.get())
@@ -79,7 +83,7 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
       )
       return (
         ctx.upscaleProgressText.get() ||
-        (overlayKind ? ctx.canvasOverlayDefaultProgressText(overlayKind) : '生成中...')
+        (overlayKind ? ctx.canvasOverlayDefaultProgressText(overlayKind) : translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.74db13ec'))
       )
     }
     return storyboardGenerateOverlayText()
@@ -96,7 +100,7 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
     ) {
       return formatTaskSseLiveTextWithCounts(
         creationStore.storyboardImageBatchProgress,
-        '分镜图生成中'
+        translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.42209d06')
       )
     }
     const persisted =
@@ -105,7 +109,7 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
     if (fromStore) return fromStore
     return formatTaskSseLiveText(
       { message: ctx.storyboardGenerateProgressText.get() },
-      ctx.storyboardGenerateProgressText.get() || '分镜图生成中…'
+      ctx.storyboardGenerateProgressText.get() || translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.e010c7d7')
     )
   }
 
@@ -114,7 +118,7 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
 
     const promptPlain = ctx.storyboardPromptPlainText().trim()
     if (!promptPlain) {
-      message.warning('请输入描述内容或先生成提示词')
+      message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.adfc0f9b'))
       return
     }
     const promptMaxLength = resolveModelPromptCharacterLimit(
@@ -123,17 +127,17 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
       EDIT_ASSET_PROMPT_MAX_CHARS
     )
     if (promptPlain.length > promptMaxLength) {
-      message.warning(`提示词不能超过 ${promptMaxLength.toLocaleString('zh-CN')} 个字符`)
+      message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.37ea26ad', { p0: promptMaxLength.toLocaleString(locale) }))
       return
     }
     if (!ctx.currentStoryboardId()) {
-      message.warning('分镜ID缺失，无法发起生成')
+      message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.0c691b92'))
       return
     }
 
     const modelCode = String(ctx.selectedModel()?.id || '').trim()
     if (!modelCode) {
-      message.warning('请先选择生图模型')
+      message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.54b28f63'))
       return
     }
 
@@ -165,7 +169,7 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
     await runStoryboardImageGenerateForScene(sceneIdx, {
       submitBody,
       beforeCount,
-      progressSubmitText: '分镜图提交中…'
+      progressSubmitText: translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.a28f601e')
     })
   }
 
@@ -205,16 +209,16 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
       const persisted = findStoryboardImageGenTaskInScopes(ctx.store(), storyboardId, ctx.route())
       const batchLive = formatTaskSseLiveTextWithCounts(
         ctx.store().storyboardImageBatchProgress,
-        '分镜图生成中'
+        translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.42209d06')
       )
       const singleLive = formatTaskSseLiveText(persisted || {}, '')
       ctx.storyboardGenerateProgressText.set(
         singleLive ||
           (ctx.store().isGeneratingStoryboardImageBatch ? batchLive : '') ||
-          '分镜图生成中…'
+          translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.e010c7d7')
       )
     } else {
-      ctx.storyboardGenerateProgressText.set(opts.progressSubmitText || '分镜图生成中…')
+      ctx.storyboardGenerateProgressText.set(opts.progressSubmitText || translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.e010c7d7'))
     }
     persistModalImageGenSession(
       storyboardId,
@@ -253,7 +257,7 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
           )
         }
       } else if (p.successCount != null && p.totalCount != null) {
-        ctx.storyboardGenerateProgressText.set(`已生成 ${p.successCount}/${p.totalCount} 张…`)
+        ctx.storyboardGenerateProgressText.set(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.02399d2f', { p0: (p.successCount) ?? '', p1: (p.totalCount) ?? '' }))
       }
     }
 
@@ -282,7 +286,7 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
         if (projectEpisode && body.imageReferences?.some(reference => !reference.imageId && reference.sourceUrl)) {
           const isCurrent = () => matchesCreationLiveGenScope(taskScope) &&
             ctx.props().open && ctx.currentStoryboardId() === storyboardId
-          ctx.storyboardGenerateProgressText.set('正在登记参考图…')
+          ctx.storyboardGenerateProgressText.set(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.e93aaee0'))
           const imageReferences = await registerStoryboardImageBindings(projectEpisode, body.imageReferences, isCurrent)
           if (!isCurrent()) {
             ctx.clearModalStoryboardImageLoadingUi(storyboardId, sceneIdx)
@@ -329,14 +333,14 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
       ctx.clearModalStoryboardImageLoadingUi(storyboardId, sceneIdx)
       if (!result.ok) {
         if (!opts.silentComplete) {
-          message.error('errorMessage' in result ? result.errorMessage || '生图失败' : '生图失败')
+          message.error('errorMessage' in result ? result.errorMessage || translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.55d79574') : translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.55d79574'))
         }
         await ctx.refreshSceneRecordsAfterTask(storyboardId, {})
         return
       }
 
       await ctx.refreshSceneRecordsAfterTask(storyboardId, result, beforeCount)
-      if (!opts.silentComplete && matchesCreationLiveGenScope(taskScope)) message.success('分镜图生成成功')
+      if (!opts.silentComplete && matchesCreationLiveGenScope(taskScope)) message.success(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.a3bd71bc'))
     } catch (e: unknown) {
       if (!matchesCreationLiveGenScope(taskScope)) {
         ctx.store().clearStoryboardImageGenTask(storyboardId, taskScope.scopeKey)
@@ -345,7 +349,7 @@ export function createStoryboardModalGenerateCore(ctx: EditStoryboardImageModalC
       }
       if (!opts.silentComplete) {
         const err = e as { msg?: string; message?: string }
-        message.error(String(err?.msg || err?.message || '生图失败'))
+        message.error(String(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.generate.core.55d79574')))
       }
       ctx.clearModalStoryboardImageLoadingUi(storyboardId, sceneIdx)
       await ctx.refreshSceneRecordsAfterTask(storyboardId, {})

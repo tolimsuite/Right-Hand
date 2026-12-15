@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { validateDirectorObjectExtras, validateDirectorBookmarkExtras, validateDirectorLensSpec, validateDirectorSceneExtras } from '@/utils/studio/director-previz-validation'
 import { persistentDirectorScene } from "@/utils/studio/director-api"
 import type {
@@ -40,31 +41,31 @@ export function serializeDirectorProject(scene: DirectorSceneData): string {
   }
   const text = JSON.stringify(envelope, null, 2)
   if (new TextEncoder().encode(text).byteLength > MAX_DIRECTOR_PROJECT_BYTES) {
-    throw new Error('导演工程内容超过 2MB，请先清理较大的截图记录')
+    throw new Error(translateGlobal('components.studio.director.director.project.io.822f9453'))
   }
   return text
 }
 
 export function parseDirectorProjectText(text: string, maximumBytes = MAX_DIRECTOR_PROJECT_BYTES): DirectorSceneData {
   if (new TextEncoder().encode(text).byteLength > maximumBytes) {
-    throw new Error('导演工程文件不能超过 2MB')
+    throw new Error(translateGlobal('components.studio.director.director.project.io.a7a31a97'))
   }
   let parsed: unknown
   try {
     parsed = JSON.parse(text)
   } catch {
-    throw new Error('导演工程 JSON 格式无效')
+    throw new Error(translateGlobal('components.studio.director.director.project.io.0e6c8f4e'))
   }
-  const envelope = readRecord(parsed, '导演工程')
-  if (envelope.kind !== DIRECTOR_PROJECT_KIND) throw new Error('不是有效的 Right-Hand 导演工程文件')
-  if (![1, 2, 3].includes(Number(envelope.schemaVersion ?? envelope.version))) throw new Error(`暂不支持导演工程版本 ${String(envelope.version)}`)
+  const envelope = readRecord(parsed, translateGlobal('components.studio.director.director.project.io.23893c1b'))
+  if (envelope.kind !== DIRECTOR_PROJECT_KIND) throw new Error(translateGlobal('components.studio.director.director.project.io.92b7250e'))
+  if (![1, 2, 3].includes(Number(envelope.schemaVersion ?? envelope.version))) throw new Error(translateGlobal('components.studio.director.director.project.io.77666d1e', { p0: (String(envelope.version)) ?? '' }))
   return normalizeDirectorScene(validateDirectorSceneExtras(envelope.scene, readScene(envelope.scene)))
 }
 
 export async function readDirectorProjectFile(file: File): Promise<DirectorSceneData> {
-  if (file.size <= 0) throw new Error('导演工程文件内容为空')
-  if (file.size > MAX_DIRECTOR_PROJECT_BYTES) throw new Error('导演工程文件不能超过 2MB')
-  if (!file.name.toLowerCase().endsWith('.json')) throw new Error('请选择 JSON 格式的导演工程文件')
+  if (file.size <= 0) throw new Error(translateGlobal('components.studio.director.director.project.io.bfc36f34'))
+  if (file.size > MAX_DIRECTOR_PROJECT_BYTES) throw new Error(translateGlobal('components.studio.director.director.project.io.a7a31a97'))
+  if (!file.name.toLowerCase().endsWith('.json')) throw new Error(translateGlobal('components.studio.director.director.project.io.18f7999d'))
   return parseDirectorProjectText(await file.text())
 }
 
@@ -94,27 +95,27 @@ function readScene(value: unknown): DirectorSceneData {
   assertUniqueIds(modelAssets, 'scene.modelAssets')
   assertUniqueIds(captures, 'scene.captures')
   assertUniqueIds(cameraBookmarks, 'scene.cameraBookmarks')
-  if (cameraBookmarks.some((item) => item.id === 'main-camera')) throw new Error('scene.cameraBookmarks 不能使用保留 ID main-camera')
+  if (cameraBookmarks.some((item) => item.id === 'main-camera')) throw new Error(translateGlobal('components.studio.director.director.project.io.c476db16'))
   const entityIds = new Set(['main-camera', ...objects.map((item) => item.id)])
   cameraBookmarks.forEach((item) => {
-    if (entityIds.has(item.id)) throw new Error(`场景实体 ID 重复：${item.id}`)
+    if (entityIds.has(item.id)) throw new Error(translateGlobal('components.studio.director.director.project.io.ae638c79', { p0: (item.id) ?? '' }))
     entityIds.add(item.id)
   })
   const assetIds = new Set(modelAssets.map((item) => item.id))
   objects.forEach((object) => {
-    if (object.modelAssetId && !assetIds.has(object.modelAssetId)) throw new Error(`对象 ${object.id} 引用了不存在的模型资产`)
+    if (object.modelAssetId && !assetIds.has(object.modelAssetId)) throw new Error(translateGlobal('components.studio.director.director.project.io.e10f3615', { p0: (object.id) ?? '' }))
   })
   const objectIds = new Set(objects.map((item) => item.id))
   const mainCameraPresent = scene.mainCameraPresent === false ? false : undefined
   const cameraIds = new Set([...(mainCameraPresent === false ? [] : ['main-camera']), ...cameraBookmarks.map((item) => item.id)])
   timeline?.tracks.forEach((track) => {
-    if (!objectIds.has(track.objectId)) throw new Error(`物体轨道 ${track.objectId} 引用了不存在的对象`)
+    if (!objectIds.has(track.objectId)) throw new Error(translateGlobal('components.studio.director.director.project.io.73f5272a', { p0: (track.objectId) ?? '' }))
   })
   timeline?.cameraTracks.forEach((track) => {
-    if (!cameraIds.has(track.cameraId)) throw new Error(`相机轨道 ${track.cameraId} 引用了不存在的机位`)
+    if (!cameraIds.has(track.cameraId)) throw new Error(translateGlobal('components.studio.director.director.project.io.1bb05bf6', { p0: (track.cameraId) ?? '' }))
   })
   timeline?.poseTracks.forEach((track) => {
-    if (!objectIds.has(track.objectId)) throw new Error(`姿态轨道 ${track.objectId} 引用了不存在的对象`)
+    if (!objectIds.has(track.objectId)) throw new Error(translateGlobal('components.studio.director.director.project.io.199fb141', { p0: (track.objectId) ?? '' }))
   })
   const activeCameraId = readOptionalString(scene.activeCameraId, 'scene.activeCameraId')
   return {
@@ -207,7 +208,7 @@ function readModelAsset(value: unknown, index: number): DirectorModelAsset {
   const asset = readRecord(value, `scene.modelAssets[${index}]`)
   if (asset.resourceId && asset.bundle) {
     const bundle = readRecord(asset.bundle, 'model.bundle')
-    const resourceUrl = (value: unknown) => { const url = readString(value, 'model.resourceUrl'); if (!/^https?:\/\//.test(url) && !/^\/(?!\/)/.test(url)) throw new Error('模型资源地址无效'); return url }
+    const resourceUrl = (value: unknown) => { const url = readString(value, 'model.resourceUrl'); if (!/^https?:\/\//.test(url) && !/^\/(?!\/)/.test(url)) throw new Error(translateGlobal('components.studio.director.director.project.io.76ccd286')); return url }
     return {
       id: readString(asset.id, 'model.id'), name: readString(asset.name, 'model.name'), fileName: readString(asset.fileName, 'model.fileName'),
       url: resourceUrl(asset.url), format: readEnum(asset.format, ['glb','gltf','fbx','obj'], 'model.format'),
@@ -289,7 +290,7 @@ function readTimeline(value: unknown): DirectorTimeline {
         const keyframe = readRecord(item, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}]`)
         const keyValue = readRecord(keyframe.value, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value`)
         const fov = readNumber(keyValue.fov, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value.fov`)
-        if (fov <= 0 || fov >= 180) throw new Error(`scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].value.fov 必须在 0 到 180 之间`)
+        if (fov <= 0 || fov >= 180) throw new Error(translateGlobal('components.studio.director.director.project.io.8389adb2', { p0: (index) ?? '', p1: (keyIndex) ?? '' }))
         return {
           id: readString(keyframe.id, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].id`),
           time: readNumberInRange(keyframe.time, `scene.timeline.cameraTracks[${index}].keyframes[${keyIndex}].time`, 0, duration),
@@ -351,7 +352,7 @@ function readTransform(value: unknown, path: string): DirectorTransform {
 function readCamera(value: unknown, path: string): DirectorCamera {
   const camera = readRecord(value, path)
   const fov = readNumber(camera.fov, `${path}.fov`)
-  if (fov <= 0 || fov >= 180) throw new Error(`${path}.fov 必须在 0 到 180 之间`)
+  if (fov <= 0 || fov >= 180) throw new Error(translateGlobal('components.studio.director.director.project.io.f3f678be', { p0: (path) ?? '' }))
   return {
     position: readTupleInRange(camera.position, `${path}.position`, -100_000, 100_000),
     target: readTupleInRange(camera.target, `${path}.target`, -100_000, 100_000),
@@ -361,47 +362,47 @@ function readCamera(value: unknown, path: string): DirectorCamera {
 }
 
 function readRecord(value: unknown, path: string): Record<string, unknown> {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`${path} 必须是对象`)
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(translateGlobal('components.studio.director.director.project.io.f0b2dd11', { p0: (path) ?? '' }))
   return value as Record<string, unknown>
 }
 
 function readArray(value: unknown, path: string, max: number): unknown[] {
-  if (!Array.isArray(value)) throw new Error(`${path} 必须是数组`)
-  if (value.length > max) throw new Error(`${path} 最多包含 ${max} 项`)
+  if (!Array.isArray(value)) throw new Error(translateGlobal('components.studio.director.director.project.io.c9cc32a7', { p0: (path) ?? '' }))
+  if (value.length > max) throw new Error(translateGlobal('components.studio.director.director.project.io.ae6fbff8', { p0: (path) ?? '', p1: (max) ?? '' }))
   return value
 }
 
 function readString(value: unknown, path: string): string {
-  if (typeof value !== 'string' || !value.trim() || value.length > 2_000_000) throw new Error(`${path} 必须是有效文本`)
+  if (typeof value !== 'string' || !value.trim() || value.length > 2_000_000) throw new Error(translateGlobal('components.studio.director.director.project.io.a353d68d', { p0: (path) ?? '' }))
   return value
 }
 
 function readOptionalString(value: unknown, path: string): string | undefined {
   if (value === undefined) return undefined
-  if (typeof value !== 'string' || value.length > 2_000_000) throw new Error(`${path} 必须是有效文本`)
+  if (typeof value !== 'string' || value.length > 2_000_000) throw new Error(translateGlobal('components.studio.director.director.project.io.a353d68d', { p0: (path) ?? '' }))
   return value
 }
 
 function readNumber(value: unknown, path: string): number {
-  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${path} 必须是有限数值`)
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(translateGlobal('components.studio.director.director.project.io.fc771910', { p0: (path) ?? '' }))
   return value
 }
 
 function readNumberInRange(value: unknown, path: string, minimum: number, maximum: number): number {
   const number = readNumber(value, path)
-  if (number < minimum || number > maximum) throw new Error(`${path} 必须在 ${minimum} 到 ${maximum} 之间`)
+  if (number < minimum || number > maximum) throw new Error(translateGlobal('components.studio.director.director.project.io.489c9a84', { p0: (path) ?? '', p1: (minimum) ?? '', p2: (maximum) ?? '' }))
   return number
 }
 
 function readOptionalNumberInRange(value: unknown, path: string, minimum: number, maximum: number): number | undefined {
   if (value === undefined) return undefined
   const number = readNumber(value, path)
-  if (number < minimum || number > maximum) throw new Error(`${path} 必须在 ${minimum} 到 ${maximum} 之间`)
+  if (number < minimum || number > maximum) throw new Error(translateGlobal('components.studio.director.director.project.io.489c9a84', { p0: (path) ?? '', p1: (minimum) ?? '', p2: (maximum) ?? '' }))
   return number
 }
 
 function readBoolean(value: unknown, path: string): boolean {
-  if (typeof value !== 'boolean') throw new Error(`${path} 必须是布尔值`)
+  if (typeof value !== 'boolean') throw new Error(translateGlobal('components.studio.director.director.project.io.24e43a38', { p0: (path) ?? '' }))
   return value
 }
 
@@ -411,7 +412,7 @@ function readOptionalBoolean(value: unknown, path: string): boolean | undefined 
 
 function readTuple(value: unknown, path: string): [number, number, number] {
   const items = readArray(value, path, 3)
-  if (items.length !== 3) throw new Error(`${path} 必须包含 3 个数值`)
+  if (items.length !== 3) throw new Error(translateGlobal('components.studio.director.director.project.io.bb9ee264', { p0: (path) ?? '' }))
   return items.map((item, index) => readNumber(item, `${path}[${index}]`)) as [number, number, number]
 }
 
@@ -421,12 +422,12 @@ function readTupleInRange(value: unknown, path: string, minimum: number, maximum
 
 function readNumberRecord(value: unknown, path: string, minimum: number, maximum: number): Record<string, number> {
   const record = readRecord(value, path)
-  if (Object.keys(record).length > 100) throw new Error(`${path} 字段过多`)
+  if (Object.keys(record).length > 100) throw new Error(translateGlobal('components.studio.director.director.project.io.8a918473', { p0: (path) ?? '' }))
   return Object.fromEntries(Object.entries(record).map(([key, item]) => [key, readNumberInRange(item, `${path}.${key}`, minimum, maximum)]))
 }
 
 function readEnum<const T extends string>(value: unknown, values: readonly T[], path: string): T {
-  if (typeof value !== 'string' || !values.includes(value as T)) throw new Error(`${path} 取值无效`)
+  if (typeof value !== 'string' || !values.includes(value as T)) throw new Error(translateGlobal('components.studio.director.director.project.io.c29f742b', { p0: (path) ?? '' }))
   return value as T
 }
 
@@ -437,22 +438,22 @@ function readOptionalEnum<const T extends string>(value: unknown, values: readon
 function assertUniqueIds(items: Array<{ id: string }>, path: string): void {
   const ids = new Set<string>()
   items.forEach((item, index) => {
-    if (ids.has(item.id)) throw new Error(`${path}[${index}].id 重复：${item.id}`)
+    if (ids.has(item.id)) throw new Error(translateGlobal('components.studio.director.director.project.io.3a3b122f', { p0: (path) ?? '', p1: (index) ?? '', p2: (item.id) ?? '' }))
     ids.add(item.id)
   })
 }
 
 function readRemoteUrl(value: unknown, path: string): string {
   const raw = readString(value, path).trim()
-  if (raw.length > 8192) throw new Error(`${path} URL 过长`)
+  if (raw.length > 8192) throw new Error(translateGlobal('components.studio.director.director.project.io.07ac11bb', { p0: (path) ?? '' }))
   let parsed: URL
   try {
     parsed = new URL(raw)
   } catch {
-    throw new Error(`${path} 必须是有效的 HTTP(S) URL`)
+    throw new Error(translateGlobal('components.studio.director.director.project.io.39be2dd5', { p0: (path) ?? '' }))
   }
   if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password) {
-    throw new Error(`${path} 必须是无用户凭据的 HTTP(S) URL`)
+    throw new Error(translateGlobal('components.studio.director.director.project.io.80118055', { p0: (path) ?? '' }))
   }
   return raw
 }
@@ -460,15 +461,15 @@ function readRemoteUrl(value: unknown, path: string): string {
 function readMediaUrl(value: unknown, path: string): string {
   if (typeof value === 'string' && /^data:image\/(?:png|jpe?g|webp|gif);base64,[a-z0-9+/=\s]+$/i.test(value)) return value
   if (typeof value === 'string' && /^data:image\/svg\+xml(?:;charset=utf-8)?,/i.test(value)) {
-    if (value.length > 1_000_000) throw new Error(`${path} SVG 数据过大`)
+    if (value.length > 1_000_000) throw new Error(translateGlobal('components.studio.director.director.project.io.15453160', { p0: (path) ?? '' }))
     let svg: string
     try {
       svg = decodeURIComponent(value.slice(value.indexOf(',') + 1))
     } catch {
-      throw new Error(`${path} SVG 数据无效`)
+      throw new Error(translateGlobal('components.studio.director.director.project.io.4a2706c7', { p0: (path) ?? '' }))
     }
     if (!/^\s*<svg\b/i.test(svg) || /<(?:script|foreignObject)\b|\son\w+\s*=|(?:href|src)\s*=\s*["'](?:javascript:|https?:|data:)|url\((?!#)/i.test(svg)) {
-      throw new Error(`${path} SVG 数据包含不安全内容`)
+      throw new Error(translateGlobal('components.studio.director.director.project.io.4eb3cbd6', { p0: (path) ?? '' }))
     }
     return value
   }

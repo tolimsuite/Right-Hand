@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import audioReferenceCoverUrl from '@/assets/studio/audio/reference-cover.webp'
 import { CanvasPopover as StudioCanvasPopover } from "@/components/canvas/chrome/canvas-popover"
 import { StudioComposerReferenceMentionButton } from './studio-composer-reference-mention-button'
@@ -38,6 +39,7 @@ export function StudioComposerReferenceCard({
   onInsert?: (ref: StudioComposerRef) => void
   onRemove?: (ref: StudioComposerRef) => void
 }) {
+  const translate = useTranslation()
   const audio = mediaKind === 'audio'
   return (
     <span className="studio-composer-reference-card">
@@ -49,7 +51,7 @@ export function StudioComposerReferenceCard({
         content={(
           <article className="studio-composer-reference-detail canvas-popover-scroll">
             <strong>{title}</strong>
-            {summary || !audio ? <p>{summary || '暂无文本内容'}</p> : null}
+            {summary || !audio ? <p>{summary || translate('components.studio.composer.studio.composer.reference.cards.fff7fa8b')}</p> : null}
           </article>
         )}
         classNames={{ root: 'studio-composer-popover studio-composer-popover--canvas' }}
@@ -57,7 +59,7 @@ export function StudioComposerReferenceCard({
         <button
           type="button"
           className="studio-composer-reference-card__hit"
-          aria-label={`查看引用：${title}`}
+          aria-label={translate('components.studio.composer.studio.composer.reference.cards.80d9c208', { p0: (title) ?? '' })}
         >
           {index != null ? <b>{index}</b> : null}
           {audio ? (
@@ -73,7 +75,7 @@ export function StudioComposerReferenceCard({
         <button
           type="button"
           className="studio-composer-reference-card__remove"
-          aria-label={`移除引用：${title}`}
+          aria-label={translate('components.studio.composer.studio.composer.reference.cards.fafa75c2', { p0: (title) ?? '' })}
           onClick={(event) => {
             event.stopPropagation()
             onRemove(refItem)
@@ -122,6 +124,7 @@ export function StudioComposerReferenceCards({
   refs: StudioComposerRef[] | undefined
   onRemove?: (ref: StudioComposerRef) => void
 }) {
+  const translate = useTranslation()
   const nodeIds = new Set((refs ?? []).flatMap((ref) => ref.nodeId ? [ref.nodeId] : []))
   const sourceSignature = useStudioUiStore((state) => state.nodes
     .filter((node) => nodeIds.has(node.id))
@@ -132,7 +135,7 @@ export function StudioComposerReferenceCards({
   if (!cards.length) return null
 
   return (
-    <div className="studio-composer-reference-cards canvas-popover-scroll" aria-label="上游引用内容">
+    <div className="studio-composer-reference-cards canvas-popover-scroll" aria-label={translate('components.studio.composer.studio.composer.reference.cards.608a0827')}>
       {cards.map(({ ref, mediaKind, title, summary, index }) => (
         <StudioComposerReferenceCard
           key={ref.id}

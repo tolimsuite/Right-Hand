@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { ReloadOutlined } from '@ant-design/icons'
 import { Button, Result } from 'antd'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
@@ -56,8 +57,10 @@ function resetProjectReadCaches() {
   invalidateUserAssetRpsFormListCache()
 }
 
-const MUTATION_LABEL_PATTERN = /生成|重新生成|保存|删除|清空|新增|添加|上传|导入|导出|发布|提取|合成|提交|确认|应用|替换|设置为|绑定|解绑|开始|停止|继续创作|重试任务|复制工程/
-const VIEW_LABEL_PATTERN = /返回|关闭|取消|查看|详情|编辑|播放|暂停|全屏|放大|缩小|上一|下一|切换|列表|卡片|历史版本|加载更多|展开|收起/
+const MUTATION_LABEL_PATTERN =
+  /(?:\u751f\u6210|\u91cd\u65b0\u751f\u6210|\u4fdd\u5b58|\u5220\u9664|\u6e05\u7a7a|\u65b0\u589e|\u6dfb\u52a0|\u4e0a\u4f20|\u5bfc\u5165|\u5bfc\u51fa|\u53d1\u5e03|\u63d0\u53d6|\u5408\u6210|\u63d0\u4ea4|\u786e\u8ba4|\u5e94\u7528|\u66ff\u6362|\u8bbe\u7f6e\u4e3a|\u7ed1\u5b9a|\u89e3\u7ed1|\u5f00\u59cb|\u505c\u6b62|\u7ee7\u7eed\u521b\u4f5c|\u91cd\u8bd5\u4efb\u52a1|\u590d\u5236\u5de5\u7a0b|\b(?:generate|regenerate|save|delete|remove|clear|add|create|upload|import|export|publish|extract|compose|submit|confirm|apply|replace|set as|bind|unbind|start|stop|continue creating|retry task|duplicate project)\b)/i
+const VIEW_LABEL_PATTERN =
+  /(?:\u8fd4\u56de|\u5173\u95ed|\u53d6\u6d88|\u67e5\u770b|\u8be6\u60c5|\u7f16\u8f91|\u64ad\u653e|\u6682\u505c|\u5168\u5c4f|\u653e\u5927|\u7f29\u5c0f|\u4e0a\u4e00|\u4e0b\u4e00|\u5207\u6362|\u5217\u8868|\u5361\u7247|\u5386\u53f2\u7248\u672c|\u52a0\u8f7d\u66f4\u591a|\u5c55\u5f00|\u6536\u8d77|\b(?:back|close|cancel|view|details?|edit|play|pause|fullscreen|zoom in|zoom out|previous|next|switch|list|cards?|version history|load more|expand|collapse)\b)/i
 const VIEW_CLASS_PATTERN = /(?:back|close|cancel|preview|viewer|lightbox|play|media|detail|edit|history|tab|pagination|view-mode|switch-view|flow-step)/i
 
 function stopEvent(event: Event) {
@@ -87,6 +90,9 @@ function shouldBlockControl(element: Element): boolean {
     return true
   }
   if (control.getAttribute('role') === 'tab') return false
+  const previewAction = control.dataset.publicPreviewAction
+  if (previewAction === 'mutate') return true
+  if (previewAction === 'view') return false
   const className = String(control.className || '')
   const label = [
     control.textContent,
@@ -215,6 +221,7 @@ function useReadonlyDocumentGuard(active: boolean) {
 }
 
 function PreviewLoading() {
+  useTranslation()
   return (
     <div className="create-page create-page--public-readonly">
       <CreateFlowShellSkeleton
@@ -228,6 +235,7 @@ function PreviewLoading() {
 }
 
 function PreviewError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const translate = useTranslation()
   return (
     <div className="create-page create-page--public-readonly">
       <div className="main-layout">
@@ -235,12 +243,11 @@ function PreviewError({ message, onRetry }: { message: string; onRetry: () => vo
         <main className="create-main public-project-preview-error">
           <Result
             status="warning"
-            title="暂时无法查看工程"
+            title={translate('components.create.project.preview.public.project.preview.provider.30e8b110')}
             subTitle={message}
             extra={(
               <Button type="primary" icon={<ReloadOutlined />} onClick={onRetry}>
-                重新加载
-              </Button>
+                {translate('components.create.project.preview.public.project.preview.provider.ca03b1cf')}</Button>
             )}
           />
         </main>
@@ -250,6 +257,7 @@ function PreviewError({ message, onRetry }: { message: string; onRetry: () => vo
 }
 
 export function PublicProjectPreviewProvider({ children }: { children: ReactNode }) {
+  const translate = useTranslation()
   const pathname = usePathname() ?? ''
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -301,7 +309,7 @@ export function PublicProjectPreviewProvider({ children }: { children: ReactNode
             projectId,
             loading: false,
             snapshot: null,
-            error: '当前作品暂不支持查看工程'
+            error: translate('components.create.project.preview.public.project.preview.provider.f1ec9c52')
           })
           return
         }
@@ -315,10 +323,10 @@ export function PublicProjectPreviewProvider({ children }: { children: ReactNode
           projectId,
           loading: false,
           snapshot: null,
-          error: detail?.msg || detail?.message || '工程预览加载失败'
+          error: detail?.msg || detail?.message || translate('components.create.project.preview.public.project.preview.provider.679546b5')
         })
       })
-  }, [projectId, startPreviewRuntime, stopPreviewRuntime])
+  }, [projectId, startPreviewRuntime, stopPreviewRuntime, translate])
 
   useEffect(() => {
     stopPreviewRuntime()
@@ -352,11 +360,11 @@ export function PublicProjectPreviewProvider({ children }: { children: ReactNode
   }, [firstEpisodeId, needsEpisodeQuery, pathname, router, searchParams])
 
   if (!projectId) {
-    return <PreviewError message="缺少要查看的作品信息" onRetry={() => router.push('/case')} />
+    return <PreviewError message={translate('components.create.project.preview.public.project.preview.provider.fd7dc5c0')} onRetry={() => router.push('/case')} />
   }
   if (request.projectId !== projectId || request.loading || needsEpisodeQuery) return <PreviewLoading />
   if (request.error || !snapshot) {
-    return <PreviewError message={request.error || '工程预览加载失败'} onRetry={() => load(true)} />
+    return <PreviewError message={request.error || translate('components.create.project.preview.public.project.preview.provider.679546b5')} onRetry={() => load(true)} />
   }
   return <>{children}</>
 }

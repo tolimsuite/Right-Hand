@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import * as THREE from 'three'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
@@ -23,10 +24,10 @@ export const DIRECTOR_MODEL_FILE_ACCEPT = '.glb,.fbx,.obj'
 export function validateDirectorModelFile(file: Pick<File, 'name' | 'size'>): DirectorModelFormat {
   const extension = file.name.match(MODEL_EXTENSION_PATTERN)?.[1]?.toLowerCase()
   if (extension !== 'fbx' && extension !== 'obj' && extension !== 'glb') {
-    throw new Error('仅支持 GLB、FBX、OBJ 模型')
+    throw new Error(translateGlobal('components.studio.director.director.model.loader.27b36336'))
   }
-  if (file.size <= 0) throw new Error('模型文件内容为空')
-  if (file.size > MAX_DIRECTOR_MODEL_FILE_BYTES) throw new Error('模型文件不能超过 20MB')
+  if (file.size <= 0) throw new Error(translateGlobal('components.studio.director.director.model.loader.f8b983da'))
+  if (file.size > MAX_DIRECTOR_MODEL_FILE_BYTES) throw new Error(translateGlobal('components.studio.director.director.model.loader.5f073b41'))
   return extension
 }
 
@@ -55,14 +56,14 @@ export async function validateDirectorModelContents(file: Pick<File, 'name' | 's
   try {
     source = await parseDirectorModel(format, await file.arrayBuffer())
   } catch (error) {
-    throw new Error(error instanceof DirectorGlbError ? error.message : '模型文件无法解析，请确认文件未损坏')
+    throw new Error(error instanceof DirectorGlbError ? error.message : translateGlobal('components.studio.director.director.model.loader.e00c007a'))
   }
   let hasGeometry = false
   source.traverse((child) => {
     if (child instanceof THREE.Mesh && (child.geometry.getAttribute('position')?.count ?? 0) > 0) hasGeometry = true
   })
   disposeModelObject(source)
-  if (!hasGeometry) throw new Error('模型文件中没有可用的三维几何体')
+  if (!hasGeometry) throw new Error(translateGlobal('components.studio.director.director.model.loader.bd477b62'))
 }
 
 export class DirectorModelRuntimeCache {
@@ -72,7 +73,7 @@ export class DirectorModelRuntimeCache {
   constructor(private readonly sourceLoader: DirectorModelSourceLoader = loadModelSource) {}
 
   async load(asset: DirectorModelAsset, actor?: DirectorObject): Promise<THREE.Group> {
-    if (this.disposed) throw new Error('模型加载器已释放')
+    if (this.disposed) throw new Error(translateGlobal('components.studio.director.director.model.loader.762aebd9'))
     const cacheKey = modelCacheKey(asset)
     let sourcePromise = this.sources.get(cacheKey)
     if (!sourcePromise) {
@@ -83,8 +84,8 @@ export class DirectorModelRuntimeCache {
       this.sources.set(cacheKey, sourcePromise)
     }
     const source = await sourcePromise
-    if (this.disposed) throw new Error('模型加载器已释放')
-    if (this.sources.get(cacheKey) !== sourcePromise) throw new Error('模型资源已从缓存移除')
+    if (this.disposed) throw new Error(translateGlobal('components.studio.director.director.model.loader.762aebd9'))
+    if (this.sources.get(cacheKey) !== sourcePromise) throw new Error(translateGlobal('components.studio.director.director.model.loader.53c177f1'))
     if (actor && asset.id === DIRECTOR_MANNEQUIN_ASSET_ID && asset.source === 'builtin') return createDirectorMannequinInstance(source, actor, false)
     return normalizeImportedModel(cloneModelSource(source), asset.source === 'builtin' || asset.source === 'library')
   }
@@ -116,11 +117,11 @@ async function loadModelSource(asset: DirectorModelAsset): Promise<THREE.Object3
   try {
     source = await parseDirectorModel(asset.format, toArrayBuffer(bytes))
   } catch (error) {
-    throw new Error(error instanceof DirectorGlbError ? error.message : '远程模型无法解析，请确认资源未损坏')
+    throw new Error(error instanceof DirectorGlbError ? error.message : translateGlobal('components.studio.director.director.model.loader.eb7ba10b'))
   }
   if (!hasModelGeometry(source)) {
     disposeModelObject(source)
-    throw new Error('远程模型中没有可用的三维几何体')
+    throw new Error(translateGlobal('components.studio.director.director.model.loader.81b62c0e'))
   }
   return source
 }
@@ -145,17 +146,17 @@ export async function downloadDirectorModelBytes(
   try {
     response = await fetcher(url)
   } catch {
-    throw new Error('远程模型下载失败')
+    throw new Error(translateGlobal('components.studio.director.director.model.loader.b25f79bb'))
   }
-  if (!response.ok) throw new Error(`远程模型下载失败（HTTP ${response.status}）`)
+  if (!response.ok) throw new Error(translateGlobal('components.studio.director.director.model.loader.918cf027', { p0: (response.status) ?? '' }))
   if (response.url) assertRemoteModelUrl(response.url)
   const declaredLength = Number(response.headers.get('content-length'))
   if (Number.isFinite(declaredLength) && declaredLength > maximumBytes) {
-    throw new Error('远程模型不能超过 20MB')
+    throw new Error(translateGlobal('components.studio.director.director.model.loader.3e11271b'))
   }
   if (!response.body) {
     const bytes = new Uint8Array(await response.arrayBuffer())
-    if (bytes.byteLength > maximumBytes) throw new Error('远程模型不能超过 20MB')
+    if (bytes.byteLength > maximumBytes) throw new Error(translateGlobal('components.studio.director.director.model.loader.3e11271b'))
     return bytes
   }
   const reader = response.body.getReader()
@@ -168,7 +169,7 @@ export async function downloadDirectorModelBytes(
       total += value.byteLength
       if (total > maximumBytes) {
         await reader.cancel()
-        throw new Error('远程模型不能超过 20MB')
+        throw new Error(translateGlobal('components.studio.director.director.model.loader.3e11271b'))
       }
       chunks.push(value)
     }
@@ -190,10 +191,10 @@ function assertRemoteModelUrl(value: string): void {
   try {
     url = new URL(value)
   } catch {
-    throw new Error('远程模型地址无效')
+    throw new Error(translateGlobal('components.studio.director.director.model.loader.704f7533'))
   }
   if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.username || url.password) {
-    throw new Error('远程模型地址仅支持无凭据的 HTTP(S) URL')
+    throw new Error(translateGlobal('components.studio.director.director.model.loader.94990625'))
   }
 }
 
@@ -247,34 +248,34 @@ class DirectorGlbError extends Error {}
 async function parseDirectorModel(format: DirectorModelFormat, bytes: ArrayBuffer): Promise<THREE.Object3D> {
   if (format === 'fbx') return new FBXLoader().parse(bytes, '')
   if (format === 'obj') return new OBJLoader().parse(new TextDecoder().decode(bytes))
-  if (format !== 'glb') throw new Error('不支持的模型格式')
+  if (format !== 'glb') throw new Error(translateGlobal('components.studio.director.director.model.loader.050ecc9e'))
   inspectDirectorGlb(bytes)
   const manager = new THREE.LoadingManager()
   manager.setURLModifier(url => {
-    if (!/^(blob:|data:)/i.test(url)) throw new DirectorGlbError('GLB 必须内嵌纹理和缓冲区，请重新导出为单文件模型')
+    if (!/^(blob:|data:)/i.test(url)) throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.eaa68582'))
     return url
   })
   return (await new GLTFLoader(manager).parseAsync(bytes, '')).scene
 }
 
 export function inspectDirectorGlb(bytes: ArrayBuffer): void {
-  if (bytes.byteLength < 20) throw new DirectorGlbError('GLB 文件损坏，请导出有效的 GLB 2.0 模型')
+  if (bytes.byteLength < 20) throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.7f36dd35'))
   const view = new DataView(bytes)
   const jsonLength = view.getUint32(12, true)
   if (view.getUint32(0, true) !== 0x46546c67 || view.getUint32(4, true) !== 2
     || view.getUint32(8, true) !== bytes.byteLength || view.getUint32(16, true) !== 0x4e4f534a
     || jsonLength < 4 || jsonLength % 4 !== 0 || 20 + jsonLength > bytes.byteLength) {
-    throw new DirectorGlbError('GLB 文件损坏，请导出有效的 GLB 2.0 模型')
+    throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.7f36dd35'))
   }
   const json = JSON.parse(new TextDecoder().decode(new Uint8Array(bytes, 20, jsonLength))) as {
     asset?: { version?: string }; buffers?: Array<{ uri?: string }>; images?: Array<{ uri?: string }>; extensionsRequired?: string[]
   }
-  if (json.asset?.version !== '2.0') throw new DirectorGlbError('仅支持 GLB 2.0 模型')
+  if (json.asset?.version !== '2.0') throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.39e49ac3'))
   if ([...(json.buffers ?? []), ...(json.images ?? [])].some(resource => resource.uri && !/^data:/i.test(resource.uri))) {
-    throw new DirectorGlbError('GLB 必须内嵌纹理和缓冲区，请重新导出为单文件模型')
+    throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.eaa68582'))
   }
   if (json.extensionsRequired?.some(extension => ['KHR_draco_mesh_compression', 'KHR_texture_basisu', 'EXT_meshopt_compression'].includes(extension))) {
-    throw new DirectorGlbError('GLB 使用未支持的压缩格式，请导出为标准未压缩 GLB')
+    throw new DirectorGlbError(translateGlobal('components.studio.director.director.model.loader.5c9125b2'))
   }
 }
 

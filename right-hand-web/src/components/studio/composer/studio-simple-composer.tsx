@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { StudioPromptAssistant } from './studio-prompt-assistant'
 import { StudioAudioComposer } from './studio-audio-composer'
 import { useCanvasComposerModel } from '@/hooks/studio/use-canvas-composer-model'
@@ -30,6 +31,7 @@ export function StudioSimpleComposer({ node }: { node: StudioCanvasNode }) {
 }
 
 function StudioSimpleTextComposer({ node: original }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const describingImage = original.data.kind === 'text' && Boolean(original.data.imageDescribe)
   const ordinaryModels = useStudioModels('text', { enabled: Boolean(canvasRuntime && original.data.kind === 'text' && !describingImage), canvas: Boolean(canvasRuntime) })
@@ -58,7 +60,7 @@ function StudioSimpleTextComposer({ node: original }: { node: StudioCanvasNode }
           <StudioTextTools nodeId={node.id} runtime={canvasRuntime} />
         </>
       ) : undefined}
-      placeholder="描述你想要生成的文本内容"
+      placeholder={translate('components.studio.composer.studio.simple.composer.31de040a')}
       onSubmit={canGenerateText
         ? (prompt) => {
           commitModel()
@@ -66,17 +68,17 @@ function StudioSimpleTextComposer({ node: original }: { node: StudioCanvasNode }
         }
         : undefined}
       submitDisabledReason={canvasRuntime && !canvasRuntime.canEdit
-        ? '当前账号只有查看权限'
+        ? translate('components.studio.composer.studio.simple.composer.1ec4b019')
         : canvasRuntime && !canvasRuntime.canUseFeature('canvas.generate')
-            ? '当前账号没有画布生成权限'
+            ? translate('components.studio.composer.studio.simple.composer.ee5e93f1')
             : canvasRuntime && canvasRuntime.isNodeBusy(node.id)
-              ? '该节点正在生成中'
+              ? translate('components.studio.composer.studio.simple.composer.0111368f')
             : canGenerateText && textModels.loading
-              ? '正在读取文本模型'
+              ? translate('components.studio.composer.studio.simple.composer.dbe68c82')
             : canGenerateText && !textModels.data.length
-              ? '暂无可用的文本模型'
+              ? translate('components.studio.composer.studio.simple.composer.14a7cadc')
             : canGenerateText && !textModels.data.some(model => model.modelCode === node.data.model)
-              ? '请先选择当前业务可用的文本模型'
+              ? translate('components.studio.composer.studio.simple.composer.59866ff0')
           : null}
       bottomLeft={
         <>
@@ -94,14 +96,14 @@ function StudioSimpleTextComposer({ node: original }: { node: StudioCanvasNode }
             onChange={(model, item) => updateNodeData(node.id, { model, modelName: item.modelName, modelCostCredits: item.costCredits, modelIsFree: item.isFree })}
           />
           {showLayoutRatio && (
-            <StudioCanvasTooltip title={layoutRatioDisabled ? '当前节点不可调整布局比例' : '调整空白文本节点的宽高比例'}>
+            <StudioCanvasTooltip title={layoutRatioDisabled ? translate('components.studio.composer.studio.simple.composer.c487c343') : translate('components.studio.composer.studio.simple.composer.93cf6789')}>
               <span>
                 <StudioCanvasDropdownPopover
                   nodePlacement
-                  ariaLabel="文本节点比例"
+                  ariaLabel={translate('components.studio.composer.studio.simple.composer.12f4726f')}
                   activeKey={activeLayoutRatio?.key}
                   items={textLayoutRatios}
-                  trigger={<StudioComposerChip label={activeLayoutRatio?.label ?? '布局比例'} aria-label="文本节点比例" disabled={layoutRatioDisabled} />}
+                  trigger={<StudioComposerChip label={activeLayoutRatio?.label ?? translate('components.studio.composer.studio.simple.composer.23b5cb54')} aria-label={translate('components.studio.composer.studio.simple.composer.12f4726f')} disabled={layoutRatioDisabled} />}
                   onSelect={(key) => {
                     const ratio = textLayoutRatios.find(item => item.key === key)
                     const latest = useStudioUiStore.getState().nodes.find(item => item.id === node.id)?.data

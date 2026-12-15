@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DirectorSceneData } from "@/types"
 import { useUiStore as useStudioUiStore } from "@/stores/canvas/ui"
@@ -16,6 +17,7 @@ export function useDirectorManagedResourceRefresh(input: {
   getScene: () => DirectorSceneData
   applyScene: (scene: DirectorSceneData) => void
 }) {
+  const translate = useTranslation()
   const { scene, nodeId, scopeKey, workspaceId } = input
   const key = JSON.stringify([scopeKey, nodeId, scene.id, workspaceId])
   const current = useRef(input)
@@ -40,7 +42,7 @@ export function useDirectorManagedResourceRefresh(input: {
         const ids = directorManagedResourceIds(snapshot.getScene())
         if (!ids.length) { if (isCurrent()) setState({ key, status: 'ready', error: '' }); return }
         setState({ key, status: 'loading', error: '' })
-        if (!workspaceId) throw new Error('请在原画布项目中打开模型，场景已保留')
+        if (!workspaceId) throw new Error(translate('components.studio.director.use.director.managed.resource.refresh.64c2c717'))
         const rows: CanvasRegisteredModelResource[] = []
         for (let offset = 0; offset < ids.length; offset += 100) {
           rows.push(...await canvasRegisteredModelResourcesRead(workspaceId, ids.slice(offset, offset + 100)))
@@ -50,13 +52,13 @@ export function useDirectorManagedResourceRefresh(input: {
         snapshot.applyScene(refreshDirectorManagedResourceLinks(current.current.getScene(), rows, ids))
         setState({ key, status: 'ready', error: '' })
       } catch (error) {
-        if (isCurrent()) setState({ key, status: 'error', error: error instanceof Error ? error.message : '模型资源读取失败，场景已保留，请重试' })
+        if (isCurrent()) setState({ key, status: 'error', error: error instanceof Error ? error.message : translate('components.studio.director.use.director.managed.resource.refresh.5a50b192') })
       }
     })()
     running.current = promise
     void promise.finally(() => { if (running.current === promise) running.current = null })
     return promise
-  }, [key, nodeId, scopeKey, workspaceId])
+  }, [key, nodeId, scopeKey, workspaceId, translate])
   const invalidate = useCallback(() => { generation.current++; running.current = null }, [])
   useEffect(() => {
     void refresh()

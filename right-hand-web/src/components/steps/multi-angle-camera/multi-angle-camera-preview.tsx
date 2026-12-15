@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useMemo, useRef, type PointerEvent } from 'react'
 import * as THREE from 'three'
 import { NINE_GRID_SPHERE_CAMERA_POSITIONS } from '@/utils/nine-grid-camera-angles'
@@ -33,6 +34,7 @@ export function MultiAngleCameraPreview({ imageUrl, pose, fixed, onChange, onIma
   onChange: (pose: CameraPose) => void
   onImageError: () => void
 }) {
+  const translate = useTranslation()
   const drag = useRef<{ id: number; x: number; y: number; pose: CameraPose; direction: number } | null>(null)
   const grid = useMemo(() => {
     const lines: string[] = []
@@ -66,7 +68,7 @@ export function MultiAngleCameraPreview({ imageUrl, pose, fixed, onChange, onIma
   }
 
   return <svg className={`ma-orbit${fixed ? ' ma-orbit--fixed' : ''}`} viewBox="0 0 600 480"
-    aria-label="多机位示意，拖动相机或背景调整水平和垂直角度"
+    aria-label={translate('components.steps.multi.angle.camera.multi.angle.camera.preview.d79f36ed')}
     onPointerDown={event => {
       if (fixed || drag.current || event.button !== 0 || !event.isPrimary) return
       const next = markerPosition({yaw: pose.yaw + 1, pitch: pose.pitch})
@@ -89,17 +91,17 @@ export function MultiAngleCameraPreview({ imageUrl, pose, fixed, onChange, onIma
       <path key={index} d={`M${point.x} ${point.y} L${center.x - 45} ${center.y + 38} M${point.x} ${point.y} L${center.x + 45} ${center.y + 38}`} />)}</g>
     <foreignObject x={center.x - 82} y={center.y - 88} width="164" height="176">
       <div className="ma-reference">
-        {imageUrl ? <img key={imageUrl} src={imageUrl} alt="当前多机位参考图" draggable={false} onError={onImageError} /> : <span>请选择参考图</span>}
-        <small>参考图</small>
+        {imageUrl ? <img key={imageUrl} src={imageUrl} alt={translate('components.steps.multi.angle.camera.multi.angle.camera.preview.7b7043d7')} draggable={false} onError={onImageError} /> : <span>{translate('components.steps.multi.angle.camera.multi.angle.camera.preview.7da3b69d')}</span>}
+        <small>{translate('components.steps.multi.angle.camera.multi.angle.camera.preview.044b17cd')}</small>
       </div>
     </foreignObject>
     {markers.map((point, index) => <g key={index} className="ma-camera-handle"
       transform={`translate(${point.x} ${point.y})`}
       role={fixed ? undefined : 'slider'} tabIndex={fixed ? undefined : 0}
-      aria-label={fixed ? undefined : '拍摄机位，方向键调整，Home 重置'}
+      aria-label={fixed ? undefined : translate('components.steps.multi.angle.camera.multi.angle.camera.preview.f5135eef')}
       aria-valuemin={fixed ? undefined : 0} aria-valuemax={fixed ? undefined : 359}
       aria-valuenow={fixed ? undefined : Math.round(normalizeCameraYaw(pose.yaw))}
-      aria-valuetext={fixed ? undefined : `水平 ${Math.round(pose.yaw)} 度，垂直 ${pose.pitch} 度`}
+      aria-valuetext={fixed ? undefined : translate('components.steps.multi.angle.camera.multi.angle.camera.preview.1d4f567b', { p0: (Math.round(pose.yaw)) ?? '', p1: (pose.pitch) ?? '' })}
       onKeyDown={event => {
         if (fixed) return
         const deltas: Record<string, CameraPose> = {ArrowLeft:{yaw:-5,pitch:0},ArrowRight:{yaw:5,pitch:0},ArrowUp:{yaw:0,pitch:5},ArrowDown:{yaw:0,pitch:-5}}

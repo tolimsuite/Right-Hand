@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { flowPopoverDuration } from '@/utils/v10-motion'
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -9,7 +10,11 @@ import { readCreateEditorElementScale } from '@/utils/create-editor-viewport'
 import { RightOutlined } from '@ant-design/icons'
 import { PromptReferenceImage } from './prompt-reference-image'
 import { toLayoutPx } from '@/utils/viewport-zoom'
-import type { SettingSelectOption } from '@/hooks/use-prompt-dictionary'
+import {
+  localizePromptLabel,
+  promptOptionLabel,
+  type SettingSelectOption
+} from '@/hooks/use-prompt-dictionary'
 import './setting-select-field-styles'
 
 export type { SettingSelectOption }
@@ -40,12 +45,14 @@ function nextFrame(cb: () => void) {
 export function SettingSelectField({
   modelValue,
   options,
-  placeholder = '请选择',
+  placeholder: placeholderProp,
   panelTitle,
   open,
   onModelValueChange,
   onOpenChange
 }: Props) {
+  const translate = useTranslation()
+  const placeholder = placeholderProp ?? translate('components.steps.setting.select.field.fef740f5')
   const editorPortalStyle = useCreateEditorPortalStyle()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const triggerRef = useRef<HTMLButtonElement | null>(null)
@@ -65,7 +72,16 @@ export function SettingSelectField({
 
   const panelStyle: CSSProperties = { ...panelFixedStyle, ...editorPortalStyle }
 
-  const triggerLabel = !options.length ? '暂无数据' : modelValue ? modelValue.value : placeholder
+  const selectedOption = modelValue
+    ? options.find((option) => option.key === modelValue.key || option.value === modelValue.value)
+    : undefined
+  const triggerLabel = !options.length
+    ? translate('components.steps.setting.select.field.89d9ae34')
+    : modelValue
+      ? selectedOption
+        ? promptOptionLabel(selectedOption, translate)
+        : localizePromptLabel(modelValue.value, translate)
+      : placeholder
 
   function updatePlacement() {
     if (!openRef.current || !triggerRef.current) return
@@ -239,32 +255,35 @@ export function SettingSelectField({
               <div className="setting-select-panel">
                 <div className="setting-select-panel-title">{panelTitle}</div>
                 <div className="setting-select-grid">
-                  {options.map((opt) => (
-                    <button
-                      type="button"
-                      key={opt.key}
-                      aria-pressed={modelValue?.key === opt.key}
-                      className={
-                        modelValue?.key === opt.key
-                          ? 'setting-select-option is-selected'
-                          : 'setting-select-option'
-                      }
-                      onClick={() => onSelect(opt)}
-                    >
-                      <div className="setting-select-option-thumb">
-                        {opt.image ? (
-                          <PromptReferenceImage key={`${opt.key}-${opt.image}`} src={opt.image} label={opt.value} />
-                        ) : opt.key === 'none' ? (
-                          <span className="option-icon-none">／</span>
-                        ) : (
-                          <span className="option-icon-placeholder">
-                            {(opt.value || '').charAt(0)}
-                          </span>
-                        )}
-                      </div>
-                      <span className="setting-select-option-label">{opt.value}</span>
-                    </button>
-                  ))}
+                  {options.map((opt) => {
+                    const label = promptOptionLabel(opt, translate)
+                    return (
+                      <button
+                        type="button"
+                        key={opt.key}
+                        aria-pressed={modelValue?.key === opt.key}
+                        className={
+                          modelValue?.key === opt.key
+                            ? 'setting-select-option is-selected'
+                            : 'setting-select-option'
+                        }
+                        onClick={() => onSelect(opt)}
+                      >
+                        <div className="setting-select-option-thumb">
+                          {opt.image ? (
+                            <PromptReferenceImage key={`${opt.key}-${opt.image}`} src={opt.image} label={label} />
+                          ) : opt.key === 'none' ? (
+                            <span className="option-icon-none">／</span>
+                          ) : (
+                            <span className="option-icon-placeholder">
+                              {(label || '').charAt(0)}
+                            </span>
+                          )}
+                        </div>
+                        <span className="setting-select-option-label">{label}</span>
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
             </div>,

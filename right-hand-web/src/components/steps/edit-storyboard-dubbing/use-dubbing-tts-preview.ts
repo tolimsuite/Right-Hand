@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useEffect,useRef } from 'react'
 import { userVoicePreview } from '@/utils/business-api'
@@ -33,7 +34,7 @@ async function resolveVoiceModelForPreview(
       resolvedTimbreCode
   }
   if (!Number.isFinite(modelId) || modelId <= 0) {
-    throw new Error('音色模型无效，请重新选择音色')
+    throw new Error(translateGlobal('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.381a22f9'))
   }
   return { modelId, timbreCode: resolvedTimbreCode }
 }
@@ -42,6 +43,7 @@ export function useDubbingTtsPreview(
   ctx: DubbingModalCtx,
   options: { voicePreviewEstimatedMaxChars: number }
 ) {
+  const translate = useTranslation()
   const loadingByPanelKey = useMirrored<Record<string, boolean>>({})
   const playingByPanelKey = useMirrored<Record<string, boolean>>({})
   const durationByPanelKey = useMirrored<Record<string, number | null>>({})
@@ -79,13 +81,13 @@ export function useDubbingTtsPreview(
     play.onended = () => stopTtsPreviewPlayback()
     play.onerror = () => {
       stopTtsPreviewPlayback()
-      message.warning('试听播放失败')
+      message.warning(translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.dba3c2d1'))
     }
     try {
       await play.play()
     } catch {
       stopTtsPreviewPlayback()
-      message.warning('自动播放被浏览器拦截，请再点击一次试听')
+      message.warning(translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.827aab03'))
     }
   }
 
@@ -95,18 +97,18 @@ export function useDubbingTtsPreview(
     if (loadingByPanelKey.get()[panelKey]) return
     const plain = htmlToPlainText(S.draftDialogue.get()).trim()
     if (!plain) {
-      message.warning('请输入内容')
+      message.warning(translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.33a8c177'))
       return
     }
     const previewMaxChars = optionsRef.current.voicePreviewEstimatedMaxChars
     if (plain.length > previewMaxChars) {
-      message.warning(`试听仅支持前${previewMaxChars}字`)
+      message.warning(translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.1ceb0130', { p0: (previewMaxChars) ?? '' }))
       return
     }
     const lid = S.draftVoiceLibraryId.get()
     const voiceModelId = S.draftVoiceModelId.get()
     if ((!lid || lid <= 0) && (!voiceModelId || voiceModelId <= 0)) {
-      message.warning('请选择音色')
+      message.warning(translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.5c899183'))
       return
     }
     const previewText = plain
@@ -133,7 +135,7 @@ export function useDubbingTtsPreview(
         timbreCode: resolvedTimbreCode
       })
       const playUrl = resolveVoicePreviewPlayUrl(preview)
-      if (!playUrl) throw new Error('未返回试听音频')
+      if (!playUrl) throw new Error(translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.bc2bfa4e'))
 
       let sec: number
       const durationMs = Number(preview.durationMs)
@@ -150,7 +152,7 @@ export function useDubbingTtsPreview(
       await playTtsPreviewUrl(panelKey, playUrl, sec)
     } catch (e: unknown) {
       const err = e as { message?: string; msg?: string }
-      message.error(err?.message || err?.msg || '试听失败，请稍后重试')
+      message.error(err?.message || err?.msg || translate('components.steps.edit.storyboard.dubbing.use.dubbing.tts.preview.abb43c17'))
     } finally {
       const next = { ...loadingByPanelKey.get() }
       delete next[panelKey]

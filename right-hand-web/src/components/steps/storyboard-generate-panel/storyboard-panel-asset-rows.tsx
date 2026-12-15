@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useRef } from 'react'
 import { Switch } from 'antd'
 import { CloseOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons'
@@ -43,6 +44,7 @@ export function StoryboardPanelAssetRows({
   onPreviewAssetImage,
   onRemoveOtherImage
 }: AssetRowsProps) {
+  const translate = useTranslation()
   const sceneRowRef = useRef<HTMLDivElement | null>(null)
   const characterRowRef = useRef<HTMLDivElement | null>(null)
   const propRowRef = useRef<HTMLDivElement | null>(null)
@@ -70,8 +72,7 @@ export function StoryboardPanelAssetRows({
         <div className="asset-row asset-row-switch">
           <div className="asset-label">
             <span className="asset-dot" />
-            九宫格多机位
-          </div>
+            {translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.6edce571')}</div>
           <Switch
             checked={nineGridEnabled}
             disabled={!referenceImage}
@@ -92,7 +93,7 @@ export function StoryboardPanelAssetRows({
               ) : (
                 <div className="asset-reference-placeholder">
                   <img src={dialogAddIcon} alt="" />
-                  <span>导入参考图</span>
+                  <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.3a7b7e08')}</span>
                 </div>
               )}
               {hasReference ? (
@@ -178,19 +179,18 @@ export function StoryboardPanelAssetRows({
 
   return (
     <div className="asset-panel">
-      {renderScrollRow('场景', sceneImages, 'scene', sceneRowRef, '导入场景')}
-      {renderScrollRow('角色', characterImages, 'character', characterRowRef, '导入角色')}
-      {renderScrollRow('道具', propImages, 'prop', propRowRef, '导入道具')}
-      undefined
+      {renderScrollRow(translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.9b3f6f21'), sceneImages, 'scene', sceneRowRef, translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.f0b8b843'))}
+      {renderScrollRow(translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.f07d3c17'), characterImages, 'character', characterRowRef, translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.32869c19'))}
+      {renderScrollRow(translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.fc405cb4'), propImages, 'prop', propRowRef, translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.f88568e2'))}
       <div className="asset-row asset-row-other">
-        <div className="asset-label">其他</div>
+        <div className="asset-label">{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.aa90484c')}</div>
         <div className="asset-other-content">
           <div className="asset-grid asset-grid-other-top">
             <button type="button" className="asset-card small" onClick={() => onOpenSelectModal?.('pose')}>
               <div className="asset-icon">
                 <img src={dialogAddIcon} alt="" />
               </div>
-              <span>姿态图</span>
+              <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.01e7b4cc')}</span>
             </button>
             <button
               type="button"
@@ -200,22 +200,21 @@ export function StoryboardPanelAssetRows({
               <div className="asset-icon">
                 <img src={dialogAddIcon} alt="" />
               </div>
-              <span>表情图</span>
+              <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.e02bd0d9')}</span>
             </button>
             <button type="button" className="asset-card small" onClick={() => onOpenSelectModal?.('effect')}>
               <div className="asset-icon">
                 <img src={dialogAddIcon} alt="" />
               </div>
-              <span>特效图</span>
+              <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.4b674b2c')}</span>
             </button>
             <button type="button" className="asset-card small" onClick={() => onOpenSelectModal?.('draft')}>
               <div className="asset-icon">
                 <img src={dialogAddIcon} alt="" />
               </div>
-              <span>手绘稿</span>
+              <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.52c4de1c')}</span>
             </button>
           </div>
-          undefined
           {otherImages.length > 0 ? (
             <div className="asset-horizontal-wrap">
               <div className="asset-horizontal">
@@ -233,11 +232,11 @@ export function StoryboardPanelAssetRows({
                         revealDirection="fade"
                       />
                     ) : null}
-                    <span className="asset-thumb-name">{img.title || img.name || '参考'}</span>
+                    <span className="asset-thumb-name">{img.title || img.name || translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.2fc12261')}</span>
                     <button
                       type="button"
                       className="asset-thumb-remove"
-                      title="移除"
+                      title={translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.cde7cc12')}
                       onClick={(e) => {
                         e.stopPropagation()
                         onRemoveOtherImage?.(idx)
@@ -253,7 +252,7 @@ export function StoryboardPanelAssetRows({
                   onClick={() => onOpenSelectModal?.('other')}
                 >
                   <div className="asset-icon">+</div>
-                  <span>导入其他</span>
+                  <span>{translate('components.steps.storyboard.generate.panel.storyboard.panel.asset.rows.6e7b24bb')}</span>
                 </button>
               </div>
             </div>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { AssetCenterCategoryTreeVO } from '@/types/business-api'
 import { episodeDisplayLabel } from '@/utils/import-asset-modal-query'
 import { assetUrl } from '@/utils/asset-url'
@@ -17,16 +18,16 @@ export interface MaterialCategory {
 }
 
 export const MATERIAL_CATEGORIES: MaterialCategory[] = [
-  { key: 'scene', label: '场景库' },
-  { key: 'character', label: '角色库' },
-  { key: 'prop', label: '道具库' },
-  { key: 'file', label: '文件库' },
-  { key: 'pose', label: '姿势库' },
-  { key: 'effect', label: '特效库' },
-  { key: 'expression', label: '表情库' },
-  { key: 'draft', label: '手绘稿库' },
-  { key: 'misc', label: '其他素材库' },
-  { key: 'style', label: '风格库' }
+  { key: 'scene', label: 'components.steps.import.script.import.script.sidebar.tree.9964fdbf' },
+  { key: 'character', label: 'components.steps.import.script.import.script.sidebar.tree.122bb3ba' },
+  { key: 'prop', label: 'components.steps.import.script.import.script.sidebar.tree.5ebbfe69' },
+  { key: 'file', label: 'components.steps.import.script.import.script.sidebar.tree.0dd12d10' },
+  { key: 'pose', label: 'components.steps.import.script.import.script.sidebar.tree.8f82ff1b' },
+  { key: 'effect', label: 'components.steps.import.script.import.script.sidebar.tree.c6764b6e' },
+  { key: 'expression', label: 'components.steps.import.script.import.script.sidebar.tree.e470b6d0' },
+  { key: 'draft', label: 'components.steps.import.script.import.script.sidebar.tree.c29e558b' },
+  { key: 'misc', label: 'components.steps.import.script.import.script.sidebar.tree.c271ce4e' },
+  { key: 'style', label: 'components.steps.import.script.import.script.sidebar.tree.5b74deba' }
 ]
 
 export interface ImportScriptSidebarTreeProps {
@@ -56,6 +57,11 @@ export interface ImportScriptSidebarTreeProps {
 }
 
 export function ImportScriptSidebarTree(props: ImportScriptSidebarTreeProps) {
+  const translate = useTranslation()
+  const materialCategories = MATERIAL_CATEGORIES.map((category) => ({
+    ...category,
+    label: translate(category.label)
+  }))
   const {
     activeTab,
     displayProjectId,
@@ -69,16 +75,13 @@ export function ImportScriptSidebarTree(props: ImportScriptSidebarTreeProps) {
 
   return (
     <div className="document-tree">
-      undefined
-
-      undefined
       {activeTab === 'current' ? (
         !displayProjectId ? (
-          <p className="tree-empty-hint">暂无作品 ID，请从创作流程进入或先创建作品</p>
+          <p className="tree-empty-hint">{translate('components.steps.import.script.import.script.sidebar.tree.6f07b13a')}</p>
         ) : assetCenterTreeLoading ? (
-          <p className="tree-empty-hint">加载分类树…</p>
+          <p className="tree-empty-hint">{translate('components.steps.import.script.import.script.sidebar.tree.6bc9167e')}</p>
         ) : !currentEpisodeCategories.length ? (
-          <p className="tree-empty-hint">暂无本作品资产</p>
+          <p className="tree-empty-hint">{translate('components.steps.import.script.import.script.sidebar.tree.64f7f4f4')}</p>
         ) : (
           <div className="tree-item">
             <div
@@ -131,9 +134,9 @@ export function ImportScriptSidebarTree(props: ImportScriptSidebarTreeProps) {
         )
       ) : activeTab === 'history' ? (
         assetCenterTreeLoading ? (
-          <p className="tree-empty-hint">加载分类树…</p>
+          <p className="tree-empty-hint">{translate('components.steps.import.script.import.script.sidebar.tree.6bc9167e')}</p>
         ) : !assetCenterTree.length ? (
-          <p className="tree-empty-hint">暂无历史作品资产</p>
+          <p className="tree-empty-hint">{translate('components.steps.import.script.import.script.sidebar.tree.df677efe')}</p>
         ) : (
           <>
             {assetCenterTree.map((project) => (
@@ -157,7 +160,7 @@ export function ImportScriptSidebarTree(props: ImportScriptSidebarTreeProps) {
                     {expandedNodes[`project-${project.projectId}`] ? '▼' : '▶'}
                   </span>
                   <span className="tree-label">
-                    {project.projectName || `项目${project.projectId}`}
+                    {project.projectName || translate('components.steps.import.script.import.script.sidebar.tree.6debc964', { p0: (project.projectId) ?? '' })}
                   </span>
                 </div>
                 {expandedNodes[`project-${project.projectId}`] ? (
@@ -247,11 +250,11 @@ export function ImportScriptSidebarTree(props: ImportScriptSidebarTreeProps) {
             onClick={props.onSelectMaterialLibrary}
           >
             <span className="tree-icon">{expandedNodes['material-library'] ? '▼' : '▶'}</span>
-            <span className="tree-label">素材库</span>
+            <span className="tree-label">{translate('components.steps.import.script.import.script.sidebar.tree.ae26058f')}</span>
           </div>
           {expandedNodes['material-library'] ? (
             <div className="tree-children">
-              {MATERIAL_CATEGORIES.map((category) => (
+              {materialCategories.map((category) => (
                 <div
                   key={category.key}
                   className={`tree-item${
@@ -280,14 +283,14 @@ export function ImportScriptSidebarTree(props: ImportScriptSidebarTreeProps) {
         <div className="tree-item">
           <div className="tree-node" onClick={() => props.onToggleNode('shared-assets')}>
             <span className="tree-icon">{expandedNodes['shared-assets'] ? '▼' : '▶'}</span>
-            <span className="tree-label">共享给我的资产</span>
+            <span className="tree-label">{translate('components.steps.import.script.import.script.sidebar.tree.456b5941')}</span>
           </div>
           {expandedNodes['shared-assets'] ? (
             <div className="tree-children">
               <div className="tree-item">
                 <div className="tree-node leaf">
                   <img className="tree-icon" src={fileWhiteIcon} alt="" />
-                  <span className="tree-label">共享文件夹</span>
+                  <span className="tree-label">{translate('components.steps.import.script.import.script.sidebar.tree.c69b68cd')}</span>
                 </div>
               </div>
             </div>

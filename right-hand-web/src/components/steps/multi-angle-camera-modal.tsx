@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Button, InputNumber, Slider, message } from 'antd'
 import { UploadOutlined, CloseOutlined, ReloadOutlined, CameraOutlined } from '@ant-design/icons'
@@ -9,7 +10,7 @@ import { ossRemoteUploadSingle } from '@/utils/business-api'
 import { ModelSelectDropdown, type ModelOption } from './model-select-dropdown'
 import { MultiAngleCameraPreview, normalizeCameraYaw, type CameraPose } from './multi-angle-camera/multi-angle-camera-preview'
 import { buildMultiAnglePromptParts, type MultiAngleGeneratePayload } from '@/utils/multi-angle-camera-prompt'
-import { DEFAULT_NINE_GRID_ANGLE_PROMPTS } from '@/utils/nine-grid-camera-angles'
+import { createDefaultNineGridAngles } from '@/utils/nine-grid-camera-angles'
 import { createTrackedObjectUrl, revokeObjectUrl } from '@/utils/object-url'
 import './multi-angle-camera-modal-styles'
 
@@ -29,7 +30,7 @@ interface Props {
     | { kind: 'form'; formId: number; aspectRatio?: string }
 }
 
-const DEFAULT_MODEL_VALUE: ModelOption = {id:'',name:'请选择模型',iconBg:'var(--ant-blue-5)',prices:[]}
+const DEFAULT_MODEL_VALUE: ModelOption = {id:'',name:'',iconBg:'var(--ant-blue-5)',prices:[]}
 
 export function MultiAngleCameraModal(props: Props) {
   return <Modal open={props.open} width={1000} footer={null} title={null} closable={false}
@@ -43,6 +44,10 @@ function MultiAngleCameraContent({
   open, imageUrl = '', fixedNineGrid = false, modelValue = DEFAULT_MODEL_VALUE, modelOptions = [],
   modelExpanded = false, onOpenChange, onModelExpandedChange, onSelectModel, onGenerate, billingTarget
 }: Props) {
+  const translate = useTranslation()
+  const displayModelValue = modelValue.id
+    ? modelValue
+    : { ...modelValue, name: translate('components.steps.multi.angle.camera.modal.5fbcbf3f') }
   const [pose, setPose] = useState<CameraPose>({yaw: 0, pitch: 0})
   const [focalLength, setFocalLength] = useState(0)
   const [sourceUrl, setSourceUrl] = useState(imageUrl)
@@ -59,31 +64,33 @@ function MultiAngleCameraContent({
   const displayUrl = previewUrl || sourceUrl
   const imageFailed = Boolean(displayUrl && failedUrl === displayUrl)
   const promptParts = buildMultiAnglePromptParts(pose.yaw, pose.pitch, focalLength)
+  const defaultNineGridAngles = createDefaultNineGridAngles()
+  const defaultNineGridAnglesKey = defaultNineGridAngles.join('|')
   const quoteRequest = useMemo(() => {
     if (!open || uploading || imageFailed || !billingTarget || !sourceUrl || !modelValue.id) return null
     const common = {imageUrl: sourceUrl, modelCode: modelValue.id, ...(billingTarget.aspectRatio ? {aspectRatio: billingTarget.aspectRatio} : {})}
     return billingTarget.kind === 'storyboard'
       ? {quoteType: fixedNineGrid ? 'STORYBOARD_MULTI_GRID_IMAGE' : 'STORYBOARD_MULTI_VIEW_IMAGE',
         payload: {...common, storyboardId: billingTarget.storyboardId, aspectRatio: billingTarget.aspectRatio || '1:1',
-          angles: fixedNineGrid ? [...DEFAULT_NINE_GRID_ANGLE_PROMPTS] : [promptParts.concat]}}
+          angles: fixedNineGrid ? defaultNineGridAngles : [promptParts.concat]}}
       : {quoteType:'FORM_MULTI_VIEW_IMAGE', payload: {...common, formId: billingTarget.formId, anglePrompt: promptParts.concat}}
-  }, [open, uploading, imageFailed, billingTarget, sourceUrl, modelValue.id, fixedNineGrid, promptParts.concat])
+  }, [open, uploading, imageFailed, billingTarget, sourceUrl, modelValue.id, fixedNineGrid, promptParts.concat, defaultNineGridAnglesKey])
   const generationQuote = useBillingQuote(quoteRequest)
 
   async function upload(file: File) {
-    if (!file.type.startsWith('image/')) { message.warning('请选择图片文件'); return }
+    if (!file.type.startsWith('image/')) { message.warning(translate('components.steps.multi.angle.camera.modal.410fb997')); return }
     const version = ++uploadVersion.current
     setPreviewUrl(createTrackedObjectUrl(file))
     setUploading(true)
     try {
       const result = await ossRemoteUploadSingle(file, 'images')
       if (uploadVersion.current !== version) return
-      if (!result.url) throw new Error('上传未返回图片地址')
+      if (!result.url) throw new Error(translate('components.steps.multi.angle.camera.modal.990bf1d5'))
       setSourceUrl(result.url)
     } catch (error) {
       if (uploadVersion.current !== version) return
       setPreviewUrl('')
-      message.error(error instanceof Error ? error.message : '图片上传失败，请重试')
+      message.error(error instanceof Error ? error.message : translate('components.steps.multi.angle.camera.modal.7ae14c64'))
     } finally {
       if (uploadVersion.current === version) setUploading(false)
     }
@@ -91,13 +98,13 @@ function MultiAngleCameraContent({
 
   function generate() {
     if (!sourceUrl || !modelValue.id || uploading || imageFailed) return
-    const nineGridAngles = fixedNineGrid ? [...DEFAULT_NINE_GRID_ANGLE_PROMPTS] : undefined
+    const nineGridAngles = fixedNineGrid ? defaultNineGridAngles : undefined
     const parts = nineGridAngles ? {yawTags:'', pitchTags:'', focalTags:'', concat:nineGridAngles.join(' | ')} : promptParts
     onGenerate?.({
       mode: fixedNineGrid ? 'nineGridFixed' : 'single',
       horizontalRotation: pose.yaw, verticalAngle: pose.pitch, focalLength, imageUrl:sourceUrl,
-      angles: nineGridAngles ? nineGridAngles.map((_, index) => ({angle:`格${index + 1}`,url:sourceUrl}))
-        : [{angle:`水平 ${pose.yaw}°，垂直 ${pose.pitch}°`,url:sourceUrl}],
+      angles: nineGridAngles ? nineGridAngles.map((_, index) => ({angle:translate('components.steps.multi.angle.camera.modal.dab1e518', { p0: (index + 1) }),url:sourceUrl}))
+        : [{angle:translate('components.steps.multi.angle.camera.modal.b02b70f5', { p0: (pose.yaw) ?? '', p1: (pose.pitch) ?? '' }),url:sourceUrl}],
       multiAnglePromptConcat:parts.concat, multiAnglePromptParts:parts,
       ...(nineGridAngles ? {nineGridAngles} : {})
     })
@@ -105,53 +112,53 @@ function MultiAngleCameraContent({
   }
 
   return <div className="ma-dialog">
-    <header className="ma-header"><div><h2 className="ma-title">多机位</h2><p>围绕同一主体，探索不同拍摄角度</p></div>
-      <button type="button" className="ma-close" aria-label="关闭多机位" onClick={() => onOpenChange(false)}><CloseOutlined /></button>
+    <header className="ma-header"><div><h2 className="ma-title">{translate('components.steps.multi.angle.camera.modal.681dbb1a')}</h2><p>{translate('components.steps.multi.angle.camera.modal.5f882ad0')}</p></div>
+      <button type="button" className="ma-close" aria-label={translate('components.steps.multi.angle.camera.modal.d91f91c3')} onClick={() => onOpenChange(false)}><CloseOutlined /></button>
     </header>
     <div className="ma-layout">
       <section className="ma-viewport">
-        <div className="ma-preview-heading"><span>{fixedNineGrid ? '九宫格机位' : '拍摄机位'}</span><small>{fixedNineGrid ? '固定 9 个角度' : '拖动相机或背景调整机位'}</small></div>
+        <div className="ma-preview-heading"><span>{fixedNineGrid ? translate('components.steps.multi.angle.camera.modal.c7a27fb7') : translate('components.steps.multi.angle.camera.modal.3dd0befa')}</span><small>{fixedNineGrid ? translate('components.steps.multi.angle.camera.modal.0920dbe8') : translate('components.steps.multi.angle.camera.modal.96580de8')}</small></div>
         <MultiAngleCameraPreview imageUrl={displayUrl} pose={pose} fixed={fixedNineGrid} onChange={setPose}
           onImageError={() => setFailedUrl(displayUrl)} />
         <p className={imageFailed ? 'ma-preview-note is-error' : 'ma-preview-note'} role={imageFailed ? 'alert' : undefined}>
-          {uploading ? '正在上传参考图…' : imageFailed ? '参考图加载失败，请重新选择图片' : '机位示意用于选择角度，实际画面在生成后查看'}
+          {uploading ? translate('components.steps.multi.angle.camera.modal.c9114d8c') : imageFailed ? translate('components.steps.multi.angle.camera.modal.9e152e03') : translate('components.steps.multi.angle.camera.modal.9d3a34e6')}
         </p>
       </section>
       <aside className="ma-controls">
-        <div className="ma-controls-heading"><h3>机位设置</h3><button type="button" disabled={fixedNineGrid} onClick={() => {setPose({yaw:0,pitch:0});setFocalLength(0)}}><ReloadOutlined /> 重置</button></div>
+        <div className="ma-controls-heading"><h3>{translate('components.steps.multi.angle.camera.modal.6e369b81')}</h3><button type="button" disabled={fixedNineGrid} onClick={() => {setPose({yaw:0,pitch:0});setFocalLength(0)}}><ReloadOutlined /> {translate('components.steps.multi.angle.camera.modal.206c6a7d')}</button></div>
         <fieldset disabled={fixedNineGrid}>
-          <legend className="sr-only">拍摄角度</legend>
-          <div className="ma-angle-presets" aria-label="快捷机位">
-            {[['正面',0],['右侧',90],['背面',180],['左侧',270]].map(([label,yaw]) => <button type="button" key={label}
+          <legend className="sr-only">{translate('components.steps.multi.angle.camera.modal.d8634fd3')}</legend>
+          <div className="ma-angle-presets" aria-label={translate('components.steps.multi.angle.camera.modal.f979ce38')}>
+            {[[translate('components.steps.multi.angle.camera.modal.c523f72d'),0],[translate('components.steps.multi.angle.camera.modal.f452095f'),90],[translate('components.steps.multi.angle.camera.modal.f95734bb'),180],[translate('components.steps.multi.angle.camera.modal.4670f86c'),270]].map(([label,yaw]) => <button type="button" key={label}
               aria-pressed={pose.yaw === yaw} onClick={() => setPose({...pose,yaw:Number(yaw)})}>{label}</button>)}
           </div>
-          <div className="ma-control"><label htmlFor="ma-yaw">水平角度</label><InputNumber id="ma-yaw" aria-label="水平角度" value={pose.yaw}
+          <div className="ma-control"><label htmlFor="ma-yaw">{translate('components.steps.multi.angle.camera.modal.8fa46a46')}</label><InputNumber id="ma-yaw" aria-label={translate('components.steps.multi.angle.camera.modal.8fa46a46')} value={pose.yaw}
             min={0} max={359} controls={false} suffix="°" onChange={value => setPose({...pose,yaw:normalizeCameraYaw(Number(value ?? 0))})} />
-            <Slider aria-label="水平角度" value={pose.yaw} min={0} max={359} disabled={fixedNineGrid} onChange={yaw => setPose({...pose,yaw})} />
+            <Slider aria-label={translate('components.steps.multi.angle.camera.modal.8fa46a46')} value={pose.yaw} min={0} max={359} disabled={fixedNineGrid} onChange={yaw => setPose({...pose,yaw})} />
           </div>
-          <div className="ma-control"><label htmlFor="ma-pitch">垂直角度</label><InputNumber id="ma-pitch" aria-label="垂直角度" value={pose.pitch}
+          <div className="ma-control"><label htmlFor="ma-pitch">{translate('components.steps.multi.angle.camera.modal.d7c32d48')}</label><InputNumber id="ma-pitch" aria-label={translate('components.steps.multi.angle.camera.modal.d7c32d48')} value={pose.pitch}
             min={-30} max={60} controls={false} suffix="°" onChange={value => setPose({...pose,pitch:Math.max(-30, Math.min(60, Number(value ?? 0)))})} />
-            <Slider aria-label="垂直角度" value={pose.pitch} min={-30} max={60} disabled={fixedNineGrid} onChange={pitch => setPose({...pose,pitch})} />
+            <Slider aria-label={translate('components.steps.multi.angle.camera.modal.d7c32d48')} value={pose.pitch} min={-30} max={60} disabled={fixedNineGrid} onChange={pitch => setPose({...pose,pitch})} />
           </div>
-          <div className="ma-control"><span>拍摄景别</span><b>{focalLength < 3 ? '远景' : focalLength < 6 ? '中景' : focalLength < 9 ? '近景' : '特写'}</b>
-            <Slider aria-label="拍摄景别" value={focalLength} min={0} max={10} disabled={fixedNineGrid} onChange={setFocalLength} />
-            <div className="ma-focal-presets">{[['远景',0],['中景',5],['特写',10]].map(([label,value]) => <button type="button" key={label}
+          <div className="ma-control"><span>{translate('components.steps.multi.angle.camera.modal.2ac9c2ee')}</span><b>{focalLength < 3 ? translate('components.steps.multi.angle.camera.modal.087a1f2a') : focalLength < 6 ? translate('components.steps.multi.angle.camera.modal.0a4bddec') : focalLength < 9 ? translate('components.steps.multi.angle.camera.modal.5ba2f854') : translate('components.steps.multi.angle.camera.modal.8f048c95')}</b>
+            <Slider aria-label={translate('components.steps.multi.angle.camera.modal.2ac9c2ee')} value={focalLength} min={0} max={10} disabled={fixedNineGrid} onChange={setFocalLength} />
+            <div className="ma-focal-presets">{[[translate('components.steps.multi.angle.camera.modal.087a1f2a'),0],[translate('components.steps.multi.angle.camera.modal.0a4bddec'),5],[translate('components.steps.multi.angle.camera.modal.8f048c95'),10]].map(([label,value]) => <button type="button" key={label}
               aria-pressed={focalLength === value} onClick={() => setFocalLength(Number(value))}>{label}</button>)}</div>
           </div>
         </fieldset>
-        <div className="ma-selection-summary"><CameraOutlined /><span>{fixedNineGrid ? '一次生成固定九宫格' : `水平 ${pose.yaw}° · 垂直 ${pose.pitch}°`}</span></div>
+        <div className="ma-selection-summary"><CameraOutlined /><span>{fixedNineGrid ? translate('components.steps.multi.angle.camera.modal.681e1ca3') : translate('components.steps.multi.angle.camera.modal.057a0b28', { p0: (pose.yaw) ?? '', p1: (pose.pitch) ?? '' })}</span></div>
       </aside>
     </div>
     <footer className="ma-footer">
       <div className="ma-footer-source">
         {!fixedNineGrid ? <><input ref={input} type="file" hidden accept="image/*" onChange={event => { const file=event.target.files?.[0];event.target.value='';if(file)void upload(file) }} />
-          <Button icon={<UploadOutlined />} loading={uploading} onClick={() => input.current?.click()}>更换参考图</Button></> : null}
-        <div className="ma-model-select"><ModelSelectDropdown value={modelValue} options={modelOptions} expanded={modelExpanded}
+          <Button icon={<UploadOutlined />} loading={uploading} onClick={() => input.current?.click()}>{translate('components.steps.multi.angle.camera.modal.e7328092')}</Button></> : null}
+        <div className="ma-model-select"><ModelSelectDropdown value={displayModelValue} options={modelOptions} expanded={modelExpanded}
           onToggle={() => onModelExpandedChange?.(!modelExpanded)} onClose={() => onModelExpandedChange?.(false)} onSelect={onSelectModel} /></div>
       </div>
       <div className="ma-footer-actions"><BillingQuoteHint quote={generationQuote.quote} loading={generationQuote.loading} error={generationQuote.error} active={Boolean(quoteRequest)} />
-        <Button onClick={() => onOpenChange(false)}>取消</Button>
-        <Button type="primary" disabled={!sourceUrl || !modelValue.id || uploading || imageFailed} onClick={generate}>开始生图</Button>
+        <Button onClick={() => onOpenChange(false)}>{translate('components.steps.multi.angle.camera.modal.000894d0')}</Button>
+        <Button type="primary" disabled={!sourceUrl || !modelValue.id || uploading || imageFailed} onClick={generate}>{translate('components.steps.multi.angle.camera.modal.e32e0c2c')}</Button>
       </div>
     </footer>
   </div>

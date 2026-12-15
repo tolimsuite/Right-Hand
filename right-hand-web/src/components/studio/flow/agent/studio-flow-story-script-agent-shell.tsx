@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useMemo } from 'react'
 import { useCreationStore } from "@/stores/canvas/creation"
 import { useStudioFlowRuntime } from '@/components/studio/flow/studio-flow-runtime-provider'
@@ -62,6 +63,7 @@ function StudioFlowStoryScriptAgentShellContent({
   autoPipeline?: StudioFlowAutoPipelineController
   composerContextSlot?: ReactNode
 }) {
+  const translate = useTranslation()
   const locateScriptTarget = useMemo(() => createAssistantScriptTarget(projectId, episodeId, () => selectStudioFlowStepNode('story-script')), [projectId, episodeId])
   const projectType = useCreationStore(state => state.currentProjectType)
   const seriesAdapter = useMemo(() => projectType === 'series' ? createAssistantMainSeries(projectId) : undefined, [projectId, projectType])
@@ -79,7 +81,7 @@ function StudioFlowStoryScriptAgentShellContent({
       <AssistantEntryPanel open embedded onClose={onClose}
         scope={{ moduleCode: 'UNIVERSAL', projectId: String(projectId), episodeId: String(episodeId) }}
         adoptionAdapter={adoptionAdapter} onLocateTarget={locateScriptTarget} seriesAdapter={seriesAdapter}
-        contextLabel="引用当前已保存剧本"
+        contextLabel={translate('components.studio.flow.agent.studio.flow.story.script.agent.shell.3c8c052e')}
         resolveContext={() => resolveAssistantScriptContext(projectId, episodeId)}
         legacyPanel={<StoryScriptAgentPanel
         runtimeFeedbackEnabled
@@ -114,7 +116,7 @@ function StudioFlowStoryScriptAgentShellContent({
         emptyHint={resolveFlowShortcutEmptyHint(
           agent.skills,
           agent.selectedSkillCode,
-          '结合当前项目风格生成剧本，确认后一键带入画布，后续素材与分镜将自动推进。'
+          translate('components.studio.flow.agent.studio.flow.story.script.agent.shell.3379061f')
         )}
         composerContextSlot={composerContextSlot}
         contextSlot={

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import {
 followEditImageTask
@@ -64,7 +65,7 @@ async function followGenericExtractTaskForModal(payload: {
 }): Promise<GenericModalTaskFollowResult> {
   const taskId = Number(payload.taskId)
   if (!Number.isFinite(taskId) || taskId <= 0) {
-    return { ok: false, errorMessage: '任务ID无效' }
+    return { ok: false, errorMessage: translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.1865e4e0') }
   }
 
   try {
@@ -78,7 +79,7 @@ async function followGenericExtractTaskForModal(payload: {
     }
 
     if (terminal.kind === 'timeout') {
-      return { ok: false, errorMessage: '生图任务超时，请在任务中心查看进度' }
+      return { ok: false, errorMessage: translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.472c5a95') }
     }
 
     const r = terminal.event
@@ -86,11 +87,11 @@ async function followGenericExtractTaskForModal(payload: {
       return { ok: true, completeData: r.data, eventType: r.type }
     }
     if (r.type === 'cancelled') {
-      return { ok: false, errorMessage: r.message || '任务已取消' }
+      return { ok: false, errorMessage: r.message || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.44e60ec3') }
     }
-    return { ok: false, errorMessage: r.errorMessage || '生图任务失败' }
+    return { ok: false, errorMessage: r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.2c5d0c2a') }
   } catch (e: unknown) {
-    return { ok: false, errorMessage: String((e as Error)?.message || '生图任务异常') }
+    return { ok: false, errorMessage: String((e as Error)?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.b8d7370e')) }
   }
 }
 
@@ -161,12 +162,12 @@ async function applySettingCardGenerateSuccess(
     idx = ctx.appendSettingCardToLocalListIfMissing({
       imageId: result.imageId,
       imageUrl: result.imageUrl,
-      title: '角色设定卡'
+      title: translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.255b6f67')
     })
   }
   if (idx >= 0) ctx.currentImageIndex.set(idx)
   ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
-  if (!opts?.silentComplete) message.success('角色设定卡已生成')
+  if (!opts?.silentComplete) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.3647bbaa'))
 }
 
 async function resolveSettingCardFollowResult(
@@ -215,27 +216,27 @@ async function applySceneModalSseTaskResult(
   if (taskKind === 'edit-image' || taskKind === 'dialogue') {
     const r = result as Awaited<ReturnType<typeof followEditImageTask>>
     if (r.ok === false) {
-      if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || '生图失败')
+      if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.55d79574'))
       clearTaskUi()
       return undefined
     }
     await claimFormImagesFromSceneModalTaskResult(snap.taskId, taskKind, r)
     if (isCurrent()) await ctx.refreshAfterEditChatGenerate(r.items, modalScope)
     clearTaskUi()
-    if (!opts?.silentComplete && isCurrent()) message.success('生图完成')
+    if (!opts?.silentComplete && isCurrent()) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.ec201094'))
     return undefined
   }
 
   if (taskKind === 'form-image') {
     const r = result as GenericModalTaskFollowResult
     if (r.ok === false) {
-      if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || '生图失败')
+      if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.55d79574'))
       clearTaskUi()
       notifyFormImageTaskSettledFromModal({
         taskId: snap.taskId,
         ok: false,
         completeData: r.completeData,
-        errorMessage: r.errorMessage || '生图失败',
+        errorMessage: r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.55d79574'),
         taskType: 'form_image'
       })
       return undefined
@@ -251,14 +252,14 @@ async function applySceneModalSseTaskResult(
       completeData: r.completeData,
       taskType: r.eventType === 'partial_failed' ? 'form_image_batch' : 'form_image'
     })
-    if (!opts?.silentComplete && isCurrent()) message.success('生图完成')
+    if (!opts?.silentComplete && isCurrent()) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.ec201094'))
     return undefined
   }
 
   if (taskKind === 'upscale') {
     const r = result as Awaited<ReturnType<typeof followFormImageUpscaleTask>>
     if (r.ok === false) {
-      if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || '高清任务失败')
+      if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.be14e1d4'))
       clearTaskUi()
       return undefined
     }
@@ -272,21 +273,21 @@ async function applySceneModalSseTaskResult(
       ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
     }
     clearTaskUi()
-    if (!opts?.silentComplete && isCurrent()) message.success('高清处理完成')
+    if (!opts?.silentComplete && isCurrent()) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.f610555b'))
     return undefined
   }
 
   if (taskKind === 'multi-view') {
     const r = result as Awaited<ReturnType<typeof followMultiViewImageTask>>
     if (r.ok === false) {
-      if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || '多机位生图失败')
+      if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.822a47a6'))
       clearTaskUi()
       return undefined
     }
     await claimFormImagesFromSceneModalTaskResult(snap.taskId, taskKind, r)
     if (isCurrent()) await ctx.refreshFormImageListAfterTask(r.imageId, { isCurrent })
     clearTaskUi()
-    if (!opts?.silentComplete && isCurrent()) message.success('多机位生图完成')
+    if (!opts?.silentComplete && isCurrent()) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.5cc78dde'))
     return undefined
   }
 
@@ -311,7 +312,7 @@ async function applySceneModalSseTaskResult(
     }
 
     if (r.ok === false) {
-      if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || '设定卡生成失败')
+      if (!opts?.silentComplete && isCurrent()) message.error(r.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.c211f90d'))
       clearTaskUi()
       return sourceImageIds
     }
@@ -324,7 +325,7 @@ async function applySceneModalSseTaskResult(
     } else if (isCurrent()) {
       await ctx.initFormImageListOnOpen()
       if (isCurrent()) ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
-      if (!opts?.silentComplete && isCurrent()) message.success('角色设定卡已生成')
+      if (!opts?.silentComplete && isCurrent()) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.task.result.ops.3647bbaa'))
     }
 
     clearTaskUi()

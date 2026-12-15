@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useState, type ComponentType } from 'react'
 import { Button, Modal, Select } from 'antd'
 import { LoadingOutlined, ThunderboltOutlined } from '@ant-design/icons'
@@ -61,11 +62,10 @@ const ViduIcon = ({ className }: { className?: string }) => (
         : 'video-model-icon-svg video-model-icon-vidu'
     }
   >
-    V
+    {'V'}
   </div>
 )
 
-const DEFAULT_SHOT_DENSITY = '标准模式'
 const VALID_RESOLUTION = new Set<string>(['720p', '1080p'])
 const VALID_SOUND = new Set<string>(['none', 'with-sound'])
 const STATIC_RESOLUTION_OPTIONS = [
@@ -119,7 +119,7 @@ export function StoryboardGenerateModal({
   mode = 'settings',
   source = 'script',
   agent,
-  shotDensity = DEFAULT_SHOT_DENSITY,
+  shotDensity,
   videoModel = 'vidu-q2-pro',
   aspectRatio = '16:9',
   resolution = '720p',
@@ -129,6 +129,7 @@ export function StoryboardGenerateModal({
   onSave,
   onConfirm
 }: Props) {
+  const translate = useTranslation()
   const {
     ensureLoaded,
     loaded: dictLoaded,
@@ -155,8 +156,8 @@ export function StoryboardGenerateModal({
 
   const shotDensityOptionsResolved = storyboardShotDensityEnumOptions.map((r) => ({
     value: r.value,
-    label: r.value,
-    desc: r.label
+    label: r.label,
+    desc: r.description
   }))
 
   const resolutionOptionsResolved = STATIC_RESOLUTION_OPTIONS.filter((r) =>
@@ -174,15 +175,15 @@ export function StoryboardGenerateModal({
 
   const modalWidth = isFigmaLayout ? 1100 : 560
 
-  const agentColumnHeadTitle = source === 'video' ? '视觉导演' : '分镜编剧'
+  const agentColumnHeadTitle = source === 'video' ? translate('components.steps.storyboard.generate.modal.9d0163d2') : translate('components.steps.storyboard.generate.modal.749a3178')
 
   const figmaTitleWatermark =
     mode === 'settings' ? 'CONFIG' : source === 'video' ? 'VIDEO' : 'EXTRACT'
 
   const modalTitle =
-    mode === 'settings' ? '生成设置' : source === 'video' ? '自动生成分镜视频' : '自动生成分镜'
+    mode === 'settings' ? translate('components.steps.storyboard.generate.modal.57f41cc1') : source === 'video' ? translate('components.steps.storyboard.generate.modal.270635d7') : translate('components.steps.storyboard.generate.modal.9d34d047')
 
-  const modalSubtitle = source === 'video' ? '为分镜视频设置生成参数' : '为分镜脚本设置生成参数'
+  const modalSubtitle = source === 'video' ? translate('components.steps.storyboard.generate.modal.06ecf1b5') : translate('components.steps.storyboard.generate.modal.8bbaf759')
 
   const currentAgent = agent
   const currentProjectId = useCreationStore((state) => state.currentProjectId)
@@ -208,7 +209,7 @@ export function StoryboardGenerateModal({
   } = useStoryboardGenerateAgents({ source, agent })
 
   const [localShotDensity, setLocalShotDensity] = useState<ShotDensity>(
-    shotDensity ?? DEFAULT_SHOT_DENSITY
+    resolveShotDensityValue(shotDensity, storyboardShotDensityEnumOptions)
   )
   const [localVideoModel, setLocalVideoModel] = useState<string>(videoModel ?? 'vidu-q2-pro')
   const [localAspectRatio, setLocalAspectRatio] = useState<AspectRatioOption>(
@@ -446,12 +447,11 @@ export function StoryboardGenerateModal({
           )
         }
       >
-        undefined
         {isFigmaLayout ? (
           <div className="story-gen-figma">
             <div className="story-gen-figma__grid">
               <div className="story-gen-figma__col story-gen-figma__col--agent">
-                <div className="story-gen-figma__label">智能体</div>
+                <div className="story-gen-figma__label">{translate('components.steps.storyboard.generate.modal.45f4b94d')}</div>
                 <div className="story-gen-extract-columns extract-columns extract-columns--1">
                   <div className="extract-col">
                     <div className="extract-col__head">
@@ -505,7 +505,7 @@ export function StoryboardGenerateModal({
                             {currentAgent.thumbnail ? (
                               <ShimmerImage
                                 src={currentAgent.thumbnail}
-                                alt={currentAgent.name || '智能体'}
+                                alt={currentAgent.name || translate('components.steps.storyboard.generate.modal.45f4b94d')}
                                 imgClass="extract-col__img"
                                 wrapperClass="extract-col__img-shimmer"
                                 objectFit="cover"
@@ -525,12 +525,12 @@ export function StoryboardGenerateModal({
                           <figcaption className="extract-col__caption">
                             <div className="extract-col__name">
                               {source === 'script' && scriptAgentsLoading
-                                ? '加载智能体…'
-                                : currentAgent.name || '点击选择智能体'}
+                                ? translate('components.steps.storyboard.generate.modal.cde69830')
+                                : currentAgent.name || translate('components.steps.storyboard.generate.modal.19bac36a')}
                             </div>
                             <p className="extract-col__desc">
                               {currentAgent.desc ||
-                                (currentAgent.name ? '暂无描述' : '从列表中选择适合本环节的智能体')}
+                                (currentAgent.name ? translate('components.steps.storyboard.generate.modal.d85f0c79') : translate('components.steps.storyboard.generate.modal.3077fc44'))}
                             </p>
                           </figcaption>
                         </figure>
@@ -540,16 +540,15 @@ export function StoryboardGenerateModal({
                 </div>
               </div>
 
-              undefined
               {source === 'script' ? (
                 <div className="story-gen-figma__col story-gen-figma__col--density">
-                  <div className="story-gen-figma__label">镜头密度</div>
+                  <div className="story-gen-figma__label">{translate('components.steps.storyboard.generate.modal.395f0363')}</div>
                   {!dictLoaded ? (
-                    <p className="story-gen-dict-placeholder">加载中…</p>
+                    <p className="story-gen-dict-placeholder">{translate('components.steps.storyboard.generate.modal.f54539fd')}</p>
                   ) : !shotDensityOptionsResolved.length ? (
-                    <p className="story-gen-dict-placeholder">暂无数据</p>
+                    <p className="story-gen-dict-placeholder">{translate('components.steps.storyboard.generate.modal.89d9ae34')}</p>
                   ) : (
-                    <div className="story-gen-density-list" role="listbox" aria-label="镜头密度">
+                    <div className="story-gen-density-list" role="listbox" aria-label={translate('components.steps.storyboard.generate.modal.395f0363')}>
                       {shotDensityOptionsResolved.map((opt) => (
                         <button
                           key={opt.value}
@@ -572,13 +571,13 @@ export function StoryboardGenerateModal({
                 </div>
               ) : source === 'video' ? (
                 <div className="story-gen-figma__col story-gen-figma__col--video">
-                  <div className="story-gen-figma__label">生视频模型</div>
+                  <div className="story-gen-figma__label">{translate('components.steps.storyboard.generate.modal.7b1529c8')}</div>
                   {!dictLoaded ? (
-                    <p className="story-gen-dict-placeholder">加载中…</p>
+                    <p className="story-gen-dict-placeholder">{translate('components.steps.storyboard.generate.modal.f54539fd')}</p>
                   ) : !videoModelOptionsResolved.length ? (
-                    <p className="story-gen-dict-placeholder">暂无数据</p>
+                    <p className="story-gen-dict-placeholder">{translate('components.steps.storyboard.generate.modal.89d9ae34')}</p>
                   ) : (
-                    <div className="story-gen-vm-grid" role="listbox" aria-label="生视频模型">
+                    <div className="story-gen-vm-grid" role="listbox" aria-label={translate('components.steps.storyboard.generate.modal.7b1529c8')}>
                       {videoModelOptionsResolved.map((m) => (
                         <button
                           key={m.id}
@@ -618,7 +617,7 @@ export function StoryboardGenerateModal({
 
                   <div className="story-gen-video-select-row">
                     <div className="story-gen-video-field story-gen-video-field--select">
-                      <div className="story-gen-video-field__label">比例</div>
+                      <div className="story-gen-video-field__label">{translate('components.steps.storyboard.generate.modal.e0b9174a')}</div>
                       <Select
                         value={selectedAspectRatio}
                         onChange={(v) => setLocalAspectRatio(v)}
@@ -626,12 +625,12 @@ export function StoryboardGenerateModal({
                         {...videoSelectPopupProps}
                         options={aspectRatioOptionsResolved}
                         disabled={!aspectRatioOptionsResolved.length}
-                        notFoundContent="暂无数据"
+                        notFoundContent={translate('components.steps.storyboard.generate.modal.89d9ae34')}
                         size="large"
                       />
                     </div>
                     <div className="story-gen-video-field story-gen-video-field--select">
-                      <div className="story-gen-video-field__label">清晰度</div>
+                      <div className="story-gen-video-field__label">{translate('components.steps.storyboard.generate.modal.fc11012b')}</div>
                       <Select
                         value={selectedResolution}
                         onChange={(v) => setLocalResolution(v)}
@@ -639,12 +638,12 @@ export function StoryboardGenerateModal({
                         {...videoSelectPopupProps}
                         options={resolutionOptionsResolved}
                         disabled={!resolutionOptionsResolved.length}
-                        notFoundContent="暂无数据"
+                        notFoundContent={translate('components.steps.storyboard.generate.modal.89d9ae34')}
                         size="large"
                       />
                     </div>
                     <div className="story-gen-video-field story-gen-video-field--select">
-                      <div className="story-gen-video-field__label">音效</div>
+                      <div className="story-gen-video-field__label">{translate('components.steps.storyboard.generate.modal.a32233bb')}</div>
                       <Select
                         value={selectedSoundEffects}
                         onChange={(v) => setLocalSoundEffects(v)}
@@ -652,7 +651,7 @@ export function StoryboardGenerateModal({
                         {...videoSelectPopupProps}
                         options={soundEffectsOptionsResolved}
                         disabled={!soundEffectsOptionsResolved.length}
-                        notFoundContent="暂无数据"
+                        notFoundContent={translate('components.steps.storyboard.generate.modal.89d9ae34')}
                         size="large"
                       />
                     </div>
@@ -671,7 +670,7 @@ export function StoryboardGenerateModal({
                   className="billing-quote-hint--submit"
                 />
                 <Button className="story-gen-figma__btn-cancel" size="large" onClick={handleCancel}>
-                  <div className="text-gradient">取消</div>
+                  <div className="text-gradient">{translate('components.steps.storyboard.generate.modal.000894d0')}</div>
                 </Button>
                 {mode === 'settings' ? (
                   <Button
@@ -680,8 +679,7 @@ export function StoryboardGenerateModal({
                     className="story-gen-figma__btn-ok"
                     onClick={handleSaveSettings}
                   >
-                    保存设置
-                  </Button>
+                    {translate('components.steps.storyboard.generate.modal.bb6aee5b')}</Button>
                 ) : (
                   <Button
                     type="primary"
@@ -689,8 +687,7 @@ export function StoryboardGenerateModal({
                     className="story-gen-figma__btn-ok"
                     onClick={handleConfirm}
                   >
-                    确定
-                  </Button>
+                    {translate('components.steps.storyboard.generate.modal.276b46df')}</Button>
                 )}
               </div>
             </div>

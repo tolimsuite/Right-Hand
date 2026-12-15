@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Button, InputNumber, Modal } from 'antd'
 import { captureCanvasVideoFrame as captureStudioCanvasVideoFrame } from "@/utils/studio/canvas-video-frame-capture"
@@ -39,6 +40,7 @@ export function StudioCanvasPublicationMediaPicker({
   onSelect: (selection: CanvasPublicationMediaSelection) => void
   video?: CanvasResource | null
 }) {
+  const translate = useTranslation()
   const nodes = useStudioUiStore((state) => state.nodes)
   const [tab, setTab] = useState<'canvas' | 'upload' | 'frame'>('canvas')
   const [seconds, setSeconds] = useState(0)
@@ -53,7 +55,7 @@ export function StudioCanvasPublicationMediaPicker({
   const workingRef = useRef(false)
   const scope = useRef(useStudioUiStore.getState().scopeKey).current
   const identity = useRef(canvasQuoteIdentity()).current
-  const label = type === 'VIDEO' ? '视频' : '封面'
+  const label = type === 'VIDEO' ? translate('components.studio.shell.studio.canvas.publication.media.picker.f0387568') : translate('components.studio.shell.studio.canvas.publication.media.picker.f164239b')
   const candidates = canvasPublicationMediaNodes(nodes, type)
   const current = () =>
     activeRef.current &&
@@ -79,12 +81,12 @@ export function StudioCanvasPublicationMediaPicker({
         !selection.resource.resourceId ||
         !selection.resource.resourceUrl
       ) {
-        throw new Error(`没有返回有效的${label}素材，请重新选择`)
+        throw new Error(translate('components.studio.shell.studio.canvas.publication.media.picker.2a333f5a', { p0: (label) ?? '' }))
       }
       onSelect(selection)
     } catch (error) {
       if (current())
-        setError(apiErrorMessage(error, `${label}准备失败，请重试`))
+        setError(apiErrorMessage(error, translate('components.studio.shell.studio.canvas.publication.media.picker.1fb3883b', { p0: (label) ?? '' })))
     } finally {
       workingRef.current = false
       if (current()) setWorking(false)
@@ -96,14 +98,14 @@ export function StudioCanvasPublicationMediaPicker({
     event.target.value = ''
     if (!file || workingRef.current) return
     if (!file.type.startsWith(type === 'VIDEO' ? 'video/' : 'image/')) {
-      setError(`请选择${type === 'VIDEO' ? '视频' : '图片'}文件`)
+      setError(translate('components.studio.shell.studio.canvas.publication.media.picker.febb3137', { p0: (type === 'VIDEO' ? translate('components.studio.shell.studio.canvas.publication.media.picker.f0387568') : translate('components.studio.shell.studio.canvas.publication.media.picker.1f7ddfb7')) ?? '' }))
       return
     }
     await run(async () => {
       const config = await loadPublicConfig()
       const check = checkFileAgainstUploadLimits(file, config?.upload ?? null)
       if (!check.ok) throw new Error(check.message)
-      if (!current()) throw new Error('画布已切换，请重新选择')
+      if (!current()) throw new Error(translate('components.studio.shell.studio.canvas.publication.media.picker.2e2843f5'))
       return { resource: await runtime.uploadResource(file, type) }
     })
   }
@@ -111,7 +113,7 @@ export function StudioCanvasPublicationMediaPicker({
   return (
     <Modal
       open
-      title={`选择作品${label}`}
+      title={translate('components.studio.shell.studio.canvas.publication.media.picker.71f46ec6', { p0: (label) ?? '' })}
       width={620}
       centered
       destroyOnHidden
@@ -126,7 +128,7 @@ export function StudioCanvasPublicationMediaPicker({
       <div
         className="studio-publication-picker__tabs"
         role="tablist"
-        aria-label={`${label}来源`}
+        aria-label={translate('components.studio.shell.studio.canvas.publication.media.picker.14af07ec', { p0: (label) ?? '' })}
       >
         {tabs.map((value) => (
           <button
@@ -171,10 +173,10 @@ export function StudioCanvasPublicationMediaPicker({
             }}
           >
             {value === 'canvas'
-              ? '从当前画布选择'
+              ? translate('components.studio.shell.studio.canvas.publication.media.picker.9ee3843f')
               : value === 'upload'
-                ? '自定义上传'
-                : '从作品视频截帧'}
+                ? translate('components.studio.shell.studio.canvas.publication.media.picker.8bf3f6b3')
+                : translate('components.studio.shell.studio.canvas.publication.media.picker.0608087d')}
           </button>
         ))}
       </div>
@@ -187,8 +189,7 @@ export function StudioCanvasPublicationMediaPicker({
         {tab === 'canvas' ? (
           <>
             <p className="studio-publication__hint">
-              选择当前画布中已完成的{type === 'VIDEO' ? '视频' : '图片'}。
-            </p>
+              {translate('components.studio.shell.studio.canvas.publication.media.picker.9575d577', { p0: (type === 'VIDEO' ? translate('components.studio.shell.studio.canvas.publication.media.picker.f0387568') : translate('components.studio.shell.studio.canvas.publication.media.picker.1f7ddfb7')) ?? '' })}</p>
             {candidates.length ? (
               <div className="studio-publication-picker__grid">
                 {candidates.map((node) => (
@@ -197,7 +198,7 @@ export function StudioCanvasPublicationMediaPicker({
                       type="button"
                       className="studio-publication-picker__item"
                       disabled={working}
-                      aria-label={`选择${label}：${node.data.title}`}
+                      aria-label={translate('components.studio.shell.studio.canvas.publication.media.picker.b6fbaa47', { p0: (label) ?? '', p1: (node.data.title) ?? '' })}
                       onClick={() =>
                         void run(async () => {
                           const sourceKey = canvasPublicationSourceKey(node)
@@ -220,7 +221,7 @@ export function StudioCanvasPublicationMediaPicker({
                               { isCurrent },
                             )
                           if (!isCurrent())
-                            throw new Error('源素材已变化，请重新选择')
+                            throw new Error(translate('components.studio.shell.studio.canvas.publication.media.picker.ed0ffa60'))
                           return { resource, nodeId: node.id, sourceKey }
                         })
                       }
@@ -235,24 +236,21 @@ export function StudioCanvasPublicationMediaPicker({
                       ) : (
                         <img src={node.data.mediaUrl} alt="" loading="lazy" />
                       )}
-                      <span>{node.data.title || `未命名${label}`}</span>
+                      <span>{node.data.title || translate('components.studio.shell.studio.canvas.publication.media.picker.2c8382e5', { p0: (label) ?? '' })}</span>
                     </button>
                   </StudioCanvasTooltip>
                 ))}
               </div>
             ) : (
               <div className="studio-publication-picker__empty">
-                当前画布还没有可用的{type === 'VIDEO' ? '视频' : '图片'}
-                ，可以切换到自定义上传。
-              </div>
+                {translate('components.studio.shell.studio.canvas.publication.media.picker.6a6aab06', { p0: (type === 'VIDEO' ? translate('components.studio.shell.studio.canvas.publication.media.picker.f0387568') : translate('components.studio.shell.studio.canvas.publication.media.picker.1f7ddfb7')) ?? '' })}</div>
             )}
           </>
         ) : tab === 'frame' && video ? (
           <div className="studio-publication-picker__upload">
-            <p>选择作品视频中的指定时间，截取原始画面作为封面。</p>
+            <p>{translate('components.studio.shell.studio.canvas.publication.media.picker.d7972ef1')}</p>
             <label>
-              截帧时间（秒）
-              <InputNumber
+              {translate('components.studio.shell.studio.canvas.publication.media.picker.79afc341')}<InputNumber
                 min={0}
                 step={0.1}
                 value={seconds}
@@ -268,7 +266,7 @@ export function StudioCanvasPublicationMediaPicker({
                   const blob = await fetchCanvasPublicationFile(
                     video.resourceUrl,
                   )
-                  if (!current()) throw new Error('画布已切换')
+                  if (!current()) throw new Error(translate('components.studio.shell.studio.canvas.publication.media.picker.922b1598'))
                   const source = URL.createObjectURL(blob)
                   try {
                     const file = await captureStudioCanvasVideoFrame(
@@ -276,7 +274,7 @@ export function StudioCanvasPublicationMediaPicker({
                       seconds,
                       'publication-cover.png',
                     )
-                    if (!current()) throw new Error('画布已切换')
+                    if (!current()) throw new Error(translate('components.studio.shell.studio.canvas.publication.media.picker.922b1598'))
                     return {
                       resource: await runtime.uploadResource(file, 'IMAGE'),
                     }
@@ -286,22 +284,19 @@ export function StudioCanvasPublicationMediaPicker({
                 })
               }
             >
-              截取并使用封面
-            </Button>
+              {translate('components.studio.shell.studio.canvas.publication.media.picker.948f5faf')}</Button>
           </div>
         ) : (
           <div className="studio-publication-picker__upload">
             <UploadOutlined aria-hidden />
             <p>
-              从设备上传{type === 'VIDEO' ? '视频' : '图片'}作为作品{label}
-            </p>
+              {translate('components.studio.shell.studio.canvas.publication.media.picker.3a66b4cb', { p0: (type === 'VIDEO' ? translate('components.studio.shell.studio.canvas.publication.media.picker.f0387568') : translate('components.studio.shell.studio.canvas.publication.media.picker.1f7ddfb7')) ?? '', p1: (label) ?? '' })}</p>
             <Button
               disabled={working}
               loading={working}
               onClick={() => inputRef.current?.click()}
             >
-              选择{type === 'VIDEO' ? '视频' : '图片'}文件
-            </Button>
+              {translate('components.studio.shell.studio.canvas.publication.media.picker.574ee5a1', { p0: (type === 'VIDEO' ? translate('components.studio.shell.studio.canvas.publication.media.picker.f0387568') : translate('components.studio.shell.studio.canvas.publication.media.picker.1f7ddfb7')) ?? '' })}</Button>
             <input
               ref={inputRef}
               type="file"
@@ -314,8 +309,7 @@ export function StudioCanvasPublicationMediaPicker({
       </div>
       {working && (
         <p role="status" className="studio-publication__hint">
-          正在准备{label}，请稍候…
-        </p>
+          {translate('components.studio.shell.studio.canvas.publication.media.picker.a1a2f0a0', { p0: (label) ?? '' })}</p>
       )}
       {error && (
         <p role="alert" className="studio-publication__error">

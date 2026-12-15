@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { Modal } from 'antd'
 import { StudioIconGlyph } from '@/components/studio/theme/studio-icon-glyph'
@@ -28,6 +29,7 @@ export function StudioPersonalSkillManager({
   onClose: () => void
   onChanged: () => void
 }) {
+  useTranslation()
   const closeRequestRef = useRef<(() => void) | null>(null)
   return (
     <Modal
@@ -60,6 +62,7 @@ function PersonalSkillWorkspace({
 }: Omit<Parameters<typeof StudioPersonalSkillManager>[0], 'open'> & {
   closeRequestRef: { current: (() => void) | null }
 }) {
+  const translate = useTranslation()
   const [modal, modalContext] = Modal.useModal()
   const [items, setItems] = useState<CanvasPersonalSkill[]>([])
   const [page, setPage] = useState(1),
@@ -110,10 +113,10 @@ function PersonalSkillWorkspace({
     leaveDialog.current = new Promise<boolean>((resolve) => {
       leaveResolver.current = resolve
       modal.confirm({
-        title: '保留未保存的修改？',
-        content: '当前 Skill 有未保存修改。继续会放弃这些修改。',
-        okText: '放弃修改',
-        cancelText: '继续编辑',
+        title: translate('components.studio.skills.studio.personal.skill.manager.4b97acfa'),
+        content: translate('components.studio.skills.studio.personal.skill.manager.a31bb689'),
+        okText: translate('components.studio.skills.studio.personal.skill.manager.9cfe40f3'),
+        cancelText: translate('components.studio.skills.studio.personal.skill.manager.163d0d0c'),
         centered: true,
         className: 'create-flow-modal',
         getContainer: () => document.querySelector<HTMLElement>('.canvas-workspace') || document.body,
@@ -153,19 +156,19 @@ function PersonalSkillWorkspace({
         if (active) setAllowPublic(result.allowUserPublicSkills)
       })
       .catch((cause) => {
-        if (active) setPolicyError(apiErrorMessage(cause, '公开配置读取失败，暂不能公开'))
+        if (active) setPolicyError(apiErrorMessage(cause, translate('components.studio.skills.studio.personal.skill.manager.f155293a')))
       })
     void canvasUserModelList({ modelType: 'text' })
       .then((result) => {
         if (active) setModels(result)
       })
       .catch((cause) => {
-        if (active) setNotice('模型目录读取失败，原配置保留：' + apiErrorMessage(cause))
+        if (active) setNotice(translate('components.studio.skills.studio.personal.skill.manager.31206d6c', { p0: apiErrorMessage(cause) }))
       })
     return () => {
       active = false
     }
-  }, [])
+  }, [translate])
   useEffect(() => {
     let active = true
     setListLoading(true)
@@ -178,7 +181,7 @@ function PersonalSkillWorkspace({
         }
       })
       .catch((cause) => {
-        if (active) setError(apiErrorMessage(cause, '我的 Skill 读取失败'))
+        if (active) setError(apiErrorMessage(cause, translate('components.studio.skills.studio.personal.skill.manager.4652a6dc')))
       })
       .finally(() => {
         if (active) setListLoading(false)
@@ -186,7 +189,7 @@ function PersonalSkillWorkspace({
     return () => {
       active = false
     }
-  }, [page, keyword])
+  }, [page, keyword, translate])
 
   const refresh = async (resetIdentity = false) => {
     const result = await api.personalSkillList(page, keyword)
@@ -242,9 +245,9 @@ function PersonalSkillWorkspace({
       setPublishedDraft(false)
       setTab('files')
       if (baseVersionId && body.baseVersionId !== baseVersionId)
-        setNotice('已载入服务端现有编辑草稿；该草稿优先于所选基础版本，未覆盖已有草稿。')
+        setNotice(translate('components.studio.skills.studio.personal.skill.manager.0713af5d'))
     } catch (cause) {
-      if (alive.current) setError(apiErrorMessage(cause, '草稿读取失败'))
+      if (alive.current) setError(apiErrorMessage(cause, translate('components.studio.skills.studio.personal.skill.manager.aaa5c08c')))
     } finally {
       lock.current = false
       if (alive.current) setBusy(false)
@@ -259,7 +262,7 @@ function PersonalSkillWorkspace({
     try {
       await work()
     } catch (cause) {
-      if (alive.current) setError(apiErrorMessage(cause, '操作失败；编辑内容已保留'))
+      if (alive.current) setError(apiErrorMessage(cause, translate('components.studio.skills.studio.personal.skill.manager.257bfbf8')))
     } finally {
       lock.current = false
       if (alive.current) setBusy(false)
@@ -272,7 +275,7 @@ function PersonalSkillWorkspace({
     try {
       await refresh(resetIdentity)
     } catch (cause) {
-      if (alive.current) setError('操作已成功，列表刷新失败，请重新读取：' + apiErrorMessage(cause))
+      if (alive.current) setError(translate('components.studio.skills.studio.personal.skill.manager.c5a05205', { p0: apiErrorMessage(cause) }))
     }
   }
   const save = () =>
@@ -288,7 +291,7 @@ function PersonalSkillWorkspace({
       setDraft(next)
       setBaseline(JSON.stringify(skillDraftPayload(next)))
       setValidation(null)
-      await committed('草稿已保存，当前正式版本和在途运行保持原版本。')
+      await committed(translate('components.studio.skills.studio.personal.skill.manager.c40da7a7'))
     })
   const validate = () =>
     run(async () => {
@@ -317,7 +320,7 @@ function PersonalSkillWorkspace({
       setPublishedDraft(true)
       setVersionCode('')
       setTab('versions')
-      await committed('正式版本已发布，请在版本列表中启用；发布不会自动公开。')
+      await committed(translate('components.studio.skills.studio.personal.skill.manager.629e6429'))
       try {
         const [result, body] = await Promise.all([
           api.personalSkillVersions(selected.id),
@@ -336,7 +339,7 @@ function PersonalSkillWorkspace({
       } catch (cause) {
         if (alive.current)
           setError(
-            '版本已发布，编辑草稿读取失败；请重新选择 Skill 后继续：' + apiErrorMessage(cause)
+            translate('components.studio.skills.studio.personal.skill.manager.fe843afc', { p0: apiErrorMessage(cause) })
           )
       }
     })
@@ -346,7 +349,7 @@ function PersonalSkillWorkspace({
       await api.personalSkillActivate(selected.id, versionId, selected.currentVersionId || null)
       if (alive.current)
         setSelected((current) => (current ? { ...current, currentVersionId: versionId } : current))
-      await committed('启用版本已切换，新运行使用该版本；已受理运行继续使用固定版本。')
+      await committed(translate('components.studio.skills.studio.personal.skill.manager.decd98c9'))
     })
   const saveIdentity = () =>
     run(async () => {
@@ -364,7 +367,7 @@ function PersonalSkillWorkspace({
         setSelected((current) => (current ? { ...current, ...identity } : current))
         setDisk('KEEP')
       }
-      await committed('Skill 设置已保存。', true)
+      await committed(translate('components.studio.skills.studio.personal.skill.manager.ff165879'), true)
     })
   const cover = (file: File | undefined) =>
     run(async () => {
@@ -374,41 +377,41 @@ function PersonalSkillWorkspace({
         !file.size ||
         file.size > 20 * 1024 * 1024
       )
-        throw new Error('请选择 20 MiB 以内的 JPG、PNG、GIF、BMP 或 WebP 图片')
+        throw new Error(translate('components.studio.skills.studio.personal.skill.manager.bead9131'))
       const result = await api.personalSkillCover(selected.id, file)
       if (alive.current)
         setSelected((current) => (current ? { ...current, iconUrl: result.url } : current))
       if (alive.current) {
-        setNotice('封面已上传并绑定，公开时仍会校验完整包和权限。')
+        setNotice(translate('components.studio.skills.studio.personal.skill.manager.55af6793'))
         onChanged()
       }
     })
   const publishReason = busy
-    ? '正在处理，请稍候'
+    ? translate('components.studio.skills.studio.personal.skill.manager.c108da88')
     : publishedDraft
-      ? '此草稿已发布，请重新读取编辑草稿'
+      ? translate('components.studio.skills.studio.personal.skill.manager.7db8fe87')
       : !draft?.draftId
-        ? '请先保存草稿'
+        ? translate('components.studio.skills.studio.personal.skill.manager.6930a3a8')
         : dirty
-          ? '请保存修改后再发布'
+          ? translate('components.studio.skills.studio.personal.skill.manager.fca53725')
           : !versionCode.trim()
-            ? '请填写新版本号，例如 1.0.1'
+            ? translate('components.studio.skills.studio.personal.skill.manager.8bf20441')
             : undefined
   return (
-    <section className="studio-personal-skill" aria-label="我的 Skill" aria-busy={busy}>
+    <section className="studio-personal-skill" aria-label={translate('components.studio.skills.studio.personal.skill.manager.30eb2844')} aria-busy={busy}>
       {modalContext}
       <header className="studio-personal-skill__header">
         <div>
           <StudioIconGlyph name="skill" />
           <span>
-            <strong>我的 Skill</strong>
-            <small>将创作经验整理成可复用的方法</small>
+            <strong>{translate('components.studio.skills.studio.personal.skill.manager.30eb2844')}</strong>
+            <small>{translate('components.studio.skills.studio.personal.skill.manager.8dd15f5b')}</small>
           </span>
         </div>
-        <StudioCanvasTooltip title="关闭我的 Skill">
+        <StudioCanvasTooltip title={translate('components.studio.skills.studio.personal.skill.manager.5c9af73e')}>
           <button
             type="button"
-            aria-label="关闭我的 Skill"
+            aria-label={translate('components.studio.skills.studio.personal.skill.manager.5c9af73e')}
             disabled={busy}
             onClick={() => void close()}
           >
@@ -428,16 +431,15 @@ function PersonalSkillWorkspace({
             }}
           >
             <input
-              aria-label="搜索我的 Skill"
+              aria-label={translate('components.studio.skills.studio.personal.skill.manager.a85cba7a')}
               disabled={busy}
               value={query}
               maxLength={100}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="搜索名称或编码"
+              placeholder={translate('components.studio.skills.studio.personal.skill.manager.99d643a4')}
             />
-            <button type="submit" disabled={busy} aria-label="搜索">
-              搜索
-            </button>
+            <button type="submit" disabled={busy} aria-label={translate('components.studio.skills.studio.personal.skill.manager.acb60e60')}>
+              {translate('components.studio.skills.studio.personal.skill.manager.acb60e60')}</button>
           </form>
           <div className="studio-personal-skill__list" aria-busy={listLoading}>
             {items.map((item) => (
@@ -452,17 +454,17 @@ function PersonalSkillWorkspace({
                 <span>
                   <strong>{item.name}</strong>
                   <small>
-                    {item.visibility === 'PUBLIC' ? '公开' : '仅自己可见'} ·{' '}
+                    {item.visibility === 'PUBLIC' ? translate('components.studio.skills.studio.personal.skill.manager.5117dd00') : translate('components.studio.skills.studio.personal.skill.manager.e91b8fd8')} ·{' '}
                     {item.status === '1'
-                      ? '已停用'
+                      ? translate('components.studio.skills.studio.personal.skill.manager.8c418d6e')
                       : item.currentVersionId
-                        ? '有启用版本'
-                        : '待发布启用'}
+                        ? translate('components.studio.skills.studio.personal.skill.manager.184f2aa7')
+                        : translate('components.studio.skills.studio.personal.skill.manager.4533c86c')}
                   </small>
                 </span>
               </button>
             ))}
-            {!items.length && !listLoading ? <p>尚无 Skill，可从智能体对话中创建。</p> : null}
+            {!items.length && !listLoading ? <p>{translate('components.studio.skills.studio.personal.skill.manager.59847b77')}</p> : null}
           </div>
           <div className="studio-skill-pagination">
             <button
@@ -470,8 +472,7 @@ function PersonalSkillWorkspace({
               disabled={page <= 1 || busy}
               onClick={() => setPage((value) => value - 1)}
             >
-              上一页
-            </button>
+              {translate('components.studio.skills.studio.personal.skill.manager.544854cc')}</button>
             <span>
               {page} / {Math.max(1, Math.ceil(total / 50))}
             </span>
@@ -480,8 +481,7 @@ function PersonalSkillWorkspace({
               disabled={page * 50 >= total || busy}
               onClick={() => setPage((value) => value + 1)}
             >
-              下一页
-            </button>
+              {translate('components.studio.skills.studio.personal.skill.manager.439369da')}</button>
           </div>
         </aside>
         <main className="studio-personal-skill__main">
@@ -490,8 +490,7 @@ function PersonalSkillWorkspace({
               <p role="alert">
                 {error}
                 <button type="button" disabled={busy} onClick={() => void run(refresh)}>
-                  重新读取列表
-                </button>
+                  {translate('components.studio.skills.studio.personal.skill.manager.62cce2c8')}</button>
               </p>
             ) : null}
             {notice ? <p>{notice}</p> : null}
@@ -502,15 +501,15 @@ function PersonalSkillWorkspace({
                 <div>
                   <h2>{selected.name}</h2>
                   <small>
-                    {selected.skillCode} · {dirty ? '有未保存修改' : '草稿已同步'}
+                    {selected.skillCode} · {dirty ? translate('components.studio.skills.studio.personal.skill.manager.05d15841') : translate('components.studio.skills.studio.personal.skill.manager.d137e1fd')}
                   </small>
                 </div>
-                <div className="studio-skill-tabs" role="tablist" aria-label="维护内容">
+                <div className="studio-skill-tabs" role="tablist" aria-label={translate('components.studio.skills.studio.personal.skill.manager.11f81363')}>
                   {(
                     [
-                      ['files', '文件'],
-                      ['versions', '版本'],
-                      ['identity', '展示与公开']
+                      ['files', translate('components.studio.skills.studio.personal.skill.manager.116cc26f')],
+                      ['versions', translate('components.studio.skills.studio.personal.skill.manager.11463c0d')],
+                      ['identity', translate('components.studio.skills.studio.personal.skill.manager.7fef6aa6')]
                     ] as const
                   ).map(([key, label]) => (
                     <button
@@ -538,14 +537,14 @@ function PersonalSkillWorkspace({
                 />
               ) : tab === 'versions' ? (
                 <div className="studio-skill-versions">
-                  <p>发布保存正式版本，启用决定下一次运行。当前任务不会被版本切换替换。</p>
+                  <p>{translate('components.studio.skills.studio.personal.skill.manager.c9647003')}</p>
                   {versions.map((version) => (
                     <article key={version.id}>
                       <span>
                         <strong>{version.versionCode}</strong>
                         <small>
                           {['PRIVATE', 'PUBLISHED'].includes(version.publishStatus || '')
-                            ? '正式版本'
+                            ? translate('components.studio.skills.studio.personal.skill.manager.c49bd5c6')
                             : version.publishStatus}{' '}
                           · {version.packageDigest?.slice(0, 16)}
                         </small>
@@ -555,8 +554,7 @@ function PersonalSkillWorkspace({
                         disabled={busy}
                         onClick={() => void choose(selected, version.id)}
                       >
-                        从此版本编辑
-                      </button>
+                        {translate('components.studio.skills.studio.personal.skill.manager.1eee212e')}</button>
                       <button
                         type="button"
                         disabled={
@@ -564,7 +562,7 @@ function PersonalSkillWorkspace({
                         }
                         onClick={() => void activate(version.id)}
                       >
-                        {selected.currentVersionId === version.id ? '当前启用' : '启用此版本'}
+                        {selected.currentVersionId === version.id ? translate('components.studio.skills.studio.personal.skill.manager.39dc5695') : translate('components.studio.skills.studio.personal.skill.manager.5fd57350')}
                       </button>
                     </article>
                   ))}
@@ -586,8 +584,7 @@ function PersonalSkillWorkspace({
                         })
                       }
                     >
-                      上一页
-                    </button>
+                      {translate('components.studio.skills.studio.personal.skill.manager.544854cc')}</button>
                     <span>{versionPage}</span>
                     <button
                       type="button"
@@ -606,23 +603,21 @@ function PersonalSkillWorkspace({
                         })
                       }
                     >
-                      下一页
-                    </button>
+                      {translate('components.studio.skills.studio.personal.skill.manager.439369da')}</button>
                   </div>
                 </div>
               ) : (
                 <div className="studio-skill-identity">
                   <div className="studio-skill-cover">
                     {selected.iconUrl ? (
-                      <img src={selected.iconUrl} alt={`${selected.name}封面`} />
+                      <img src={selected.iconUrl} alt={translate('components.studio.skills.studio.personal.skill.manager.34605450', { p0: (selected.name) ?? '' })} />
                     ) : (
                       <StudioIconGlyph name="skill" />
                     )}
                     <label>
-                      上传封面
-                      <input
+                      {translate('components.studio.skills.studio.personal.skill.manager.34bfd127')}<input
                         type="file"
-                        aria-label="上传 Skill 封面"
+                        aria-label={translate('components.studio.skills.studio.personal.skill.manager.b4cb347f')}
                         accept="image/png,image/jpeg,image/gif,image/bmp,image/webp"
                         disabled={busy}
                         onChange={(event) => {
@@ -632,11 +627,10 @@ function PersonalSkillWorkspace({
                         }}
                       />
                     </label>
-                    <small>真实图片，最大 20 MiB；公开前必须上传封面。</small>
+                    <small>{translate('components.studio.skills.studio.personal.skill.manager.2de7e534')}</small>
                   </div>
                   <label>
-                    中文名称
-                    <input
+                    {translate('components.studio.skills.studio.personal.skill.manager.b494d65d')}<input
                       disabled={busy}
                       value={identity.name}
                       maxLength={100}
@@ -649,8 +643,7 @@ function PersonalSkillWorkspace({
                     />
                   </label>
                   <label>
-                    介绍
-                    <textarea
+                    {translate('components.studio.skills.studio.personal.skill.manager.9896e1c3')}<textarea
                       disabled={busy}
                       value={identity.description}
                       maxLength={1000}
@@ -664,24 +657,24 @@ function PersonalSkillWorkspace({
                   </label>
                   <label className="studio-skill-switch">
                     <span>
-                      <strong>公开 Skill</strong>
+                      <strong>{translate('components.studio.skills.studio.personal.skill.manager.88106437')}</strong>
                       <small>
                         {policyError ||
                           (allowPublic
-                            ? '公开正式内容供其他用户调用，依赖和资源仍须通过权限校验。'
-                            : '平台目前未开放新的用户公开；已有公开项可以转为私有。')}
+                            ? translate('components.studio.skills.studio.personal.skill.manager.e44cda8f')
+                            : translate('components.studio.skills.studio.personal.skill.manager.bdccdbdd'))}
                       </small>
                     </span>
                     <StudioCanvasTooltip
                       title={
                         !allowPublic && identity.visibility !== 'PUBLIC'
-                          ? '平台暂未开放用户公开'
-                          : '仅变更公开状态，不自动发布或启用版本'
+                          ? translate('components.studio.skills.studio.personal.skill.manager.2677949c')
+                          : translate('components.studio.skills.studio.personal.skill.manager.163badba')
                       }
                     >
                       <input
                         type="checkbox"
-                        aria-label="公开 Skill"
+                        aria-label={translate('components.studio.skills.studio.personal.skill.manager.88106437')}
                         disabled={busy || (!allowPublic && identity.visibility !== 'PUBLIC')}
                         checked={identity.visibility === 'PUBLIC'}
                         onChange={(event) => {
@@ -696,12 +689,12 @@ function PersonalSkillWorkspace({
                   </label>
                   <label className="studio-skill-switch">
                     <span>
-                      <strong>启用 Skill</strong>
-                      <small>停用前服务端检查有效依赖；有启用版本才可执行。</small>
+                      <strong>{translate('components.studio.skills.studio.personal.skill.manager.d7ecca68')}</strong>
+                      <small>{translate('components.studio.skills.studio.personal.skill.manager.50ad2abc')}</small>
                     </span>
                     <input
                       type="checkbox"
-                      aria-label="启用 Skill"
+                      aria-label={translate('components.studio.skills.studio.personal.skill.manager.d7ecca68')}
                       disabled={busy}
                       checked={identity.status === '0'}
                       onChange={(event) =>
@@ -714,25 +707,24 @@ function PersonalSkillWorkspace({
                   </label>
                   {identity.visibility === 'PUBLIC' ? (
                     <label>
-                      公开包落盘设置
-                      <StudioCanvasDropdownPopover
-                        ariaLabel="公开包落盘设置"
+                      {translate('components.studio.skills.studio.personal.skill.manager.bfc60274')}<StudioCanvasDropdownPopover
+                        ariaLabel={translate('components.studio.skills.studio.personal.skill.manager.bfc60274')}
                         open={diskOpen && !busy}
                         onOpenChange={setDiskOpen}
                         items={[
-                          { key: 'KEEP', label: '保持服务端当前设置' },
-                          { key: 'ON', label: '允许缓存落盘' },
-                          { key: 'OFF', label: '关闭缓存落盘' }
+                          { key: 'KEEP', label: translate('components.studio.skills.studio.personal.skill.manager.2bca3af3') },
+                          { key: 'ON', label: translate('components.studio.skills.studio.personal.skill.manager.e0d53959') },
+                          { key: 'OFF', label: translate('components.studio.skills.studio.personal.skill.manager.b8639a1a') }
                         ].map((item) => ({ ...item, disabled: busy }))}
                         activeKey={disk}
                         onSelect={setDisk}
                         trigger={
-                          <button type="button" aria-label="公开包落盘设置" disabled={busy}>
+                          <button type="button" aria-label={translate('components.studio.skills.studio.personal.skill.manager.bfc60274')} disabled={busy}>
                             {disk === 'KEEP'
-                              ? '保持服务端当前设置'
+                              ? translate('components.studio.skills.studio.personal.skill.manager.2bca3af3')
                               : disk === 'ON'
-                                ? '允许缓存落盘'
-                                : '关闭缓存落盘'}
+                                ? translate('components.studio.skills.studio.personal.skill.manager.e0d53959')
+                                : translate('components.studio.skills.studio.personal.skill.manager.b8639a1a')}
                           </button>
                         }
                       />
@@ -744,17 +736,16 @@ function PersonalSkillWorkspace({
                     disabled={busy || !identityDirty || !identity.name.trim()}
                     onClick={() => void saveIdentity()}
                   >
-                    保存展示与公开设置
-                  </button>
+                    {translate('components.studio.skills.studio.personal.skill.manager.9115193d')}</button>
                 </div>
               )}
               {validation ? (
                 <div className="studio-skill-validation" role="status">
-                  <strong>{validation.valid ? '包校验通过' : '请先修正包内容'}</strong>
+                  <strong>{validation.valid ? translate('components.studio.skills.studio.personal.skill.manager.ce3ea3d2') : translate('components.studio.skills.studio.personal.skill.manager.0f4398aa')}</strong>
                   {[...(validation.errors || []), ...(validation.warnings || [])].map(
                     (issue, i) => (
                       <p key={i}>
-                        {issue.field}：{issue.message}
+                        {translate('components.studio.skills.studio.personal.skill.manager.376c2438', { p0: issue.field, p1: issue.message })}
                       </p>
                     )
                   )}
@@ -764,40 +755,36 @@ function PersonalSkillWorkspace({
                 <footer className="studio-skill-actions">
                   <span className="studio-skill-actions__hint">
                     {busy
-                      ? '正在处理…'
+                      ? translate('components.studio.skills.studio.personal.skill.manager.832b3c0a')
                       : publishedDraft
-                        ? '草稿已发布，请重新选择 Skill 后继续编辑'
-                        : '保存草稿不会替换正式版本'}
+                        ? translate('components.studio.skills.studio.personal.skill.manager.5199b3cd')
+                        : translate('components.studio.skills.studio.personal.skill.manager.10aa2d79')}
                   </span>
                   <button type="button" disabled={busy} onClick={() => void validate()}>
-                    校验
-                  </button>
+                    {translate('components.studio.skills.studio.personal.skill.manager.cb97fcaf')}</button>
                   <button
                     type="button"
                     className="studio-skill-primary"
                     disabled={busy || publishedDraft || !dirty}
                     onClick={() => void save()}
                   >
-                    保存草稿
-                  </button>
+                    {translate('components.studio.skills.studio.personal.skill.manager.f911bc57')}</button>
                   <label>
-                    版本号
-                    <input
-                      aria-label="发布版本号"
+                    {translate('components.studio.skills.studio.personal.skill.manager.410ff372')}<input
+                      aria-label={translate('components.studio.skills.studio.personal.skill.manager.753d211d')}
                       disabled={busy}
                       placeholder="1.0.1"
                       value={versionCode}
                       onChange={(event) => setVersionCode(event.target.value)}
                     />
                   </label>
-                  <StudioCanvasTooltip title={publishReason || '发布新的正式版本，随后可手动启用'}>
+                  <StudioCanvasTooltip title={publishReason || translate('components.studio.skills.studio.personal.skill.manager.c5e9aac8')}>
                     <button
                       type="button"
                       disabled={busy || Boolean(publishReason)}
                       onClick={() => void publish()}
                     >
-                      发布版本
-                    </button>
+                      {translate('components.studio.skills.studio.personal.skill.manager.94eb90f4')}</button>
                   </StudioCanvasTooltip>
                 </footer>
               ) : null}
@@ -805,9 +792,9 @@ function PersonalSkillWorkspace({
           ) : (
             <div className="studio-skill-welcome">
               <StudioIconGlyph name="skill" />
-              <h2>维护你的创作方法</h2>
-              <p>选择左侧的 Skill，编辑文件、管理版本与公开设置。</p>
-              <small>新建与导入请从智能体对话面板的 Skill「创建」入口开始。</small>
+              <h2>{translate('components.studio.skills.studio.personal.skill.manager.28e3e8c1')}</h2>
+              <p>{translate('components.studio.skills.studio.personal.skill.manager.b63916a7')}</p>
+              <small>{translate('components.studio.skills.studio.personal.skill.manager.e61b1888')}</small>
             </div>
           )}
         </main>

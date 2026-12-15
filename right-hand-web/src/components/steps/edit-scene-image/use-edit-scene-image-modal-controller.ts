@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useRouteLike } from '@/hooks/use-route-like'
 import { useRef } from 'react'
 import type { HorizontalScrollTabBarHandle } from '@/components/share/feedback/horizontal-scroll-tab-bar'
@@ -48,6 +49,7 @@ export type { EditSceneImageControllerExtras }
 export function useEditSceneImageModalController(
   rawProps: EditSceneImageModalProps
 ): EditSceneImageModalCtx & EditSceneImageControllerExtras {
+  const translate = useTranslation()
   const props: ResolvedEditSceneImageModalProps = {
     ...rawProps,
     imageType: rawProps.imageType ?? 'scene',
@@ -113,14 +115,14 @@ export function useEditSceneImageModalController(
 
   const upscaleUiPhase = useMirrored<'idle' | 'running' | 'failed'>('idle')
   const upscaleTargetKey = useMirrored('')
-  const upscaleProgressText = useMirrored('高清处理中…')
+  const upscaleProgressText = useMirrored(translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.0970b0f4'))
   const upscaleFailedMessage = useMirrored('')
   const upscaleContext = useRef<SceneModalUpscaleContext | null>(null)
   const canvasOverlayTaskKind = useMirrored<import('@/stores/canvas/creation').SceneModalSseTaskKind | null>(null)
 
   const isSceneSplitting = useMirrored(false)
   const sceneSplitTargetKey = useMirrored('')
-  const sceneSplitProgressText = useMirrored('正在拆分四宫格…')
+  const sceneSplitProgressText = useMirrored(translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.6f5d032a'))
 
   const leftPanelLoading = useMirrored(false)
   const rightPanelLoading = useMirrored(false)
@@ -152,11 +154,11 @@ export function useEditSceneImageModalController(
   }
 
   const addImageButtonLabel = () =>
-    propsRef.current.imageType === 'scene' ? '添加场景图' : '添加形态图'
+    propsRef.current.imageType === 'scene' ? translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.61bbe394') : translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.2b897617')
 
   function getImageTitleFallback(index: number): string {
     const n = index + 1
-    return propsRef.current.imageType === 'scene' ? `场景图${n}` : `形态图${n}`
+    return propsRef.current.imageType === 'scene' ? translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.697a70dd', { p0: (n) ?? '' }) : translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.10a20fe6', { p0: (n) ?? '' })
   }
 
   const isSceneEditMode = () => propsRef.current.imageType === 'scene'
@@ -229,7 +231,7 @@ export function useEditSceneImageModalController(
     if (!url) return
     openImagePreviewModal({
       url,
-      title: img?.title || '预览'
+      title: img?.title || translate('components.steps.edit.scene.image.use.edit.scene.image.modal.controller.16a0a9b0')
     })
   }
 

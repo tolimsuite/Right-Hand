@@ -1,5 +1,6 @@
+import { translate as translateGlobal } from '@/locales'
 import type { ModalImageGenSessionTab } from '@/utils/storyboard-image-modal-gen-session'
-import { STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE } from './types'
+import { STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY } from './types'
 
 export function isModalOverlaySessionTab(tab?: ModalImageGenSessionTab): boolean {
   return tab === 'upscale' || tab === 'multiangle' || tab === 'ninegrid'
@@ -16,7 +17,7 @@ export function appendLocalGeneratingPlaceholder(next: any[], sid: number): any[
       id: `local-generating-${sid}-${Date.now()}`,
       url: '',
       thumbnail: '',
-      title: STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE,
+      title: translateGlobal(STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY),
       _generating: true,
       _localGeneratingPlaceholder: true
     }

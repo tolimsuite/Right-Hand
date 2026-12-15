@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
 applyCreationStoreScopeLiveGenFromRoute,
 findStoryboardVideoGenTaskInScopes,
@@ -17,11 +18,13 @@ clearStoryboardVideoModalGenSession
 } from '@/utils/storyboard-video-modal-gen-session'
 import { formatTaskSseLiveText } from '@/utils/task-sse-progress-text'
 import { useRef } from 'react'
+import { MEDIA_SOURCE } from '@/utils/steps/media-source'
 import type { VideoModalCtx,VideoModalSessionApi,VideoTaskKind } from './types'
 
 import { createVideoModalSessionScopeOps } from './video-modal-session-scope-ops'
 
 export function useVideoModalSession(ctx: VideoModalCtx): void {
+  const translate = useTranslation()
   const { defaultVideoProgressTextForTaskKind, hasStoryboardVideoPendingState, isModalVideoGenOwnerScene, isStoryboardVideoGenerationInProgress, normalizeModalVideoGenTaskKind, overlayKeyParts, readSessionForScene, removeLocalGeneratingPlaceholders, resolveModalVideoGenOwnerSceneIdx, resolveStoryboardIdForSceneIndex, resolveVideoGenTaskSnapshotForStoryboard, sceneStoryboardIdNum, shouldRestoreStoryboardVideoGenerate, storyboardVideoModalSessionScope, suspendLateModalVideoFollowIfScopeChanged } = createVideoModalSessionScopeOps(ctx)
   const videoCanvasScrollRequestSeq = useRef(0)
 
@@ -39,8 +42,8 @@ export function useVideoModalSession(ctx: VideoModalCtx): void {
     videos.push({
       id: `local-generating-${sceneStoryboardIdNum(sceneIdx) ?? sceneIdx}-${Date.now()}`,
       url: '',
-      title: '分镜视频',
-      source: '生成记录',
+      title: translate('components.steps.edit.storyboard.video.use.video.modal.session.201273e6'),
+      source: MEDIA_SOURCE.GENERATED,
       _generating: true,
       _localGeneratingPlaceholder: true
     })
@@ -79,8 +82,8 @@ export function useVideoModalSession(ctx: VideoModalCtx): void {
       {
         id: `local-generating-${sid}-${Date.now()}`,
         url: '',
-        title: '分镜视频',
-        source: '生成记录',
+        title: translate('components.steps.edit.storyboard.video.use.video.modal.session.201273e6'),
+        source: MEDIA_SOURCE.GENERATED,
         _generating: true,
         _localGeneratingPlaceholder: true
       }
@@ -194,7 +197,7 @@ export function useVideoModalSession(ctx: VideoModalCtx): void {
     for (const k of kinds) {
       if (matchesModalTaskOverlayKey(ctx.videoGenerateTargetKey.get(), overlayKeyParts(sceneIdx, k))) {
         ctx.videoGenerateTargetKey.set('')
-        ctx.videoGenerateProgressText.set('分镜视频提交中…')
+        ctx.videoGenerateProgressText.set(translate('components.steps.edit.storyboard.video.use.video.modal.session.d8b07b99'))
         return
       }
     }
@@ -303,7 +306,7 @@ export function useVideoModalSession(ctx: VideoModalCtx): void {
 
   function storyboardVideoBizErr(e: unknown): string {
     const x = e as { msg?: string; message?: string }
-    return x?.msg || x?.message || '操作失败'
+    return x?.msg || x?.message || translate('components.steps.edit.storyboard.video.use.video.modal.session.239244d4')
   }
 
   function showImageToVideoGenerateLoadingGet(): boolean {

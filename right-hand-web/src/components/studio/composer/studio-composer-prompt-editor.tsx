@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   forwardRef,
   useEffect,
@@ -121,6 +122,7 @@ export const StudioComposerPromptEditor = forwardRef<
   },
   ref
 ) {
+  const translate = useTranslation()
   const refsByIdRef = useRef(new Map(initialRefs.map((item) => [item.id, item])))
   const lastIncomingPrompt = useRef(initialPrompt)
   const applyingRef = useRef(false)
@@ -541,7 +543,7 @@ export const StudioComposerPromptEditor = forwardRef<
     if (key === 'copy' || key === 'cut') {
       const copied = await copySelection(contextSelection)
       if (!copied) {
-        message.warning('未能写入剪贴板，请使用键盘快捷键')
+        message.warning(translate('components.studio.composer.studio.composer.prompt.editor.3457f793'))
         return
       }
       if (key === 'cut') {
@@ -557,7 +559,7 @@ export const StudioComposerPromptEditor = forwardRef<
         editor.chain().focus().setTextSelection(contextSelection).run()
         pasteText(editor.view, text)
       } catch {
-        message.warning('浏览器未授权读取剪贴板，请使用 Ctrl+V')
+        message.warning(translate('components.studio.composer.studio.composer.prompt.editor.1710f2c3'))
       }
     }
   }
@@ -565,11 +567,11 @@ export const StudioComposerPromptEditor = forwardRef<
   const hasSelection = contextSelection.from !== contextSelection.to
   const contextMenu: MenuProps = {
     items: [
-      { key: 'copy', label: '复制', extra: 'Ctrl+C', disabled: !hasSelection },
-      { key: 'cut', label: '剪切', extra: 'Ctrl+X', disabled: readOnly || !hasSelection },
-      { key: 'paste', label: '粘贴', extra: 'Ctrl+V', disabled: readOnly },
+      { key: 'copy', label: translate('components.studio.composer.studio.composer.prompt.editor.16fafb4f'), extra: 'Ctrl+C', disabled: !hasSelection },
+      { key: 'cut', label: translate('components.studio.composer.studio.composer.prompt.editor.be1f1654'), extra: 'Ctrl+X', disabled: readOnly || !hasSelection },
+      { key: 'paste', label: translate('components.studio.composer.studio.composer.prompt.editor.98713386'), extra: 'Ctrl+V', disabled: readOnly },
       { type: 'divider' },
-      { key: 'select-all', label: '全选', extra: 'Ctrl+A' }
+      { key: 'select-all', label: translate('components.studio.composer.studio.composer.prompt.editor.3775f48b'), extra: 'Ctrl+A' }
     ],
     onClick: (info) => { void handleContextMenuAction(info) }
   }
@@ -603,7 +605,7 @@ export const StudioComposerPromptEditor = forwardRef<
       >
         <EditorContent className="studio-composer-prompt-editor__viewport" editor={editor} />
         {pastedHover ? createPortal(
-          <StudioCanvasTooltip open placement="top" title={pastedHover.first ? '点击或按 Tab 键插入 · Shift+Tab 插入全部' : '点击或按 Tab 键插入'}>
+          <StudioCanvasTooltip open placement="top" title={pastedHover.first ? translate('components.studio.composer.studio.composer.prompt.editor.55f5c92d') : translate('components.studio.composer.studio.composer.prompt.editor.f22f3bd0')}>
             <span aria-hidden="true" className="studio-composer-pasted-mention-anchor"
               style={{ left: pastedHover.rect.left, top: pastedHover.rect.top, width: pastedHover.rect.width }} />
           </StudioCanvasTooltip>, pastedHover.container, pastedHover.id

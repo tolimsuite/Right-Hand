@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Button } from 'antd'
 import { PlusOutlined, CloseOutlined, SwapOutlined } from '@ant-design/icons'
 import { ShimmerImage } from '@/components/share/media/shimmer-image'
@@ -32,8 +33,6 @@ import {
 import { buildStoryboardVideoResolutionField } from '@/utils/storyboard-video-generate-params'
 import { buildGenerateReferenceAudioFields } from '@/utils/storyboard-video-reference-audio-wire'
 import { buildGenerateReferenceVideoFields } from '@/utils/storyboard-video-reference-video-wire'
-
-const PROMPT_PLACEHOLDER = '描述你想要生成的画面内容和动作,如:一个穿着红色裙子的小女孩在草地上奔跑'
 
 export function buildVideoQuoteRequest(ctx: VideoModalCtx): BillingQuoteRequest | null {
   if (!ctx.props().open) return null
@@ -231,6 +230,8 @@ function ModelConfigBlock({ ctx, modelSlot }: { ctx: VideoModalCtx; modelSlot: R
 }
 
 export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
+  const translate = useTranslation()
+  const promptPlaceholder = translate('components.steps.edit.storyboard.video.video.config.panel.676cd106')
   const creationMode = ctx.projectCreationMode()
   const showImageToVideoTab = showStoryboardImageToVideoTab(creationMode)
   const showMultiParamTab = showStoryboardMultiParamVideoTab(creationMode)
@@ -309,7 +310,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
           {hasImage ? (
             <ShimmerImage
               src={frame!.url || frame!.thumbnail || ''}
-              alt={target === 'first' ? '首帧' : '尾帧'}
+              alt={target === 'first' ? translate('components.steps.edit.storyboard.video.video.config.panel.b562915a') : translate('components.steps.edit.storyboard.video.video.config.panel.f38a87a5')}
               imgClass="edge-frame-thumb__media"
               objectFit="cover"
               revealDirection="fade"
@@ -317,14 +318,14 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
           ) : (
             <div className="edge-frame-placeholder">
               <PlusOutlined />
-              <span>{target === 'first' ? '上传首帧' : '上传尾帧'}</span>
+              <span>{target === 'first' ? translate('components.steps.edit.storyboard.video.video.config.panel.81cf5116') : translate('components.steps.edit.storyboard.video.video.config.panel.aa16a400')}</span>
             </div>
           )}
           {hasImage ? (
             <button
               type="button"
               className="edge-frame-remove"
-              aria-label={target === 'first' ? '删除首帧' : '删除尾帧'}
+              aria-label={target === 'first' ? translate('components.steps.edit.storyboard.video.video.config.panel.1830f8f8') : translate('components.steps.edit.storyboard.video.video.config.panel.1dd7ac5d')}
               onClick={(e) => {
                 e.stopPropagation()
                 ctx.clearEdgeFrame(target)
@@ -347,8 +348,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
             className={`config-tab${leftActiveTab === 'imageToVideo' ? ' active' : ''}`}
             onClick={() => ctx.leftActiveTab.set('imageToVideo')}
           >
-            图生视频
-          </button>
+            {translate('components.steps.edit.storyboard.video.video.config.panel.50a2e36d')}</button>
         ) : null}
         {showMultiParamTab ? (
           <button
@@ -356,8 +356,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
             className={`config-tab${leftActiveTab === 'multiParam' ? ' active' : ''}`}
             onClick={() => ctx.leftActiveTab.set('multiParam')}
           >
-            多参生视频
-          </button>
+            {translate('components.steps.edit.storyboard.video.video.config.panel.d9f98740')}</button>
         ) : null}
         {showGridVideoTab ? (
           <button
@@ -365,8 +364,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
             className={`config-tab${leftActiveTab === 'gridVideo' ? ' active' : ''}`}
             onClick={() => ctx.leftActiveTab.set('gridVideo')}
           >
-            宫格生视频
-          </button>
+            {translate('components.steps.edit.storyboard.video.video.config.panel.f907afda')}</button>
         ) : null}
         {showStartEndFrameTab ? (
           <button
@@ -374,15 +372,13 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
             className={`config-tab${leftActiveTab === 'startEndFrame' ? ' active' : ''}`}
             onClick={() => ctx.leftActiveTab.set('startEndFrame')}
           >
-            首尾帧视频
-          </button>
+            {translate('components.steps.edit.storyboard.video.video.config.panel.e71ee8a0')}</button>
         ) : null}
       </div>
 
       <div className="video-config-below-tabs">
         <div className="video-config-scroll create-modal-config-scroll">
           <div className="video-config-body create-modal-config-body">
-            undefined
             {isPrimaryVideoTab ? (
               <div className="video-left-content create-modal-tab-panel">
                 <StoryboardGeneratePanel
@@ -403,7 +399,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
                   prompt={ctx.imageToVideoPrompt.value}
                   promptMaxLength={ctx.activeVideoPromptMaxLength(ctx.imageToVideoPromptPlain())}
                   onPromptChange={ctx.handleImageToVideoPromptEditorChange}
-                  promptPlaceholder={PROMPT_PLACEHOLDER}
+                  promptPlaceholder={promptPlaceholder}
                   isSettingExpanded={ctx.isImageToVideoSettingExpanded.value}
                   onIsSettingExpandedChange={(v) => ctx.isImageToVideoSettingExpanded.set(v)}
                   nineGridEnabled={ctx.nineGridEnabled.value}
@@ -460,7 +456,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
                   promptMaxLength={ctx.activeVideoPromptMaxLength(ctx.multiParamPromptPlain())}
                   onPromptChange={ctx.handleMultiParamPromptEditorChange}
                   extraPromptAssets={ctx.resolvedMultiParamPromptAssets.value}
-                  promptPlaceholder={PROMPT_PLACEHOLDER}
+                  promptPlaceholder={promptPlaceholder}
                   sceneImages={ctx.sceneImages.value}
                   characterImages={ctx.characterImages.value}
                   propImages={ctx.propImages.value}
@@ -473,7 +469,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
                   onActiveVideoSettingKeyChange={(v) => ctx.activeMultiParamSettingKey.set(v)}
                   referenceAudios={ctx.referenceAudios.value}
                   referenceVideos={ctx.referenceVideos.value}
-                  referenceImportLabel="导入素材"
+                  referenceImportLabel={translate('components.steps.edit.storyboard.video.video.config.panel.97daf3e0')}
                   imageToVideoNineGridEnabled={ctx.nineGridEnabled.value}
                   imageToVideoReferenceImages={ctx.referenceImages.value}
                   imageToVideoSelectedCameraMovement={ctx.selectedCameraMovement.value}
@@ -525,7 +521,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
                   prompt={ctx.edgeVideoPrompt.value}
                   promptMaxLength={ctx.activeVideoPromptMaxLength(ctx.edgeVideoPromptPlain())}
                   onPromptChange={ctx.handleEdgeVideoPromptEditorChange}
-                  promptPlaceholder={PROMPT_PLACEHOLDER}
+                  promptPlaceholder={promptPlaceholder}
                   isSettingExpanded={ctx.isEdgeVideoSettingExpanded.value}
                   onIsSettingExpandedChange={(v) => ctx.isEdgeVideoSettingExpanded.set(v)}
                   referenceAudios={ctx.referenceAudios.value}
@@ -542,7 +538,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
                         <button
                           type="button"
                           className="edge-frame-swap"
-                          aria-label="交换首尾帧"
+                          aria-label={translate('components.steps.edit.storyboard.video.video.config.panel.a81d22cb')}
                           onClick={(e) => {
                             e.stopPropagation()
                             ctx.swapEdgeFrames()
@@ -576,7 +572,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
             ) : (
               <div className="video-left-content">
                 <div className="tab-placeholder">
-                  <p>请选择视频生成方式</p>
+                  <p>{translate('components.steps.edit.storyboard.video.video.config.panel.fb733abe')}</p>
                 </div>
               </div>
             )}
@@ -588,7 +584,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
               <div className="workflow-quote-error" role="status">
                 {generationError}{' '}
                 {quoteRequest ? (
-                  <button type="button" onClick={generationQuote.refresh}>重新报价</button>
+                  <button type="button" onClick={generationQuote.refresh}>{translate('components.steps.edit.storyboard.video.video.config.panel.c36f5b04')}</button>
                 ) : null}
               </div>
             ) : null}
@@ -596,7 +592,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
               quote={generationQuote.quote}
               loading={generationQuote.loading}
               active={!generationError}
-              idleText={quoteRequest ? '' : '请先选择生成模型并补齐分镜素材'}
+              idleText={quoteRequest ? '' : translate('components.steps.edit.storyboard.video.video.config.panel.b91dbac9')}
               className="billing-quote-hint--submit"
             />
             {isPrimaryVideoTab ? (
@@ -622,8 +618,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
                     : void ctx.handleImageToVideoStartGenerate()
                 }
               >
-                生成视频
-              </Button>
+                {translate('components.steps.edit.storyboard.video.video.config.panel.9d70f727')}</Button>
             ) : leftActiveTab === 'multiParam' ? (
               <Button
                 type="primary"
@@ -633,8 +628,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
                 disabled={generationBlocked || ctx.showMultiParamGenerateLoadingGet()}
                 onClick={() => void ctx.handleMultiParamStartGenerate()}
               >
-                生成视频
-              </Button>
+                {translate('components.steps.edit.storyboard.video.video.config.panel.9d70f727')}</Button>
             ) : (
               <Button
                 type="primary"
@@ -644,8 +638,7 @@ export function VideoConfigPanel({ ctx }: { ctx: VideoModalCtx }) {
                 disabled={generationBlocked || ctx.showEdgeVideoGenerateLoadingGet()}
                 onClick={() => void ctx.handleEdgeVideoStartGenerate()}
               >
-                生成视频
-              </Button>
+                {translate('components.steps.edit.storyboard.video.video.config.panel.9d70f727')}</Button>
             )}
           </div>
         ) : null}

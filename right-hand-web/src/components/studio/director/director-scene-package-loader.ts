@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { Group, Mesh, Texture, type Object3D } from 'three'
 import type { DirectorObject, DirectorSceneData, DirectorSpaceGenResult } from "@/types"
@@ -31,7 +32,7 @@ export function resolveDirectorSuggestedCamera(
 
 export function parseDirectorSpaceResult(input: unknown): DirectorSpaceGenResult {
   const value = typeof input === 'string' ? JSON.parse(input) : input
-  if (!value || typeof value !== 'object') throw new Error('空间结果异常，请重试或联系支持')
+  if (!value || typeof value !== 'object') throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.68671d9c'))
   const r = value as DirectorSpaceGenResult
   if (
     !r.scenePackageMediaId ||
@@ -41,19 +42,19 @@ export function parseDirectorSpaceResult(input: unknown): DirectorSpaceGenResult
     !r.parts.length ||
     r.parts.some((p) => !p || typeof p.meshPath !== 'string' || !p.meshPath)
   )
-    throw new Error('空间结果异常，请重试或联系支持')
+    throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.68671d9c'))
   return { ...r, parts: r.parts.slice(0, 256), truncated: r.truncated || r.parts.length > 256 }
 }
 
 export async function loadDirectorPackage(url: string, bundle?: CanvasModelBundle): Promise<Group> {
   if (bundle) return loadCanvasModelBundle(bundle)
-  if (!/^https:\/\//.test(url)) throw new Error('场景包必须使用 HTTPS 持久资源')
+  if (!/^https:\/\//.test(url)) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.ac9e3fb8'))
   const response = await fetch(url, { signal: AbortSignal.timeout(120000) })
-  if (!response.ok) throw new Error('场景包下载失败')
+  if (!response.ok) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.ddaa488a'))
   const limit = 200 * 1024 * 1024
-  if (Number(response.headers.get('content-length')) > limit) throw new Error('场景包不能超过 200MB')
+  if (Number(response.headers.get('content-length')) > limit) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.daddda54'))
   const reader = response.body?.getReader()
-  if (!reader) throw new Error('场景包下载失败')
+  if (!reader) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.ddaa488a'))
   const chunks: Uint8Array<ArrayBuffer>[] = []
   let size = 0
   try {
@@ -61,7 +62,7 @@ export async function loadDirectorPackage(url: string, bundle?: CanvasModelBundl
       const { done, value } = await reader.read()
       if (done) break
       size += value.byteLength
-      if (size > limit) throw new Error('场景包不能超过 200MB')
+      if (size > limit) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.daddda54'))
       chunks.push(new Uint8Array(value))
     }
   } finally {
@@ -70,7 +71,7 @@ export async function loadDirectorPackage(url: string, bundle?: CanvasModelBundl
   const bytes = await new Blob(chunks).arrayBuffer()
   const loader = new GLTFLoader()
   loader.manager.setURLModifier((resource) => {
-    if (!resource.startsWith('blob:') && !resource.startsWith('data:')) throw new Error('场景包包含外部资源')
+    if (!resource.startsWith('blob:') && !resource.startsWith('data:')) throw new Error(translateGlobal('components.studio.director.director.scene.package.loader.fa67a249'))
     return resource
   })
   return (await loader.parseAsync(bytes, '')).scene

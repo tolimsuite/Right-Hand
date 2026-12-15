@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useCallback } from 'react'
 import { getRouteLikeSnapshot } from '@/hooks/use-route-like'
@@ -64,13 +65,14 @@ function resolveTaskOwnerStepIndex(taskType: unknown): number {
 export function useCreateFlowGlobalTasks(options: {
   goToCreateStep: (stepIndex: number) => Promise<void>
 }) {
+  const translate = useTranslation()
   const { goToCreateStep } = options
 
   const handleGlobalTaskRestart = useCallback(
     async (task: UserTaskRow) => {
       const taskId = parseTaskId(task.id)
       if (!taskId) {
-        message.warning('任务ID无效，无法重新开始')
+        message.warning(translate('components.create.create.flow.shell.use.create.flow.global.tasks.ab30a803'))
         return
       }
       const ty = normUserTaskCancelType(task.taskType)
@@ -90,7 +92,7 @@ export function useCreateFlowGlobalTasks(options: {
       }
       window.dispatchEvent(new CustomEvent('create-flow-global-tasks-updated'))
     },
-    [goToCreateStep]
+    [goToCreateStep, translate]
   )
 
   const resolveGlobalTaskRestartBillingRequest = useCallback(
@@ -116,35 +118,35 @@ export function useCreateFlowGlobalTasks(options: {
     async (task: UserTaskRow) => {
       const taskId = parseTaskId(task.id)
       if (!taskId) {
-        message.warning('任务ID无效，无法续生')
+        message.warning(translate('components.create.create.flow.shell.use.create.flow.global.tasks.dd6c01e4'))
         return
       }
       const ty = normUserTaskType(task.taskType)
-      const hide = message.loading('正在重新生成...', 0)
+      const hide = message.loading(translate('components.create.create.flow.shell.use.create.flow.global.tasks.ea473ebf'), 0)
       try {
         useCreationStore.getState().removePausedTaskFollow(taskId)
         await goToCreateStep(resolveTaskOwnerStepIndex(task.taskType))
         dispatchCreateFlowTaskCommand('resume', { taskId, taskType: task.taskType ?? null })
         if (ty === 'storyboard_script_batch') {
-          message.success('分镜续生已提交')
+          message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.95239998'))
         } else if (ty === 'asset_extract') {
-          message.success('智能提取续跑已提交')
+          message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.d070ab59'))
         } else if (ty === 'storyboard_image_prompt_batch') {
-          message.success('分镜图提示词续生已提交')
+          message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.003847fa'))
         } else if (ty === 'storyboard_video_prompt_batch') {
-          message.success('分镜视频提示词续生已提交')
+          message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.af7b17fa'))
         } else if (ty === 'storyboard_video_generate') {
-          message.success('分镜视频续生已提交')
+          message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.ae6383fd'))
         } else {
-          message.success('续生已提交')
+          message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.d9b0b5b0'))
         }
       } catch (e: unknown) {
-        message.error(bizErrMsg(e) || '续生失败')
+        message.error(bizErrMsg(e) || translate('components.create.create.flow.shell.use.create.flow.global.tasks.7978b694'))
       } finally {
         hide()
       }
     },
-    [goToCreateStep]
+    [goToCreateStep, translate]
   )
 
   const resolveGlobalTaskResumeBillingRequest = useCallback(
@@ -155,21 +157,21 @@ export function useCreateFlowGlobalTasks(options: {
   const handleGlobalTaskStop = useCallback(async (task: UserTaskRow) => {
     const taskId = parseTaskId(task.id)
     if (!taskId) {
-      message.warning('任务ID无效，无法停止')
+      message.warning(translate('components.create.create.flow.shell.use.create.flow.global.tasks.64b47999'))
       return
     }
     let remoteCancelRequested = false
     try {
       await requestCancelUserTask(task)
       remoteCancelRequested = true
-      message.success('已请求停止生成')
+      message.success(translate('components.create.create.flow.shell.use.create.flow.global.tasks.995230b2'))
     } catch (e: unknown) {
       const ax = e as { response?: { status?: number }; msg?: string; message?: string }
       const st = ax?.response?.status
       if (st === 404) {
-        message.warning('停止接口未就绪（404），已仅停止本页进度展示')
+        message.warning(translate('components.create.create.flow.shell.use.create.flow.global.tasks.4f31ecaf'))
       } else {
-        message.warning(bizErrMsg(e) || '停止任务请求失败，已仅停止本页进度展示')
+        message.warning(bizErrMsg(e) || translate('components.create.create.flow.shell.use.create.flow.global.tasks.ccd8b609'))
       }
     }
     useCreationStore.getState().addPausedTaskFollow(taskId)
@@ -179,7 +181,7 @@ export function useCreateFlowGlobalTasks(options: {
       })
     )
     window.dispatchEvent(new CustomEvent('create-flow-global-tasks-updated'))
-  }, [])
+  }, [translate])
 
   return {
     handleGlobalTaskRestart,

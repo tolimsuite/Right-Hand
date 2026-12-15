@@ -244,7 +244,6 @@ function LightCone({
 function FlashlightHead({ size }: { size: number }) {
   return (
     <group>
-      undefined
       <mesh
         position={[0, 0, -0.055]}
         rotation={[Math.PI / 2, 0, 0]}
@@ -257,7 +256,6 @@ function FlashlightHead({ size }: { size: number }) {
           roughness={0.28}
         />
       </mesh>
-      undefined
       <mesh
         position={[0, 0, -0.01]}
         rotation={[Math.PI / 2, 0, 0]}
@@ -270,7 +268,6 @@ function FlashlightHead({ size }: { size: number }) {
           roughness={0.32}
         />
       </mesh>
-      undefined
       <mesh position={[0, 0, 0.012]} renderOrder={80}>
         <circleGeometry args={[size, 32]} />
         <meshBasicMaterial
@@ -282,7 +279,6 @@ function FlashlightHead({ size }: { size: number }) {
           toneMapped={false}
         />
       </mesh>
-      undefined
       <mesh position={[0, 0, 0.03]} renderOrder={81}>
         <circleGeometry args={[size * 0.7, 28]} />
         <meshBasicMaterial
@@ -294,7 +290,6 @@ function FlashlightHead({ size }: { size: number }) {
           toneMapped={false}
         />
       </mesh>
-      undefined
       <mesh position={[0, 0, 0.038]} renderOrder={82}>
         <sphereGeometry args={[size * 0.22, 16, 12]} />
         <meshStandardMaterial

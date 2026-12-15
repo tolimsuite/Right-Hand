@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 captureCreationLiveGenScope,
 matchesCreationLiveGenScope
@@ -139,7 +140,7 @@ function clearStaleStoryboardGenUiForScene(sceneIdx: number) {
   if (!activeStoryboardImageFollowStoryboardIds.size) {
     ctx.isGeneratingStoryboardImage.set(false)
   }
-  ctx.storyboardGenerateProgressText.set('分镜图生成中…')
+  ctx.storyboardGenerateProgressText.set(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.session.core.e010c7d7'))
 }
 
 function isStoryboardImageGenerationInProgress(storyboardId: number): boolean {

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Checkbox, Modal, message } from 'antd'
 import { CloseOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons'
@@ -38,33 +39,13 @@ import './studio-canvas-assistant-interaction-styles'
 import './studio-canvas-assistant-controls-styles'
 
 const LOCAL_SCOPE_KEY = 'local_free'
-const GENERAL_SKILL: CanvasSkillItem = {
-  code: '',
-  name: '通用创作',
-  description: '使用当前画布对话能力，不附加 Skill',
-  group: '推荐',
-  groupCode: '',
-  own: false,
-  available: true,
-  outputKind: 'TEXT',
-  iconUrl: ''
-}
-const LOCAL_SKILL_CATALOG = {
-  items: [GENERAL_SKILL],
-  groups: [],
-  favorites: [] as string[],
-  loading: false,
-  error: '',
-  reload: async () => {},
-  toggleFavorite: (_code: string) => {}
+
+function nodeLabel(node: StudioCanvasNode, translate: ReturnType<typeof useTranslation>): string {
+  return String(node.data.title || node.data.label || translate('components.studio.shell.studio.local.assistant.panel.be96c6a3'))
 }
 
-function nodeLabel(node: StudioCanvasNode): string {
-  return String(node.data.title || node.data.label || '未命名节点')
-}
-
-function nodeKindLabel(kind: StudioCanvasNode['data']['kind']): string {
-  return kind === 'image' ? '图片' : kind === 'video' ? '视频' : kind === 'voice' ? '音频' : '文本'
+function nodeKindLabel(kind: StudioCanvasNode['data']['kind'], translate: ReturnType<typeof useTranslation>): string {
+  return kind === 'image' ? translate('components.studio.shell.studio.local.assistant.panel.1f7ddfb7') : kind === 'video' ? translate('components.studio.shell.studio.local.assistant.panel.f0387568') : kind === 'voice' ? translate('components.studio.shell.studio.local.assistant.panel.4ff8df03') : translate('components.studio.shell.studio.local.assistant.panel.2a405997')
 }
 
 function readBudget(): CanvasBudget | undefined {
@@ -76,6 +57,29 @@ function readBudget(): CanvasBudget | undefined {
 }
 
 export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps & { onClose: () => void }) {
+  const translate = useTranslation()
+  const localSkillCatalog = useMemo(() => {
+    const generalSkill: CanvasSkillItem = {
+      code: '',
+      name: translate('components.studio.shell.studio.local.assistant.panel.d6e47e42'),
+      description: translate('components.studio.shell.studio.local.assistant.panel.d22f4e80'),
+      group: translate('components.studio.shell.studio.local.assistant.panel.707fc798'),
+      groupCode: '',
+      own: false,
+      available: true,
+      outputKind: 'TEXT',
+      iconUrl: ''
+    }
+    return {
+      items: [generalSkill],
+      groups: [],
+      favorites: [] as string[],
+      loading: false,
+      error: '',
+      reload: async () => {},
+      toggleFavorite: (_code: string) => {}
+    }
+  }, [translate])
   const nodes = useStudioUiStore((state) => state.nodes)
   const composerMotion = useCanvasAssistantComposerMotion()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -123,19 +127,19 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
     if (!files.length) return
     const ids: string[] = []
     for (const file of files) {
-      const title = file.name.replace(/\.[^.]+$/, '') || '本地素材'
+      const title = file.name.replace(/\.[^.]+$/, '') || translate('components.studio.shell.studio.local.assistant.panel.24c2f82f')
       const textFile = /\.(txt|md)$/i.test(file.name)
       const imageFile = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name)
       const videoFile = file.type.startsWith('video/') || /\.(mp4|webm|mov|avi|mkv|m4v)$/i.test(file.name)
       try {
         if (textFile) {
           if (file.size > 2 * 1024 * 1024) {
-            void message.warning(`${file.name} 超过 2 MB，暂不导入`)
+            void message.warning(translate('components.studio.shell.studio.local.assistant.panel.f617db24', { p0: (file.name) ?? '' }))
             continue
           }
           const content = await file.text()
           if (!content.trim()) {
-            void message.warning(`${file.name} 没有可用文本`)
+            void message.warning(translate('components.studio.shell.studio.local.assistant.panel.3c26144e', { p0: (file.name) ?? '' }))
             continue
           }
           const id = useStudioUiStore.getState().addUserNode('text', undefined, {
@@ -160,9 +164,9 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
           else URL.revokeObjectURL(objectUrl)
           continue
         }
-        void message.warning(`${file.name} 暂不支持本地导入`)
+        void message.warning(translate('components.studio.shell.studio.local.assistant.panel.16cf2a3b', { p0: (file.name) ?? '' }))
       } catch (cause) {
-        void message.error(cause instanceof Error ? cause.message : `${file.name} 导入失败`)
+        void message.error(cause instanceof Error ? cause.message : translate('components.studio.shell.studio.local.assistant.panel.e71f5159', { p0: (file.name) ?? '' }))
       }
     }
     if (ids.length) setReferenceIds((current) => [...new Set([...current, ...ids])])
@@ -172,17 +176,17 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
     const current = useStudioUiStore.getState()
     return activeReferenceIds.map((id) => {
       const node = current.nodes.find((item) => item.id === id)
-      if (!node) throw new Error('引用的画布节点已不存在')
-      return localCanvasContextRef(id, nodeLabel(node))
+      if (!node) throw new Error(translate('components.studio.shell.studio.local.assistant.panel.7b989e43'))
+      return localCanvasContextRef(id, nodeLabel(node, translate))
     })
   } : undefined
 
   const skillCommands = useMemo(() => ({
-    items: LOCAL_SKILL_CATALOG.items,
+    items: localSkillCatalog.items,
     favorites: [] as string[],
     loading: false,
     error: '',
-    reload: LOCAL_SKILL_CATALOG.reload,
+    reload: localSkillCatalog.reload,
     onSelect: (code: string) => {
       setSelectedSkillCode(code)
       setSkillPickerOpen(false)
@@ -191,7 +195,7 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
     hasMore: false,
     loadMore: async () => {},
     locked: false
-  }), [])
+  }), [localSkillCatalog])
 
   return <div className="flex h-full min-h-0 min-w-0 flex-col text-[var(--studio-text)]">
     <input
@@ -200,7 +204,7 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
       multiple
       accept=".txt,.md,image/*,video/*"
       className="sr-only"
-      aria-label="导入本地素材"
+      aria-label={translate('components.studio.shell.studio.local.assistant.panel.e2d9e868')}
       onChange={(event) => {
         const files = Array.from(event.target.files || [])
         event.target.value = ''
@@ -223,11 +227,11 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
         canvasBudget={budget}
         captureSelectedSkillCode={() => selectedSkillCode}
         attachmentTools={({ disabled }) => (
-          <StudioCanvasTooltip title={disabled ? '正在同步会话，请稍候' : '添加素材'}>
+          <StudioCanvasTooltip title={disabled ? translate('components.studio.shell.studio.local.assistant.panel.cd35f497') : translate('components.studio.shell.studio.local.assistant.panel.c9ce48de')}>
             <button
               type="button"
               className="canvas-agent-attachment-trigger"
-              aria-label="添加素材"
+              aria-label={translate('components.studio.shell.studio.local.assistant.panel.c9ce48de')}
               disabled={disabled}
               onClick={openLocalFiles}
             >
@@ -248,7 +252,7 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
               setSelectedSkillCode(code)
               setSkillPickerOpen(false)
             }}
-            skillCatalog={LOCAL_SKILL_CATALOG}
+            skillCatalog={localSkillCatalog}
             defaultModelCode=""
             modePending={false}
             modeError=""
@@ -273,7 +277,7 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
           return <>
             <AgentConversationPanel
               className="canvas-agent-panel canvas-assistant-panel"
-              title={view.displaySnapshot?.title || view.snapshot?.title || '新对话'}
+              title={view.displaySnapshot?.title || view.snapshot?.title || translate('components.studio.shell.studio.local.assistant.panel.15410133')}
               showBrandOrb={false}
               followContentResize
               headerProps={props.headerProps}
@@ -287,8 +291,8 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
                 onRetry={view.retry}
               />}
               headerActions={<div className="canvas-agent-header">
-                <StudioCanvasTooltip title="新对话">
-                  <button type="button" aria-label="新对话" disabled={view.picker.disabled} onClick={view.newSession}>
+                <StudioCanvasTooltip title={translate('components.studio.shell.studio.local.assistant.panel.15410133')}>
+                  <button type="button" aria-label={translate('components.studio.shell.studio.local.assistant.panel.15410133')} disabled={view.picker.disabled} onClick={view.newSession}>
                     <StudioIconGlyph name="newChat" />
                   </button>
                 </StudioCanvasTooltip>
@@ -305,15 +309,15 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
                   open={historyOpen}
                   onOpenChange={setHistoryOpen}
                   placement="bottomRight"
-                  ariaLabel="历史对话"
+                  ariaLabel={translate('components.studio.shell.studio.local.assistant.panel.a85df328')}
                   getPopupContainer={getStudioComposerPopupContainer}
                   trigger={<StudioCanvasTooltip
                     open={historyOpen ? false : undefined}
-                    title="历史对话"
+                    title={translate('components.studio.shell.studio.local.assistant.panel.a85df328')}
                   >
                     <button
                       type="button"
-                      aria-label="历史对话"
+                      aria-label={translate('components.studio.shell.studio.local.assistant.panel.a85df328')}
                       disabled={view.picker.disabled || (!view.picker.options.length && !view.picker.hasMore)}
                       aria-haspopup="menu"
                       aria-expanded={historyOpen}
@@ -322,10 +326,10 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
                     </button>
                   </StudioCanvasTooltip>}
                 />
-                <StudioCanvasTooltip title="助手设置">
+                <StudioCanvasTooltip title={translate('components.studio.shell.studio.local.assistant.panel.3845a2c1')}>
                   <button
                     type="button"
-                    aria-label="助手设置"
+                    aria-label={translate('components.studio.shell.studio.local.assistant.panel.3845a2c1')}
                     aria-haspopup="dialog"
                     aria-expanded={settingsOpen}
                     onClick={openSettings}
@@ -334,8 +338,8 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
                   </button>
                 </StudioCanvasTooltip>
                 {props.headerActions}
-                <StudioCanvasTooltip title="关闭对话">
-                  <button type="button" aria-label="关闭对话" onClick={props.onClose}>
+                <StudioCanvasTooltip title={translate('components.studio.shell.studio.local.assistant.panel.408a1ea5')}>
+                  <button type="button" aria-label={translate('components.studio.shell.studio.local.assistant.panel.408a1ea5')} onClick={props.onClose}>
                     <CloseOutlined />
                   </button>
                 </StudioCanvasTooltip>
@@ -347,7 +351,7 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
                 onSkill={() => setSkillPickerOpen(true)}
                 onUpload={openLocalFiles}
                 onLibrary={() => setReferencePickerOpen(true)}
-                disabledReason={view.composerDisabled ? '正在同步会话，请稍候' : undefined}
+                disabledReason={view.composerDisabled ? translate('components.studio.shell.studio.local.assistant.panel.cd35f497') : undefined}
               /> : null}
               composer={<StudioCanvasAssistantComposerSurface awakening={composerMotion.awakening}>{view.composer}</StudioCanvasAssistantComposerSurface>}
             >
@@ -381,8 +385,8 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
           skillCommands={skillCommands}
           modelCommands={{ enabled: false, locked: false, onSelect: () => {} }}
           unavailable={(node) => node.data.flowBinding
-            ? '流程节点不能在此引用'
-            : node.data.canvasTransient ? '节点正在处理，请完成后引用' : undefined}
+            ? translate('components.studio.shell.studio.local.assistant.panel.2e9cc930')
+            : node.data.canvasTransient ? translate('components.studio.shell.studio.local.assistant.panel.19441fe7') : undefined}
           onReference={(id) => {
             const node = useStudioUiStore.getState().nodes.find((item) => item.id === id)
             if (!node || node.data.flowBinding || node.data.canvasTransient) return false
@@ -415,6 +419,7 @@ export function StudioLocalAssistantPanel(props: StudioFreeAgentPanelRenderProps
 }
 
 function LocalAssistantProposalActions({ messageId, onSettled }: { messageId: string; onSettled: () => void }) {
+  const translate = useTranslation()
   const proposal = readLocalAssistantProposal(messageId)
   if (!proposal) return null
   const pending = proposal.status === 'pending'
@@ -425,7 +430,7 @@ function LocalAssistantProposalActions({ messageId, onSettled }: { messageId: st
       status: 'empty'
     })
     if (!nodeId) {
-      void message.error('当前画布无法添加此节点')
+      void message.error(translate('components.studio.shell.studio.local.assistant.panel.23a7a98f'))
       return
     }
     settleLocalAssistantProposal(messageId, 'accepted')
@@ -435,16 +440,16 @@ function LocalAssistantProposalActions({ messageId, onSettled }: { messageId: st
     settleLocalAssistantProposal(messageId, 'rejected')
     onSettled()
   }
-  return <section className="canvas-assistant-deliverables" aria-label={`画布改动建议：${proposal.title}`}>
-    <span>画布改动需要你确认</span>
+  return <section className="canvas-assistant-deliverables" aria-label={translate('components.studio.shell.studio.local.assistant.panel.22a0bcaf', { p0: (proposal.title) ?? '' })}>
+    <span>{translate('components.studio.shell.studio.local.assistant.panel.a1748357')}</span>
     <strong>{proposal.title}</strong>
     <p>{proposal.summary}</p>
     <div className="canvas-assistant-actions">
       {pending ? <>
-        <button type="button" className="canvas-assistant-action is-primary" onClick={accept}>接受并添加节点</button>
-        <button type="button" className="canvas-assistant-action" onClick={reject}>暂不添加</button>
+        <button type="button" className="canvas-assistant-action is-primary" onClick={accept}>{translate('components.studio.shell.studio.local.assistant.panel.ac789cf5')}</button>
+        <button type="button" className="canvas-assistant-action" onClick={reject}>{translate('components.studio.shell.studio.local.assistant.panel.f5ddb8c6')}</button>
       </> : <span className="canvas-assistant-muted" role="status">
-        {proposal.status === 'accepted' ? '已添加节点' : '已忽略此建议'}
+        {proposal.status === 'accepted' ? translate('components.studio.shell.studio.local.assistant.panel.82c8aef7') : translate('components.studio.shell.studio.local.assistant.panel.2600896a')}
       </span>}
     </div>
   </section>
@@ -457,6 +462,7 @@ function LocalCanvasReferenceDialog({ open, nodes, selectedIds, onClose, onConfi
   onClose: () => void
   onConfirm: (ids: string[]) => void
 }) {
+  const translate = useTranslation()
   const [checked, setChecked] = useState<Set<string>>(new Set())
   const candidates = useMemo(
     () => nodes.filter((node) => ['text', 'image', 'video', 'voice'].includes(node.data.kind)
@@ -468,9 +474,9 @@ function LocalCanvasReferenceDialog({ open, nodes, selectedIds, onClose, onConfi
   }, [open, selectedIds])
   return <Modal
     open={open}
-    title="从画布添加素材"
-    okText="添加引用"
-    cancelText="取消"
+    title={translate('components.studio.shell.studio.local.assistant.panel.cdf337d7')}
+    okText={translate('components.studio.shell.studio.local.assistant.panel.733c802c')}
+    cancelText={translate('components.studio.shell.studio.local.assistant.panel.000894d0')}
     onCancel={onClose}
     onOk={() => onConfirm([...checked])}
     destroyOnHidden
@@ -488,9 +494,9 @@ function LocalCanvasReferenceDialog({ open, nodes, selectedIds, onClose, onConfi
             })
           }}
         />
-        <span className="min-w-0 flex-1 truncate">{nodeLabel(node)}</span>
-        <span className="shrink-0 text-xs text-[var(--studio-ui-muted)]">{nodeKindLabel(node.data.kind)}</span>
+        <span className="min-w-0 flex-1 truncate">{nodeLabel(node, translate)}</span>
+        <span className="shrink-0 text-xs text-[var(--studio-ui-muted)]">{nodeKindLabel(node.data.kind, translate)}</span>
       </label>)}
-    </div> : <p className="m-0 text-sm text-[var(--studio-ui-muted)]">当前画布还没有可引用的文本、图片、视频或音频节点。</p>}
+    </div> : <p className="m-0 text-sm text-[var(--studio-ui-muted)]">{translate('components.studio.shell.studio.local.assistant.panel.9f31dd64')}</p>}
   </Modal>
 }

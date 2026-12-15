@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CanvasPopover as StudioCanvasPopover } from "@/components/canvas/chrome/canvas-popover"
 import { RobotOutlined } from '@ant-design/icons'
 import { StudioChromeIcon } from '../theme/studio-chrome-icon'
@@ -15,6 +16,7 @@ import { getComposerPopupContainer as getStudioComposerPopupContainer } from "@/
 import { useCanvasProjectRuntime } from '@/components/studio/free/canvas-project-runtime-context'
 
 export function StudioScriptComposer({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const { data: agents, loading: agentsLoading, error: agentsError } = useStudioAgents()
@@ -45,9 +47,9 @@ export function StudioScriptComposer({ node }: { node: StudioCanvasNode }) {
             classNames={{ root: 'studio-composer-popover studio-composer-popover--canvas' }}
             content={(
               <div className="studio-composer-menu">
-                {agentsLoading ? <span>正在读取可用智能体…</span> : null}
+                {agentsLoading ? <span>{translate('components.studio.composer.studio.script.composer.947b8859')}</span> : null}
                 {!agentsLoading && agentsError ? <span>{agentsError}</span> : null}
-                {!agentsLoading && !agentsError && !agents.length ? <span>暂无可用智能体</span> : null}
+                {!agentsLoading && !agentsError && !agents.length ? <span>{translate('components.studio.composer.studio.script.composer.849fca95')}</span> : null}
                 {agents.map((agent) => (
                   <button
                     key={agent.agentCode}
@@ -63,7 +65,7 @@ export function StudioScriptComposer({ node }: { node: StudioCanvasNode }) {
               </div>
             )}
           >
-            <StudioComposerChip icon={<StudioChromeIcon name="agentChat" fallback={<RobotOutlined />} />} label={activeAgent?.name ?? node.data.composerAgentName ?? '智能体'} />
+            <StudioComposerChip icon={<StudioChromeIcon name="agentChat" fallback={<RobotOutlined />} />} label={activeAgent?.name ?? node.data.composerAgentName ?? translate('components.studio.composer.studio.script.composer.45f4b94d')} />
           </StudioCanvasPopover>
         </>
       }

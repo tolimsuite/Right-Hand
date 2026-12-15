@@ -1,3 +1,4 @@
+import type { MessageParams } from '@/locales'
 import {
 collectStoryboardPromptAssets,
 mergePromptAssets,
@@ -84,15 +85,17 @@ export interface ParamSettingsDraftState {
   i2vReferenceImages: any[]
 }
 
-export const categoryDefaultNames: Record<AssetCategoryKey, string> = {
-  scene: '场景',
-  character: '角色',
-  prop: '道具',
-  pose: '姿态图',
-  expression: '表情图',
-  effect: '特效图',
-  draft: '手绘图'
+export const categoryDefaultNameKeys: Record<AssetCategoryKey, string> = {
+  scene: 'components.steps.storyboard.param.settings.param.settings.draft.9b3f6f21',
+  character: 'components.steps.storyboard.param.settings.param.settings.draft.f07d3c17',
+  prop: 'components.steps.storyboard.param.settings.param.settings.draft.fc405cb4',
+  pose: 'components.steps.storyboard.param.settings.param.settings.draft.01e7b4cc',
+  expression: 'components.steps.storyboard.param.settings.param.settings.draft.e02bd0d9',
+  effect: 'components.steps.storyboard.param.settings.param.settings.draft.4b674b2c',
+  draft: 'components.steps.storyboard.param.settings.param.settings.draft.1cc68094'
 }
+
+type Translate = (key: string, params?: MessageParams) => string
 
 export function cloneList(list: any[]) {
   return list.map((item) => ({ ...item }))
@@ -132,7 +135,8 @@ export function createEmptyParamSettingsDraft(): ParamSettingsDraftState {
 
 export function buildGridItems(
   mode: ParamSettingsMode,
-  draft: ParamSettingsDraftState
+  draft: ParamSettingsDraftState,
+  translate: Translate
 ): GridImageItem[] {
   if (mode === 'storyboardVideo') {
     return draft.referenceImages
@@ -142,7 +146,7 @@ export function buildGridItems(
         img,
         source: 'reference' as GridImageSource,
         index,
-        displayName: img.title || img.name || `参考图${index + 1}`,
+        displayName: img.title || img.name || translate('components.steps.storyboard.param.settings.param.settings.draft.d2e28ec1', { p0: (index + 1) }),
         removable: true
       }))
   }
@@ -154,7 +158,7 @@ export function buildGridItems(
       img,
       source: 'scene',
       index,
-      displayName: img.title || img.name || `场景${index + 1}`,
+      displayName: img.title || img.name || translate('components.steps.storyboard.param.settings.param.settings.draft.af63fe21', { p0: (index + 1) }),
       removable: false
     })
   })
@@ -164,7 +168,7 @@ export function buildGridItems(
       img,
       source: 'character',
       index,
-      displayName: img.title || img.name || `角色${index + 1}`,
+      displayName: img.title || img.name || translate('components.steps.storyboard.param.settings.param.settings.draft.457d1a09', { p0: (index + 1) }),
       removable: false
     })
   })
@@ -174,7 +178,7 @@ export function buildGridItems(
       img,
       source: 'prop',
       index,
-      displayName: img.title || img.name || `道具${index + 1}`,
+      displayName: img.title || img.name || translate('components.steps.storyboard.param.settings.param.settings.draft.48ee80d6', { p0: (index + 1) }),
       removable: false
     })
   })
@@ -184,7 +188,7 @@ export function buildGridItems(
       img,
       source: 'other',
       index,
-      displayName: img.title || img.name || `参考${index + 1}`,
+      displayName: img.title || img.name || translate('components.steps.storyboard.param.settings.param.settings.draft.fadafb4f', { p0: (index + 1) }),
       removable: true
     })
   })
@@ -194,7 +198,8 @@ export function buildGridItems(
 export function computeDraftPromptAssets(
   mode: ParamSettingsMode,
   draft: ParamSettingsDraftState,
-  extraPromptAssets: PromptAssetItem[]
+  extraPromptAssets: PromptAssetItem[],
+  translate: Translate
 ): PromptAssetItem[] {
   const enable = mode === 'storyboard' || mode === 'imageToVideo' || mode === 'storyboardVideo'
   if (!enable) return []
@@ -211,7 +216,7 @@ export function computeDraftPromptAssets(
       refs.map((ref, idx) => ({
         ...ref,
         id: ref.id || `ref-${idx}-${ref.url || ref.thumbnail}`,
-        title: ref.title || ref.name || `参考图${idx + 1}`
+        title: ref.title || ref.name || translate('components.steps.storyboard.param.settings.param.settings.draft.d2e28ec1', { p0: (idx + 1) })
       })),
       [],
       [],

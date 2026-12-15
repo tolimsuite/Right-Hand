@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { useCreationStore } from '@/stores/canvas/creation'
 import type { StoryboardRecordRow } from '@/types/business-api'
@@ -155,7 +156,7 @@ export async function prefetchComposeGenHistoryForAllScenes(
       rows = await fetchProjectStoryboardRecords(saveCtx, 'compose', { force: options?.force })
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '获取配音生成记录失败')
+      message.warning(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.records.ops.f7c73d6d'))
       return
     }
 
@@ -203,7 +204,7 @@ export async function refreshServerVideoRecords(
       reconcileSelectedNavKeyForScene(ctx, i)
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '获取生成记录失败')
+      message.warning(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.records.ops.e4c4bacb'))
     } finally {
       ctx.serverVideoRecordsInflightByIndex.delete(i)
     }

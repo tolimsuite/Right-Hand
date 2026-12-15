@@ -1,4 +1,5 @@
 'use client'
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { App, Button, InputNumber, Modal, Select, Switch } from 'antd'
 import { Raycaster, Vector2, Vector3 } from 'three'
@@ -35,7 +36,7 @@ export function insertDirectorWaypoint(scene: DirectorSceneData, id: string | nu
   const bookmark = evaluated.cameraBookmarks?.find((b) => b.id === id)
   const camera = id === 'main-camera' ? evaluated.camera : bookmark?.camera
   if ((!object && !camera) || object?.locked || bookmark?.locked || (id === 'main-camera' && scene.mainCameraLocked))
-    throw new Error('请先选中一个已解锁的人物或机位')
+    throw new Error(translateGlobal('components.studio.director.director.path.editor.52472323'))
   const point = {
     id: studioId('waypoint'),
     time,
@@ -45,7 +46,7 @@ export function insertDirectorWaypoint(scene: DirectorSceneData, id: string | nu
     fov: camera?.fov,
   }
   const existing = activeDirectorClip(timeline.pathClips ?? [], id!, time)
-  if (existing && existing.kind !== 'path') throw new Error('请先将跟拍转为路径片段')
+  if (existing && existing.kind !== 'path') throw new Error(translateGlobal('components.studio.director.director.path.editor.f74b9ba3'))
   const end = Math.max(time + 1, timeline.duration)
   const clip: DirectorPathClip = existing
     ? {
@@ -87,6 +88,7 @@ export function DirectorPathDrawOverlay({
   onChange: (s: DirectorSceneData) => void
   modeling?: { position: Vec; onCommit: (points: Vec[]) => void; onCancel: () => void }
 }) {
+  const translate = useTranslation()
   const { message } = App.useApp()
   const mode = modeling ? 'stroke' : scene.viewportPrefs?.pathDrawMode
   const freehand = mode === 'stroke' || mode === 'point'
@@ -121,7 +123,7 @@ export function DirectorPathDrawOverlay({
     pointerId.current = null
     try {
       if (modeling) { modeling.onCommit(points.current); return }
-      if (!session) throw new Error('请先选中一个已解锁的人物、物件或机位')
+      if (!session) throw new Error(translate('components.studio.director.director.path.editor.699aeab7'))
       directorPathDrawingTarget(scene, targetId, session.time)
       const camera = session.camera
       const object = scene.objects.find((item) => item.id === targetId)
@@ -248,7 +250,7 @@ export function DirectorPathDrawOverlay({
   }).join(' ')
   const penPoint = (world: Vec): Vec => [world[0], world[1] - penHeight, world[2]]
   return (
-    <div className="absolute inset-0 z-20" aria-label="路径绘制区域">
+    <div className="absolute inset-0 z-20" aria-label={translate('components.studio.director.director.path.editor.b5b4a977')}>
       <svg
         className="h-full w-full touch-none cursor-crosshair"
         onPointerDown={(e) => {
@@ -385,10 +387,13 @@ export function DirectorPathDrawOverlay({
         )}
       </svg>
       <div className="director-path-draw-hint absolute left-4 top-16 flex flex-wrap items-center gap-2 rounded-lg bg-[var(--studio-surface)] p-2">
-        {freehand && <span>按住鼠标绘制，松开完成 · Esc 取消</span>}
-        <span>{DIRECTOR_PATH_PLANES.find((item) => item.value === plane)?.label} · {plane === 'xz' ? '保持当前高度' : 'Y 轴上下移动'}</span>
-        <Button onClick={commit}>完成路径</Button>
-        <Button onClick={exit}>取消 Esc</Button>
+        {freehand && <span>{translate('components.studio.director.director.path.editor.7535f29e')}</span>}
+        <span>{translate('components.studio.director.director.path.editor.475e8654', {
+          p0: DIRECTOR_PATH_PLANES.find((item) => item.value === plane)?.label ?? '',
+          p1: plane === 'xz' ? translate('components.studio.director.director.path.editor.6d5f5366') : translate('components.studio.director.director.path.editor.c9df6ce6')
+        })}</span>
+        <Button onClick={commit}>{translate('components.studio.director.director.path.editor.9c30353b')}</Button>
+        <Button onClick={exit}>{translate('components.studio.director.director.path.editor.4ad8063a')}</Button>
       </div>
     </div>
   )
@@ -407,6 +412,7 @@ export function DirectorPathClipEditor({
   onCloseEditor: () => void
   onEditPen?: (clip: DirectorPathClip) => void
 }) {
+  const translate = useTranslation()
   const { message } = App.useApp()
   const [waypointId, setWaypointId] = useState<string>()
   const [modal, modalHolder] = Modal.useModal()
@@ -420,7 +426,7 @@ export function DirectorPathClipEditor({
       scene.objects.find((o) => o.id === clip?.targetId)?.locked ||
       scene.cameraBookmarks?.find((b) => b.id === clip?.targetId)?.locked ||
       (clip?.targetId === 'main-camera' && scene.mainCameraLocked)
-    if (locked) message.warning('请先解锁后再编辑轨道')
+    if (locked) message.warning(translate('components.studio.director.director.path.editor.9eeb258a'))
     else onSceneChange(next)
   }
   const update = (next: DirectorPathClip) =>
@@ -436,7 +442,7 @@ export function DirectorPathClipEditor({
       {modalHolder}
       <Modal
         open={!!clip}
-        title="路径片段与航点"
+        title={translate('components.studio.director.director.path.editor.7921e8eb')}
         onCancel={onCloseEditor}
         footer={null}
         destroyOnHidden
@@ -446,14 +452,14 @@ export function DirectorPathClipEditor({
       >
         {clip && (
           <div className="director-path-editor">
-            {clip.penAnchors && <Button onClick={() => onEditPen?.(clip)}>在视图中编辑钢笔曲线</Button>}
+            {clip.penAnchors && <Button onClick={() => onEditPen?.(clip)}>{translate('components.studio.director.director.path.editor.e3e0a6cf')}</Button>}
             {clip.follow && (
-              <section className="director-control-section director-control-section--flat" aria-label="跟拍约束">
-                <div className="director-section-title"><strong>跟拍约束</strong></div>
+              <section className="director-control-section director-control-section--flat" aria-label={translate('components.studio.director.director.path.editor.3a34a40f')}>
+                <div className="director-section-title"><strong>{translate('components.studio.director.director.path.editor.3a34a40f')}</strong></div>
                 <label className="director-field">
-                  <span>跟拍目标</span>
+                  <span>{translate('components.studio.director.director.path.editor.865dc607')}</span>
                   <Select
-                    aria-label="跟拍目标"
+                    aria-label={translate('components.studio.director.director.path.editor.865dc607')}
                     size="small"
                     value={clip.follow.targetObjectId}
                     options={scene.objects.filter((o) => o.kind === 'actor').map((o) => ({ value: o.id, label: o.name }))}
@@ -461,20 +467,20 @@ export function DirectorPathClipEditor({
                   />
                 </label>
                 <label className="director-field">
-                  <span>跟拍锚点</span>
+                  <span>{translate('components.studio.director.director.path.editor.d74e396f')}</span>
                   <Select
-                    aria-label="跟拍锚点"
+                    aria-label={translate('components.studio.director.director.path.editor.d74e396f')}
                     size="small"
                     value={clip.follow.anchor}
                     options={['origin', 'chest', 'head'].map((value) => ({
                       value,
-                      label: value === 'origin' ? '原点' : value === 'chest' ? '胸口' : '头部',
+                      label: value === 'origin' ? translate('components.studio.director.director.path.editor.8ff65744') : value === 'chest' ? translate('components.studio.director.director.path.editor.58db9f61') : translate('components.studio.director.director.path.editor.f67d8774'),
                     }))}
                     onChange={(anchor) => update({ ...clip, follow: { ...clip.follow!, anchor } })}
                   />
                 </label>
                 <label className="director-field">
-                  <span>持续看向</span>
+                  <span>{translate('components.studio.director.director.path.editor.879d7682')}</span>
                   <Switch
                     size="small"
                     checked={clip.follow.continuousLookAt}
@@ -483,8 +489,8 @@ export function DirectorPathClipEditor({
                   />
                 </label>
                 {clip.kind === 'follow_relative' ? (
-                  <div className="director-vector-control" aria-label="跟拍偏移">
-                    <span>偏移</span>
+                  <div className="director-vector-control" aria-label={translate('components.studio.director.director.path.editor.a72e1b18')}>
+                    <span>{translate('components.studio.director.director.path.editor.e108f1d6')}</span>
                     {(['X', 'Y', 'Z'] as const).map((axis, i) => (
                       <label key={axis}>
                         {axis}
@@ -506,10 +512,10 @@ export function DirectorPathClipEditor({
               </section>
             )}
 
-            <section className="director-control-section director-control-section--flat" aria-label="片段时间">
-              <div className="director-section-title"><strong>片段时间</strong></div>
+            <section className="director-control-section director-control-section--flat" aria-label={translate('components.studio.director.director.path.editor.962b891d')}>
+              <div className="director-section-title"><strong>{translate('components.studio.director.director.path.editor.962b891d')}</strong></div>
               <label className="director-field">
-                <span>开始秒</span>
+                <span>{translate('components.studio.director.director.path.editor.c54e65c4')}</span>
                 <InputNumber
                   size="small"
                   value={clip.start}
@@ -519,7 +525,7 @@ export function DirectorPathClipEditor({
                 />
               </label>
               <label className="director-field">
-                <span>结束秒</span>
+                <span>{translate('components.studio.director.director.path.editor.4fe9bc13')}</span>
                 <InputNumber
                   size="small"
                   value={Number(clip.end.toFixed(3))}
@@ -530,22 +536,22 @@ export function DirectorPathClipEditor({
               </label>
             </section>
 
-            <section className="director-control-section director-control-section--flat" aria-label="航点">
-              <div className="director-section-title"><strong>航点</strong></div>
+            <section className="director-control-section director-control-section--flat" aria-label={translate('components.studio.director.director.path.editor.f044454e')}>
+              <div className="director-section-title"><strong>{translate('components.studio.director.director.path.editor.f044454e')}</strong></div>
               <label className="director-field">
-                <span>当前航点</span>
+                <span>{translate('components.studio.director.director.path.editor.b6a5ba9e')}</span>
                 <Select
-                  aria-label="选择航点"
+                  aria-label={translate('components.studio.director.director.path.editor.6ec80e41')}
                   size="small"
                   value={activeWaypointId}
-                  options={clip.waypoints.map((p) => ({ value: p.id, label: `◆ ${p.time.toFixed(2)} 秒` }))}
+                  options={clip.waypoints.map((p) => ({ value: p.id, label: translate('components.studio.director.director.path.editor.15ad97f1', { p0: (p.time.toFixed(2)) ?? '' }) }))}
                   onChange={setWaypointId}
                 />
               </label>
               {point ? (
                 <>
                   <label className="director-field">
-                    <span>航点时间</span>
+                    <span>{translate('components.studio.director.director.path.editor.387225e6')}</span>
                     <InputNumber
                       size="small"
                       min={clip.start}
@@ -563,8 +569,8 @@ export function DirectorPathClipEditor({
                       }
                     />
                   </label>
-                  <div className="director-vector-control" aria-label="航点坐标">
-                    <span>坐标</span>
+                  <div className="director-vector-control" aria-label={translate('components.studio.director.director.path.editor.eb1de56c')}>
+                    <span>{translate('components.studio.director.director.path.editor.26805da7')}</span>
                     {(['X', 'Y', 'Z'] as const).map((axis, i) => (
                       <label key={axis}>
                         {axis}
@@ -581,7 +587,7 @@ export function DirectorPathClipEditor({
                               grounded: i === 1 ? false : clip.grounded,
                               waypoints: clip.waypoints.map((p) => (p.id === point.id ? { ...p, position } : p)),
                             })
-                            if (i === 1 && clip.grounded) message.info('已关闭贴地，可做升降运镜')
+                            if (i === 1 && clip.grounded) message.info(translate('components.studio.director.director.path.editor.a798012b'))
                           }}
                         />
                       </label>
@@ -590,10 +596,10 @@ export function DirectorPathClipEditor({
                   {clip.targetKind === 'camera' ? (
                     <>
                       <label className="director-field">
-                        <span>瞬间对准</span>
+                        <span>{translate('components.studio.director.director.path.editor.7b5d4e74')}</span>
                         <Select
                           size="small"
-                          placeholder="仅该航点瞬间对准"
+                          placeholder={translate('components.studio.director.director.path.editor.28e03b0f')}
                           value={point.lookAtObjectId}
                           options={scene.objects.map((o) => ({ value: o.id, label: o.name }))}
                           onChange={(id) =>
@@ -656,21 +662,19 @@ export function DirectorPathClipEditor({
                     setWaypointId(points[0]?.id)
                   }}
                 >
-                  删除航点
-                </Button>
+                  {translate('components.studio.director.director.path.editor.1b85640f')}</Button>
               ) : null}
               {clip.kind !== 'path' ? (
                 <Button
                   block
                   onClick={() =>
                     modal.confirm({
-                      title: '转换为可编辑路径后，将失去自动跟随，确定？',
+                      title: translate('components.studio.director.director.path.editor.5b1ac8b4'),
                       onOk: () => update(bakeDirectorFollow(scene, clip)),
                     })
                   }
                 >
-                  转为路径片段
-                </Button>
+                  {translate('components.studio.director.director.path.editor.1f8bc991')}</Button>
               ) : null}
               <Button
                 danger
@@ -679,8 +683,7 @@ export function DirectorPathClipEditor({
                   onChange({ ...scene, timeline: { ...timeline, pathClips: clips.filter((c) => c.id !== clip.id) } })
                 }
               >
-                删除片段
-              </Button>
+                {translate('components.studio.director.director.path.editor.ebfb3707')}</Button>
             </div>
           </div>
         )}

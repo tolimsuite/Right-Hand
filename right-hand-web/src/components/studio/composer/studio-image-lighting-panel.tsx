@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation, type MessageParams } from '@/locales'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { message, Slider, Switch, Tooltip } from 'antd'
 import {
@@ -51,13 +52,13 @@ export const DEFAULT_LIGHTING: StudioLightingValues = {
   rimElevation: DEFAULT_RIM_LIGHT_POSE.elevation
 }
 
-const DIRECTION_PRESETS: Array<{ value: StudioLightingDirection; label: string }> = [
-  { value: 'left', label: '左侧' },
-  { value: 'top', label: '顶部' },
-  { value: 'right', label: '右侧' },
-  { value: 'front', label: '前方' },
-  { value: 'bottom', label: '底部' },
-  { value: 'back', label: '后方' }
+const DIRECTION_PRESET_DEFINITIONS: Array<{ value: StudioLightingDirection; labelKey: string }> = [
+  { value: 'left', labelKey: 'components.studio.composer.studio.image.lighting.panel.4670f86c' },
+  { value: 'top', labelKey: 'components.studio.composer.studio.image.lighting.panel.cca37317' },
+  { value: 'right', labelKey: 'components.studio.composer.studio.image.lighting.panel.f452095f' },
+  { value: 'front', labelKey: 'components.studio.composer.studio.image.lighting.panel.a46fbbde' },
+  { value: 'bottom', labelKey: 'components.studio.composer.studio.image.lighting.panel.ab96cd45' },
+  { value: 'back', labelKey: 'components.studio.composer.studio.image.lighting.panel.f026b5ab' }
 ]
 
 export function StudioImageLightingPanel({
@@ -79,6 +80,7 @@ export function StudioImageLightingPanel({
   aspectRatio?: string
   quality?: string
 }) {
+  const translate = useTranslation()
   const [values, setValues] = useState<StudioLightingValues>(DEFAULT_LIGHTING)
   const [viewMode, setViewMode] = useState<LightingViewMode>('perspective')
   const [submitting, setSubmitting] = useState(false)
@@ -90,7 +92,7 @@ export function StudioImageLightingPanel({
   const sourceResourceId = sourceResource && sourceResource.url === node.data.mediaUrl ? sourceResource.id : null
   const canvasSelection = canvasEdit.select('canvas.image.relight', 'image_edit', canvasModelCode)
   const canvasModel = canvasSelection.model
-  const prompt = useMemo(() => buildStudioLightingPrompt(values), [values])
+  const prompt = useMemo(() => buildStudioLightingPrompt(values, translate), [values, translate])
   const lighting = useMemo(() => ({
     brightness: Math.round((values.brightness - 50) * 2),
     colorTemperature: Math.round(values.temperature),
@@ -107,7 +109,7 @@ export function StudioImageLightingPanel({
     void ensureCanvasSourceResource().then((resource) => {
       if (active) setSourceResource({ url: node.data.mediaUrl!, id: String(resource.resourceId) })
     }).catch((reason: unknown) => {
-      if (active) message.error(reason instanceof Error ? reason.message : '无法登记原图素材')
+      if (active) message.error(reason instanceof Error ? reason.message : translate('components.studio.composer.studio.image.lighting.panel.883ea967'))
     })
     return () => { active = false }
   }, [canvasEdit.active, canvasEdit.project?.workspace.workspaceId, ensureCanvasSourceResource, node.id, node.data.mediaUrl])
@@ -140,7 +142,7 @@ export function StudioImageLightingPanel({
   const quoteCredits = quotedCredits ?? 0
   const quoteIsFree = canvasEdit.active ? canvasQuote.quote?.isFree === true : quotedCredits === 0
   const activeDisabledReason = canvasEdit.active
-    ? canvasEdit.disabledReason || (!canvasModel ? (canvasEdit.error || '暂无可用的打光模型') : !sourceResourceId ? '正在登记原图素材' : canvasQuote.error || (canvasQuote.quote?.matched === false ? '当前参数没有可用计费规则' : !canvasQuote.quote ? '正在获取报价' : ''))
+    ? canvasEdit.disabledReason || (!canvasModel ? (canvasEdit.error || translate('components.studio.composer.studio.image.lighting.panel.ca9fe3fc')) : !sourceResourceId ? translate('components.studio.composer.studio.image.lighting.panel.f42f2064') : canvasQuote.error || (canvasQuote.quote?.matched === false ? translate('components.studio.composer.studio.image.lighting.panel.33e56812') : !canvasQuote.quote ? translate('components.studio.composer.studio.image.lighting.panel.2df3a1a3') : ''))
     : submitDisabledReason
 
   const update = <K extends keyof StudioLightingValues>(key: K, value: StudioLightingValues[K]) => {
@@ -187,11 +189,11 @@ export function StudioImageLightingPanel({
       ? canvasEdit.submit({
           modelCode: canvasModel.modelCode, funcCode: 'canvas.image.relight', capabilityCode: 'image_edit',
           imageEdit: { operation: 'RELIGHT', lighting }, expectedImageCount: 1,
-          label: '打光', purpose: node.data.imagePurpose ?? 'generic', prompt
+          label: translate('components.studio.composer.studio.image.lighting.panel.79337849'), purpose: node.data.imagePurpose ?? 'generic', prompt
         })
       : onSubmit(prompt)).then((ok) => {
       if (ok) onClose()
-    }).catch((reason: unknown) => message.error(reason instanceof Error ? reason.message : '打光提交失败'))
+    }).catch((reason: unknown) => message.error(reason instanceof Error ? reason.message : translate('components.studio.composer.studio.image.lighting.panel.abedfb34')))
       .finally(() => { submittingRef.current = false; setSubmitting(false) })
   }
 
@@ -199,7 +201,7 @@ export function StudioImageLightingPanel({
     <div className="studio-image-lighting-shell studio-image-lighting-shell--dock">
       <div className="studio-image-lighting-layout">
         <section className="studio-image-lighting-viewport">
-          <div className="studio-image-lighting-viewport__tabs" role="tablist" aria-label="打光视图">
+          <div className="studio-image-lighting-viewport__tabs" role="tablist" aria-label={translate('components.studio.composer.studio.image.lighting.panel.dd86b04d')}>
             {(['perspective', 'front'] as const).map((mode) => (
               <button
                 key={mode}
@@ -209,7 +211,7 @@ export function StudioImageLightingPanel({
                 className={viewMode === mode ? 'is-active' : ''}
                 onClick={() => setViewMode(mode)}
               >
-                {mode === 'perspective' ? '透视' : '正面'}
+                {mode === 'perspective' ? translate('components.studio.composer.studio.image.lighting.panel.3ad9468d') : translate('components.studio.composer.studio.image.lighting.panel.c523f72d')}
               </button>
             ))}
           </div>
@@ -231,18 +233,17 @@ export function StudioImageLightingPanel({
             </div>
           </div>
           <div className="studio-image-lighting-viewport__footer">
-            <span className="studio-image-lighting-viewport__badge">主光源</span>
+            <span className="studio-image-lighting-viewport__badge">{translate('components.studio.composer.studio.image.lighting.panel.f39919e4')}</span>
             <button type="button" className="studio-image-lighting-viewport__reset" onClick={resetValues}>
               <RedoOutlined aria-hidden />
-              重置
-            </button>
+              {translate('components.studio.composer.studio.image.lighting.panel.206c6a7d')}</button>
           </div>
         </section>
 
         <aside className="studio-image-lighting-global">
           <header className="studio-image-lighting-global__header">
-            <strong>全局</strong>
-            <button type="button" aria-label="关闭" onClick={onClose}>
+            <strong>{translate('components.studio.composer.studio.image.lighting.panel.5dd9c89a')}</strong>
+            <button type="button" aria-label={translate('components.studio.composer.studio.image.lighting.panel.5d549bfd')} onClick={onClose}>
               <CloseOutlined />
             </button>
           </header>
@@ -250,19 +251,19 @@ export function StudioImageLightingPanel({
           <div className="studio-image-lighting-global__body">
             {canvasEdit.active ? (
               <div className="studio-image-lighting-model">
-                <span className="studio-image-lighting-slider__label">打光模型</span>
+                <span className="studio-image-lighting-slider__label">{translate('components.studio.composer.studio.image.lighting.panel.f3b9d285')}</span>
                 <StudioModelPicker
                   value={canvasModelCode || canvasModel?.modelCode}
                   options={canvasSelection.models}
                   variant="panel"
                   size="compact"
-                  ariaLabel="打光模型"
+                  ariaLabel={translate('components.studio.composer.studio.image.lighting.panel.f3b9d285')}
                   onChange={(modelCode) => setCanvasModelCode(modelCode)}
                 />
               </div>
             ) : null}
             <LightingSliderRow
-              label="亮度"
+              label={translate('components.studio.composer.studio.image.lighting.panel.12eca47b')}
               value={values.brightness}
               min={0}
               max={100}
@@ -271,7 +272,7 @@ export function StudioImageLightingPanel({
               onChange={(value) => update('brightness', value)}
             />
             <LightingSliderRow
-              label="色温"
+              label={translate('components.studio.composer.studio.image.lighting.panel.6d8c8a5f')}
               value={values.temperature}
               min={2000}
               max={10000}
@@ -282,16 +283,16 @@ export function StudioImageLightingPanel({
             />
 
             <div className="studio-image-lighting-presets">
-              <span className="studio-image-lighting-presets__label">主光源</span>
+              <span className="studio-image-lighting-presets__label">{translate('components.studio.composer.studio.image.lighting.panel.f39919e4')}</span>
               <div className="studio-image-lighting-presets__grid">
-                {DIRECTION_PRESETS.map((item) => (
+                {DIRECTION_PRESET_DEFINITIONS.map((item) => (
                   <button
                     key={item.value}
                     type="button"
                     className={values.direction === item.value ? 'is-active' : ''}
                     onClick={() => applyPreset(item.value)}
                   >
-                    {item.label}
+                    {translate(item.labelKey)}
                   </button>
                 ))}
               </div>
@@ -299,8 +300,7 @@ export function StudioImageLightingPanel({
 
             <div className="studio-image-lighting-rim">
               <span className="studio-image-lighting-rim__label">
-                轮廓光
-                <Tooltip title="开启后在主体边缘增加分离光，增强层次与立体感">
+                {translate('components.studio.composer.studio.image.lighting.panel.4b7005c0')}<Tooltip title={translate('components.studio.composer.studio.image.lighting.panel.f92e3379')}>
                   <InfoCircleOutlined aria-hidden />
                 </Tooltip>
               </span>
@@ -362,6 +362,7 @@ function LightingSliderRow({
   tone?: boolean
   onChange: (value: number) => void
 }) {
+  useTranslation()
   return (
     <label className={`image-lighting-slider${tone ? ' studio-image-lighting-slider--tone' : ''}`}>
       <span className="studio-image-lighting-slider__label">{label}</span>
@@ -377,20 +378,23 @@ function LightingSliderRow({
   )
 }
 
-export function buildStudioLightingPrompt(values: StudioLightingValues): string {
+export function buildStudioLightingPrompt(
+  values: StudioLightingValues,
+  translate: (key: string, params?: MessageParams) => string
+): string {
   const direction = {
-    front: '前方主光',
-    left: '左侧主光',
-    right: '右侧主光',
-    top: '顶部主光',
-    bottom: '底部主光',
-    back: '后方逆光'
+    front: translate('components.studio.composer.studio.image.lighting.panel.0623bc0c'),
+    left: translate('components.studio.composer.studio.image.lighting.panel.f9f6c251'),
+    right: translate('components.studio.composer.studio.image.lighting.panel.17ede7ee'),
+    top: translate('components.studio.composer.studio.image.lighting.panel.3698f703'),
+    bottom: translate('components.studio.composer.studio.image.lighting.panel.436e613c'),
+    back: translate('components.studio.composer.studio.image.lighting.panel.a14e1718')
   }[values.direction]
-  const temperature = values.temperature > 6000 ? '偏冷色温' : values.temperature < 4500 ? '偏暖色温' : '中性日光色温'
+  const temperature = values.temperature > 6000 ? translate('components.studio.composer.studio.image.lighting.panel.998977c9') : values.temperature < 4500 ? translate('components.studio.composer.studio.image.lighting.panel.99432e3d') : translate('components.studio.composer.studio.image.lighting.panel.2274151a')
   const brightnessDelta = values.brightness - 50
   const rim = values.rimLight
-    ? `开启轮廓光（后方 ${Math.round(values.rimAzimuth)}° / ${Math.round(values.rimElevation)}°），边缘分离清晰`
-    : '关闭轮廓光'
-  const angleHint = `水平角 ${Math.round(values.azimuth)}°，垂直角 ${Math.round(values.elevation)}°`
-  return `保持原图主体、构图和镜头不变，进行电影级打光编辑：${direction}（${angleHint}），亮度 ${brightnessDelta >= 0 ? '+' : ''}${brightnessDelta}%，色温 ${values.temperature}K（${temperature}），${rim}。光影自然，层次清晰，不新增人物或物体。`
+    ? translate('components.studio.composer.studio.image.lighting.panel.0379ba0c', { p0: (Math.round(values.rimAzimuth)) ?? '', p1: (Math.round(values.rimElevation)) ?? '' })
+    : translate('components.studio.composer.studio.image.lighting.panel.5c8edc75')
+  const angleHint = translate('components.studio.composer.studio.image.lighting.panel.ef08d77d', { p0: (Math.round(values.azimuth)) ?? '', p1: (Math.round(values.elevation)) ?? '' })
+  return translate('components.studio.composer.studio.image.lighting.panel.7b3a3a34', { p0: direction, p1: angleHint, p2: brightnessDelta >= 0 ? '+' : '', p3: brightnessDelta, p4: values.temperature, p5: temperature, p6: rim })
 }

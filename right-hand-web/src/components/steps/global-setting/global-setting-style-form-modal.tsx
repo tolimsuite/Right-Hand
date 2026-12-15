@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Button, Form, Input, Modal, Select, message } from 'antd'
@@ -32,6 +33,7 @@ export const GlobalSettingStyleFormModal = forwardRef<
   GlobalSettingStyleFormModalHandle,
   GlobalSettingStyleFormModalProps
 >(function GlobalSettingStyleFormModal({ styleLocked, styleLockActionMessage, onCreated }, ref) {
+  const translate = useTranslation()
   const styleLockedRef = useRef(styleLocked)
   styleLockedRef.current = styleLocked
   const styleLockActionMessageRef = useRef(styleLockActionMessage)
@@ -74,7 +76,7 @@ export const GlobalSettingStyleFormModal = forwardRef<
   const styleFormRef = useRef(styleForm)
   styleFormRef.current = styleForm
 
-  const styleTypeSelectOptions = useMemo(() => [{ value: 'style', label: '风格' }], [])
+  const styleTypeSelectOptions = useMemo(() => [{ value: 'style', label: translate('components.steps.global.setting.global.setting.style.form.modal.f9bcf74a') }], [translate])
 
   function patchStyleForm(patch: Partial<typeof styleForm>) {
     const next = { ...styleFormRef.current, ...patch }
@@ -173,7 +175,7 @@ export const GlobalSettingStyleFormModal = forwardRef<
       }
       analysisRequestId.current = ''
       if (analysis.status !== 'SUCCEEDED' || !analysis.result) {
-        setAnalysisError(analysis.message || '风格解析失败，请重试或手动填写。')
+        setAnalysisError(analysis.message || translate('components.steps.global.setting.global.setting.style.form.modal.f06b43b5'))
         return
       }
       const patch: Partial<StyleAnalysisResult> = {}
@@ -188,22 +190,22 @@ export const GlobalSettingStyleFormModal = forwardRef<
         const status = Number(detail?.code ?? detail?.response?.status)
         if (taskId && (status === 404 || status === 410)) {
           analysisRequestId.current = ''
-          setAnalysisError('原解析任务已结束，可重新解析参考图或手动填写。')
+          setAnalysisError(translate('components.steps.global.setting.global.setting.style.form.modal.3a500198'))
         } else if (taskId) {
           updateActiveLookup({ taskId, imageUrl })
-          setAnalysisError('暂时无法获取解析进度，可重新查询或手动填写。')
+          setAnalysisError(translate('components.steps.global.setting.global.setting.style.form.modal.e73eae94'))
         } else if (status === 409) {
           analysisRequestId.current = ''
           conflict = true
         } else {
-          setAnalysisError(detail?.msg || detail?.message || '风格解析失败，请重试或手动填写。')
+          setAnalysisError(detail?.msg || detail?.message || translate('components.steps.global.setting.global.setting.style.form.modal.f06b43b5'))
         }
       }
     } finally {
       if (current()) {
         activeAnalysis.current = false
         setAnalyzing(false)
-        if (conflict) void checkActiveStyleAnalysis('已有任务刚刚结束，可重新解析这张参考图。')
+        if (conflict) void checkActiveStyleAnalysis(translate('components.steps.global.setting.global.setting.style.form.modal.ea754913'))
       }
     }
   }
@@ -267,11 +269,11 @@ export const GlobalSettingStyleFormModal = forwardRef<
     if (!file || isCoverBusy()) return
 
     if (!['image/jpeg', 'image/png'].includes(file.type)) {
-      message.warning('请上传 JPG 或 PNG 图片')
+      message.warning(translate('components.steps.global.setting.global.setting.style.form.modal.45d11549'))
       return
     }
     if (file.size > 10 * 1024 * 1024) {
-      message.warning('图片大小不能超过 10MB')
+      message.warning(translate('components.steps.global.setting.global.setting.style.form.modal.07298e13'))
       return
     }
 
@@ -305,8 +307,8 @@ export const GlobalSettingStyleFormModal = forwardRef<
   }
 
   function validateStyleForm(): string | null {
-    if (!styleFormRef.current.assetName.trim()) return '请填写资产名称'
-    if (!styleFormRef.current.promptText.trim()) return '请填写风格提示词'
+    if (!styleFormRef.current.assetName.trim()) return translate('components.steps.global.setting.global.setting.style.form.modal.652c3fc9')
+    if (!styleFormRef.current.promptText.trim()) return translate('components.steps.global.setting.global.setting.style.form.modal.4fcec09b')
     return null
   }
 
@@ -335,12 +337,12 @@ export const GlobalSettingStyleFormModal = forwardRef<
       }
       const created = await userAssetCustomCreate(payload)
       closeStyleFormModal()
-      message.success('风格添加成功')
+      message.success(translate('components.steps.global.setting.global.setting.style.form.modal.48c637aa'))
 
       await onCreated(created.id)
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '添加风格失败')
+      message.error(err?.msg || err?.message || translate('components.steps.global.setting.global.setting.style.form.modal.9f707f8a'))
     } finally {
       creatingStyleRef.current = false
       setCreatingStyle(false)
@@ -352,8 +354,8 @@ export const GlobalSettingStyleFormModal = forwardRef<
     ? localCoverPreview.src
     : ''
   const coverSrc = localPreviewSrc || styleForm.imageUrl
-  const busyLabel = styleCoverUploading ? '正在上传参考图' : analyzing ? '正在提取风格特征'
-    : activeLookup === 'checking' ? '正在查询解析任务' : ''
+  const busyLabel = styleCoverUploading ? translate('components.steps.global.setting.global.setting.style.form.modal.246f68d8') : analyzing ? translate('components.steps.global.setting.global.setting.style.form.modal.c81c6c56')
+    : activeLookup === 'checking' ? translate('components.steps.global.setting.global.setting.style.form.modal.d4a66ea5') : ''
   const referenceState = busyLabel || waitingForAnalysis
     ? 'busy'
     : analysisError || activeLookup === 'error'
@@ -362,18 +364,18 @@ export const GlobalSettingStyleFormModal = forwardRef<
         ? 'ready'
         : 'idle'
   const statusTitle = busyLabel || (waitingForAnalysis
-    ? analysisError ? '解析进度暂不可用' : '解析仍在进行'
-    : activeLookup === 'error' ? '暂时无法查询解析任务'
-      : analysisError ? '参考图解析未完成' : analysisComplete ? '已填入风格建议' : manualMode ? '手动填写风格' : '上传风格参考图')
+    ? analysisError ? translate('components.steps.global.setting.global.setting.style.form.modal.958253ad') : translate('components.steps.global.setting.global.setting.style.form.modal.8cd6dbb8')
+    : activeLookup === 'error' ? translate('components.steps.global.setting.global.setting.style.form.modal.d64e5745')
+      : analysisError ? translate('components.steps.global.setting.global.setting.style.form.modal.1ff1a5bb') : analysisComplete ? translate('components.steps.global.setting.global.setting.style.form.modal.30df17dd') : manualMode ? translate('components.steps.global.setting.global.setting.style.form.modal.87220885') : translate('components.steps.global.setting.global.setting.style.form.modal.89298ea3'))
   const statusDescription = busyLabel
-    ? '解析完成会补全空白字段，也可以直接填写名称和提示词。'
+    ? translate('components.steps.global.setting.global.setting.style.form.modal.ca3ece10')
     : waitingForAnalysis || activeLookup === 'error'
-      ? '可重新查询进度，也可以手动填写并保存。'
+      ? translate('components.steps.global.setting.global.setting.style.form.modal.af757181')
       : analysisComplete
-        ? '保存前可以按需要调整名称、特征和提示词。'
+        ? translate('components.steps.global.setting.global.setting.style.form.modal.0efc8590')
         : manualMode
-          ? '可上传 JPG 或 PNG 作为封面，再填写名称和提示词。'
-          : '支持 JPG、PNG，最大 10MB。上传后自动提取色彩、光影和材质。'
+          ? translate('components.steps.global.setting.global.setting.style.form.modal.f8edb606')
+          : translate('components.steps.global.setting.global.setting.style.form.modal.4e39959a')
 
   return (
     <Modal
@@ -384,7 +386,7 @@ export const GlobalSettingStyleFormModal = forwardRef<
       className="style-analysis-modal"
       wrapClassName="create-flow-modal style-analysis-modal-wrap"
       onCancel={() => { if (!creatingStyleRef.current) closeStyleFormModal() }}
-      title={<div className="style-analysis-heading"><strong>新增风格</strong><small>从参考图提炼色彩、光影和质感</small></div>}
+      title={<div className="style-analysis-heading"><strong>{translate('components.steps.global.setting.global.setting.style.form.modal.885ef35c')}</strong><small>{translate('components.steps.global.setting.global.setting.style.form.modal.9fdd3708')}</small></div>}
     >
       <div className="asset-form-modal">
         <Form layout="vertical" disabled={creatingStyle} className="asset-form-modal__grid">
@@ -401,7 +403,7 @@ export const GlobalSettingStyleFormModal = forwardRef<
               <button
                 type="button"
                 className="style-reference__cover"
-                aria-label={coverSrc ? '更换风格图片' : '上传风格图片'}
+                aria-label={coverSrc ? translate('components.steps.global.setting.global.setting.style.form.modal.c8715be9') : translate('components.steps.global.setting.global.setting.style.form.modal.3150718f')}
                 disabled={coverDisabled}
                 onClick={triggerStyleCoverUpload}
               >
@@ -409,7 +411,7 @@ export const GlobalSettingStyleFormModal = forwardRef<
                   <img
                     className="style-reference__preview style-reference__image"
                     src={localPreviewSrc}
-                    alt="风格图片"
+                    alt={translate('components.steps.global.setting.global.setting.style.form.modal.8ac5faa2')}
                     onError={() => {
                       if (localCoverPreviewRef.current?.src === localPreviewSrc) replaceLocalCoverPreview(null)
                     }}
@@ -417,18 +419,18 @@ export const GlobalSettingStyleFormModal = forwardRef<
                 ) : coverSrc ? (
                   <ShimmerImage
                     src={coverSrc}
-                    alt="风格图片"
+                    alt={translate('components.steps.global.setting.global.setting.style.form.modal.8ac5faa2')}
                     wrapperClass="style-reference__preview"
                     imgClass="style-reference__image"
                     objectFit="cover"
                     revealDirection="fade"
                     loadTimeoutMs={8000}
-                    errorSlot={<span className="style-reference__placeholder">参考图不可预览</span>}
+                    errorSlot={<span className="style-reference__placeholder">{translate('components.steps.global.setting.global.setting.style.form.modal.63f649fc')}</span>}
                   />
                 ) : (
                   <span className="style-reference__placeholder">
                     <PictureOutlined aria-hidden />
-                    <span>{styleCoverUploading ? '上传中…' : '上传图片'}</span>
+                    <span>{styleCoverUploading ? translate('components.steps.global.setting.global.setting.style.form.modal.76759768') : translate('components.steps.global.setting.global.setting.style.form.modal.8b3b7315')}</span>
                   </span>
                 )}
                 {analyzing && coverSrc ? <span className="style-reference__scan" aria-hidden /> : null}
@@ -437,63 +439,62 @@ export const GlobalSettingStyleFormModal = forwardRef<
                 <div role="status" className="style-reference__status">
                   <span className="style-reference__label">
                     {analysisComplete ? <CheckCircleOutlined aria-hidden /> : <ScanOutlined aria-hidden />}
-                    参考图解析
-                  </span>
+                    {translate('components.steps.global.setting.global.setting.style.form.modal.5df1dcd7')}</span>
                   <strong>{statusTitle}</strong>
                   <p>{statusDescription}</p>
                   {busyLabel ? <div className="style-reference__activity" aria-hidden><span /></div> : null}
                 </div>
                 <div className="style-reference__actions">
-                  {waitingForAnalysis && <button type="button" className="style-reference__action is-primary" onClick={resumeStyleAnalysis}>查询进度</button>}
-                  {activeLookup === 'error' && <button type="button" className="style-reference__action is-primary" onClick={() => void checkActiveStyleAnalysis()}>重试查询</button>}
-                  {analysisError && activeLookup === 'idle' && styleForm.imageUrl && <button type="button" className="style-reference__action is-primary" disabled={creatingStyle} onClick={() => void analyzeStyle(styleForm.imageUrl)}>重新解析</button>}
+                  {waitingForAnalysis && <button type="button" className="style-reference__action is-primary" onClick={resumeStyleAnalysis}>{translate('components.steps.global.setting.global.setting.style.form.modal.f2434a97')}</button>}
+                  {activeLookup === 'error' && <button type="button" className="style-reference__action is-primary" onClick={() => void checkActiveStyleAnalysis()}>{translate('components.steps.global.setting.global.setting.style.form.modal.6eff9199')}</button>}
+                  {analysisError && activeLookup === 'idle' && styleForm.imageUrl && <button type="button" className="style-reference__action is-primary" disabled={creatingStyle} onClick={() => void analyzeStyle(styleForm.imageUrl)}>{translate('components.steps.global.setting.global.setting.style.form.modal.29567b60')}</button>}
                   {!manualMode && !styleCoverUploading && (analyzing || activeLookup !== 'idle' || analysisError) && (
-                    <button type="button" className="style-reference__action" disabled={creatingStyle} onClick={() => { resetAnalysis(); setManualMode(true) }}>手动填写</button>
+                    <button type="button" className="style-reference__action" disabled={creatingStyle} onClick={() => { resetAnalysis(); setManualMode(true) }}>{translate('components.steps.global.setting.global.setting.style.form.modal.cea0b103')}</button>
                   )}
-                  {styleForm.imageUrl && !coverDisabled && <button type="button" className="style-reference__action" onClick={clearStyleCover}>移除图片</button>}
+                  {styleForm.imageUrl && !coverDisabled && <button type="button" className="style-reference__action" onClick={clearStyleCover}>{translate('components.steps.global.setting.global.setting.style.form.modal.26ed4c0d')}</button>}
                 </div>
               </div>
             </div>
           </Form.Item>
-          <Form.Item label="资产类型" required className="asset-form-item asset-form-item--half">
+          <Form.Item label={translate('components.steps.global.setting.global.setting.style.form.modal.114f6e66')} required className="asset-form-item asset-form-item--half">
             <Select
               value={styleForm.assetType}
               disabled
-              placeholder="类型"
+              placeholder={translate('components.steps.global.setting.global.setting.style.form.modal.0d04f48e')}
               options={styleTypeSelectOptions}
             />
           </Form.Item>
-          <Form.Item label="资产名称" required className="asset-form-item asset-form-item--half">
+          <Form.Item label={translate('components.steps.global.setting.global.setting.style.form.modal.b0ea4552')} required className="asset-form-item asset-form-item--half">
             <Input
               value={styleForm.assetName}
               maxLength={100}
-              placeholder="请输入"
+              placeholder={translate('components.steps.global.setting.global.setting.style.form.modal.d3410db8')}
               onChange={(e) => editStyleField('assetName', e.target.value)}
             />
           </Form.Item>
-          <Form.Item label="特征描述" className="asset-form-item asset-form-item--full">
+          <Form.Item label={translate('components.steps.global.setting.global.setting.style.form.modal.177e4593')} className="asset-form-item asset-form-item--full">
             <Input.TextArea
               value={styleForm.personalityDesc}
               rows={3}
               maxLength={500}
-              placeholder="请输入"
+              placeholder={translate('components.steps.global.setting.global.setting.style.form.modal.d3410db8')}
               onChange={(e) => editStyleField('personalityDesc', e.target.value)}
             />
           </Form.Item>
-          <Form.Item label="提示词" required className="asset-form-item asset-form-item--full">
+          <Form.Item label={translate('components.steps.global.setting.global.setting.style.form.modal.cf98209c')} required className="asset-form-item asset-form-item--full">
             <Input.TextArea
               value={styleForm.promptText}
               maxLength={4000}
               rows={3}
-              placeholder="请输入用于生成画面的风格提示词"
+              placeholder={translate('components.steps.global.setting.global.setting.style.form.modal.90643d6a')}
               onChange={(e) => editStyleField('promptText', e.target.value)}
             />
           </Form.Item>
-          <Form.Item label="备注" className="asset-form-item asset-form-item--full">
+          <Form.Item label={translate('components.steps.global.setting.global.setting.style.form.modal.593cfdc4')} className="asset-form-item asset-form-item--full">
             <Input
               value={styleForm.remark}
               maxLength={500}
-              placeholder="请输入"
+              placeholder={translate('components.steps.global.setting.global.setting.style.form.modal.d3410db8')}
               onChange={(e) => editStyleField('remark', e.target.value)}
             />
           </Form.Item>
@@ -501,11 +502,10 @@ export const GlobalSettingStyleFormModal = forwardRef<
 
         <div className="asset-form-modal__footer">
           <Button disabled={creatingStyle} onClick={closeStyleFormModal}>
-            <div className="text-gradient">取消</div>
+            <div className="text-gradient">{translate('components.steps.global.setting.global.setting.style.form.modal.000894d0')}</div>
           </Button>
           <Button type="primary" disabled={styleCoverUploading} loading={creatingStyle} onClick={submitStyleForm}>
-            保存风格
-          </Button>
+            {translate('components.steps.global.setting.global.setting.style.form.modal.de33169d')}</Button>
         </div>
       </div>
     </Modal>

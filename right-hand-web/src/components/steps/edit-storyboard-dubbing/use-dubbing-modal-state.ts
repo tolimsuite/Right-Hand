@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { DubbingPanel } from '@/types/creation'
 import type {
 DubbingDraft,
@@ -11,6 +12,7 @@ ServerVideoThumb
 import { useMirrored } from './use-mirrored'
 
 export function useDubbingModalState(): DubbingModalState {
+  const translate = useTranslation()
   const currentSceneIndex = useMirrored(0)
   const leftPanelLoading = useMirrored(false)
   const rightPanelLoading = useMirrored(false)
@@ -33,7 +35,7 @@ export function useDubbingModalState(): DubbingModalState {
   const serverVideoRecordsByIndex = useMirrored<Record<number, ServerVideoThumb[]>>({})
 
   const draftDialogue = useMirrored('')
-  const draftEmotion = useMirrored('中性')
+  const draftEmotion = useMirrored(translate('components.steps.edit.storyboard.dubbing.use.dubbing.modal.state.a18f2e95'))
   const draftLipSync = useMirrored(false)
   const draftVoiceName = useMirrored('')
   const draftVoiceAvatarUrl = useMirrored('')

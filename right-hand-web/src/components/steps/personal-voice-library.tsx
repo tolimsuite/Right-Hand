@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Alert, Button, Input, Pagination, Spin, Upload } from 'antd'
 import { AudioOutlined, CheckOutlined, CloudUploadOutlined, EditOutlined, PauseCircleOutlined, PlayCircleOutlined, PlusOutlined } from '@ant-design/icons'
@@ -19,6 +20,7 @@ function describeFileSize(file: File) {
 }
 
 function Avatar({ src }: { src?: string }) {
+  useTranslation()
   return (
     <div className="personal-voice-library__avatar" aria-hidden="true">
       {src ? <ShimmerImage src={src} alt="" objectFit="cover" /> : <AudioOutlined />}
@@ -36,11 +38,12 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
   onEditorTitleChange?: (title: string | null) => void
   onSelect: (voice: PersonalVoiceAsset) => void
 }) {
+  const translate = useTranslation()
   const { config } = useAuthPublicConfig()
   const uploadConfig = config?.upload
   const avatarLimits = AVATAR_EXTENSIONS.map(ext => getUploadMaxSizeMb(uploadConfig, ext))
   const avatarMaxMb = avatarLimits.every(limit => limit === avatarLimits[0]) ? avatarLimits[0] : null
-  const avatarFormatHint = avatarMaxMb === null ? 'JPG / PNG' : `JPG / PNG · 最大 ${avatarMaxMb} MB`
+  const avatarFormatHint = avatarMaxMb === null ? 'JPG / PNG' : translate('components.steps.personal.voice.library.876a46a4', { p0: (avatarMaxMb) ?? '' })
   const [page, setPage] = useState(1)
   const [revision, setRevision] = useState(0)
   const [items, setItems] = useState<PersonalVoiceAsset[]>([])
@@ -83,7 +86,7 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
       setItems(result.items)
       setTotal(result.total)
     }).catch(error => {
-      if (active) setListError(errorText(error, '音色列表加载失败'))
+      if (active) setListError(errorText(error, translate('components.steps.personal.voice.library.7e90dd49')))
     }).finally(() => {
       if (active) setLoading(false)
     })
@@ -114,7 +117,7 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
       setPlaying(current => current === id ? undefined : current)
-      setPreviewError('录音暂时无法播放，请重试')
+      setPreviewError(translate('components.steps.personal.voice.library.d49a07cf'))
     }
   }
 
@@ -122,7 +125,7 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
     stopPreview()
     setFormError('')
     setEditor({ voice, name: voice?.assetTitle ?? '' })
-    onEditorTitleChange?.(voice ? '编辑音色' : '上传原录音')
+    onEditorTitleChange?.(voice ? translate('components.steps.personal.voice.library.6942aa38') : translate('components.steps.personal.voice.library.2f17bb20'))
   }
 
   function closeEditor() {
@@ -135,7 +138,7 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
     const extension = file.name.split('.').pop()?.toLowerCase() ?? ''
     const allowed = isRecording ? ['mp3', 'wav'] : AVATAR_EXTENSIONS
     if (!file.name.includes('.') || !allowed.includes(extension) || !file.size || (isRecording && file.size > 32 * 1024 * 1024)) {
-      setFormError(isRecording ? '请选择不超过 32 MB 的 MP3 或 WAV 文件' : '请选择 JPG 或 PNG 图片')
+      setFormError(isRecording ? translate('components.steps.personal.voice.library.0f33e551') : translate('components.steps.personal.voice.library.7cf5b0a1'))
       return Upload.LIST_IGNORE
     }
     if (!isRecording) {
@@ -155,7 +158,7 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
     if (!editor || saving) return
     const name = editor.name.trim()
     if (!name || (!editor.voice && !editor.recording)) {
-      setFormError(!name ? '请输入展示名称' : '请选择原录音文件')
+      setFormError(!name ? translate('components.steps.personal.voice.library.d9aeeb31') : translate('components.steps.personal.voice.library.2cc5c51c'))
       return
     }
     setSaving(true)
@@ -172,7 +175,7 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
       setRevision(current => current + 1)
       closeEditor()
     } catch (error) {
-      setFormError(errorText(error, '保存音色失败'))
+      setFormError(errorText(error, translate('components.steps.personal.voice.library.c49f7647')))
     } finally {
       setSaving(false)
     }
@@ -180,14 +183,14 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
 
 
   return (
-    <section className="personal-voice-library" aria-label="我的音色">
+    <section className="personal-voice-library" aria-label={translate('components.steps.personal.voice.library.db2a8aa5')}>
       {editor ? (
         <form ref={formRef} tabIndex={-1} className="personal-voice-library__form" onSubmit={submit}>
-          {!onEditorTitleChange && <h3>{editor.voice ? '编辑音色' : '上传原录音'}</h3>}
+          {!onEditorTitleChange && <h3>{editor.voice ? translate('components.steps.personal.voice.library.6942aa38') : translate('components.steps.personal.voice.library.2f17bb20')}</h3>}
           <div className="personal-voice-library__fields">
             {!editor.voice && (
               <div className="personal-voice-library__field">
-                <span>录音文件</span>
+                <span>{translate('components.steps.personal.voice.library.a1f3bf62')}</span>
                 <Upload.Dragger
                   className={`personal-voice-library__dropzone${editor.recording ? ' has-file' : ''}`}
                   accept=".mp3,.wav" maxCount={1} showUploadList={false} disabled={saving}
@@ -200,28 +203,28 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
                         <strong title={editor.recording.name}>{editor.recording.name}</strong>
                         <small>{describeFileSize(editor.recording)}</small>
                       </div>
-                      <span className="personal-voice-library__replace">更换文件</span>
+                      <span className="personal-voice-library__replace">{translate('components.steps.personal.voice.library.2eab2b07')}</span>
                     </div>
                   ) : (
                     <div className="personal-voice-library__dropzone-prompt">
                       <CloudUploadOutlined aria-hidden="true" />
-                      <strong>选择录音文件</strong>
-                      <small>也可拖到这里 · MP3 / WAV · 最大 32 MB</small>
+                      <strong>{translate('components.steps.personal.voice.library.3ea36f52')}</strong>
+                      <small>{translate('components.steps.personal.voice.library.a26feaa8')}</small>
                     </div>
                   )}
                 </Upload.Dragger>
               </div>
             )}
             <label className="personal-voice-library__field">
-              <span>展示名称</span>
+              <span>{translate('components.steps.personal.voice.library.11301342')}</span>
               <Input aria-required="true" disabled={saving} value={editor.name} maxLength={128}
-                placeholder="例如：角色旁白"
+                placeholder={translate('components.steps.personal.voice.library.ed080704')}
                 onChange={event => setEditor({ ...editor, name: event.target.value })} />
             </label>
             <div className="personal-voice-library__avatar-field">
               <Avatar src={editorAvatar} />
               <div className="personal-voice-library__avatar-copy">
-                <span>头像 <small>选填</small></span>
+                <span>{translate('components.steps.personal.voice.library.b9e8ced6')}<small>{translate('components.steps.personal.voice.library.154f6f3e')}</small></span>
                 {editor.avatar ? (
                   <small className="personal-voice-library__avatar-name" title={editor.avatar.name}>{editor.avatar.name}</small>
                 ) : <small>{avatarFormatHint}</small>}
@@ -229,33 +232,33 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
               <div className="personal-voice-library__avatar-actions">
                 <Upload accept=".jpg,.jpeg,.png" maxCount={1} showUploadList={false} disabled={saving}
                   beforeUpload={file => chooseFile('avatar', file)}>
-                  <Button size="small">{editorAvatar ? '更换头像' : '上传头像'}</Button>
+                  <Button size="small">{editorAvatar ? translate('components.steps.personal.voice.library.4377c439') : translate('components.steps.personal.voice.library.1b9824e8')}</Button>
                 </Upload>
                 {editorAvatar && <Button type="text" size="small" className="personal-voice-library__reset" disabled={saving}
-                  onClick={() => setEditor({ ...editor, avatar: undefined, resetAvatar: true })}>恢复默认头像</Button>}
+                  onClick={() => setEditor({ ...editor, avatar: undefined, resetAvatar: true })}>{translate('components.steps.personal.voice.library.d843f8f7')}</Button>}
               </div>
             </div>
           </div>
           {formError && <Alert type="error" showIcon message={formError} />}
           <footer className="personal-voice-library__form-actions">
-            <Button autoInsertSpace={false} onClick={closeEditor} disabled={saving}>取消</Button>
-            <Button type="primary" htmlType="submit" loading={saving}>保存音色</Button>
+            <Button autoInsertSpace={false} onClick={closeEditor} disabled={saving}>{translate('components.steps.personal.voice.library.000894d0')}</Button>
+            <Button type="primary" htmlType="submit" loading={saving}>{translate('components.steps.personal.voice.library.10ff2c80')}</Button>
           </footer>
         </form>
       ) : listError ? (
         <Alert type="error" showIcon message={listError} action={
-          <Button type="link" onClick={() => setRevision(current => current + 1)}>重试</Button>
+          <Button type="link" onClick={() => setRevision(current => current + 1)}>{translate('components.steps.personal.voice.library.5894a012')}</Button>
         } />
       ) : loading ? (
         <div className="personal-voice-library__empty" role="status">
           <Spin size="small" />
-          <span>正在加载音色…</span>
+          <span>{translate('components.steps.personal.voice.library.affeaa5a')}</span>
         </div>
       ) : items.length ? (
         <>
           <div className="personal-voice-library__header">
-            <p>这些录音可以在流程和画布中跨项目使用。</p>
-            <Button icon={<PlusOutlined />} onClick={() => edit()}>上传录音</Button>
+            <p>{translate('components.steps.personal.voice.library.486dd4a1')}</p>
+            <Button icon={<PlusOutlined />} onClick={() => edit()}>{translate('components.steps.personal.voice.library.e5acbd14')}</Button>
           </div>
           {previewError && <Alert type="warning" showIcon message={previewError} />}
           <ul className="personal-voice-library__list">
@@ -272,15 +275,15 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
                     <small>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}</small>
                   </div>
                   <div className="personal-voice-library__actions">
-                    <Button type="text" title={isPlaying ? '暂停' : '试听'}
-                      aria-label={(isPlaying ? '暂停 ' : '试听 ') + voice.assetTitle}
+                    <Button type="text" title={isPlaying ? translate('components.steps.personal.voice.library.706a8603') : translate('components.steps.personal.voice.library.247eebf1')}
+                      aria-label={translate(isPlaying ? 'components.steps.personal.voice.library.6fe9d507' : 'components.steps.personal.voice.library.c2e7d325', { p0: voice.assetTitle })}
                       icon={isPlaying ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
                       onClick={() => void preview(voice)} />
-                    <Button type="text" title="编辑音色" aria-label={'编辑 ' + voice.assetTitle}
+                    <Button type="text" title={translate('components.steps.personal.voice.library.6942aa38')} aria-label={translate('components.steps.personal.voice.library.a76017f7', { p0: voice.assetTitle })}
                       icon={<EditOutlined />} onClick={() => edit(voice)} />
                     <Button className="personal-voice-library__select" size="small" autoInsertSpace={false}
                       icon={active ? <CheckOutlined /> : undefined}
-                      onClick={() => { stopPreview(); onSelect(voice) }}>{active ? '已选用' : '使用'}</Button>
+                      onClick={() => { stopPreview(); onSelect(voice) }}>{active ? translate('components.steps.personal.voice.library.fc4bdcd2') : translate('components.steps.personal.voice.library.8c35f5df')}</Button>
                   </div>
                 </li>
               )
@@ -293,10 +296,10 @@ export function PersonalVoiceLibrary({ selectedId, onSelect, onEditorTitleChange
         <div className="personal-voice-library__empty">
           <span className="personal-voice-library__empty-icon" aria-hidden="true"><AudioOutlined /></span>
           <div className="personal-voice-library__empty-copy">
-            <strong>还没有个人音色</strong>
-            <p>上传一段原录音，可在流程和画布中跨项目选用。</p>
+            <strong>{translate('components.steps.personal.voice.library.8b3bd658')}</strong>
+            <p>{translate('components.steps.personal.voice.library.a113c916')}</p>
           </div>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => edit()}>上传录音</Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => edit()}>{translate('components.steps.personal.voice.library.e5acbd14')}</Button>
         </div>
       )}
       <audio ref={audioRef} onEnded={() => setPlaying(undefined)} preload="none" hidden />

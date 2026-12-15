@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CaretRightFilled, PauseOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import { useRef, useState } from 'react'
 import { ShimmerVideo, type ShimmerVideoHandle } from '@/components/share/media/shimmer-video'
@@ -10,6 +11,7 @@ export interface ImportAssetVideoThumbProps {
 }
 
 export function ImportAssetVideoThumb({ src, title }: ImportAssetVideoThumbProps) {
+  const translate = useTranslation()
   const videoRef = useRef<ShimmerVideoHandle | null>(null)
   const [mediaReady, setMediaReady] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -58,8 +60,8 @@ export function ImportAssetVideoThumb({ src, title }: ImportAssetVideoThumbProps
             background: 'color-mix(in srgb, var(--ant-color-bg-spotlight) 65%, transparent)',
             borderColor: 'color-mix(in srgb, var(--ant-color-white) 70%, transparent)'
           }}
-          title={playing ? `暂停${title}` : `播放${title}`}
-          aria-label={playing ? `暂停${title}` : `播放${title}`}
+          title={playing ? translate('components.steps.import.asset.video.thumb.0ac0ba72', { p0: (title) ?? '' }) : translate('components.steps.import.asset.video.thumb.fee5e5fe', { p0: (title) ?? '' })}
+          aria-label={playing ? translate('components.steps.import.asset.video.thumb.0ac0ba72', { p0: (title) ?? '' }) : translate('components.steps.import.asset.video.thumb.fee5e5fe', { p0: (title) ?? '' })}
           onClick={togglePlayback}
         >
           {playing ? <PauseOutlined /> : <CaretRightFilled className="ml-0.5" />}

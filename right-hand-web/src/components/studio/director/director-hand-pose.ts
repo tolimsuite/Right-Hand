@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import * as THREE from 'three'
 
 export const DIRECTOR_HAND_BONES = {
@@ -16,11 +17,11 @@ export const DIRECTOR_HAND_BONES = {
 export function applyDirectorHandPose(root: THREE.Object3D, pose: Record<string, number>) {
   for (const [field, names] of Object.entries(DIRECTOR_HAND_BONES)) {
     const value = pose[field] ?? 0
-    if (!Number.isFinite(value)) throw new Error(`手部姿态字段无效：${field}`)
+    if (!Number.isFinite(value)) throw new Error(translateGlobal('components.studio.director.director.hand.pose.30edcd75', { p0: (field) ?? '' }))
     if (!value) continue
     const bones = names.map(name => {
       const bone = root.getObjectByName(name)
-      if (!(bone instanceof THREE.Bone)) throw new Error(`模型缺少手部姿态骨骼：${name}`)
+      if (!(bone instanceof THREE.Bone)) throw new Error(translateGlobal('components.studio.director.director.hand.pose.d528f571', { p0: (name) ?? '' }))
       return bone
     })
     const rotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, THREE.MathUtils.degToRad(value)))

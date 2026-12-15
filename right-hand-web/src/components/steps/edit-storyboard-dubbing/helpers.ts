@@ -1,7 +1,16 @@
+import { translate as translateGlobal } from '@/locales'
 import type { DubbingPanel,StoryboardVideoPanel } from '@/types/creation'
 import type { StoryboardRecordRow } from '@/types/business-api'
 import { resolveStoryboardRecordDisplayName } from '@/utils/storyboard-record-row'
 import { getPanelStoryboardVideoUrl } from '@/utils/storyboard-video-cover'
+import {
+  hasLegacyStoryboardGenerating,
+  hasLegacyUnsetStoryboardLabel,
+  replaceLegacyStoryboardGenerating,
+  stripLegacyStoryboardGenerating,
+  stripLegacyTrailingColon,
+  stripStoryboardUnsetSuffix
+} from '@/utils/steps/legacy-zh'
 import type { ServerVideoThumb } from './types'
 
 export function formatDubTime(d = new Date()) {
@@ -44,24 +53,22 @@ export function formatDubbingSceneTabLabel(
   const raw = (title || '').trim()
   if (hasStoryboardVideo) {
     return (
-      raw
-        .replace(/[:：]\s*分镜生成中\s*$/u, '')
-        .replace(/\s*分镜生成中\s*$/u, '')
-        .trim() ||
+      stripLegacyStoryboardGenerating(raw) ||
       raw ||
-      `分镜视频${index + 1}`
+      translateGlobal('components.steps.edit.storyboard.dubbing.helpers.0338f0fa', {
+        p0: index + 1
+      })
     )
   }
-  if (/分镜生成中/.test(raw)) {
-    return raw.replace(/分镜生成中/g, '未设置分镜')
+  const unsetLabel = translateGlobal('components.steps.edit.storyboard.dubbing.helpers.unset-storyboard')
+  if (hasLegacyStoryboardGenerating(raw)) {
+    return replaceLegacyStoryboardGenerating(raw, unsetLabel)
   }
-  const base =
-    raw
-      .replace(/[:：]\s*分镜生成中\s*$/u, '')
-      .replace(/[:：]\s*$/, '')
-      .trim() || raw
-  if (!base) return `分镜视频${index + 1}：未设置分镜`
-  return base.includes('未设置分镜') ? base : `${base}：未设置分镜`
+  const base = stripLegacyTrailingColon(raw).trim() || raw
+  if (!base) return translateGlobal('components.steps.edit.storyboard.dubbing.helpers.47873373', { p0: (index + 1) })
+  return base.includes(unsetLabel) || hasLegacyUnsetStoryboardLabel(base)
+    ? base
+    : translateGlobal('components.steps.edit.storyboard.dubbing.helpers.90fd9224', { p0: base })
 }
 
 export function formatDubbingSceneTabPrimaryLabel(
@@ -71,7 +78,10 @@ export function formatDubbingSceneTabPrimaryLabel(
 ): string {
   const label = formatDubbingSceneTabLabel(title, hasStoryboardVideo, index)
   if (hasStoryboardVideo) return label
-  return label.replace(/[:：]\s*未设置分镜\s*$/u, '').trim() || label
+  return stripStoryboardUnsetSuffix(
+    label,
+    translateGlobal('components.steps.edit.storyboard.dubbing.helpers.unset-storyboard')
+  ) || label
 }
 
 export function resolveEmotionApiCode(
@@ -88,13 +98,13 @@ export function resolveEmotionApiCode(
 
 export function fallbackEmotionNameToCode(): Map<string, string> {
   return new Map([
-    ['中性', 'neutral'],
-    ['高兴', 'happy'],
-    ['开心', 'happy'],
-    ['悲伤', 'sad'],
-    ['生气', 'angry'],
-    ['愤怒', 'angry'],
-    ['激动', 'excited'],
+    [translateGlobal('components.steps.edit.storyboard.dubbing.helpers.a18f2e95'), 'neutral'],
+    [translateGlobal('components.steps.edit.storyboard.dubbing.helpers.5c8a5606'), 'happy'],
+    [translateGlobal('components.steps.edit.storyboard.dubbing.helpers.f4bb1657'), 'happy'],
+    [translateGlobal('components.steps.edit.storyboard.dubbing.helpers.13fbd660'), 'sad'],
+    [translateGlobal('components.steps.edit.storyboard.dubbing.helpers.9fb8b86d'), 'angry'],
+    [translateGlobal('components.steps.edit.storyboard.dubbing.helpers.99843890'), 'angry'],
+    [translateGlobal('components.steps.edit.storyboard.dubbing.helpers.98131397'), 'excited'],
     ['neutral', 'neutral'],
     ['happy', 'happy'],
     ['sad', 'sad'],
@@ -111,9 +121,9 @@ export function loadAudioDurationSec(url: string): Promise<number> {
       a.removeAttribute('src')
       a.load()
       if (Number.isFinite(d) && d > 0) resolve(d)
-      else reject(new Error('无法读取音频时长'))
+      else reject(new Error(translateGlobal('components.steps.edit.storyboard.dubbing.helpers.6b3c1de7')))
     }
-    a.onerror = () => reject(new Error('无法加载试听音频'))
+    a.onerror = () => reject(new Error(translateGlobal('components.steps.edit.storyboard.dubbing.helpers.a79c11b6')))
     a.src = url
   })
 }

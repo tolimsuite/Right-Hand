@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
 followEditImageTask,
 formatCreationImageProgressText
@@ -47,6 +48,7 @@ SceneModalTaskRestoreApi
 export type { SceneModalTaskRestoreApi }
 
 export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModalTaskRestoreApi {
+  const translate = useTranslation()
   const {
     notifyFormImageTaskSettledFromModal,
     followGenericExtractTaskForModal,
@@ -118,14 +120,14 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
       sceneIdx,
       imageIdx,
       taskKind === 'upscale'
-        ? '高清处理中…'
+        ? translate('components.steps.edit.scene.image.use.scene.modal.task.restore.0970b0f4')
         : taskKind === 'multi-view'
-          ? '多机位生图中...'
+          ? translate('components.steps.edit.scene.image.use.scene.modal.task.restore.be0c3b60')
           : taskKind === 'form-image'
-            ? '正在生成形态图…'
+            ? translate('components.steps.edit.scene.image.use.scene.modal.task.restore.eaadcdd6')
             : taskKind === 'setting-card'
-              ? '设定卡生成中…'
-              : '生图中...',
+              ? translate('components.steps.edit.scene.image.use.scene.modal.task.restore.6411cf44')
+              : translate('components.steps.edit.scene.image.use.scene.modal.task.restore.4de4624b'),
       taskKind
     )
 
@@ -162,7 +164,7 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
               liveGenScopeKey,
               editorScopeKey,
               taskId,
-              text: formatTaskSseJoinedLiveText(p, '正在生成形态图…')
+              text: formatTaskSseJoinedLiveText(p, translate('components.steps.edit.scene.image.use.scene.modal.task.restore.eaadcdd6'))
             })
           }
         })
@@ -175,7 +177,7 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
               liveGenScopeKey,
               editorScopeKey,
               taskId,
-              text: formatTaskSseJoinedLiveText(p, '高清处理中…')
+              text: formatTaskSseJoinedLiveText(p, translate('components.steps.edit.scene.image.use.scene.modal.task.restore.0970b0f4'))
             })
           }
         })
@@ -188,7 +190,7 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
               liveGenScopeKey,
               editorScopeKey,
               taskId,
-              text: formatTaskSseJoinedLiveText(p, '多机位生图中...')
+              text: formatTaskSseJoinedLiveText(p, translate('components.steps.edit.scene.image.use.scene.modal.task.restore.be0c3b60'))
             })
           }
         })
@@ -201,12 +203,12 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
               liveGenScopeKey,
               editorScopeKey,
               taskId,
-              text: formatTaskSseJoinedLiveText(p, '设定卡生成中…')
+              text: formatTaskSseJoinedLiveText(p, translate('components.steps.edit.scene.image.use.scene.modal.task.restore.6411cf44'))
             })
           }
         })
       } else {
-        result = { ok: false as const, errorMessage: '未知任务类型' }
+        result = { ok: false as const, errorMessage: translate('components.steps.edit.scene.image.use.scene.modal.task.restore.012bbe72') }
       }
 
       if (isDeferredModalFollowResult(result)) {
@@ -325,7 +327,7 @@ export function useSceneModalTaskRestore(ctx: EditSceneImageModalCtx): SceneModa
             taskId: persisted.taskId,
             ok: false,
             completeData: detail.resultData,
-            errorMessage: '生图失败',
+            errorMessage: translate('components.steps.edit.scene.image.use.scene.modal.task.restore.55d79574'),
             taskType: detail.taskType ?? 'form_image'
           })
         }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Button, Modal, message } from 'antd'
@@ -59,6 +60,7 @@ function CaptureVideoFrameSession({
   onOpenChange,
   onCaptured
 }: CaptureVideoFrameModalProps) {
+  const translate = useTranslation()
   const panels = useCreationStore((s) => s.formData.storyboardVideo.panels)
   const videos = useMemo<StoryboardVideoPick[]>(
     () => collectOriginalStoryboardVideosFromPanels(panels),
@@ -230,7 +232,7 @@ function CaptureVideoFrameSession({
     try {
       await video.play()
     } catch {
-      message.error('视频播放失败')
+      message.error(translate('components.steps.capture.video.frame.modal.8dade868'))
     }
   }
   function setVideoTime(value: number) {
@@ -282,7 +284,7 @@ function CaptureVideoFrameSession({
       onOpenChange(false)
     } catch (error) {
       console.error('[capture-video-frame] capture failed', error)
-      if (openRef.current) message.error('截帧失败，请稍后重试')
+      if (openRef.current) message.error(translate('components.steps.capture.video.frame.modal.185607da'))
     } finally {
       setConfirming(false)
     }
@@ -358,7 +360,7 @@ function CaptureVideoFrameSession({
       closable={!confirming}
       mask={{ closable: !confirming }}
       keyboard={!confirming}
-      title="截取视频帧"
+      title={translate('components.steps.capture.video.frame.modal.dbab68e2')}
       className="capture-video-frame-modal"
       wrapClassName="create-flow-modal capture-video-frame-modal-wrap"
       onCancel={closeModal}
@@ -366,12 +368,12 @@ function CaptureVideoFrameSession({
       <div className="cvfm-content">
         {videos.length > 0 ? (
           <>
-            <section className="cvfm-picker" aria-label="选择分镜原视频">
+            <section className="cvfm-picker" aria-label={translate('components.steps.capture.video.frame.modal.7d829fce')}>
               {canScrollLeft && (
                 <button
                   type="button"
                   className="cvfm-scroll-btn cvfm-scroll-btn--left"
-                  aria-label="向左查看更多视频"
+                  aria-label={translate('components.steps.capture.video.frame.modal.1929b977')}
                   onClick={() => scrollVideoStrip(-1)}
                 >
                   <LeftOutlined />
@@ -403,7 +405,7 @@ function CaptureVideoFrameSession({
                 <button
                   type="button"
                   className="cvfm-scroll-btn cvfm-scroll-btn--right"
-                  aria-label="向右查看更多视频"
+                  aria-label={translate('components.steps.capture.video.frame.modal.f1fcb1b1')}
                   onClick={() => scrollVideoStrip(1)}
                 >
                   <RightOutlined />
@@ -421,7 +423,7 @@ function CaptureVideoFrameSession({
                   poster={selectedVideo.poster}
                   playsInline
                   preload="auto"
-                  aria-label="视频预览，点击或按空格播放或暂停"
+                  aria-label={translate('components.steps.capture.video.frame.modal.b31d916a')}
                   onClick={togglePlayback}
                   onLoadedMetadata={onLoadedMetadata}
                   onTimeUpdate={onTimeUpdate}
@@ -439,25 +441,25 @@ function CaptureVideoFrameSession({
                 <button
                   type="button"
                   className="dubbing-video-play-btn dubbing-video-play-btn--card"
-                  aria-label="播放视频"
+                  aria-label={translate('components.steps.capture.video.frame.modal.c5c8eda8')}
                   onClick={togglePlayback}
                 />
               )}
               {videoError && (
                 <div className="cvfm-preview__error">
                   <img src={emptyImageIconUrl} alt="" className="empty-image-icon empty-image-icon--md" />
-                  <span>视频加载失败，请切换其它视频</span>
+                  <span>{translate('components.steps.capture.video.frame.modal.f45e854a')}</span>
                 </div>
               )}
             </section>
 
-            <section className="cvfm-timeline" aria-label="视频截帧时间轴">
+            <section className="cvfm-timeline" aria-label={translate('components.steps.capture.video.frame.modal.aa2ae338')}>
               <div className="cvfm-timeline__main">
                 <button
                   type="button"
                   className="cvfm-play-btn"
                   disabled={!videoReady || videoError}
-                  aria-label={isPlaying ? '暂停视频' : '播放视频'}
+                  aria-label={isPlaying ? translate('components.steps.capture.video.frame.modal.0185c61e') : translate('components.steps.capture.video.frame.modal.c5c8eda8')}
                   onClick={togglePlayback}
                 >
                   {isPlaying ? <PauseCircleOutlined /> : <PlayCircleOutlined />}
@@ -486,45 +488,42 @@ function CaptureVideoFrameSession({
                     step={0.001}
                     value={currentTime}
                     disabled={!videoReady || videoError}
-                    aria-label="选择截帧时间"
+                    aria-label={translate('components.steps.capture.video.frame.modal.7775b998')}
                     onChange={onScrubInput}
                   />
                 </div>
                 <span className="cvfm-time">{formatVideoTime(currentTime)}</span>
               </div>
               <div className="cvfm-timeline__quick">
-                <span>快速选取</span>
+                <span>{translate('components.steps.capture.video.frame.modal.4b6b9eff')}</span>
                 <button
                   type="button"
                   className="cvfm-boundary-btn"
                   disabled={!videoReady || videoError}
                   onClick={() => seekToBoundary('start')}
                 >
-                  首帧
-                </button>
+                  {translate('components.steps.capture.video.frame.modal.b562915a')}</button>
                 <button
                   type="button"
                   className="cvfm-boundary-btn"
                   disabled={!videoReady || videoError}
                   onClick={() => seekToBoundary('end')}
                 >
-                  尾帧
-                </button>
+                  {translate('components.steps.capture.video.frame.modal.f38a87a5')}</button>
               </div>
             </section>
           </>
         ) : (
           <div className="cvfm-empty">
             <img src={emptyImageIconUrl} alt="" className="empty-image-icon empty-image-icon--xl" />
-            <p>暂无视频</p>
-            <span>请先生成当前作品或剧集的分镜视频</span>
+            <p>{translate('components.steps.capture.video.frame.modal.6086abfe')}</p>
+            <span>{translate('components.steps.capture.video.frame.modal.4b36d154')}</span>
           </div>
         )}
 
         <footer className="cvfm-footer">
           <Button className="cvfm-cancel-btn" disabled={confirming} onClick={closeModal}>
-            取消
-          </Button>
+            {translate('components.steps.capture.video.frame.modal.000894d0')}</Button>
           <Button
             type="primary"
             className="cvfm-confirm-btn"
@@ -532,8 +531,7 @@ function CaptureVideoFrameSession({
             disabled={!selectedVideo || !videoReady || videoError}
             onClick={confirmCapture}
           >
-            确认截帧
-          </Button>
+            {translate('components.steps.capture.video.frame.modal.499885b9')}</Button>
         </footer>
       </div>
     </Modal>

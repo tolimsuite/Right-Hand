@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { ReactNode } from 'react'
 import { Button, Tooltip } from 'antd'
 import { FileTextOutlined, PictureOutlined } from '@ant-design/icons'
@@ -40,6 +41,7 @@ export function PromptScriptFileHeader({
   onImportReference,
   onGeneratePrompt
 }: PromptScriptFileHeaderProps) {
+  const translate = useTranslation()
   const hasActions = showReferenceButton || showGeneratePromptButton
 
   function handleFileClick() {
@@ -68,7 +70,7 @@ export function PromptScriptFileHeader({
         disabled={generatePromptLoading}
         onClick={() => onGeneratePrompt?.()}
       >
-        <span className="text-gradient">生成提示词</span>
+        <span className="text-gradient">{translate('components.steps.prompt.script.file.header.e35725a2')}</span>
       </Button>
     ) : showGeneratePromptButton && theme === 'modal-dark' ? (
       <Button
@@ -77,7 +79,7 @@ export function PromptScriptFileHeader({
         disabled={generatePromptLoading}
         onClick={() => onGeneratePrompt?.()}
       >
-        <span className="text-gradient">生成提示词</span>
+        <span className="text-gradient">{translate('components.steps.prompt.script.file.header.e35725a2')}</span>
       </Button>
     ) : showGeneratePromptButton ? (
       <Button
@@ -87,7 +89,7 @@ export function PromptScriptFileHeader({
         disabled={generatePromptLoading}
         onClick={() => onGeneratePrompt?.()}
       >
-        <span className="text-gradient">生成提示词</span>
+        <span className="text-gradient">{translate('components.steps.prompt.script.file.header.e35725a2')}</span>
       </Button>
     ) : null
 
@@ -118,8 +120,7 @@ export function PromptScriptFileHeader({
           {showReferenceButton && referenceDisplayMode === 'label' ? (
             <span className="ref-link-label">
               <PictureOutlined className="ref-link-label__icon" />
-              参考图
-            </span>
+              {translate('components.steps.prompt.script.file.header.044b17cd')}</span>
           ) : showReferenceButton ? (
             <Button
               type="text"
@@ -127,8 +128,7 @@ export function PromptScriptFileHeader({
               onClick={() => onImportReference?.()}
               icon={<PictureOutlined />}
             >
-              参考图
-            </Button>
+              {translate('components.steps.prompt.script.file.header.044b17cd')}</Button>
           ) : null}
           {showGeneratePromptButton ? (
             <div className="generate-prompt-with-quote">

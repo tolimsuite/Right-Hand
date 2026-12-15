@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { MouseEvent } from 'react'
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react'
 import { usePromptDictionary } from "@/hooks/use-prompt-dictionary"
@@ -18,6 +19,7 @@ function markFromAttrs(attrs: NodeViewProps['node']['attrs']): StudioCameraMark 
 }
 
 export function StudioCameraMarkNodeView(props: NodeViewProps) {
+  const translate = useTranslation()
   const mark = markFromAttrs(props.node.attrs)
   const { cameraMovementOptions, shootingTechniqueOptions, shotSizeOptions, cameraAngleOptions } = usePromptDictionary()
   const options = props.extension.options as StudioCameraMarkOptions
@@ -40,7 +42,7 @@ export function StudioCameraMarkNodeView(props: NodeViewProps) {
         options.onCameraMarkClick?.(mark)
       }}
     >
-      <StudioDictionaryPreview key={rawUrl} url={rawUrl} label={`${mark.label}预览`} fallback={<i aria-hidden />} />
+      <StudioDictionaryPreview key={rawUrl} url={rawUrl} label={translate('components.studio.composer.studio.camera.mark.node.view.9fcebed8', { p0: (mark.label) ?? '' })} fallback={<i aria-hidden />} />
       <span className="studio-composer-mention__label">{mark.label}</span>
     </NodeViewWrapper>
   )

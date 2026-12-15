@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Button } from 'antd'
 import { EditOutlined, EyeOutlined, SettingOutlined, SkinOutlined } from '@ant-design/icons'
 import type { GlobalSettingData } from "@/types/creation"
@@ -7,16 +8,18 @@ import { useUiStore as useStudioUiStore } from "@/stores/canvas/ui"
 import { hasImmediateProjectConfigAssetLock } from '@/utils/project-config-asset-guard'
 import { useStudioFlowRuntime } from '../studio-flow-runtime-provider'
 
-const CREATION_MODE_LABEL: Record<string, string> = {
-  i2v: '图生视频',
-  multi: '多参',
-  pro: '专业版',
-  auto_grid: '自动宫格'
+const CREATION_MODE_LABEL_KEYS: Record<string, string> = {
+  i2v: 'components.studio.flow.agent.studio.flow.setup.summary.50a2e36d',
+  multi: 'components.studio.flow.agent.studio.flow.setup.summary.2d7cfdac',
+  pro: 'components.studio.flow.agent.studio.flow.setup.summary.46dcd69d',
+  auto_grid: 'components.studio.flow.agent.studio.flow.setup.summary.0d8fc911'
 }
 
 export function StudioFlowSetupSummary({ draft }: { draft: GlobalSettingData }) {
+  const translate = useTranslation()
   const runtime = useStudioFlowRuntime()
   const nodes = useStudioUiStore((state) => state.nodes)
+  const creationModeLabelKey = CREATION_MODE_LABEL_KEYS[draft.creationMode || '']
   const contentLocked = hasImmediateProjectConfigAssetLock({
     styleLocked: draft.styleLocked === true,
     nodes
@@ -25,14 +28,14 @@ export function StudioFlowSetupSummary({ draft }: { draft: GlobalSettingData }) 
     <article className="studio-flow-setup-summary">
       <header>
         <SettingOutlined />
-        <strong>项目配置</strong>
+        <strong>{translate('components.studio.flow.agent.studio.flow.setup.summary.2a17fedd')}</strong>
         <Button
           type="text"
           size="small"
           icon={contentLocked ? <EyeOutlined /> : <EditOutlined />}
           onClick={() => runtime?.openEditor('global-setting')}
         >
-          {contentLocked ? '查看' : '修改'}
+          {contentLocked ? translate('components.studio.flow.agent.studio.flow.setup.summary.4a16a42b') : translate('components.studio.flow.agent.studio.flow.setup.summary.bf08d45b')}
         </Button>
       </header>
       <div className="studio-flow-setup-summary__chips">
@@ -45,17 +48,17 @@ export function StudioFlowSetupSummary({ draft }: { draft: GlobalSettingData }) 
           ) : (
             <SkinOutlined />
           )}
-          {draft.selectedStyle?.name || '未选风格'}
+          {draft.selectedStyle?.name || translate('components.studio.flow.agent.studio.flow.setup.summary.780ee980')}
         </span>
         <span className="studio-flow-setup-summary__chip">
-          {CREATION_MODE_LABEL[draft.creationMode || ''] || draft.creationMode}
+          {creationModeLabelKey ? translate(creationModeLabelKey) : draft.creationMode}
         </span>
         <span className="studio-flow-setup-summary__chip">{draft.aspectRatio}</span>
         <span className="studio-flow-setup-summary__chip">
-          {draft.scriptType === 'monologue' ? '真人解说' : '剧情演绎'}
+          {draft.scriptType === 'monologue' ? translate('components.studio.flow.agent.studio.flow.setup.summary.2889c1e7') : translate('components.studio.flow.agent.studio.flow.setup.summary.fddd527d')}
         </span>
       </div>
-      <p>配置已在创项目时保存。生成剧本并一键带入后，将自动提取素材、形态图、分镜、视频与配音；完成后可在顶栏「交付」菜单导出成片。</p>
+      <p>{translate('components.studio.flow.agent.studio.flow.setup.summary.d602fddf')}</p>
     </article>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Input, Modal, Switch, message } from 'antd'
 import { DeleteOutlined, EditOutlined, PlusOutlined } from '@ant-design/icons'
@@ -52,6 +53,7 @@ type Props = {
 }
 
 export default function StudioCanvasPublicationModal(props: Props) {
+  useTranslation()
   const scope = useStudioUiStore((state) => state.scopeKey)
   return (
     <StudioWorkspaceModalProvider>
@@ -66,6 +68,7 @@ export default function StudioCanvasPublicationModal(props: Props) {
 }
 
 function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
+  const translate = useTranslation()
   const project = runtime.project!
   const [restored] = useState(() =>
     canvasPublicationSubmission.read(project.ownerUserId, project.projectId),
@@ -133,7 +136,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
     } catch (error) {
       if (current() && seq === sequence.current) {
         setState(null)
-        setError(apiErrorMessage(error, '加载发布信息失败，请重试'))
+        setError(apiErrorMessage(error, translate('components.studio.shell.studio.canvas.publication.modal.a734c37b')))
       }
     } finally {
       if (current() && seq === sequence.current) setLoading(false)
@@ -173,7 +176,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
       })
       .catch((error) => {
         if (!cancelled && current())
-          setError(apiErrorMessage(error, '发布素材预览读取失败'))
+          setError(apiErrorMessage(error, translate('components.studio.shell.studio.canvas.publication.modal.ffcf6ee3')))
       })
     return () => {
       cancelled = true
@@ -197,31 +200,31 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
     ).find((node) => node.id === selection.nodeId)
     if (!node || canvasPublicationSourceKey(node) !== selection.sourceKey)
       throw new Error(
-        `所选${type === 'VIDEO' ? '视频' : '封面'}已变化或被删除，请重新选择`,
+        translate('components.studio.shell.studio.canvas.publication.modal.6ef2ce88', { p0: (type === 'VIDEO' ? translate('components.studio.shell.studio.canvas.publication.modal.f0387568') : translate('components.studio.shell.studio.canvas.publication.modal.f164239b')) ?? '' }),
       )
   }
 
   async function submit() {
     if (lock.current || loading || picker) return
     if (!current()) {
-      reportError('画布或工作区身份已变化，请重新打开发布面板')
+      reportError(translate('components.studio.shell.studio.canvas.publication.modal.7713feb7'))
       return
     }
     if (runtime.role !== 'OWNER') {
-      reportError('只有画布所有者可以发布')
+      reportError(translate('components.studio.shell.studio.canvas.publication.modal.74ee9f1d'))
       return
     }
     if (projectName.trim().length > 100 || description.trim().length > 500) {
-      reportError('发布名称最多100字，作品描述最多500字')
+      reportError(translate('components.studio.shell.studio.canvas.publication.modal.03442495'))
       return
     }
     if (!pending && publicCanvas && (!video || !cover || !description.trim())) {
       reportError(
         !video
-          ? '请选择作品视频'
+          ? translate('components.studio.shell.studio.canvas.publication.modal.522e45f8')
           : !cover
-            ? '请选择作品封面'
-            : '请填写作品描述',
+            ? translate('components.studio.shell.studio.canvas.publication.modal.837f3c38')
+            : translate('components.studio.shell.studio.canvas.publication.modal.c4f7a8ca'),
       )
       return
     }
@@ -251,7 +254,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
           video,
           cover,
         })
-        message.success('画布已保存；发布表单草稿已保存在当前浏览器')
+        message.success(translate('components.studio.shell.studio.canvas.publication.modal.66f538dd'))
         onOpenChange(false)
         onSuccess?.()
         return
@@ -264,15 +267,15 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
         const { nodes, directorScenes } = useStudioUiStore.getState()
         if (nodes.some(({ data }) => !data.canvasTransient && data.kind === 'director'
           && (!data.directorSceneId || !Object.hasOwn(directorScenes, data.directorSceneId)))) {
-          throw new Error('画布含尚未恢复的3D预演场景，恢复原始场景或移除对应节点后再发布')
+          throw new Error(translate('components.studio.shell.studio.canvas.publication.modal.c608dc3f'))
         }
         const prepared = await canvasPublicationPrepare(project.projectId)
         if (!current()) return
         setState(prepared)
         if (!prepared.storageReady)
-          throw new Error('作品存储尚未就绪，请稍后重试')
+          throw new Error(translate('components.studio.shell.studio.canvas.publication.modal.aca0243a'))
         if (prepared.pendingId)
-          throw new Error('已有待审核版本，请等待审核后再提交')
+          throw new Error(translate('components.studio.shell.studio.canvas.publication.modal.dba99865'))
         const scenes = await canvasPublicationScenesRead(project.projectId)
         if (!current()) return
         validateSource(video!, 'VIDEO')
@@ -303,7 +306,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
       }
       const result = await canvasPublicationSubmit(sending.request)
       if (!current()) return
-      if (!result.publicationId) throw new Error('提交结果不完整，请重试核实')
+      if (!result.publicationId) throw new Error(translate('components.studio.shell.studio.canvas.publication.modal.64d83913'))
       canvasPublicationSubmission.clear(project.ownerUserId, project.projectId)
       try {
         canvasPublicationDraft.write(project.ownerUserId, project.projectId, {
@@ -317,7 +320,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
       } catch {
       }
       setPending(null)
-      message.success('作品已提交审核，审核通过后公开展示')
+      message.success(translate('components.studio.shell.studio.canvas.publication.modal.017522e7'))
       onOpenChange(false)
       onSuccess?.()
     } catch (error) {
@@ -333,7 +336,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
       reportError(
         apiErrorMessage(
           error,
-          sending ? '提交结果暂未确认，请重试核实原请求' : '提交失败，请重试',
+          sending ? translate('components.studio.shell.studio.canvas.publication.modal.f1fe169e') : translate('components.studio.shell.studio.canvas.publication.modal.29ef14fc'),
         ),
       )
     } finally {
@@ -358,15 +361,15 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
         onSuccess?.()
         message.success(
           action === 'WITHDRAW'
-            ? '作品已撤回，工程与媒体均停止公开'
+            ? translate('components.studio.shell.studio.canvas.publication.modal.1c956b3c')
             : action === 'DISABLE_COPY'
-              ? '已关闭复制权限'
-              : '已取消待审核版本',
+              ? translate('components.studio.shell.studio.canvas.publication.modal.84c3b38d')
+              : translate('components.studio.shell.studio.canvas.publication.modal.1829e4d2'),
         )
       }
     } catch (e) {
       if (current()) {
-        setError(apiErrorMessage(e, '发布状态更新失败'))
+        setError(apiErrorMessage(e, translate('components.studio.shell.studio.canvas.publication.modal.663db457')))
         try {
           const latest = await canvasPublicationStatus(project.projectId)
           if (current()) setState(latest)
@@ -383,14 +386,14 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
     confirmation.confirm({
       title:
         action === 'WITHDRAW'
-          ? '撤回公开作品？'
+          ? translate('components.studio.shell.studio.canvas.publication.modal.ae08c1ba')
           : action === 'DISABLE_COPY'
-            ? '关闭复制权限？'
-            : '取消当前待审版本？',
+            ? translate('components.studio.shell.studio.canvas.publication.modal.13a3f47f')
+            : translate('components.studio.shell.studio.canvas.publication.modal.982f6d95'),
       content:
         action === 'WITHDRAW'
-          ? '作品视频、封面和完整工程将一起停止公开；已完成的独立副本保留。'
-          : '该操作保留你的工作草稿，已完成的独立副本不受影响。',
+          ? translate('components.studio.shell.studio.canvas.publication.modal.1f08ab50')
+          : translate('components.studio.shell.studio.canvas.publication.modal.35f39626'),
       onOk: () => change(action),
     })
   async function loadVersions() {
@@ -403,7 +406,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
       const items = await canvasPublicationVersions(project.projectId)
       if (current()) setVersions(items)
     } catch (error) {
-      if (current()) setHistoryError(apiErrorMessage(error, '发布记录读取失败'))
+      if (current()) setHistoryError(apiErrorMessage(error, translate('components.studio.shell.studio.canvas.publication.modal.e6b0e0cb')))
     } finally {
       versionsLock.current = false
       if (current()) setVersionsLoading(false)
@@ -415,12 +418,11 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
     type: 'VIDEO' | 'IMAGE',
     selection: CanvasPublicationMediaSelection | null,
   ) => {
-    const label = type === 'VIDEO' ? '视频' : '封面'
+    const label = type === 'VIDEO' ? translate('components.studio.shell.studio.canvas.publication.modal.f0387568') : translate('components.studio.shell.studio.canvas.publication.modal.f164239b')
     return (
       <div className="studio-publication__field">
         <span className="studio-publication__label">
-          作品{label}
-          {publicCanvas && <span aria-hidden> *</span>}
+          {translate('components.studio.shell.studio.canvas.publication.modal.6b645821', { p0: (label) ?? '' })}{publicCanvas && <span aria-hidden> *</span>}
         </span>
         {selection ? (
           <div className="studio-publication__preview">
@@ -430,30 +432,30 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
                 controls
                 preload="metadata"
                 playsInline
-                aria-label="作品视频预览"
+                aria-label={translate('components.studio.shell.studio.canvas.publication.modal.7ca52582')}
               />
             ) : (
               <img
                 src={canvasResourceDisplayUrl(selection.resource)}
-                alt="作品封面"
+                alt={translate('components.studio.shell.studio.canvas.publication.modal.686f9893')}
               />
             )}
             <div className="studio-publication__media-actions">
-              <StudioCanvasTooltip title={`更换${label}`}>
+              <StudioCanvasTooltip title={translate('components.studio.shell.studio.canvas.publication.modal.54b5c849', { p0: (label) ?? '' })}>
                 <Button
                   type="text"
                   className="studio-publication__media-action"
-                  aria-label={`更换${label}`}
+                  aria-label={translate('components.studio.shell.studio.canvas.publication.modal.54b5c849', { p0: (label) ?? '' })}
                   icon={<EditOutlined />}
                   disabled={disabled}
                   onClick={() => setPicker(type)}
                 />
               </StudioCanvasTooltip>
-              <StudioCanvasTooltip title={`移除${label}`}>
+              <StudioCanvasTooltip title={translate('components.studio.shell.studio.canvas.publication.modal.307d4e59', { p0: (label) ?? '' })}>
                 <Button
                   type="text"
                   className="studio-publication__media-action"
-                  aria-label={`移除${label}`}
+                  aria-label={translate('components.studio.shell.studio.canvas.publication.modal.307d4e59', { p0: (label) ?? '' })}
                   icon={<DeleteOutlined />}
                   disabled={disabled}
                   onClick={() =>
@@ -471,7 +473,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
             onClick={() => setPicker(type)}
           >
             <PlusOutlined aria-hidden />
-            <span>上传作品{label}</span>
+            <span>{translate('components.studio.shell.studio.canvas.publication.modal.078d22e3', { p0: (label) ?? '' })}</span>
           </button>
         )}
       </div>
@@ -484,7 +486,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
       {feedbackContext}
       <Modal
         open
-        title={historyOpen ? '发布记录' : <div className="studio-publication__title"><span>发布至案例广场</span><Button type="text" size="small" disabled={submitting} onClick={() => { setHistoryOpen(true); void loadVersions() }}>发布记录</Button></div>}
+        title={historyOpen ? translate('components.studio.shell.studio.canvas.publication.modal.307eab65') : <div className="studio-publication__title"><span>{translate('components.studio.shell.studio.canvas.publication.modal.9808817b')}</span><Button type="text" size="small" disabled={submitting} onClick={() => { setHistoryOpen(true); void loadVersions() }}>{translate('components.studio.shell.studio.canvas.publication.modal.307eab65')}</Button></div>}
         width={680}
         centered
         className="studio-publication-modal"
@@ -497,21 +499,20 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
           {!historyOpen && <PublicationFormFeedback error={error} pending={!!pending && !submitting} />}
           <div className="studio-publication__footer">
             {historyOpen ? (
-              <Button onClick={() => { setHistoryOpen(false); void load() }}>返回发布</Button>
+              <Button onClick={() => { setHistoryOpen(false); void load() }}>{translate('components.studio.shell.studio.canvas.publication.modal.ec9a353f')}</Button>
             ) : (
               <>
                 <Button
                   disabled={submitting || !!picker}
                   onClick={() => onOpenChange(false)}
                 >
-                  取消
-                </Button>
+                  {translate('components.studio.shell.studio.canvas.publication.modal.000894d0')}</Button>
                 <StudioCanvasTooltip
                   title={
                     blocked
                       ? state?.pendingId
-                        ? '已有作品正在审核中'
-                        : '请先重新加载发布信息'
+                        ? translate('components.studio.shell.studio.canvas.publication.modal.f2086810')
+                        : translate('components.studio.shell.studio.canvas.publication.modal.5aed9ea3')
                       : undefined
                   }
                 >
@@ -519,10 +520,10 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
                     type="primary"
                     aria-label={
                       pending
-                        ? '重试核实提交'
+                        ? translate('components.studio.shell.studio.canvas.publication.modal.bebfa3f7')
                         : publicCanvas
-                          ? '提交审核'
-                          : '保存发布草稿'
+                          ? translate('components.studio.shell.studio.canvas.publication.modal.50b697e3')
+                          : translate('components.studio.shell.studio.canvas.publication.modal.682064f0')
                     }
                     aria-busy={submitting}
                     loading={submitting}
@@ -530,10 +531,10 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
                     onClick={() => void submit()}
                   >
                     {pending
-                      ? '重试核实提交'
+                      ? translate('components.studio.shell.studio.canvas.publication.modal.bebfa3f7')
                       : publicCanvas
-                        ? '提交审核'
-                        : '保存发布草稿'}
+                        ? translate('components.studio.shell.studio.canvas.publication.modal.50b697e3')
+                        : translate('components.studio.shell.studio.canvas.publication.modal.682064f0')}
                   </Button>
                 </StudioCanvasTooltip>
               </>
@@ -544,10 +545,9 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
         {historyOpen ? <StudioPublicationHistory versions={versions} loading={versionsLoading} error={historyError} onRetry={() => void loadVersions()} /> : null}
         <div className="studio-publication" hidden={historyOpen} aria-busy={loading || submitting}>
           <p className="studio-publication__hint">
-            选择视频和封面，填写介绍。公开后将展示作品、完整画布及引用文件的原始内容和内嵌元数据，请确认你有权公开这些内容。
-          </p>
+            {translate('components.studio.shell.studio.canvas.publication.modal.0cb19e01')}</p>
           {loading ? (
-            <p role="status">正在加载发布信息…</p>
+            <p role="status">{translate('components.studio.shell.studio.canvas.publication.modal.41ad2332')}</p>
           ) : (
             <>
               {state && (
@@ -559,24 +559,21 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
                         disabled={disabled}
                         onClick={() => confirmChange('WITHDRAW')}
                       >
-                        撤回公开
-                      </Button>
+                        {translate('components.studio.shell.studio.canvas.publication.modal.201456f7')}</Button>
                     )}
                     {state.isPublic && state.allowCopy && (
                       <Button
                         disabled={disabled}
                         onClick={() => confirmChange('DISABLE_COPY')}
                       >
-                        关闭复制
-                      </Button>
+                        {translate('components.studio.shell.studio.canvas.publication.modal.ca1bc4d4')}</Button>
                     )}
                     {state.pendingId && (
                       <Button
                         disabled={disabled}
                         onClick={() => confirmChange('CANCEL_REVIEW')}
                       >
-                        取消待审
-                      </Button>
+                        {translate('components.studio.shell.studio.canvas.publication.modal.b0596811')}</Button>
                     )}
                   </div> : null}
                 </div>
@@ -586,8 +583,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
                   htmlFor="studio-publication-name"
                   className="studio-publication__label"
                 >
-                  发布名称
-                </label>
+                  {translate('components.studio.shell.studio.canvas.publication.modal.f2edadc7')}</label>
                 <Input
                   id="studio-publication-name"
                   value={projectName}
@@ -599,8 +595,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
               </div>
               {state?.pendingId && !pending && (
                 <p role="status" className="studio-publication__notice">
-                  作品正在审核中，通过后将公开展示。
-                </p>
+                  {translate('components.studio.shell.studio.canvas.publication.modal.e7fda878')}</p>
               )}
               <div className="studio-publication__media-grid">
                 {mediaField('VIDEO', video)}
@@ -611,7 +606,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
                   className="studio-publication__label"
                   htmlFor="studio-publication-desc"
                 >
-                  作品描述{publicCanvas && <span aria-hidden> *</span>}
+                  {translate('components.studio.shell.studio.canvas.publication.modal.67e74afc')}{publicCanvas && <span aria-hidden> *</span>}
                 </label>
                 <Input.TextArea
                   id="studio-publication-desc"
@@ -633,35 +628,33 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
                   maxLength={500}
                   rows={4}
                   showCount
-                  placeholder="介绍一下你的作品（最多500字）"
+                  placeholder={translate('components.studio.shell.studio.canvas.publication.modal.5f1dea86')}
                 />
               </div>
               <div className="studio-publication__permission">
                 <div>
-                  <strong>公开作品与画布</strong>
+                  <strong>{translate('components.studio.shell.studio.canvas.publication.modal.5a525328')}</strong>
                   <p className="studio-publication__hint">
-                    关闭时仅保存草稿，旧公开版本保持不变；停止公开请使用“撤回公开”。
-                  </p>
+                    {translate('components.studio.shell.studio.canvas.publication.modal.04793c15')}</p>
                 </div>
                 <Switch
                   checked={publicCanvas}
                   disabled={disabled}
                   onChange={setPublicCanvas}
-                  aria-label="公开作品与画布"
+                  aria-label={translate('components.studio.shell.studio.canvas.publication.modal.5a525328')}
                 />
               </div>
               <div className="studio-publication__permission">
                 <div>
-                  <strong>允许复制画布</strong>
+                  <strong>{translate('components.studio.shell.studio.canvas.publication.modal.6da38357')}</strong>
                   <p className="studio-publication__hint">
-                    审核通过后，其他创作者可复制此版本继续创作。
-                  </p>
+                    {translate('components.studio.shell.studio.canvas.publication.modal.66805cfc')}</p>
                 </div>
                 <Switch
                   checked={allowCopy}
                   disabled={disabled}
                   onChange={setAllowCopy}
-                  aria-label="允许复制画布"
+                  aria-label={translate('components.studio.shell.studio.canvas.publication.modal.6da38357')}
                 />
               </div>
             </>
@@ -674,8 +667,7 @@ function PublicationForm({ runtime, onOpenChange, onSuccess }: Props) {
                 void load()
               }}
             >
-              重新加载
-            </Button>
+              {translate('components.studio.shell.studio.canvas.publication.modal.ca03b1cf')}</Button>
           )}
         </div>
       </Modal>

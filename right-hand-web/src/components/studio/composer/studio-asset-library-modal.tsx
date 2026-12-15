@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useMemo, useRef, useState } from 'react'
 import { Button, Modal, message } from 'antd'
 import { CloudUploadOutlined, FolderOpenOutlined, PictureOutlined } from '@ant-design/icons'
@@ -13,13 +14,13 @@ import { useCanvasProjectRuntime } from '@/components/studio/free/canvas-project
 
 type LibraryTab = 'image' | 'audio' | 'video' | 'frame' | 'likeness' | 'personalVoice'
 
-const LIBRARY_TAB_ITEMS: Array<{ value: LibraryTab; label: string }> = [
-  { value: 'image', label: '图片' },
-  { value: 'video', label: '视频' },
-  { value: 'audio', label: '音频 / 配音' },
-  { value: 'personalVoice', label: '我的音色' },
-  { value: 'frame', label: '截取帧' },
-  { value: 'likeness', label: '真人真像' }
+const LIBRARY_TAB_ITEMS: Array<{ value: LibraryTab; labelKey: string }> = [
+  { value: 'image', labelKey: 'components.studio.composer.studio.asset.library.modal.1f7ddfb7' },
+  { value: 'video', labelKey: 'components.studio.composer.studio.asset.library.modal.f0387568' },
+  { value: 'audio', labelKey: 'components.studio.composer.studio.asset.library.modal.00b02dc2' },
+  { value: 'personalVoice', labelKey: 'components.studio.composer.studio.asset.library.modal.db2a8aa5' },
+  { value: 'frame', labelKey: 'components.studio.composer.studio.asset.library.modal.57a25da1' },
+  { value: 'likeness', labelKey: 'components.studio.composer.studio.asset.library.modal.d291d7b6' }
 ]
 
 export function StudioAssetLibraryModal({
@@ -43,6 +44,7 @@ export function StudioAssetLibraryModal({
   variant?: 'free' | 'flow'
   allowedTabs?: LibraryTab[]
 }) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const [selectedTab, setTab] = useState<LibraryTab>('image')
   const [captureOpen, setCaptureOpen] = useState(false)
@@ -50,7 +52,10 @@ export function StudioAssetLibraryModal({
   const fileRef = useRef<HTMLInputElement>(null)
   const tabItems = LIBRARY_TAB_ITEMS.filter(item => item.value === 'personalVoice'
     ? Boolean(canvasRuntime) && (!allowedTabs?.length || allowedTabs.includes('audio'))
-    : !allowedTabs?.length || allowedTabs.includes(item.value))
+    : !allowedTabs?.length || allowedTabs.includes(item.value)).map(item => ({
+      value: item.value,
+      label: translate(item.labelKey)
+    }))
   const tab = tabItems.some((item) => item.value === selectedTab) ? selectedTab : tabItems[0].value
   const mediaKind = tab === 'audio' ? 'audio' : tab === 'video' ? 'video' : 'image'
   const candidates = useMemo(() => {
@@ -78,8 +83,8 @@ export function StudioAssetLibraryModal({
         open={open}
         title={
           <span className="studio-asset-library-modal__title">
-            <strong>项目资料库</strong>
-            <small>{variant === 'flow' ? '作品资产' : '画布资产'}</small>
+            <strong>{translate('components.studio.composer.studio.asset.library.modal.c76e52b5')}</strong>
+            <small>{variant === 'flow' ? translate('components.studio.composer.studio.asset.library.modal.61224314') : translate('components.studio.composer.studio.asset.library.modal.6eacbbe4')}</small>
           </span>
         }
         footer={null}
@@ -93,7 +98,7 @@ export function StudioAssetLibraryModal({
             value={tab}
             options={tabItems}
             onChange={setTab}
-            ariaLabel="资料类型"
+            ariaLabel={translate('components.studio.composer.studio.asset.library.modal.b3aedff9')}
             className="flow-segmented studio-asset-library-modal__tabs"
           />
         </div>
@@ -120,7 +125,7 @@ export function StudioAssetLibraryModal({
                   previewUrl: resource?.resourceUrl || createTrackedObjectUrl(file)
                 })
               } catch (error: unknown) {
-                message.error((error as Error)?.message || '素材上传失败')
+                message.error((error as Error)?.message || translate('components.studio.composer.studio.asset.library.modal.34e94dbe'))
               }
             })()
           }}
@@ -134,9 +139,9 @@ export function StudioAssetLibraryModal({
             title: voice.assetTitle,
             previewUrl: voice.audioUrl
           })} />) : tab === 'likeness' && !candidates.length ? (
-            <div className="studio-asset-library-modal__empty">上传一张清晰正面照片，作为人物真像参考</div>
+            <div className="studio-asset-library-modal__empty">{translate('components.studio.composer.studio.asset.library.modal.71f8ac8a')}</div>
           ) : tab === 'frame' ? (
-            <div className="studio-asset-library-modal__empty">从画布视频或项目视频中截取画面，作为图片参考</div>
+            <div className="studio-asset-library-modal__empty">{translate('components.studio.composer.studio.asset.library.modal.e8a996bc')}</div>
           ) : candidates.length ? (
             <div className="studio-asset-library-modal__grid">
             {candidates.map((item) => (
@@ -160,14 +165,14 @@ export function StudioAssetLibraryModal({
               </button>
             ))}
             </div>
-          ) : <div className="studio-asset-library-modal__empty">当前项目暂无可用素材</div>}
+          ) : <div className="studio-asset-library-modal__empty">{translate('components.studio.composer.studio.asset.library.modal.4f09da93')}</div>}
         </div>
         {tab !== 'personalVoice' && <footer className="studio-asset-library-modal__actions">
-          <Button className={savedOnly ? 'is-active' : ''} icon={<FolderOpenOutlined />} onClick={() => setSavedOnly((value) => !value)}>项目资产 / 历史生成</Button>
+          <Button className={savedOnly ? 'is-active' : ''} icon={<FolderOpenOutlined />} onClick={() => setSavedOnly((value) => !value)}>{translate('components.studio.composer.studio.asset.library.modal.fbdc20a7')}</Button>
           {tab === 'frame' ? (
-            <Button icon={<PictureOutlined />} onClick={() => setCaptureOpen(true)}>截取视频帧</Button>
+            <Button icon={<PictureOutlined />} onClick={() => setCaptureOpen(true)}>{translate('components.studio.composer.studio.asset.library.modal.dbab68e2')}</Button>
           ) : (
-            <Button icon={<CloudUploadOutlined />} onClick={() => fileRef.current?.click()}>本地上传</Button>
+            <Button icon={<CloudUploadOutlined />} onClick={() => fileRef.current?.click()}>{translate('components.studio.composer.studio.asset.library.modal.d4c70a95')}</Button>
           )}
         </footer>}
       </Modal>

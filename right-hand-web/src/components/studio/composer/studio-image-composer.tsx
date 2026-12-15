@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { SelectOutlined } from '@ant-design/icons'
 import { StudioChromeIcon } from '../theme/studio-chrome-icon'
 import { useModels as useStudioModels } from "@/hooks/studio/use-catalog"
@@ -24,6 +25,7 @@ import { useCanvasComposerModel } from '@/hooks/studio/use-canvas-composer-model
 import { explicitModelSelection as studioExplicitModelSelection } from "@/utils/studio/explicit-model-selection"
 
 export function StudioImageComposer({ node: original }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const referencePicker = useStudioUiStore((state) => state.referencePicker)
   const beginReferencePick = useStudioUiStore((state) => state.beginReferencePick)
   const cancelReferencePick = useStudioUiStore((state) => state.cancelReferencePick)
@@ -45,13 +47,13 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
   const options = node.data.generationOptions ?? {}
   const sceneCode = resolveStudioComposerGenSceneCode(node.data)
   const submitDisabledReason = canvasRuntime && canvasModels.loading
-    ? '正在读取图片模型'
+    ? translate('components.studio.composer.studio.image.composer.1760667c')
     : canvasRuntime && canvasModels.error
     ? canvasModels.error
     : canvasRuntime && !composerModels.some(item => item.modelCode === node.data.model)
-    ? '请选择生成模型'
+    ? translate('components.studio.composer.studio.image.composer.61f4170e')
     : hasComposition
-    ? (hasSource ? actions.reasonFor('edit') : '请保留参考图后再生成')
+    ? (hasSource ? actions.reasonFor('edit') : translate('components.studio.composer.studio.image.composer.485f1a6d'))
     : node.data.mediaUrl
       ? actions.reasonFor('edit')
       : actions.reasonFor('storyboard')
@@ -80,7 +82,7 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
       }}
       topLeft={
         <>
-          <StudioComposerChip icon={<StudioChromeIcon name="reference" fallback={<SelectOutlined />} />} label={pickingRef ? '点选参考节点' : '参考'} active={pickingRef} onClick={togglePicking} />
+          <StudioComposerChip icon={<StudioChromeIcon name="reference" fallback={<SelectOutlined />} />} label={pickingRef ? translate('components.studio.composer.studio.image.composer.f8d44d98') : translate('components.studio.composer.studio.image.composer.2fc12261')} active={pickingRef} onClick={togglePicking} />
           <StudioStylePicker node={node} />
           {canvasRuntime ? <StudioCameraMovePanel imageOnly /> : null}
         </>
@@ -96,7 +98,7 @@ export function StudioImageComposer({ node: original }: { node: StudioCanvasNode
             optionsLoading={Boolean(canvasRuntime && canvasModels.loading)}
             optionsError={canvasRuntime ? canvasModels.error : undefined}
             optionsReload={canvasRuntime ? canvasModels.reload : undefined}
-            ariaLabel="选择生成模型"
+            ariaLabel={translate('components.studio.composer.studio.image.composer.2decaa81')}
             selectedModelMeta={{ modelName: node.data.modelName, isFree: node.data.modelIsFree, costCredits: node.data.modelCostCredits }}
             syncDefaults={!canvasRuntime}
             preserveInvalidSelection={Boolean(canvasRuntime)}

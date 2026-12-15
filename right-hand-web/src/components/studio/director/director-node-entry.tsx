@@ -1,9 +1,12 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useUiStore as useStudioUiStore } from "@/stores/canvas/ui"
 import { useCanvasProjectRuntime } from '@/components/studio/free/canvas-project-runtime-context'
+import { DIRECTOR_LEGACY_NODE_TITLE } from '@/utils/studio/director-compatibility'
 
 export function DirectorNodeEntry({ nodeId, title }: { nodeId: string; title: string }) {
+  const translate = useTranslation()
   const openDirector = useStudioUiStore(state => state.openDirector)
   const runtime = useCanvasProjectRuntime()
   const hasScene = useStudioUiStore(state => {
@@ -12,8 +15,8 @@ export function DirectorNodeEntry({ nodeId, title }: { nodeId: string; title: st
   })
   const missing = Boolean(runtime?.project) && !hasScene
   return <button type="button" className="studio-node-card__director-open nodrag" data-scene-missing={missing || undefined}
-    aria-label={missing ? '查看3D预演恢复状态' : title && title !== '3D预演' ? `打开3D预演：${title}` : '打开3D预演'}
+    aria-label={missing ? translate('components.studio.director.director.node.entry.65d88154') : title && title !== DIRECTOR_LEGACY_NODE_TITLE ? translate('components.studio.director.director.node.entry.8f7160ca', { p0: (title) ?? '' }) : translate('components.studio.director.director.node.entry.5aa685c4')}
     onClick={event => { event.stopPropagation(); openDirector(nodeId) }}>
-    {missing ? '场景待恢复' : '打开3D预演'}
+    {missing ? translate('components.studio.director.director.node.entry.5aab4754') : translate('components.studio.director.director.node.entry.5aa685c4')}
   </button>
 }

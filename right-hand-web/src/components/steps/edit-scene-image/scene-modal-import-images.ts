@@ -1,6 +1,8 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { userAssetRpsFormImageList } from '@/utils/business-api'
 import { uploadImageToOssWithToast } from '@/utils/oss-upload'
+import { MEDIA_SOURCE } from '@/utils/steps/media-source'
 import type { EditSceneImageModalCtx } from './types'
 
 export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
@@ -20,9 +22,9 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
         id: Date.now().toString(),
         url: url,
         thumbnail: url,
-        title: file.name.replace(/\.[^/.]+$/, '') || `场景图${ctx.currentSceneImages().length + 1}`,
+        title: file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.697a70dd', { p0: (ctx.currentSceneImages().length + 1) }),
         createdAt: now.toISOString(),
-        source: '本地上传',
+        source: MEDIA_SOURCE.UPLOAD,
         importDate: now.toISOString(),
         _rpsSourceType: 'upload' as const,
         _isSet: false,
@@ -79,7 +81,7 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
               ctx.pendingImage.current = null
 
               ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
-              message.success('已添加到列表')
+              message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.9a3990e4'))
             } else {
               ctx.pendingImage.current = {
                 ...ctx.pendingImage.current,
@@ -93,7 +95,7 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
                 ...(createdResult.imageId != null ? { rpsImageId: createdResult.imageId } : {})
               }
               ctx.localSceneImages.set(arr)
-              message.info(`图片已导入，请点击"${ctx.addImageButtonLabel()}"按钮确认添加`)
+              message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', { p0: (ctx.addImageButtonLabel()) ?? '' }))
             }
           } catch {
             ctx.pendingImage.current = {
@@ -110,7 +112,7 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
               }
               ctx.localSceneImages.set(arr)
             }
-            message.info(`图片已导入，请点击"${ctx.addImageButtonLabel()}"按钮确认添加`)
+            message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', { p0: (ctx.addImageButtonLabel()) ?? '' }))
           }
         } else {
           ctx.pendingImage.current = {
@@ -128,7 +130,7 @@ export function handleUploadLocalImageImpl(ctx: EditSceneImageModalCtx) {
             }
             ctx.localSceneImages.set(arr)
           }
-          message.info(`图片已导入，请点击"${ctx.addImageButtonLabel()}"按钮确认添加`)
+          message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', { p0: (ctx.addImageButtonLabel()) ?? '' }))
         }
       }
 
@@ -150,9 +152,9 @@ export async function handleAssetLibraryImportImpl(ctx: EditSceneImageModalCtx, 
     id: Date.now().toString(),
     url: imageUrl,
     thumbnail: imageUrl,
-    title: asset.name || `场景图${ctx.currentSceneImages().length + 1}`,
+    title: asset.name || translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.697a70dd', { p0: (ctx.currentSceneImages().length + 1) }),
     createdAt: now.toISOString(),
-    source: '资源库导入',
+    source: MEDIA_SOURCE.RESOURCE_LIBRARY,
     importDate: now.toISOString(),
     _rpsSourceType: 'official' as const,
     _isSet: false,
@@ -210,7 +212,7 @@ export async function handleAssetLibraryImportImpl(ctx: EditSceneImageModalCtx, 
 
           ctx.pendingImage.current = null
           ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
-          message.success('已添加到列表')
+          message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.9a3990e4'))
         } else {
           ctx.pendingImage.current = {
             ...ctx.pendingImage.current,
@@ -224,7 +226,7 @@ export async function handleAssetLibraryImportImpl(ctx: EditSceneImageModalCtx, 
             ...(createdResult.imageId != null ? { rpsImageId: createdResult.imageId } : {})
           }
           ctx.localSceneImages.set(arr)
-          message.info(`图片已导入，请点击"${ctx.addImageButtonLabel()}"按钮确认添加`)
+          message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', { p0: (ctx.addImageButtonLabel()) ?? '' }))
         }
       } catch {
         ctx.pendingImage.current = {
@@ -239,7 +241,7 @@ export async function handleAssetLibraryImportImpl(ctx: EditSceneImageModalCtx, 
           ...(createdResult.imageId != null ? { rpsImageId: createdResult.imageId } : {})
         }
         ctx.localSceneImages.set(arr)
-        message.info(`图片已导入，请点击"${ctx.addImageButtonLabel()}"按钮确认添加`)
+        message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', { p0: (ctx.addImageButtonLabel()) ?? '' }))
       }
     } else {
       ctx.pendingImage.current = {
@@ -254,7 +256,7 @@ export async function handleAssetLibraryImportImpl(ctx: EditSceneImageModalCtx, 
         ...(createdResult.imageId != null ? { rpsImageId: createdResult.imageId } : {})
       }
       ctx.localSceneImages.set(arr)
-      message.info(`图片已导入，请点击"${ctx.addImageButtonLabel()}"按钮确认添加`)
+      message.info(translateGlobal('components.steps.edit.scene.image.scene.modal.import.images.11db7a4e', { p0: (ctx.addImageButtonLabel()) ?? '' }))
     }
   }
 

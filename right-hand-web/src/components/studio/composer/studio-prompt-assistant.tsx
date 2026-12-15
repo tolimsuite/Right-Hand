@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Button, Modal, message } from 'antd'
 import { BulbOutlined, CheckOutlined, CopyOutlined, LoadingOutlined } from '@ant-design/icons'
@@ -26,10 +27,11 @@ export function StudioPromptAssistant(props: Props) {
 }
 
 function PromptAssistantEntry(props: Props) {
+  const translate = useTranslation()
   const [open, setOpen] = useState(false)
   return <>
-    <StudioCanvasTooltip title="提示词优化助手">
-      <button type="button" className="studio-composer__assistant" aria-label="提示词助手" onClick={() => setOpen(true)}>
+    <StudioCanvasTooltip title={translate('components.studio.composer.studio.prompt.assistant.5ae9dbdc')}>
+      <button type="button" className="studio-composer__assistant" aria-label={translate('components.studio.composer.studio.prompt.assistant.e2482d89')} onClick={() => setOpen(true)}>
         <StudioChromeIcon name="idea" fallback={<BulbOutlined />} />
       </button>
     </StudioCanvasTooltip>
@@ -38,6 +40,7 @@ function PromptAssistantEntry(props: Props) {
 }
 
 function PromptAssistantDialog({ prompt, mediaKind = 'image', onApply, onClose }: Props & { onClose: () => void }) {
+  const translate = useTranslation()
   const [input, setInput] = useState(prompt)
   const [submitted, setSubmitted] = useState('')
   const [modelCode, setModelCode] = useState('')
@@ -53,8 +56,8 @@ function PromptAssistantDialog({ prompt, mediaKind = 'image', onApply, onClose }
   const selectedModel = modelCode ? models.data.find(item => item.modelCode === modelCode) : pickStudioComposerDefaultModel(models.data, [models.defaultModelCode])
   const request = selectedModel && input.trim() ? promptOptimizationRequest(selectedModel.modelCode, input, mediaKind) : null
   const quote = useCanvasQuote('prompt-optimization', request, (body, signal) => userGenerationQuote('text', body, signal))
-  const disabledReason = loading ? '正在优化提示词' : models.loading ? '正在读取文本模型' : models.error
-    || (!selectedModel ? '请选择可用的文本模型' : !input.trim() ? '请输入需要优化的提示词' : quote.status !== 'READY' ? quote.error || '请等待报价完成' : '')
+  const disabledReason = loading ? translate('components.studio.composer.studio.prompt.assistant.4cfa1b3c') : models.loading ? translate('components.studio.composer.studio.prompt.assistant.dbe68c82') : models.error
+    || (!selectedModel ? translate('components.studio.composer.studio.prompt.assistant.5348e1c3') : !input.trim() ? translate('components.studio.composer.studio.prompt.assistant.a32dc906') : quote.status !== 'READY' ? quote.error || translate('components.studio.composer.studio.prompt.assistant.2ad7d4fe') : '')
 
   useEffect(() => {
     alive.current = true
@@ -84,7 +87,7 @@ function PromptAssistantDialog({ prompt, mediaKind = 'image', onApply, onClose }
     } catch (reason) {
       if (alive.current && !controller.signal.aborted) {
         setInput(submittedInput)
-        setError(reason instanceof Error ? reason.message : '提示词优化失败')
+        setError(reason instanceof Error ? reason.message : translate('components.studio.composer.studio.prompt.assistant.d89f90af'))
       }
     } finally {
       if (active.current === controller) active.current = null
@@ -93,16 +96,16 @@ function PromptAssistantDialog({ prompt, mediaKind = 'image', onApply, onClose }
   }
   const apply = () => {
     if (!result || loading || error) return
-    if (prompt !== sourcePrompt) { message.warning('节点提示词已变化，请关闭后重新优化'); return }
+    if (prompt !== sourcePrompt) { message.warning(translate('components.studio.composer.studio.prompt.assistant.a8fbdab5')); return }
     onApply(result)
     close()
   }
   const copy = async () => {
-    try { await navigator.clipboard.writeText(result); message.success('已复制提示词') }
-    catch { message.error('浏览器未允许访问剪贴板') }
+    try { await navigator.clipboard.writeText(result); message.success(translate('components.studio.composer.studio.prompt.assistant.104ff867')) }
+    catch { message.error(translate('components.studio.composer.studio.prompt.assistant.48ea5e54')) }
   }
 
-  return <Modal open title={<span className="studio-prompt-assistant__title"><StudioChromeIcon name="idea" fallback={<BulbOutlined />} /> 提示词优化助手</span>}
+  return <Modal open title={<span className="studio-prompt-assistant__title"><StudioChromeIcon name="idea" fallback={<BulbOutlined />} /> {translate('components.studio.composer.studio.prompt.assistant.5ae9dbdc')}</span>}
     footer={null} width="min(820px, calc(100vw - 32px))" centered onCancel={close}
     className="studio-prompt-assistant-modal studio-prompt-assistant-modal--canvas">
     <div className="studio-prompt-assistant">
@@ -110,29 +113,28 @@ function PromptAssistantDialog({ prompt, mediaKind = 'image', onApply, onClose }
         {submitted ? <article className="studio-prompt-message studio-prompt-message--user"><p>{submitted}</p></article> : null}
         {!submitted ? <div className="studio-prompt-assistant__empty">
           <StudioChromeIcon name="idea" fallback={<BulbOutlined />} />
-          <strong>一次性提示词优化</strong>
-          <p>点击应用后，优化结果才会保存到节点。关闭弹窗会清空本次对话。</p>
+          <strong>{translate('components.studio.composer.studio.prompt.assistant.de4cdd9d')}</strong>
+          <p>{translate('components.studio.composer.studio.prompt.assistant.71afafd4')}</p>
         </div> : null}
         {loading && !preview ? <div className="studio-prompt-assistant__pending" role="status">
-          <LoadingOutlined aria-hidden="true" /> 正在优化…
-        </div> : null}
+          <LoadingOutlined aria-hidden="true" /> {translate('components.studio.composer.studio.prompt.assistant.e10c71cc')}</div> : null}
         {preview ? <article className="studio-prompt-message studio-prompt-message--assistant" aria-busy={loading}>
           <div className="studio-prompt-message__result">{preview}</div>
           {result && !loading && !error ? <div className="studio-prompt-message__actions">
-            <Button icon={<CheckOutlined />} onClick={apply}>应用提示词</Button>
-            <Button icon={<CopyOutlined />} onClick={() => void copy()}>复制</Button>
+            <Button icon={<CheckOutlined />} onClick={apply}>{translate('components.studio.composer.studio.prompt.assistant.428fbdeb')}</Button>
+            <Button icon={<CopyOutlined />} onClick={() => void copy()}>{translate('components.studio.composer.studio.prompt.assistant.16fafb4f')}</Button>
           </div> : null}
         </article> : null}
         {error ? <p role="alert">{error}</p> : null}
       </div>
       <div className="studio-prompt-assistant__request">
-        <textarea ref={inputRef} value={input} rows={5} aria-label="待优化提示词" placeholder="输入需要优化的提示词，Enter 发送，Shift + Enter 换行" disabled={loading}
+        <textarea ref={inputRef} value={input} rows={5} aria-label={translate('components.studio.composer.studio.prompt.assistant.8d1481f3')} placeholder={translate('components.studio.composer.studio.prompt.assistant.99b50889')} disabled={loading}
           onChange={event => { setInput(event.target.value); setResult(''); setPreview(''); setError('') }}
           onKeyDown={event => { if (!event.nativeEvent.isComposing && event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void optimize() } }} />
         <div className="studio-prompt-assistant__toolbar">
           <StudioModelPicker value={selectedModel?.modelCode} mediaKind="text" popupPlacement="topRight" options={models.data}
             disabled={loading} optionsLoading={models.loading} optionsError={models.error} syncDefaults={false} preserveInvalidSelection
-            ariaLabel="选择提示词优化模型" onChange={value => { if (active.current) return; setModelCode(value); setError(''); setResult(''); setPreview('') }} />
+            ariaLabel={translate('components.studio.composer.studio.prompt.assistant.8bb9eca0')} onChange={value => { if (active.current) return; setModelCode(value); setError(''); setResult(''); setPreview('') }} />
           <StudioCreditSendButton credits={billingQuoteCreditsForDisplay(quote.quote) ?? 0} isFree={quote.quote?.isFree === true}
             authoritative={quote.status === 'READY'} estimateLoading={quote.loading} estimateError={quote.error}
             quoteStatus={quote.status}

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { StoryboardImageReference } from '@/types/business-api'
 import {
   userAssetRpsCreate, userAssetRpsFormCreate, userAssetRpsFormImageCreate, userAssetRpsFormImageList, userAssetRpsList
@@ -7,6 +8,7 @@ import { setFormImageInUse } from '@/utils/form-image-auto-use'
 import { normalizePromptAssetPlaceholderName, formatAssetApiPlaceholder } from '@/utils/storyboard-prompt-asset-ref'
 import { resolveStoryboardImageAssetsFromPlain } from '@/utils/storyboard-prompt-generate-flow'
 import { resolveCreatedFormImageId } from '@/utils/series-asset-design-flow'
+import { LEGACY_STORYBOARD_REFERENCE_IMAGE_NAME } from '@/utils/steps/legacy-zh'
 
 export interface StoryboardReferencePick {
   url?: string
@@ -26,7 +28,6 @@ export interface StoryboardReferenceImage {
 
 type ProjectScope = { projectId: number; episodeId: number }
 
-const REFERENCE_ASSET_NAME = '分镜参考图'
 const projectImports = new Map<string, Promise<unknown>>()
 
 export function storyboardReferenceImageKey(url?: string) {
@@ -45,7 +46,7 @@ async function importImages(scope: ProjectScope, picks: StoryboardReferencePick[
     if (!url || (!/^https?:\/\//i.test(url) && !/^\/[^/]/.test(url))) continue
     const key = storyboardReferenceImageKey(url)
     if (!candidates.has(key)) {
-      candidates.set(key, { name: normalizePromptAssetPlaceholderName(pick.title || pick.name, '参考图'), url })
+      candidates.set(key, { name: normalizePromptAssetPlaceholderName(pick.title || pick.name, translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.044b17cd')), url })
     }
   }
   const sources = [...candidates.values()]
@@ -72,8 +73,13 @@ async function importImages(scope: ProjectScope, picks: StoryboardReferencePick[
       registration ??= await loadReferenceAsset(scope, isCurrent)
       if (!isCurrent()) break
       const digest = assistantSha256(new TextEncoder().encode(storyboardReferenceImageKey(source.url))).slice(0, 12)
-      const name = source.name.slice(0, 84) + ' · 参考图 ' + digest
-      const formId = await ensureReferenceForm(scope, registration, '分镜参考图 ' + digest)
+      const name = translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.1b97befb', {
+        p0: source.name.slice(0, 84),
+        p1: digest
+      })
+      const formId = await ensureReferenceForm(scope, registration, translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.6710e8bd', {
+        p0: digest
+      }))
       if (!isCurrent()) break
       const registeredImages = await userAssetRpsFormImageList({ formId, isUse: null })
       if (!isCurrent()) break
@@ -86,15 +92,18 @@ async function importImages(scope: ProjectScope, picks: StoryboardReferencePick[
         })
         imageId = resolveCreatedFormImageId(created)
       }
-      if (!imageId) throw new Error('登记图片后未返回素材编号')
+      if (!imageId) throw new Error(translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.65609c2d'))
       if (!isCurrent()) break
       if (!row?.isUse && !await setFormImageInUse(imageId, { projectId: scope.projectId })) {
-        throw new Error('参考图尚未启用，请重新导入')
+        throw new Error(translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.2f20f8ad'))
       }
       images.push(referenceImage(String(imageId), source.name, row?.name || name, source.url))
     } catch (cause: unknown) {
       const error = cause as { msg?: string; message?: string }
-      failures.push(source.name + '：' + (error?.msg || error?.message || '导入失败'))
+      failures.push(translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.failure', {
+        p0: source.name,
+        p1: error?.msg || error?.message || translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.7934d71b')
+      }))
     }
   }
   return { images, failures }
@@ -104,20 +113,20 @@ async function loadReferenceAsset(scope: ProjectScope, isCurrent: () => boolean)
   const query = { ...scope, assetType: 'prop' as const }
   const findReferenceAsset = async () => {
     const { rows } = await userAssetRpsList(query)
-    return rows.find(row => row.assetName === REFERENCE_ASSET_NAME)
+    return rows.find(row => row.assetName === LEGACY_STORYBOARD_REFERENCE_IMAGE_NAME)
   }
   let asset = await findReferenceAsset()
-  if (!isCurrent()) throw new Error('分镜已切换')
+  if (!isCurrent()) throw new Error(translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.b4ae703e'))
   if (!asset) {
     try {
-      asset = await userAssetRpsCreate({ ...query, name: REFERENCE_ASSET_NAME })
+      asset = await userAssetRpsCreate({ ...query, name: LEGACY_STORYBOARD_REFERENCE_IMAGE_NAME })
     } catch (error) {
       if (!isCurrent()) throw error
       asset = await findReferenceAsset().catch(() => undefined)
       if (!asset) throw error
     }
   }
-  if (!isCurrent()) throw new Error('分镜已切换')
+  if (!isCurrent()) throw new Error(translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.b4ae703e'))
   return { assetId: asset.id, forms: new Map((asset.forms ?? []).map(form => [form.name, form.id])) }
 }
 
@@ -132,7 +141,7 @@ async function ensureReferenceForm(
     ...scope, assetId: registration.assetId, name, imageUrl: '', sourceType: 'upload'
   })
   const formId = Number(asset.forms?.find(form => form.name === name)?.id)
-  if (!Number.isFinite(formId) || formId <= 0) throw new Error('分镜参考图缺少项目素材形态')
+  if (!Number.isFinite(formId) || formId <= 0) throw new Error(translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.6736b30e'))
   registration.forms.set(name, formId)
   return formId
 }
@@ -162,13 +171,13 @@ export async function registerStoryboardImageBindings(
   const { images, failures } = await importStoryboardReferenceImages(scope,
     pending.map(reference => ({ url: reference.sourceUrl, title: reference.name })), isCurrent)
   if (!isCurrent()) return references
-  if (failures.length) throw new Error(failures.join('；'))
+  if (failures.length) throw new Error(failures.join(translateGlobal('common.sentence.separator')))
 
   const byUrl = new Map(images.map(image => [storyboardReferenceImageKey(image.url), image.id]))
   return references.map(reference => {
     if (reference.imageId || !reference.sourceUrl) return reference
     const id = byUrl.get(storyboardReferenceImageKey(reference.sourceUrl))
-    if (!id) throw new Error('参考图「' + reference.name + '」无法登记，请重新导入')
+    if (!id) throw new Error(translateGlobal('components.steps.edit.storyboard.image.storyboard.reference.images.a2ae3284', { p0: reference.name }))
     return { index: reference.index, name: reference.name, imageId: id }
   })
 }

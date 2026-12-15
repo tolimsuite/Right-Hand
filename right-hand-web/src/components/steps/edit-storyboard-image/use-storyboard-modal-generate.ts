@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale } from '@/locales'
 import { useEffect,useRef } from 'react'
 import {
 resolveCurrentStep4LiveGenScopeBlobs
@@ -49,7 +50,8 @@ export interface StoryboardModalGenerateApi {
 export function useStoryboardModalGenerate(
   ctx: EditStoryboardImageModalCtx
 ): StoryboardModalGenerateApi {
-  const { handleStartGenerate, runStoryboardImageGenerateForScene, sceneImageGenMaskText, showCanvasImageGenMask, showStoryboardGenerateButtonLoading, showStoryboardGenerateOverlay, storyboardGenerateOverlayText } = createStoryboardModalGenerateCore(ctx)
+  const locale = useLocale()
+  const { handleStartGenerate, runStoryboardImageGenerateForScene, sceneImageGenMaskText, showCanvasImageGenMask, showStoryboardGenerateButtonLoading, showStoryboardGenerateOverlay, storyboardGenerateOverlayText } = createStoryboardModalGenerateCore(ctx, locale)
   async function restoreStoryboardImageGenerateIfNeeded(sceneIdx: number) {
     const storyboardId = ctx.sceneStoryboardIdNum(sceneIdx)
     if (storyboardId == null) return

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { CheckOutlined, InfoCircleOutlined, PlusOutlined, RightOutlined } from '@ant-design/icons'
@@ -37,21 +38,23 @@ export interface GlobalSettingProps {
 export function GlobalSetting({
   modelValue,
   onModelValueChange,
-  description = '设定作品类型、画幅与创作策略',
+  description: descriptionProp,
   styleLibraryOnly = false,
   forceStyleLocked = false,
   styleLockHint = '',
   styleThumbSizePx = 160
 }: GlobalSettingProps) {
+  const translate = useTranslation()
+  const description = descriptionProp ?? translate('components.steps.global.setting.ff755863')
   void description
 
   const styleLocked = modelValue.styleLocked === true || forceStyleLocked === true
   const styleLockHintText = styleLockHint.trim()
     ? styleLockHint.trim()
-    : '当前项目已生成角色、场景或道具，风格已锁定；其它项目配置仍可正常保存。'
+    : translate('components.steps.global.setting.3ada6ba1')
   const styleLockActionMessage = forceStyleLocked
-    ? '已生成分镜脚本，画面风格仅可查看'
-    : '已有资产，无法切换风格'
+    ? translate('components.steps.global.setting.6dc67e03')
+    : translate('components.steps.global.setting.5cac99b2')
 
   const modelValueRef = useRef(modelValue)
   modelValueRef.current = modelValue
@@ -240,12 +243,12 @@ export function GlobalSetting({
         role="button"
         tabIndex={styleLocked ? -1 : 0}
         aria-disabled={styleLocked}
-        aria-label={styleLocked ? '风格已锁定，无法添加风格' : '添加风格'}
+        aria-label={styleLocked ? translate('components.steps.global.setting.c6322bb4') : translate('components.steps.global.setting.0a0f90f2')}
         onClick={openCreateStyleModal}
         onKeyDown={(event) => onCardActivateKeyDown(event, openCreateStyleModal)}
       >
         <PlusOutlined className="add-icon" />
-        <span className="add-text">添加风格</span>
+        <span className="add-text">{translate('components.steps.global.setting.0a0f90f2')}</span>
       </div>
     )
   }
@@ -271,7 +274,7 @@ export function GlobalSetting({
         aria-disabled={styleLocked && !isActive}
         onClick={() => selectStyle(style)}
       >
-        {style.featured && <span className="featured-badge">精选</span>}
+        {style.featured && <span className="featured-badge">{translate('components.steps.global.setting.cf2834be')}</span>}
         <span
           className={`style-selected-mark${isActive ? ' style-selected-mark--visible' : ''}`}
           aria-hidden="true"
@@ -295,17 +298,15 @@ export function GlobalSetting({
       className="global-setting create-step-global-setting"
       data-onboarding="global-setting-form"
     >
-      undefined
 
       <div className="setting-sections">
-        undefined
         {!styleLibraryOnly && (
           <div className="setting-section">
-            <h3 className="section-title">选择画面比例</h3>
+            <h3 className="section-title">{translate('components.steps.global.setting.db7d7cf9')}</h3>
             {!dictLoaded ? (
-              <p className="dict-placeholder">加载中…</p>
+              <p className="dict-placeholder">{translate('components.steps.global.setting.f54539fd')}</p>
             ) : !aspectRatios.length ? (
-              <p className="dict-placeholder">暂无数据</p>
+              <p className="dict-placeholder">{translate('components.steps.global.setting.89d9ae34')}</p>
             ) : (
               <div className="option-group">
                 {aspectRatios.map((ratio) => (
@@ -327,14 +328,13 @@ export function GlobalSetting({
           </div>
         )}
 
-        undefined
         {!styleLibraryOnly && (
           <div className="setting-section">
-            <h3 className="section-title">选择剧本类型</h3>
+            <h3 className="section-title">{translate('components.steps.global.setting.226526a3')}</h3>
             {!dictLoaded ? (
-              <p className="dict-placeholder">加载中…</p>
+              <p className="dict-placeholder">{translate('components.steps.global.setting.f54539fd')}</p>
             ) : !scriptTypes.length ? (
-              <p className="dict-placeholder">暂无数据</p>
+              <p className="dict-placeholder">{translate('components.steps.global.setting.89d9ae34')}</p>
             ) : (
               <div className="option-group">
                 {scriptTypes.map((type) => (
@@ -351,14 +351,13 @@ export function GlobalSetting({
           </div>
         )}
 
-        undefined
         {!styleLibraryOnly && (
           <div className="setting-section">
-            <h3 className="section-title">选择模型策略</h3>
+            <h3 className="section-title">{translate('components.steps.global.setting.ab58aa0a')}</h3>
             {!dictLoaded ? (
-              <p className="dict-placeholder">加载中…</p>
+              <p className="dict-placeholder">{translate('components.steps.global.setting.f54539fd')}</p>
             ) : !modelStrategies.length ? (
-              <p className="dict-placeholder">暂无数据</p>
+              <p className="dict-placeholder">{translate('components.steps.global.setting.89d9ae34')}</p>
             ) : (
               <div className="option-group">
                 {modelStrategies.map((strategy) => (
@@ -375,17 +374,15 @@ export function GlobalSetting({
           </div>
         )}
 
-        undefined
         {!styleLibraryOnly && (
           <div className="setting-section">
             <h3 className="section-title">
-              选择创作模式
-              <InfoCircleOutlined className="info-icon" />
+              {translate('components.steps.global.setting.b16bc7cf')}<InfoCircleOutlined className="info-icon" />
             </h3>
             {!dictLoaded ? (
-              <p className="dict-placeholder">加载中…</p>
+              <p className="dict-placeholder">{translate('components.steps.global.setting.f54539fd')}</p>
             ) : !creationModes.length ? (
-              <p className="dict-placeholder">暂无数据</p>
+              <p className="dict-placeholder">{translate('components.steps.global.setting.89d9ae34')}</p>
             ) : (
               <div className="option-group">
                 {creationModes.map((mode) => (
@@ -402,25 +399,22 @@ export function GlobalSetting({
           </div>
         )}
 
-        undefined
         <div className="setting-section">
-          undefined
 
           {styleLocked && <p className="style-lock-hint">{styleLockHintText}</p>}
-          undefined
           <div className="my-styles">
-            <h4 className="subsection-title title-one">我的风格库</h4>
+            <h4 className="subsection-title title-one">{translate('components.steps.global.setting.19756d88')}</h4>
             <div className="styles-grid">
               {selectedStyleShortcut && (
                 <div
                   className="style-card active selected-style-shortcut"
                   role="button"
                   tabIndex={0}
-                  aria-label="定位当前选择的风格"
+                  aria-label={translate('components.steps.global.setting.c7f03e4f')}
                   onClick={() => void locateSelectedStyle()}
                   onKeyDown={(e) => onCardActivateKeyDown(e, () => void locateSelectedStyle())}
                 >
-                  <span className="current-style-badge">当前风格</span>
+                  <span className="current-style-badge">{translate('components.steps.global.setting.ffb541e3')}</span>
                   <span
                     className="style-selected-mark style-selected-mark--visible"
                     aria-hidden="true"
@@ -448,10 +442,9 @@ export function GlobalSetting({
             </div>
           </div>
 
-          undefined
           <div className="featured-styles">
             <div className="subsection-header">
-              <h4 className="subsection-title">精选风格库</h4>
+              <h4 className="subsection-title">{translate('components.steps.global.setting.dffb349b')}</h4>
               <button
                 type="button"
                 className="style-more-button"
@@ -459,16 +452,16 @@ export function GlobalSetting({
                 aria-haspopup="dialog"
                 onClick={toggleStylePanel}
               >
-                <span>更多</span>
+                <span>{translate('components.steps.global.setting.98a1dacf')}</span>
                 <RightOutlined className="style-more-button__arrow" aria-hidden="true" />
               </button>
             </div>
             {commonStylesLoadError ? (
-              <p className="dict-placeholder">加载失败，请稍后重试</p>
+              <p className="dict-placeholder">{translate('components.steps.global.setting.b6f8fc8e')}</p>
             ) : !commonStylesLoaded ? (
-              <p className="dict-placeholder">加载中…</p>
+              <p className="dict-placeholder">{translate('components.steps.global.setting.f54539fd')}</p>
             ) : !commonStyles.length ? (
-              <p className="dict-placeholder">暂无数据</p>
+              <p className="dict-placeholder">{translate('components.steps.global.setting.89d9ae34')}</p>
             ) : null}
             {commonStylesLoaded && !commonStylesLoadError && (
               <div className="styles-grid">

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssetCenterCategoryTreeVO } from '@/types/business-api'
 import {
   CENTER_CATEGORY_FALLBACK,
@@ -86,7 +87,7 @@ export function resolveImportModalProjectState(input: {
   const selectedProject = input.projects.find((project) => project.id === input.selectedProjectId)
   const currentProject = selectedProject || input.projects[0] || {
     id: input.storeProjectId ? String(input.storeProjectId) : '',
-    name: input.storeWorkTitle || '未命名作品'
+    name: input.storeWorkTitle || translateGlobal('components.steps.import.script.import.script.modal.state.9a5f9082')
   }
   const displayProjectId =
     input.selectedProjectId ||

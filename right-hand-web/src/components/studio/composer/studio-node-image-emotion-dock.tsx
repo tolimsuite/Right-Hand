@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { CloseOutlined, PlusOutlined, SmileOutlined } from '@ant-design/icons'
 import { message } from 'antd'
@@ -31,6 +32,7 @@ export function StudioNodeImageEmotionDock({
   node: StudioCanvasNode
   session: StudioEmotionSession
 }) {
+  const translate = useTranslation()
   const actions = useStudioImageActions(node)
   const runtime = useCanvasProjectRuntime()
   const canvasEdit = useCanvasImageEdit(node)
@@ -74,8 +76,8 @@ export function StudioNodeImageEmotionDock({
   const face = session.faces.find((item) => item.id === session.selectedFaceId)
   const prompt = face ? buildStudioEmotionPrompt(face) : ''
   const reason = canvasEdit.active
-    ? canvasEdit.disabledReason || (canvasEdit.loading ? '正在读取情绪调节模型' : !model ? canvasEdit.error || '暂无可用的情绪调节模型' : !sourceResourceId || !sourceVersion ? '正在保存原图素材' : !face ? '请选择需要调节的人物' : null)
-    : (actions.modelsLoading ? '正在读取图片编辑模型' : actions.reasonFor('edit')) || (!face ? '请选择需要调节的人物' : null)
+    ? canvasEdit.disabledReason || (canvasEdit.loading ? translate('components.studio.composer.studio.node.image.emotion.dock.086ecff1') : !model ? canvasEdit.error || translate('components.studio.composer.studio.node.image.emotion.dock.6dd01a93') : !sourceResourceId || !sourceVersion ? translate('components.studio.composer.studio.node.image.emotion.dock.cb6fe575') : !face ? translate('components.studio.composer.studio.node.image.emotion.dock.4b14a0eb') : null)
+    : (actions.modelsLoading ? translate('components.studio.composer.studio.node.image.emotion.dock.82e97a46') : actions.reasonFor('edit')) || (!face ? translate('components.studio.composer.studio.node.image.emotion.dock.4b14a0eb') : null)
   const generationOptions = { ...node.data.generationOptions, quality, count, aspectRatio }
   const quoteRequest =
     !canvasEdit.active && !reason && model && actions.binding.storyboardId
@@ -101,7 +103,7 @@ export function StudioNodeImageEmotionDock({
   const credits = canvasEdit.active ? quotedCredits ?? 0
     : quotedCredits ?? estimateStudioCredits({ costCredits: model?.costCredits, count, mediaKind: 'image' })
   const activeReason = reason || (canvasEdit.active ? canvasQuote.error
-    || (canvasQuote.quote?.matched === false ? '当前参数没有可用计费规则' : !canvasQuote.quote ? '正在获取报价' : '') : '')
+    || (canvasQuote.quote?.matched === false ? translate('components.studio.composer.studio.node.image.emotion.dock.33e56812') : !canvasQuote.quote ? translate('components.studio.composer.studio.node.image.emotion.dock.2df3a1a3') : '') : '')
   const submit = async () => {
     if (submitting.current || activeReason || !model) return
     submitting.current = true
@@ -110,8 +112,8 @@ export function StudioNodeImageEmotionDock({
       const ok = canvasEdit.active && faceInput
         ? await canvasEdit.submit({ modelCode: model.modelCode, funcCode: 'canvas.image.emotion', capabilityCode: 'image_edit',
           imageEdit: { operation: 'EMOTION', sourceObjectId: node.id, sourceExpectedVersion: sourceVersion, faces: [faceInput] },
-          expectedImageCount: count, size: quality, label: '情绪调节', purpose: node.data.imagePurpose ?? 'generic', prompt })
-        : await actions.edit(prompt, '情绪调节', node.data.imagePurpose, {
+          expectedImageCount: count, size: quality, label: translate('components.studio.composer.studio.node.image.emotion.dock.2010ca6f'), purpose: node.data.imagePurpose ?? 'generic', prompt })
+        : await actions.edit(prompt, translate('components.studio.composer.studio.node.image.emotion.dock.2010ca6f'), node.data.imagePurpose, {
         generationOptions,
         modelCode: model.modelCode,
         expectedSourceUrl: session.sourceUrl,
@@ -119,7 +121,7 @@ export function StudioNodeImageEmotionDock({
         })
       if (ok) close(session.id)
     } catch {
-      message.error('情绪调节提交失败，请重试')
+      message.error(translate('components.studio.composer.studio.node.image.emotion.dock.cf12f542'))
     } finally {
       submitting.current = false
       setBusy(false)
@@ -133,18 +135,18 @@ export function StudioNodeImageEmotionDock({
   return (
     <section
       className="studio-emotion-panel"
-      aria-label="情绪调节"
+      aria-label={translate('components.studio.composer.studio.node.image.emotion.dock.2010ca6f')}
       onKeyDown={(e) => {
         if (e.key === 'Escape') close(session.id)
       }}
     >
       <header>
-        <span>情绪定位</span>
+        <span>{translate('components.studio.composer.studio.node.image.emotion.dock.96c371fa')}</span>
         <strong aria-live="polite">{emotionGridPoint(face.affinity, face.arousal).label}</strong>
-        <span className="studio-emotion-panel__hint">拖拽点位调整表情</span>
+        <span className="studio-emotion-panel__hint">{translate('components.studio.composer.studio.node.image.emotion.dock.ce8805a1')}</span>
       </header>
       <StudioEmotionControls key={face.id} affinity={face.affinity} arousal={face.arousal} onChange={change} />
-      <div className="studio-emotion-roles" aria-label="目标人物">
+      <div className="studio-emotion-roles" aria-label={translate('components.studio.composer.studio.node.image.emotion.dock.2095feda')}>
         {session.faces.map((f) => (
           <button
             type="button"
@@ -165,37 +167,35 @@ export function StudioNodeImageEmotionDock({
         ))}
         <button type="button" onClick={() => patch(session.id, { phase: 'picking', manualMode: true })}>
           <PlusOutlined aria-hidden />
-          手动添加
-        </button>
+          {translate('components.studio.composer.studio.node.image.emotion.dock.706c992f')}</button>
       </div>
       <footer>
         <button
           type="button"
           className="studio-emotion-close"
-          aria-label="关闭情绪调节"
+          aria-label={translate('components.studio.composer.studio.node.image.emotion.dock.f2dd82f6')}
           onClick={() => close(session.id)}
         >
           <CloseOutlined />
         </button>
         <span className="studio-emotion-title">
           <SmileOutlined aria-hidden />
-          情绪调节
-        </span>
+          {translate('components.studio.composer.studio.node.image.emotion.dock.2010ca6f')}</span>
         {canvasEdit.active && <StudioCanvasDropdownPopover open={modelOpen} onOpenChange={setModelOpen} placement="top"
-          ariaLabel={'\u60c5\u7eea\u8c03\u8282\u6a21\u578b'} activeKey={model?.modelCode || ''}
+          ariaLabel={translate('components.studio.composer.studio.node.image.emotion.dock.55932f7c')} activeKey={model?.modelCode || ''}
           items={canvasSelection.models.map((item) => ({ key: item.modelCode, label: item.modelName }))}
           onSelect={setCanvasModelCode}
-          trigger={<StudioComposerChip label={model?.modelName || '\u9009\u62e9\u6a21\u578b'} active={modelOpen} />} />}
+          trigger={<StudioComposerChip label={model?.modelName || translate('components.studio.composer.studio.node.image.emotion.dock.47eb1006')} active={modelOpen} />} />}
         <StudioCanvasDropdownPopover open={qualityOpen} onOpenChange={setQualityOpen} placement="top"
-          ariaLabel={'\u6e05\u6670\u5ea6'} activeKey={quality}
+          ariaLabel={translate('components.studio.composer.studio.node.image.emotion.dock.fc11012b')} activeKey={quality}
           items={params.qualityOptions.map((item) => ({ key: item.value, label: item.label }))}
           onSelect={(value) => patch(session.id, { quality: value })}
           trigger={<StudioComposerChip label={quality} active={qualityOpen} />} />
         <StudioCanvasDropdownPopover open={countOpen} onOpenChange={setCountOpen} placement="top"
-          ariaLabel={'\u751f\u6210\u5f20\u6570'} activeKey={String(count)}
-          items={countOptions.map((item) => ({ key: String(item.value), label: `${item.value}\u5f20` }))}
+          ariaLabel={translate('components.studio.composer.studio.node.image.emotion.dock.69dee77b')} activeKey={String(count)}
+          items={countOptions.map((item) => ({ key: String(item.value), label: translate('components.studio.composer.studio.node.image.emotion.dock.b74d2b6a', { p0: (item.value) ?? '' }) }))}
           onSelect={(value) => patch(session.id, { count: Number(value) })}
-          trigger={<StudioComposerChip label={`${count}\u5f20`} active={countOpen} />} />
+          trigger={<StudioComposerChip label={translate('components.studio.composer.studio.node.image.emotion.dock.b74d2b6a', { p0: (count) ?? '' })} active={countOpen} />} />
         <StudioCreditSendButton
           credits={credits}
           isFree={canvasEdit.active ? canvasQuote.quote?.isFree === true : quotedCredits === 0}

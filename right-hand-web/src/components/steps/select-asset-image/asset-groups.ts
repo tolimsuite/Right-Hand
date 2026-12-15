@@ -1,3 +1,5 @@
+import type { Locale, MessageParams } from '@/locales'
+
 export type AssetImageType =
   | 'scene'
   | 'character'
@@ -10,17 +12,19 @@ export type AssetImageType =
   | 'reference'
   | 'multiParamReference'
 
-export const TITLE_MAP: Record<AssetImageType, string> = {
-  scene: '选择场景',
-  character: '选择角色',
-  prop: '选择道具',
-  pose: '选择姿态图',
-  expression: '选择表情图',
-  effect: '选择特效图',
-  draft: '选择手绘稿',
-  other: '选择其他',
-  reference: '选择分镜画面',
-  multiParamReference: '导入参考图'
+type Translate = (key: string, params?: MessageParams) => string
+
+export const ASSET_TYPE_TITLE_KEYS: Record<AssetImageType, string> = {
+  scene: 'components.steps.select.asset.image.asset.groups.04034daa',
+  character: 'components.steps.select.asset.image.asset.groups.9a7a5525',
+  prop: 'components.steps.select.asset.image.asset.groups.3968afb0',
+  pose: 'components.steps.select.asset.image.asset.groups.d0ae3dcb',
+  expression: 'components.steps.select.asset.image.asset.groups.b60cdd06',
+  effect: 'components.steps.select.asset.image.asset.groups.ac92cb05',
+  draft: 'components.steps.select.asset.image.asset.groups.11d1adc2',
+  other: 'components.steps.select.asset.image.asset.groups.3fa1e379',
+  reference: 'components.steps.select.asset.image.asset.groups.b87a934d',
+  multiParamReference: 'components.steps.select.asset.image.asset.groups.3a7b7e08'
 }
 
 export function dedupeAssetImages(images: any[]): any[] {
@@ -35,25 +39,25 @@ export function dedupeAssetImages(images: any[]): any[] {
   return out
 }
 
-export const TAB_OPTIONS_MAP: Record<AssetImageType, Record<string, string>> = {
-  scene: { current: '本作品资产', step: '当前分镜' },
-  character: { current: '本作品资产', step: '当前分镜' },
-  prop: { current: '本作品资产', step: '当前分镜' },
-  pose: { current: '本作品资产', step: '当前分镜' },
-  expression: { current: '本作品资产', step: '当前分镜' },
-  effect: { current: '本作品资产', step: '当前分镜' },
-  draft: { current: '本作品资产', step: '当前分镜' },
-  other: { current: '本作品资产', step: '当前分镜' },
-  reference: { current: '本作品资产', step: '当前分镜' },
-  multiParamReference: { current: '本作品资产', step: '当前分镜' }
+export const TAB_OPTION_KEYS: Record<AssetImageType, { current: string; step: string }> = {
+  scene: { current: 'components.steps.select.asset.image.asset.groups.581fc4ad', step: 'components.steps.select.asset.image.asset.groups.bedbbbfb' },
+  character: { current: 'components.steps.select.asset.image.asset.groups.581fc4ad', step: 'components.steps.select.asset.image.asset.groups.bedbbbfb' },
+  prop: { current: 'components.steps.select.asset.image.asset.groups.581fc4ad', step: 'components.steps.select.asset.image.asset.groups.bedbbbfb' },
+  pose: { current: 'components.steps.select.asset.image.asset.groups.581fc4ad', step: 'components.steps.select.asset.image.asset.groups.bedbbbfb' },
+  expression: { current: 'components.steps.select.asset.image.asset.groups.581fc4ad', step: 'components.steps.select.asset.image.asset.groups.bedbbbfb' },
+  effect: { current: 'components.steps.select.asset.image.asset.groups.581fc4ad', step: 'components.steps.select.asset.image.asset.groups.bedbbbfb' },
+  draft: { current: 'components.steps.select.asset.image.asset.groups.581fc4ad', step: 'components.steps.select.asset.image.asset.groups.bedbbbfb' },
+  other: { current: 'components.steps.select.asset.image.asset.groups.581fc4ad', step: 'components.steps.select.asset.image.asset.groups.bedbbbfb' },
+  reference: { current: 'components.steps.select.asset.image.asset.groups.581fc4ad', step: 'components.steps.select.asset.image.asset.groups.bedbbbfb' },
+  multiParamReference: { current: 'components.steps.select.asset.image.asset.groups.581fc4ad', step: 'components.steps.select.asset.image.asset.groups.bedbbbfb' }
 }
 
-export const OTHER_TYPE_LABELS: Record<string, string> = {
-  pose: '姿态图',
-  expression: '表情图',
-  effect: '特效图',
-  draft: '手绘稿',
-  other: '其他参考'
+export const OTHER_TYPE_LABEL_KEYS: Record<string, string> = {
+  pose: 'components.steps.select.asset.image.asset.groups.01e7b4cc',
+  expression: 'components.steps.select.asset.image.asset.groups.e02bd0d9',
+  effect: 'components.steps.select.asset.image.asset.groups.4b674b2c',
+  draft: 'components.steps.select.asset.image.asset.groups.52c4de1c',
+  other: 'components.steps.select.asset.image.asset.groups.469cabdd'
 }
 
 export type AssetGroup = { label: string; images: any[] }
@@ -72,8 +76,13 @@ export interface ProjectAssetGroupSources {
   propFormImages: Record<string, any[]>
 }
 
-export function formatCategoryLabel(prefix: string, index: number, name?: string) {
-  const n = (name && String(name).trim()) || '未命名'
+export function formatCategoryLabel(
+  prefix: string,
+  index: number,
+  name: string | undefined,
+  translate: Translate
+) {
+  const n = (name && String(name).trim()) || translate('components.steps.select.asset.image.asset.groups.e62776b1')
   return `${prefix}${index + 1}: ${n}`
 }
 
@@ -85,10 +94,13 @@ export function filterGroupsWithImages(groups: AssetGroup[]): AssetGroup[] {
   return groups.filter((g) => g.images.some(hasDisplayableImage))
 }
 
-export function buildSceneGroups(sources: ProjectAssetGroupSources): AssetGroup[] {
+export function buildSceneGroups(
+  sources: ProjectAssetGroupSources,
+  translate: Translate
+): AssetGroup[] {
   const names = sources.sceneCharacter?.scenes || []
   if (!names.length) {
-    return [{ label: '（暂无场景，请先在第三步添加）', images: [] }]
+    return [{ label: translate('components.steps.select.asset.image.asset.groups.755a9034'), images: [] }]
   }
   return names.map((name, idx) => {
     const raw = sources.sceneImages[idx] || []
@@ -97,16 +109,24 @@ export function buildSceneGroups(sources: ProjectAssetGroupSources): AssetGroup[
       id: img.id || `proj-scene-${idx}-${j}-${img.url || j}`
     }))
     return {
-      label: formatCategoryLabel('场景', idx, name),
+      label: formatCategoryLabel(
+        translate('components.steps.select.asset.image.asset.groups.9b3f6f21'),
+        idx,
+        name,
+        translate
+      ),
       images
     }
   })
 }
 
-export function buildCharacterGroups(sources: ProjectAssetGroupSources): AssetGroup[] {
+export function buildCharacterGroups(
+  sources: ProjectAssetGroupSources,
+  translate: Translate
+): AssetGroup[] {
   const names = sources.sceneCharacter?.characters || []
   if (!names.length) {
-    return [{ label: '（暂无角色，请先在第三步添加）', images: [] }]
+    return [{ label: translate('components.steps.select.asset.image.asset.groups.4d3b2e12'), images: [] }]
   }
   return names.map((name, charIdx) => {
     const forms = sources.characterForms[charIdx] || []
@@ -121,16 +141,24 @@ export function buildCharacterGroups(sources: ProjectAssetGroupSources): AssetGr
       id: img.id || `proj-char-${charIdx}-${j}-${img.url || j}`
     }))
     return {
-      label: formatCategoryLabel('角色', charIdx, name),
+      label: formatCategoryLabel(
+        translate('components.steps.select.asset.image.asset.groups.f07d3c17'),
+        charIdx,
+        name,
+        translate
+      ),
       images
     }
   })
 }
 
-export function buildPropGroups(sources: ProjectAssetGroupSources): AssetGroup[] {
+export function buildPropGroups(
+  sources: ProjectAssetGroupSources,
+  translate: Translate
+): AssetGroup[] {
   const names = sources.sceneCharacter?.props || []
   if (!names.length) {
-    return [{ label: '（暂无道具，请先在第三步添加）', images: [] }]
+    return [{ label: translate('components.steps.select.asset.image.asset.groups.7c91d53f'), images: [] }]
   }
   return names.map((name, propIdx) => {
     const forms = sources.propForms[propIdx] || []
@@ -145,7 +173,12 @@ export function buildPropGroups(sources: ProjectAssetGroupSources): AssetGroup[]
       id: img.id || `proj-prop-${propIdx}-${j}-${img.url || j}`
     }))
     return {
-      label: formatCategoryLabel('道具', propIdx, name),
+      label: formatCategoryLabel(
+        translate('components.steps.select.asset.image.asset.groups.fc405cb4'),
+        propIdx,
+        name,
+        translate
+      ),
       images
     }
   })
@@ -153,11 +186,12 @@ export function buildPropGroups(sources: ProjectAssetGroupSources): AssetGroup[]
 
 export function buildReferenceGroups(
   sources: ProjectAssetGroupSources,
-  storyboardScriptGroups: AssetGroup[]
+  storyboardScriptGroups: AssetGroup[],
+  translate: Translate
 ): AssetGroup[] {
-  const sceneGroups = filterGroupsWithImages(buildSceneGroups(sources))
-  const characterGroups = filterGroupsWithImages(buildCharacterGroups(sources))
-  const propGroups = filterGroupsWithImages(buildPropGroups(sources))
+  const sceneGroups = filterGroupsWithImages(buildSceneGroups(sources, translate))
+  const characterGroups = filterGroupsWithImages(buildCharacterGroups(sources, translate))
+  const propGroups = filterGroupsWithImages(buildPropGroups(sources, translate))
   const storyboardGroups = filterGroupsWithImages(
     (storyboardScriptGroups || []).map((g) => ({
       label: g.label,
@@ -171,24 +205,28 @@ export function buildReferenceGroups(
   const merged = [...sceneGroups, ...characterGroups, ...propGroups, ...storyboardGroups]
   if (merged.length > 0) return merged
 
-  return [{ label: '（暂无可选参考图，请先在第三步或第四步生图/上传）', images: [] }]
+  return [{ label: translate('components.steps.select.asset.image.asset.groups.8a2c32f1'), images: [] }]
 }
 
 export function buildProjectAssetGroups(
   type: AssetImageType,
   sources: ProjectAssetGroupSources,
-  storyboardScriptGroups: AssetGroup[]
+  storyboardScriptGroups: AssetGroup[],
+  translate: Translate
 ): AssetGroup[] {
   if (type === 'reference' || type === 'multiParamReference') {
-    return buildReferenceGroups(sources, storyboardScriptGroups)
+    return buildReferenceGroups(sources, storyboardScriptGroups, translate)
   }
-  if (type === 'scene') return buildSceneGroups(sources)
-  if (type === 'character') return buildCharacterGroups(sources)
-  if (type === 'prop') return buildPropGroups(sources)
-  const label = OTHER_TYPE_LABELS[type] || '其他'
+  if (type === 'scene') return buildSceneGroups(sources, translate)
+  if (type === 'character') return buildCharacterGroups(sources, translate)
+  if (type === 'prop') return buildPropGroups(sources, translate)
+  const labelKey = OTHER_TYPE_LABEL_KEYS[type]
+  const label = labelKey
+    ? translate(labelKey)
+    : translate('components.steps.select.asset.image.asset.groups.aa90484c')
   return [
     {
-      label: `（第三步暂无「${label}」清单，请用本地上传或资源库）`,
+      label: translate('components.steps.select.asset.image.asset.groups.76f73a76', { p0: label }),
       images: [] as any[]
     }
   ]
@@ -213,10 +251,10 @@ export function rowKey(item: any) {
   return `img-${item.id}-${u}`
 }
 
-export function formatDate(str: string) {
+export function formatDate(str: string, locale: Locale) {
   if (!str) return ''
   const d = new Date(str)
-  return d.toLocaleString('zh-CN', {
+  return d.toLocaleString(locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

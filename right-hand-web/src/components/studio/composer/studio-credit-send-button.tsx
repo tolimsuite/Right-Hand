@@ -1,14 +1,16 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { ComponentProps } from 'react'
 import { ComposerSendButton } from "@/components/share/composer-send/composer-send-button"
-import { COMPOSER_SEND_EMPTY_TOOLTIP, resolveComposerSendVisualState } from "@/utils/composer-send-button"
+import { resolveComposerSendVisualState } from "@/utils/composer-send-button"
 import { CanvasTooltip as StudioCanvasTooltip } from "@/components/canvas/chrome/canvas-tooltip"
 import { useUserStore } from "@/stores/canvas/user"
 import { creditPresentation as studioCreditPresentation } from "@/utils/studio/credit-estimate"
 import type { CanvasQuoteStatus } from "@/hooks/studio/use-canvas-quote"
 
 export function StudioCreditMark() {
+  useTranslation()
   return (
     <svg className="studio-credit-amount__mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d="m12 3 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" />
@@ -21,7 +23,7 @@ export function StudioCreditAmount({
   isFree = false,
   authoritative = false,
   loading = false,
-  loadingLabel = '报价中',
+  loadingLabel,
   pendingQuote = false,
   error = '',
   quoteStatus
@@ -35,11 +37,13 @@ export function StudioCreditAmount({
   error?: string
   quoteStatus?: CanvasQuoteStatus
 }) {
+  const translate = useTranslation()
+  const resolvedLoadingLabel = loadingLabel ?? translate('components.studio.composer.studio.credit.send.button.b3c7bee3')
   const presentation = studioCreditPresentation(credits, { isFree, authoritative })
   const label = quoteStatus ? quoteStatus === 'READY' ? presentation.visible : '—'
-    : loading ? loadingLabel : error || pendingQuote ? '—' : presentation.visible
-  const amountDescription = loading ? '正在获取积分价格' : error
-    || (quoteStatus && quoteStatus !== 'READY' ? '积分价格暂不可用' : label)
+    : loading ? resolvedLoadingLabel : error || pendingQuote ? '—' : presentation.visible
+  const amountDescription = loading ? translate('components.studio.composer.studio.credit.send.button.9ccf35de') : error
+    || (quoteStatus && quoteStatus !== 'READY' ? translate('components.studio.composer.studio.credit.send.button.e13b1105') : label)
   return (
     <span className="credit-amount" aria-label={amountDescription} aria-busy={loading || undefined}>
       <StudioCreditMark />
@@ -74,9 +78,11 @@ export function StudioCreditSendButton({
   quoteStatus,
   disabled,
   className = '',
-  emptyTooltip = COMPOSER_SEND_EMPTY_TOOLTIP,
+  emptyTooltip,
   ...props
 }: Props) {
+  const translate = useTranslation()
+  const resolvedEmptyTooltip = emptyTooltip ?? translate('components.studio.composer.studio.credit.send.button.33a8c177')
   const balance = useUserStore((state) => state.user?.balance)
   const presentation = studioCreditPresentation(credits, { isFree, authoritative })
   const insufficient = !pendingQuote && !isFree
@@ -94,19 +100,19 @@ export function StudioCreditSendButton({
   const sendOwnsTooltip = visualState === 'pause' || visualState === 'resume'
   const quoteUnavailable = Boolean(showCredits && quoteStatus && quoteStatus !== 'READY')
   const quoteUnavailableReason = estimateError.trim()
-    || (quoteStatus === 'ERROR' ? '当前功能暂不可用' : '')
+    || (quoteStatus === 'ERROR' ? translate('components.studio.composer.studio.credit.send.button.b253bf09') : '')
   const sendDisabled = Boolean(disabled || insufficient || quoteUnavailable)
   const quoteTooltip = quoteUnavailable ? quoteUnavailableReason : showCredits
     ? insufficient
-      ? `\u79ef\u5206\u4e0d\u8db3\uff1a\u5f53\u524d${balance}\uff0c\u672c\u6b21\u62a5\u4ef7${credits}`
+      ? translate('components.studio.composer.studio.credit.send.button.ef1dc309', { p0: (balance) ?? '', p1: (credits) ?? '' })
       : estimateLoading
-        ? '\u6b63\u5728\u83b7\u53d6\u79ef\u5206\u4ef7\u683c'
+        ? translate('components.studio.composer.studio.credit.send.button.9ccf35de')
         : estimateError
-          ? `\u62a5\u4ef7\u6682\u4e0d\u53ef\u7528\uff1a${estimateError}`
-          : pendingQuote ? '提交前获取服务端报价' : presentation.ariaLabel
+          ? translate('components.studio.composer.studio.credit.send.button.5f1e11af', { p0: (estimateError) ?? '' })
+          : pendingQuote ? translate('components.studio.composer.studio.credit.send.button.1cb268bd') : presentation.ariaLabel
     : ''
-  const loadingTooltip = props.mode === 'generation' && visualState === 'loading' ? '正在生成' : ''
-  const tooltip = sendOwnsTooltip ? '' : loadingTooltip || disabledReason || (visualState === 'empty' ? emptyTooltip : quoteTooltip)
+  const loadingTooltip = props.mode === 'generation' && visualState === 'loading' ? translate('components.studio.composer.studio.credit.send.button.4b97f3c8') : ''
+  const tooltip = sendOwnsTooltip ? '' : loadingTooltip || disabledReason || (visualState === 'empty' ? resolvedEmptyTooltip : quoteTooltip)
   const tooltipNeedsFocus = visualState === 'empty' || (sendDisabled && visualState === 'active')
   const sendButton = (
     <ComposerSendButton

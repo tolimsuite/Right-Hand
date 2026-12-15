@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { DirectorActionsIcon } from './director-actions-icon'
 import { CanvasTooltip as StudioCanvasTooltip } from "@/components/canvas/chrome/canvas-tooltip"
 import { DirectorPanelDescription } from './director-panel-description'
@@ -46,6 +47,16 @@ import {
   listDirectorCrowdMemberIds,
   prioritizeUnlockedDirectorSelection
 } from './director-crowd-group'
+import {
+  DIRECTOR_ASPECT_RATIO_LABEL_KEYS,
+  DIRECTOR_ACTOR_PRESET_TEMPLATES,
+  DIRECTOR_CAMERA_PRESET_LABEL_KEYS,
+  DIRECTOR_CROWD_LABEL_KEY
+} from '@/utils/studio/director-label-keys'
+import {
+  DIRECTOR_CURRENT_VIEW_PRESET_ID,
+  DIRECTOR_CUSTOM_ACTOR_PRESET_ID
+} from '@/utils/studio/director-compatibility'
 
 export type DirectorSidebarTool = 'scene' | 'actor' | 'asset' | 'camera' | 'panorama' | 'ratio' | 'recognize' | 'actions'
 
@@ -70,14 +81,14 @@ interface DirectorSidebarProps {
   assetTools?: React.ReactNode
 }
 
-const TOOL_ITEMS: Array<{ key: DirectorSidebarTool; label: string; icon: React.ReactNode }> = [
-  { key: 'scene', label: '场景', icon: <ApartmentOutlined /> },
-  { key: 'actor', label: '添加角色', icon: <UserAddOutlined /> },
-  { key: 'actions', label: '动作库', icon: <DirectorActionsIcon /> },
-  { key: 'asset', label: '模型资产', icon: <AppstoreAddOutlined /> },
-  { key: 'camera', label: '添加机位', icon: <VideoCameraAddOutlined /> },
-  { key: 'panorama', label: '全景图', icon: <PictureOutlined /> },
-  { key: 'ratio', label: '选择画幅比例', icon: <BorderOutlined /> }
+const TOOL_ITEMS: Array<{ key: DirectorSidebarTool; labelKey: string; icon: React.ReactNode }> = [
+  { key: 'scene', labelKey: 'components.studio.director.director.sidebar.9b3f6f21', icon: <ApartmentOutlined /> },
+  { key: 'actor', labelKey: 'components.studio.director.director.sidebar.b054a41f', icon: <UserAddOutlined /> },
+  { key: 'actions', labelKey: 'components.studio.director.director.sidebar.a90080bb', icon: <DirectorActionsIcon /> },
+  { key: 'asset', labelKey: 'components.studio.director.director.sidebar.c4286478', icon: <AppstoreAddOutlined /> },
+  { key: 'camera', labelKey: 'components.studio.director.director.sidebar.8b4007aa', icon: <VideoCameraAddOutlined /> },
+  { key: 'panorama', labelKey: 'components.studio.director.director.sidebar.cfb66345', icon: <PictureOutlined /> },
+  { key: 'ratio', labelKey: 'components.studio.director.director.sidebar.8e3fad0c', icon: <BorderOutlined /> }
 ]
 
 export function DirectorSidebar({
@@ -99,6 +110,8 @@ export function DirectorSidebar({
   modelingCameras,
   assetTools,
 }: DirectorSidebarProps) {
+  const translate = useTranslation()
+  const toolItems = TOOL_ITEMS.map((item) => ({ ...item, label: translate(item.labelKey) }))
   const panelId = useId()
   const rail = useRef<HTMLElement>(null)
   const collapsed = activeTool === null
@@ -107,9 +120,9 @@ export function DirectorSidebar({
     onToolChange(null)
   }
   return (
-    <aside className={`director-sidebar${collapsed ? ' is-collapsed' : ''}`} aria-label="导演台工具栏">
-      <nav ref={rail} className="director-sidebar__rail" aria-label="导演台功能">
-        {TOOL_ITEMS.map((item) => (
+    <aside className={`director-sidebar${collapsed ? ' is-collapsed' : ''}`} aria-label={translate('components.studio.director.director.sidebar.befbec07')}>
+      <nav ref={rail} className="director-sidebar__rail" aria-label={translate('components.studio.director.director.sidebar.2a428a9d')}>
+        {toolItems.map((item) => (
           <StudioCanvasTooltip key={item.key} title={item.label} placement="right">
             <button
               type="button"
@@ -130,14 +143,14 @@ export function DirectorSidebar({
         ))}
         <StudioCanvasPopover trigger="click" placement="rightBottom" arrow={false} autoAdjustOverflow
           classNames={{ root: STUDIO_CANVAS_DROPDOWN_POPOVER_CLASS }} content={<DirectorShortcutHelp />}>
-          <button type="button" className="director-sidebar__help" aria-label="查看导演台快捷键"><QuestionCircleOutlined /></button>
+          <button type="button" className="director-sidebar__help" aria-label={translate('components.studio.director.director.sidebar.7403a09e')}><QuestionCircleOutlined /></button>
         </StudioCanvasPopover>
       </nav>
-      <section id={panelId} className="director-sidebar__panel" aria-label={TOOL_ITEMS.find(item => item.key === activeTool)?.label ?? '工具内容'} aria-hidden={collapsed} inert={collapsed || undefined}
+      <section id={panelId} className="director-sidebar__panel" aria-label={toolItems.find(item => item.key === activeTool)?.label ?? translate('components.studio.director.director.sidebar.e855579f')} aria-hidden={collapsed} inert={collapsed || undefined}
         onKeyDown={event => { if (event.key === 'Escape' && !event.defaultPrevented) { event.stopPropagation(); closePanel() } }}>
         <header className="director-sidebar__panel-head">
-          <strong>{TOOL_ITEMS.find((item) => item.key === activeTool)?.label ?? '工具'}</strong>
-          <StudioCanvasTooltip title="收起当前工具面板"><button type="button" className="director-sidebar__dismiss" aria-label="收起当前工具面板" onClick={closePanel}><CloseOutlined /></button></StudioCanvasTooltip>
+          <strong>{toolItems.find((item) => item.key === activeTool)?.label ?? translate('components.studio.director.director.sidebar.ecef2650')}</strong>
+          <StudioCanvasTooltip title={translate('components.studio.director.director.sidebar.2e02b912')}><button type="button" className="director-sidebar__dismiss" aria-label={translate('components.studio.director.director.sidebar.2e02b912')} onClick={closePanel}><CloseOutlined /></button></StudioCanvasTooltip>
         </header>
         <div key={activeTool ?? 'closed'} className="director-sidebar__panel-body">
         {activeTool === 'scene' ? (
@@ -180,14 +193,15 @@ function ScenePanel({
   modelingCameras?: DirectorSidebarProps['modelingCameras']
   onOpenSceneSettings: () => void
 }) {
+  const translate = useTranslation()
   const [modal, modalHolder] = Modal.useModal()
   const [keyword, setKeyword] = useState('')
   const objects = useMemo(() => {
     const value = keyword.trim().toLowerCase()
     return value
-      ? scene.objects.filter((item) => item.name.toLowerCase().includes(value) || Boolean(item.crowdGroupId) && '群众列表'.includes(value))
+      ? scene.objects.filter((item) => item.name.toLowerCase().includes(value) || Boolean(item.crowdGroupId) && translate('components.studio.director.director.sidebar.d4124646').includes(value))
       : scene.objects
-  }, [keyword, scene.objects])
+  }, [keyword, scene.objects, translate])
   const actors = objects.filter((item) => item.kind === 'actor')
   const actorTree = useMemo(() => groupDirectorSceneActors(actors), [actors])
   const props = objects.filter((item) => item.kind === 'prop')
@@ -211,22 +225,22 @@ function ScenePanel({
   return (
     <div className="director-tool-panel director-tool-panel--scene">
       {modalHolder}
-      <DirectorPanelDescription>{`${scene.objects.length + (modelingObjects?.count ?? 0)} 个场景对象 · ${cameras.length + Number(scene.mainCameraPresent !== false)} 个导演机位`}</DirectorPanelDescription>
-      <div className="director-scene-actions"><Button size="small" onClick={onOpenSceneSettings}>场景设置</Button></div>
+      <DirectorPanelDescription>{translate('components.studio.director.director.sidebar.1c2552ac', { p0: scene.objects.length + (modelingObjects?.count ?? 0), p1: cameras.length + Number(scene.mainCameraPresent !== false) })}</DirectorPanelDescription>
+      <div className="director-scene-actions"><Button size="small" onClick={onOpenSceneSettings}>{translate('components.studio.director.director.sidebar.f8b2397e')}</Button></div>
       <Input
         value={keyword}
         onChange={(event) => setKeyword(event.target.value)}
         prefix={<SearchOutlined />}
-        placeholder="搜索场景对象"
+        placeholder={translate('components.studio.director.director.sidebar.e180fb8e')}
         allowClear
       />
       <div className="director-scene-tree">
 
-        <SceneGroup icon={<AppstoreAddOutlined />} title="场景白模" count={objects.filter(o => o.kind === 'scenery').length} defaultOpen>
-          <Button size="small" disabled={!objects.some(o => o.kind === 'scenery' && o.locked)} onClick={() => modal.confirm({ title: '解锁场景白模？', content: '解锁后可以移动所选范围内的场景部件。', onOk: () => patchObjects(objects.filter(o => o.kind === 'scenery').map(o => o.id), o => ({ ...o, locked: false })) })}>解锁全部场景白模</Button>
+        <SceneGroup icon={<AppstoreAddOutlined />} title={translate('components.studio.director.director.sidebar.f5013896')} count={objects.filter(o => o.kind === 'scenery').length} defaultOpen>
+          <Button size="small" disabled={!objects.some(o => o.kind === 'scenery' && o.locked)} onClick={() => modal.confirm({ title: translate('components.studio.director.director.sidebar.ce802cff'), content: translate('components.studio.director.director.sidebar.11b928cc'), onOk: () => patchObjects(objects.filter(o => o.kind === 'scenery').map(o => o.id), o => ({ ...o, locked: false })) })}>{translate('components.studio.director.director.sidebar.b030a344')}</Button>
           {objects.filter(o => o.kind === 'scenery').map(object => <SceneObjectRow key={object.id} object={object} active={selectedObjectIds.includes(object.id)} onClick={() => selectSceneObject(object.id)} onDelete={() => onDeleteObjects([object.id])} onToggleVisible={() => patchObjects([object.id], o => ({ ...o, visible: o.visible === false }))} onToggleLocked={() => patchObjects([object.id], o => ({ ...o, locked: !o.locked }))} />)}
         </SceneGroup>
-        <SceneGroup icon={<UserOutlined />} title="角色" count={actors.length} defaultOpen={actors.length <= 8 || actorTree.crowds.length > 0}>
+        <SceneGroup icon={<UserOutlined />} title={translate('components.studio.director.director.sidebar.f07d3c17')} count={actors.length} defaultOpen={actors.length <= 8 || actorTree.crowds.length > 0}>
           {actorTree.leads.map((object) => (
             <SceneObjectRow
               key={object.id}
@@ -266,7 +280,7 @@ function ScenePanel({
             )
           })}
         </SceneGroup>
-        <SceneGroup icon={<AppstoreAddOutlined />} title="物件" count={props.length} defaultOpen={props.length <= 6}>
+        <SceneGroup icon={<AppstoreAddOutlined />} title={translate('components.studio.director.director.sidebar.c15e86a0')} count={props.length} defaultOpen={props.length <= 6}>
           {props.map((object) => (
             <SceneObjectRow
               key={object.id}
@@ -286,14 +300,14 @@ function ScenePanel({
           ))}
         </SceneGroup>
         {modelingObjects && modelingObjects.count > 0 ? (
-          <SceneGroup icon={<AppstoreAddOutlined />} title="模型与图元" count={modelingObjects.count} defaultOpen>
+          <SceneGroup icon={<AppstoreAddOutlined />} title={translate('components.studio.director.director.sidebar.0704c4c2')} count={modelingObjects.count} defaultOpen>
             {modelingObjects.render(keyword)}
           </SceneGroup>
         ) : null}
-        <SceneGroup icon={<CameraOutlined />} title="机位" count={cameras.length + Number(scene.mainCameraPresent !== false) + (modelingCameras?.count ?? 0)} defaultOpen>
+        <SceneGroup icon={<CameraOutlined />} title={translate('components.studio.director.director.sidebar.4845319e')} count={cameras.length + Number(scene.mainCameraPresent !== false) + (modelingCameras?.count ?? 0)} defaultOpen>
           {modelingCameras?.render(keyword)}
           {scene.mainCameraPresent !== false && <SceneCameraRow
-            name="主机位"
+            name={translate('components.studio.director.director.camera.state.bf595450')}
             active={selectedObjectIds.includes('main-camera')}
             visible={scene.mainCameraVisible !== false}
             locked={scene.mainCameraLocked === true}
@@ -328,11 +342,11 @@ function ScenePanel({
             />
           ))}
         </SceneGroup>
-        <SceneGroup icon={<BorderOutlined />} title="灯光" count={scene.lights.length} defaultOpen={false}>
+        <SceneGroup icon={<BorderOutlined />} title={translate('components.studio.director.director.sidebar.5a5972d6')} count={scene.lights.length} defaultOpen={false}>
           {scene.lights.map(light => <SceneTreeRow key={light.id} name={light.name} icon={<BulbOutlined aria-hidden />} kind="light"
             active={selectedObjectIds.includes(light.id)} onClick={() => onSelectObject(light.id)} actions={<div className="director-tree-row__actions">
-              <StudioCanvasTooltip title={`${light.enabled ? '隐藏' : '显示'}${light.name}`}>
-                <button type="button" aria-label={`${light.enabled ? '隐藏' : '显示'}${light.name}`} onClick={() => onChange(touchScene({ ...scene, lights: scene.lights.map(item => item.id === light.id ? { ...item, enabled: !item.enabled } : item) }))}>
+              <StudioCanvasTooltip title={translate(light.enabled ? 'components.studio.director.director.sidebar.2606cf9c' : 'components.studio.director.director.sidebar.0063fc41', { p0: light.name })}>
+                <button type="button" aria-label={translate(light.enabled ? 'components.studio.director.director.sidebar.2606cf9c' : 'components.studio.director.director.sidebar.0063fc41', { p0: light.name })} onClick={() => onChange(touchScene({ ...scene, lights: scene.lights.map(item => item.id === light.id ? { ...item, enabled: !item.enabled } : item) }))}>
                   {light.enabled ? <EyeOutlined aria-hidden /> : <EyeInvisibleOutlined aria-hidden />}
                 </button>
               </StudioCanvasTooltip>
@@ -376,6 +390,7 @@ function CrowdGroupBlock({
   onToggleMemberVisible: (id: string) => void
   onToggleMemberLocked: (id: string) => void
 }) {
+  const translate = useTranslation()
   const [open, setOpen] = useState(true)
   return (
     <div className={`director-tree-crowd${open ? ' is-open' : ''}${groupActive ? ' is-active' : ''}${groupPartial ? ' is-partial' : ''}`}>
@@ -383,7 +398,7 @@ function CrowdGroupBlock({
         <button
           type="button"
           className="director-tree-crowd__caret"
-          aria-label={open ? '折叠群众列表' : '展开群众列表'}
+          aria-label={open ? translate('components.studio.director.director.sidebar.f354ba41') : translate('components.studio.director.director.sidebar.9b286892')}
           onClick={() => setOpen((value) => !value)}
         >
           <CaretRightOutlined className={open ? 'is-expanded' : ''} />
@@ -428,6 +443,7 @@ function SceneGroup({
   defaultOpen?: boolean
   children: React.ReactNode
 }) {
+  const translate = useTranslation()
   const [open, setOpen] = useState(defaultOpen)
   return (
     <section className={`director-tree-group${open ? ' is-open' : ' is-collapsed'}`}>
@@ -438,7 +454,7 @@ function SceneGroup({
         <span>{count}</span>
       </header>
       <div className="director-tree-group__body-wrap">
-        <div className="director-tree-group__body">{children || <small>暂无内容</small>}</div>
+        <div className="director-tree-group__body">{children || <small>{translate('components.studio.director.director.sidebar.3f187044')}</small>}</div>
       </div>
     </section>
   )
@@ -447,6 +463,7 @@ function SceneGroup({
 function SceneTreeRow({ name, icon, active, onClick, actions, kind }: {
   name: string; icon: React.ReactNode; active: boolean; onClick: () => void; actions: React.ReactNode; kind?: 'camera' | 'light'
 }) {
+  useTranslation()
   return <div className={`director-tree-row-wrap${active ? ' is-active' : ''}${kind ? ` is-${kind}` : ''}`}>
     <button type="button" className={`director-tree-row${kind ? ` is-${kind}` : ''}`} aria-pressed={active} onClick={onClick}>
       {icon}<span>{name}</span>
@@ -511,16 +528,17 @@ function SceneTreeActions({ name, visible, locked, onToggleVisible, onToggleLock
   onToggleLocked: () => void
   onDelete: () => void
 }) {
+  const translate = useTranslation()
   return (
     <div className="director-tree-row__actions">
-      <button type="button" aria-label={`${visible ? '隐藏' : '显示'}${name}`} onClick={onToggleVisible}>
+      <button type="button" aria-label={translate(visible ? 'components.studio.director.director.sidebar.2606cf9c' : 'components.studio.director.director.sidebar.0063fc41', { p0: name })} onClick={onToggleVisible}>
         {visible ? <EyeOutlined /> : <EyeInvisibleOutlined />}
       </button>
-      <button type="button" aria-label={`${locked ? '解锁' : '锁定'}${name}`} onClick={onToggleLocked}>
+      <button type="button" aria-label={translate(locked ? 'components.studio.director.director.sidebar.14ac7068' : 'components.studio.director.director.sidebar.488947f8', { p0: name })} onClick={onToggleLocked}>
         {locked ? <LockOutlined /> : <UnlockOutlined />}
       </button>
-      <StudioCanvasTooltip title={locked ? '请先解锁再删除' : `删除${name}`} placement="top">
-        <button type="button" className="director-tree-row__delete" aria-label={`删除${name}`}
+      <StudioCanvasTooltip title={locked ? translate('components.studio.director.director.sidebar.19348ec9') : translate('components.studio.director.director.sidebar.bc1e4252', { p0: (name) ?? '' })} placement="top">
+        <button type="button" className="director-tree-row__delete" aria-label={translate('components.studio.director.director.sidebar.bc1e4252', { p0: (name) ?? '' })}
           aria-disabled={locked || undefined} onClick={onDelete}>
           <DeleteOutlined />
         </button>
@@ -540,6 +558,7 @@ function ActorPanel({
   onSelectObject: (id: string | null) => void
   onSelectObjects: (ids: string[]) => void
 }) {
+  const translate = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   const [rows, setRows] = useState(3)
   const [columns, setColumns] = useState(3)
@@ -547,8 +566,9 @@ function ActorPanel({
   const [crowdOpen, setCrowdOpen] = useState(false)
   const actorCount = scene.objects.filter((item) => item.kind === 'actor').length
 
-  const addActor = (preset: string, referenceImageUrl?: string) => {
+  const addActor = (preset: string, displayName: string, referenceImageUrl?: string) => {
     const actor = createDirectorActor(actorCount + 1, preset)
+    actor.name = `${displayName} ${actorCount + 1}`
     actor.referenceImageUrl = referenceImageUrl
     onChange(touchScene({ ...scene, objects: [...scene.objects, actor] }))
     onSelectObject(actor.id)
@@ -556,10 +576,12 @@ function ActorPanel({
   const upload = async (file?: File) => {
     if (!file) return
     const url = await uploadImageToOssWithToast(file)
-    if (url) addActor('自定义角色', url)
+    if (url) addActor(DIRECTOR_CUSTOM_ACTOR_PRESET_ID, translate('components.studio.director.director.sidebar.10e3ff26'), url)
   }
   const addGroup = () => {
+    const crowdLabel = translate(DIRECTOR_CROWD_LABEL_KEY)
     const group = createDirectorActorGroup(actorCount + 1, rows, columns, spacing)
+      .map((actor, offset) => ({ ...actor, name: `${crowdLabel} ${actorCount + offset + 1}` }))
     onChange(touchScene({ ...scene, objects: [...scene.objects, ...group], viewMode: 'director' }))
     onSelectObjects(group.map((item) => item.id))
     setCrowdOpen(false)
@@ -567,36 +589,36 @@ function ActorPanel({
 
   return (
     <div className="director-tool-panel director-tool-panel--scroll">
-      <DirectorPanelDescription>角色预设、造型参考与群众阵列</DirectorPanelDescription>
+      <DirectorPanelDescription>{translate('components.studio.director.director.sidebar.6bc0c70d')}</DirectorPanelDescription>
       <button type="button" className="director-tool-upload" onClick={() => inputRef.current?.click()}>
-        <CloudUploadOutlined /><span><strong>本地上传</strong><small>图片将作为角色造型参考</small></span>
+        <CloudUploadOutlined /><span><strong>{translate('components.studio.director.director.sidebar.d4c70a95')}</strong><small>{translate('components.studio.director.director.sidebar.47f70f38')}</small></span>
       </button>
       <input ref={inputRef} type="file" accept="image/*" hidden onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = '' }} />
-      <ToolSection title="角色预设">
+      <ToolSection title={translate('components.studio.director.director.sidebar.8cb66a79')}>
         <div className="director-choice-list">
-          {['标准男性', '标准女性', '健硕', '纤细', '少年', '儿童', '宽厚', '二头身'].map((name) => (
-            <button key={name} type="button" onClick={() => addActor(name)}><UserOutlined /><span>{name}</span><em>+</em></button>
+          {DIRECTOR_ACTOR_PRESET_TEMPLATES.map(({ preset, labelKey }) => (
+            <button key={preset} type="button" onClick={() => addActor(preset, translate(labelKey))}><UserOutlined /><span>{translate(labelKey)}</span><em>+</em></button>
           ))}
         </div>
       </ToolSection>
       <button type="button" className="director-crowd-trigger" onClick={() => setCrowdOpen(true)}>
         <TeamOutlined />
-        <span><strong>群众阵列</strong><small>{rows}×{columns} · 点击配置并添加</small></span>
+        <span><strong>{translate('components.studio.director.director.sidebar.8c9dcf43')}</strong><small>{translate('components.studio.director.director.sidebar.183be0df', { p0: (rows) ?? '', p1: (columns) ?? '' })}</small></span>
         <em>+</em>
       </button>
       {crowdOpen ? (
         <>
-          <button type="button" className="director-crowd-backdrop" aria-label="关闭群众阵列面板" onClick={() => setCrowdOpen(false)} />
-          <aside className="director-crowd-drawer" aria-label="群众阵列配置">
+          <button type="button" className="director-crowd-backdrop" aria-label={translate('components.studio.director.director.sidebar.944de2d1')} onClick={() => setCrowdOpen(false)} />
+          <aside className="director-crowd-drawer" aria-label={translate('components.studio.director.director.sidebar.e1ddce49')}>
             <header>
-              <strong>群众阵列</strong>
-              <button type="button" aria-label="关闭" onClick={() => setCrowdOpen(false)}><CloseOutlined /></button>
+              <strong>{translate('components.studio.director.director.sidebar.8c9dcf43')}</strong>
+              <button type="button" aria-label={translate('components.studio.director.director.sidebar.5d549bfd')} onClick={() => setCrowdOpen(false)}><CloseOutlined /></button>
             </header>
             <div className="director-group-config">
-              <label>行数<InputNumber min={1} max={8} value={rows} onChange={(value) => setRows(Number(value ?? 1))} /></label>
-              <label>列数<InputNumber min={1} max={8} value={columns} onChange={(value) => setColumns(Number(value ?? 1))} /></label>
-              <label>间距<InputNumber min={0.6} max={4} step={0.1} value={spacing} onChange={(value) => setSpacing(Number(value ?? 1.2))} /></label>
-              <Button type="primary" block onClick={addGroup}>添加 {rows * columns} 人</Button>
+              <label>{translate('components.studio.director.director.sidebar.5100bd39')}<InputNumber min={1} max={8} value={rows} onChange={(value) => setRows(Number(value ?? 1))} /></label>
+              <label>{translate('components.studio.director.director.sidebar.66c099b8')}<InputNumber min={1} max={8} value={columns} onChange={(value) => setColumns(Number(value ?? 1))} /></label>
+              <label>{translate('components.studio.director.director.sidebar.1fd87c8d')}<InputNumber min={0.6} max={4} step={0.1} value={spacing} onChange={(value) => setSpacing(Number(value ?? 1.2))} /></label>
+              <Button type="primary" block onClick={addGroup}>{translate('components.studio.director.director.sidebar.3a077dd9', { p0: rows * columns })}</Button>
             </div>
           </aside>
         </>
@@ -606,13 +628,19 @@ function ActorPanel({
 }
 
 function CameraPanel({ onCreateCameraRequest }: { onCreateCameraRequest: (preset: string) => void }) {
+  const translate = useTranslation()
+  const presets = [
+    DIRECTOR_CURRENT_VIEW_PRESET_ID,
+    ...Object.keys(DIRECTOR_CAMERA_PRESETS).filter(name => name !== DIRECTOR_CURRENT_VIEW_PRESET_ID)
+  ]
   return (
     <div className="director-tool-panel director-tool-panel--scroll">
-      <DirectorPanelDescription>先配置机身、镜头和位姿，再写入场景</DirectorPanelDescription>
+      <DirectorPanelDescription>{translate('components.studio.director.director.sidebar.7caa7b7e')}</DirectorPanelDescription>
       <div className="director-camera-grid">
-        {['当前视角', ...Object.keys(DIRECTOR_CAMERA_PRESETS).filter(name => name !== '当前视角')].map((name) => (
-          <button key={name} type="button" onClick={() => onCreateCameraRequest(name)}><CameraOutlined aria-hidden="true" /><span>{name}</span></button>
-        ))}
+        {presets.map((preset) => {
+          const labelKey = DIRECTOR_CAMERA_PRESET_LABEL_KEYS[preset]
+          return <button key={preset} type="button" onClick={() => onCreateCameraRequest(preset)}><CameraOutlined aria-hidden="true" /><span>{labelKey ? translate(labelKey) : preset}</span></button>
+        })}
       </div>
     </div>
   )
@@ -624,41 +652,42 @@ function PanoramaPanel({ scene, onChange, onUpload, uploading }: {
   onUpload: (file: File) => Promise<void>
   uploading: boolean
 }) {
+  const translate = useTranslation()
   const inputRef = useRef<HTMLInputElement>(null)
   return (
     <div className="director-tool-panel director-panorama-panel">
       <button type="button" className="director-panorama-upload" disabled={uploading} onClick={() => inputRef.current?.click()}>
         <span className="director-panorama-upload__icon" aria-hidden="true">{uploading ? <LoadingOutlined /> : <CloudUploadOutlined />}</span>
-        <span><strong>{uploading ? '正在上传全景图' : '上传全景图'}</strong><small>等距柱状图片 · 建议 2:1</small></span>
+        <span><strong>{uploading ? translate('components.studio.director.director.sidebar.99655a59') : translate('components.studio.director.director.sidebar.546c266d')}</strong><small>{translate('components.studio.director.director.sidebar.48e5bcf8')}</small></span>
       </button>
-      <input ref={inputRef} type="file" aria-label="上传全景图文件" hidden accept="image/*" onChange={(event) => {
+      <input ref={inputRef} type="file" aria-label={translate('components.studio.director.director.sidebar.54a8a7f9')} hidden accept="image/*" onChange={(event) => {
         const file = event.target.files?.[0]
         event.target.value = ''
         if (file) void onUpload(file)
       }} />
-      <ToolSection title="最近使用">
+      <ToolSection title={translate('components.studio.director.director.sidebar.bed2c000')}>
         {(scene.panoramaHistory ?? []).length ? (
           <div className="director-panorama-history">
             {(scene.panoramaHistory ?? []).map((url, index) => (
               <button key={`${url}-${index}`} type="button" aria-pressed={scene.panoramaUrl === url} disabled={uploading} onClick={() => {
                 onChange(touchScene({ ...scene, panoramaUrl: url, panoramaHistory: [url, ...(scene.panoramaHistory ?? []).filter(item => item !== url)] }))
               }}>
-                undefined
                 <img src={url} alt="" loading="lazy" />
-                <span><strong>全景 {index + 1}</strong>{scene.panoramaUrl === url ? <small>使用中</small> : null}</span>
+                <span><strong>{translate('components.studio.director.director.sidebar.8bdaea89', { p0: index + 1 })}</strong>{scene.panoramaUrl === url ? <small>{translate('components.studio.director.director.sidebar.12f8911e')}</small> : null}</span>
               </button>
             ))}
           </div>
-        ) : <p className="director-panorama-empty">上传后，最近使用的全景会显示在这里。</p>}
+        ) : <p className="director-panorama-empty">{translate('components.studio.director.director.sidebar.633a6e03')}</p>}
       </ToolSection>
     </div>
   )
 }
 
 function AspectPanel({ scene, onChange }: { scene: DirectorSceneData; onChange: (scene: DirectorSceneData) => void }) {
+  const translate = useTranslation()
   return (
     <div className="director-tool-panel">
-      <DirectorPanelDescription>机位视角与截图将按画幅构图</DirectorPanelDescription>
+      <DirectorPanelDescription>{translate('components.studio.director.director.sidebar.b1f7d80a')}</DirectorPanelDescription>
       <div className="director-aspect-grid">
         {DIRECTOR_ASPECT_RATIOS.map((item) => (
           <button
@@ -668,7 +697,7 @@ function AspectPanel({ scene, onChange }: { scene: DirectorSceneData; onChange: 
             onClick={() => onChange(touchScene({ ...scene, aspectRatio: item.value }))}
           >
             <i style={{ aspectRatio: item.ratio ?? 16 / 10 }} />
-            <span>{item.label}</span>
+            <span>{DIRECTOR_ASPECT_RATIO_LABEL_KEYS[item.value] ? translate(DIRECTOR_ASPECT_RATIO_LABEL_KEYS[item.value]) : item.label}</span>
           </button>
         ))}
       </div>
@@ -677,17 +706,19 @@ function AspectPanel({ scene, onChange }: { scene: DirectorSceneData; onChange: 
 }
 
 function ToolSection({ title, children }: { title: string; children: React.ReactNode }) {
+  useTranslation()
   return <section className="director-tool-section"><h3>{title}</h3>{children}</section>
 }
 
 
 
 function DirectorShortcutHelp() {
+  const translate = useTranslation()
   const shortcuts = [
-    ['俯视视角', 'T'], ['正面视角', 'Y'], ['重置视角', 'H'], ['网格吸附', 'X'],
-    ['播放/暂停', 'Space'], ['插入航点', 'I'], ['完成路径', 'Enter'], ['退出绘制', 'Esc'], ['移动', 'V'], ['旋转', 'R'], ['缩放', 'F'], ['撤销', '⌘ Z'], ['删除', '⌫']
+    [translate('components.studio.director.director.sidebar.d57141ad'), 'T'], [translate('components.studio.director.director.sidebar.a125049a'), 'Y'], [translate('components.studio.director.director.sidebar.79ac3a68'), 'H'], [translate('components.studio.director.director.sidebar.a62b1044'), 'X'],
+    [translate('components.studio.director.director.sidebar.631bad3b'), 'Space'], [translate('components.studio.director.director.sidebar.4464a9b5'), 'I'], [translate('components.studio.director.director.sidebar.9c30353b'), 'Enter'], [translate('components.studio.director.director.sidebar.a5fed459'), 'Esc'], [translate('components.studio.director.director.sidebar.1d51f6f2'), 'V'], [translate('components.studio.director.director.sidebar.574513bc'), 'R'], [translate('components.studio.director.director.sidebar.36701c52'), 'F'], [translate('components.studio.director.director.sidebar.041da4d4'), '⌘ Z'], [translate('components.studio.director.director.sidebar.274c0925'), '⌫']
   ]
-  return <div className="director-shortcut-help canvas-popover-scroll"><strong>快捷键</strong><div>{shortcuts.map(([label, key]) => <span key={label}><em>{label}</em><kbd>{key}</kbd></span>)}</div></div>
+  return <div className="director-shortcut-help canvas-popover-scroll"><strong>{translate('components.studio.director.director.sidebar.6cc4fb75')}</strong><div>{shortcuts.map(([label, key]) => <span key={label}><em>{label}</em><kbd>{key}</kbd></span>)}</div></div>
 }
 
 function touchScene(scene: DirectorSceneData): DirectorSceneData {

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { message } from 'antd'
 import { useCanvasProjectRuntime } from '@/components/studio/free/canvas-project-runtime-context'
@@ -21,6 +22,7 @@ import { canvasImageUpscaleScales, canvasImageUpscaleSettings } from "@/utils/st
 import './studio-image-ai-tools-styles'
 
 export function StudioImageHdPanel({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const sourceId = node.data.imageToolOptions?.sourceNodeId
@@ -29,7 +31,7 @@ export function StudioImageHdPanel({ node }: { node: StudioCanvasNode }) {
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const [sourceSize, setSourceSize] = useState<{ url: string; width: number; height: number } | null>(null)
-  const [sizeFailure, setSizeFailure] = useState({ url: '', error: '' })
+  const [sizeFailedUrl, setSizeFailedUrl] = useState('')
   const options = useMemo(() => node.data.imageToolOptions ?? {}, [node.data.imageToolOptions])
   const scale = options.scale ?? 2
   const models = useMemo(() => canvasRuntime
@@ -43,19 +45,19 @@ export function StudioImageHdPanel({ node }: { node: StudioCanvasNode }) {
     onlySelf: true, ownerNodeId: node.id, auto: Boolean(sourceUrl && !sourceResource)
   })
   const modelsLoading = canvasRuntime ? actions.canvasUpscaleModels.loading : actions.modelsLoading
-  const sizeError = sizeFailure.url === sourceUrl ? sizeFailure.error : ''
+  const sizeError = sizeFailedUrl === sourceUrl ? translate('components.studio.composer.studio.image.hd.panel.e44f81ea') : ''
 
   useEffect(() => {
     if (!sourceUrl) return
     let active = true
     void loadStudioCanvasImage(sourceUrl).then((image) => {
       if (active) setSourceSize({ url: sourceUrl, width: image.width, height: image.height })
-      if (active) setSizeFailure({ url: sourceUrl, error: '' })
+      if (active) setSizeFailedUrl('')
       image.dispose()
     }).catch(() => {
       if (!active) return
       setSourceSize(null)
-      setSizeFailure({ url: sourceUrl, error: '无法读取原图像素尺寸，请检查原图是否可访问' })
+      setSizeFailedUrl(sourceUrl)
     })
     return () => { active = false }
   }, [sourceUrl])
@@ -64,13 +66,14 @@ export function StudioImageHdPanel({ node }: { node: StudioCanvasNode }) {
   const height = sourceSize?.url === sourceUrl ? sourceSize.height * scale : 0
   const maxPixels = selectedModel?.capability?.maxOutputPixels
   const scaleOptions = selectedModel ? canvasImageUpscaleScales(selectedModel) : STUDIO_HD_SCALES
-  const dimensionError = sizeError || (!scaleOptions.includes(scale) ? '所选模型不支持当前放大倍数' : !width || !height
-    ? '正在读取原图尺寸'
+  const readingDimensions = !sizeError && scaleOptions.includes(scale) && (!width || !height)
+  const dimensionError = sizeError || (!scaleOptions.includes(scale) ? translate('components.studio.composer.studio.image.hd.panel.0d06b857') : !width || !height
+    ? translate('components.studio.composer.studio.image.hd.panel.20f136e4')
     : width > 32000 || height > 32000 || (typeof maxPixels === 'number' && maxPixels > 0 && width * height > maxPixels)
-      ? '目标尺寸超过所选高清型号的能力范围'
+      ? translate('components.studio.composer.studio.image.hd.panel.dcdeca4f')
       : '')
-  const referenceError = canvasRuntime && sourceUrl && !sourceResource ? '原图尚未准备好，请先补齐引用后报价' : ''
-  const disabledReason = modelsLoading ? '正在读取图片高清模型' : actions.reasonFor('upscale') || (!selectedModel ? '暂无可用的图片高清型号' : dimensionError) || referenceError
+  const referenceError = canvasRuntime && sourceUrl && !sourceResource ? translate('components.studio.composer.studio.image.hd.panel.419b7602') : ''
+  const disabledReason = modelsLoading ? translate('components.studio.composer.studio.image.hd.panel.b50ccf74') : actions.reasonFor('upscale') || (!selectedModel ? translate('components.studio.composer.studio.image.hd.panel.1c9a17e6') : dimensionError) || referenceError
   const quoteRequest = canvasRuntime?.project && !disabledReason && selectedModel && sourceResource ? {
     modelName: selectedModel.modelCode,
     capabilityCode: 'image_upscale',
@@ -79,7 +82,7 @@ export function StudioImageHdPanel({ node }: { node: StudioCanvasNode }) {
     clientRequestId: 'image-upscale-quote',
     ...canvasImageUpscaleSettings(selectedModel, sourceSize!.width, sourceSize!.height, scale),
     expectedImageCount: 1,
-    references: [{ resourceId: String(sourceResource.resourceId), mention: '原图', role: 'REFERENCE' as const }]
+    references: [{ resourceId: String(sourceResource.resourceId), mention: translate('components.studio.composer.studio.image.hd.panel.728e2833'), role: 'REFERENCE' as const }]
   } : null
   const quote = useCanvasImageQuote(quoteRequest)
   const credits = canvasRuntime ? studioCanvasQuoteCredits(quote.quote) : billingQuoteCreditsForDisplay(quote.quote)
@@ -88,8 +91,8 @@ export function StudioImageHdPanel({ node }: { node: StudioCanvasNode }) {
     count: 1,
     mediaKind: 'image'
   })
-  const sendDisabledReason = preparation.busy ? '正在准备原图引用' : preparation.error || disabledReason || (canvasRuntime && quote.quote?.matched === false
-    ? '当前参数没有可用计费规则' : '')
+  const sendDisabledReason = preparation.busy ? translate('components.studio.composer.studio.image.hd.panel.8cea7b59') : preparation.error || disabledReason || (canvasRuntime && quote.quote?.matched === false
+    ? translate('components.studio.composer.studio.image.hd.panel.33e56812') : '')
 
   const chooseModel = (modelCode: string) => {
     const model = models.find((item) => item.modelCode === modelCode)
@@ -106,15 +109,15 @@ export function StudioImageHdPanel({ node }: { node: StudioCanvasNode }) {
   const submit = async () => {
     if (busyRef.current) return
     if (sendDisabledReason || !selectedModel || !sourceSize || !sourceId) {
-      message.warning(sendDisabledReason || '请先确认原图和高清型号')
+      message.warning(sendDisabledReason || translate('components.studio.composer.studio.image.hd.panel.498c886a'))
       return
     }
     busyRef.current = true
     setBusy(true)
     try {
       if (canvasRuntime) {
-        if (!source || !canvasRuntime.project) throw new Error('高清原图或画布项目已失效')
-        if (!sourceResource || !quoteRequest || !quote.quote) throw new Error('请先获取当前参数的有效报价')
+        if (!source || !canvasRuntime.project) throw new Error(translate('components.studio.composer.studio.image.hd.panel.481f5e8f'))
+        if (!sourceResource || !quoteRequest || !quote.quote) throw new Error(translate('components.studio.composer.studio.image.hd.panel.ed543d9a'))
       }
       chooseModel(selectedModel.modelCode)
       await actions.upscale({
@@ -124,7 +127,7 @@ export function StudioImageHdPanel({ node }: { node: StudioCanvasNode }) {
         scale
       })
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '图片高清提交失败')
+      message.error(error instanceof Error ? error.message : translate('components.studio.composer.studio.image.hd.panel.864bd405'))
     } finally {
       busyRef.current = false
       setBusy(false)
@@ -134,12 +137,12 @@ export function StudioImageHdPanel({ node }: { node: StudioCanvasNode }) {
   return (
     <div className="studio-image-ai-panel studio-image-ai-panel--hd nodrag nowheel">
       <header className="studio-image-ai-panel__tabs">
-        <button type="button" className="is-active">高清放大</button>
-        <button type="button" disabled>皮肤编辑器</button>
+        <button type="button" className="is-active">{translate('components.studio.composer.studio.image.hd.panel.6b278867')}</button>
+        <button type="button" disabled>{translate('components.studio.composer.studio.image.hd.panel.208d24fc')}</button>
       </header>
       <div className="studio-image-ai-panel__rows">
         <label className="studio-image-ai-panel__row">
-          <span>模型选择</span>
+          <span>{translate('components.studio.composer.studio.image.hd.panel.55bed09c')}</span>
           <StudioModelPicker
             value={selectedModel?.modelCode}
             mediaKind="image"
@@ -152,32 +155,32 @@ export function StudioImageHdPanel({ node }: { node: StudioCanvasNode }) {
               costCredits: selectedModel.costCredits
             } : undefined}
             variant="panel"
-            ariaLabel="选择图片高清模型"
+            ariaLabel={translate('components.studio.composer.studio.image.hd.panel.8e8d6f5b')}
             onChange={(modelCode) => chooseModel(modelCode)}
           />
         </label>
         <div className="studio-image-ai-panel__row">
-          <span>放大倍数</span>
-          <div className="studio-image-ai-panel__segment" role="group" aria-label="放大倍数">
+          <span>{translate('components.studio.composer.studio.image.hd.panel.a49c257e')}</span>
+          <div className="studio-image-ai-panel__segment" role="group" aria-label={translate('components.studio.composer.studio.image.hd.panel.a49c257e')}>
             {scaleOptions.map((item) => (
               <button key={item} type="button" className={scale === item ? 'is-active' : ''}
                 onClick={() => updateNodeData(node.id, { imageToolOptions: { ...options, scale: item as StudioImageHdScale } })}>
-                {item}x
+                {`${item}x`}
               </button>
             ))}
           </div>
         </div>
         <div className="studio-image-ai-panel__row">
-          <span>输出尺寸</span>
-          <span>{width && height ? `${width} × ${height}` : '读取中'}</span>
+          <span>{translate('components.studio.composer.studio.image.hd.panel.7261cb4b')}</span>
+          <span>{width && height ? `${width} × ${height}` : translate('components.studio.composer.studio.image.hd.panel.08655893')}</span>
         </div>
-        {dimensionError && dimensionError !== '正在读取原图尺寸' ? <p className="studio-image-ai-panel__hint" role="alert">{dimensionError}</p> : null}
-        {!models.length && !(canvasRuntime ? actions.canvasUpscaleModels.loading : actions.modelsLoading) ? <p className="studio-image-ai-panel__hint">当前没有可用的图片高清型号</p> : null}
-        {!canvasRuntime && quote.error ? <p className="studio-image-ai-panel__hint" role="status">报价暂不可用：{quote.error}</p> : null}
+        {dimensionError && !readingDimensions ? <p className="studio-image-ai-panel__hint" role="alert">{dimensionError}</p> : null}
+        {!models.length && !(canvasRuntime ? actions.canvasUpscaleModels.loading : actions.modelsLoading) ? <p className="studio-image-ai-panel__hint">{translate('components.studio.composer.studio.image.hd.panel.adf4ce26')}</p> : null}
+        {!canvasRuntime && quote.error ? <p className="studio-image-ai-panel__hint" role="status">{translate('components.studio.composer.studio.image.hd.panel.5f1e11af', { p0: (quote.error) ?? '' })}</p> : null}
       </div>
       <footer className="studio-image-ai-panel__footer">
         {sourceUrl ? (
-          <img className="studio-image-ai-panel__thumb" src={sourceUrl} alt="原图缩略图" />
+          <img className="studio-image-ai-panel__thumb" src={sourceUrl} alt={translate('components.studio.composer.studio.image.hd.panel.14d369eb')} />
         ) : <span />}
         <div className="studio-image-ai-panel__actions">
           <StudioCreditSendButton
@@ -186,9 +189,9 @@ export function StudioImageHdPanel({ node }: { node: StudioCanvasNode }) {
             authoritative={credits != null}
             pendingQuote={Boolean(canvasRuntime && credits == null)}
             estimateLoading={Boolean(canvasRuntime && (modelsLoading || quote.loading))}
-            estimateLoadingLabel={modelsLoading ? '读取模型' : undefined}
+            estimateLoadingLabel={modelsLoading ? translate('components.studio.composer.studio.image.hd.panel.45ac1be5') : undefined}
             showCredits={Boolean(selectedModel)}
-            estimateError={modelsLoading ? '' : preparation.error || referenceError || quote.error || (canvasRuntime && quote.quote?.matched === false ? '当前参数没有可用计费规则' : '')}
+            estimateError={modelsLoading ? '' : preparation.error || referenceError || quote.error || (canvasRuntime && quote.quote?.matched === false ? translate('components.studio.composer.studio.image.hd.panel.33e56812') : '')}
             quoteStatus={Boolean(canvasRuntime) ? modelsLoading ? 'LOADING' : referenceError ? 'BLOCKED' : quote.status : undefined}
 
             disabled={Boolean(sendDisabledReason)}

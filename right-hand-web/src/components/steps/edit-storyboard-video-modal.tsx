@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CreateEditorViewport } from '@/components/share/viewport/create-editor-viewport'
 
 
@@ -54,6 +55,13 @@ import {
 } from './edit-storyboard-video/video-stage-panels'
 import { VideoConfigPanel } from './edit-storyboard-video/video-config-panel'
 import { VideoModalSubModals } from './edit-storyboard-video/video-modal-sub-modals'
+import {
+  hasLegacyStoryboardGenerating,
+  hasLegacyUnsetStoryboardLabel,
+  replaceLegacyStoryboardGenerating,
+  stripLegacyStoryboardGenerating,
+  stripLegacyTrailingColon
+} from '@/utils/steps/legacy-zh'
 import '@/styles/feedback/history-record-card-styles'
 import './edit-storyboard-video/edit-storyboard-video-styles'
 import './edit-storyboard-video/edit-storyboard-video-canvas-styles'
@@ -66,6 +74,7 @@ export type {
 } from './edit-storyboard-video/types'
 
 export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps) {
+  const translate = useTranslation()
   const props: ResolvedEditStoryboardVideoModalProps = {
     ...rawProps,
     editorScopeKey: rawProps.editorScopeKey ?? 'storyboard-video'
@@ -94,7 +103,7 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
   const leftPanelLoading = useMirrored(false)
   const rightPanelLoading = useMirrored(false)
   const videoGenerateTargetKey = useMirrored('')
-  const videoGenerateProgressText = useMirrored('分镜视频提交中…')
+  const videoGenerateProgressText = useMirrored(translate('components.steps.edit.storyboard.video.modal.d8b07b99'))
   const selectedVideoIdx = useMirrored(0)
   const showStoryboardScriptModal = useMirrored(false)
   const scriptEditorKey = useMirrored(0)
@@ -232,7 +241,7 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
     const s = propsRef.current.scenes[currentSceneIndex.get()] as
       | { scriptPanelTitle?: string; name?: string }
       | undefined
-    return s?.scriptPanelTitle || s?.name || '分镜脚本'
+    return s?.scriptPanelTitle || s?.name || translate('components.steps.edit.storyboard.video.modal.e84170b9')
   }
 
   function currentSceneVideos(): any[] {
@@ -272,7 +281,7 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
       ...(title.trim() ? { title } : {})
     })
     showStoryboardScriptModal.set(false)
-    message.success('分镜脚本已同步到分镜设计步骤')
+    message.success(translate('components.steps.edit.storyboard.video.modal.7f2efeda'))
   }
 
   function handleScriptTitleFromVideoModal(title: string) {
@@ -429,24 +438,20 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
     const raw = (title || '').trim()
     if (hasStoryboardVideo) {
       return (
-        raw
-          .replace(/[:：]\s*分镜生成中\s*$/u, '')
-          .replace(/\s*分镜生成中\s*$/u, '')
-          .trim() ||
+        stripLegacyStoryboardGenerating(raw) ||
         raw ||
-        `分镜视频${index + 1}`
+        translate('components.steps.edit.storyboard.video.modal.0338f0fa', { p0: (index + 1) })
       )
     }
-    if (/分镜生成中/.test(raw)) {
-      return raw.replace(/分镜生成中/g, '未设置分镜')
+    const unsetLabel = translate('components.steps.edit.storyboard.video.modal.unset-storyboard')
+    if (hasLegacyStoryboardGenerating(raw)) {
+      return replaceLegacyStoryboardGenerating(raw, unsetLabel)
     }
-    const base =
-      raw
-        .replace(/[:：]\s*分镜生成中\s*$/u, '')
-        .replace(/[:：]\s*$/, '')
-        .trim() || raw
-    if (!base) return `分镜视频${index + 1}：未设置分镜`
-    return base.includes('未设置分镜') ? base : `${base}：未设置分镜`
+    const base = stripLegacyTrailingColon(raw).trim() || raw
+    if (!base) return translate('components.steps.edit.storyboard.video.modal.47873373', { p0: (index + 1) })
+    return base.includes(unsetLabel) || hasLegacyUnsetStoryboardLabel(base)
+      ? base
+      : translate('components.steps.edit.storyboard.video.modal.90fd9224', { p0: base })
   }
 
   function resolveSceneTabVideoUrl(sceneIdx: number, tabThumbnailUrl?: string): string {
@@ -604,7 +609,7 @@ export function EditStoryboardVideoModal(rawProps: EditStoryboardVideoModalProps
       <CreateEditorViewport className="edit-scene-image-container">
         <div className="modal-header">
           <Button type="text" className="back-btn" onClick={handleCancel} icon={<ArrowLeftOutlined />}>
-            <span>返回</span>
+            <span>{translate('components.steps.edit.storyboard.video.modal.a10537c5')}</span>
           </Button>
           <HorizontalScrollTabBar
             ref={sceneTabBarRef}

@@ -1,5 +1,8 @@
+import { translate as translateGlobal, type Locale } from '@/locales'
 import type { SceneModalSseTaskKind } from '@/stores/canvas/creation'
 import { isFormCardImageTaskType } from '@/utils/form-image-auto-use'
+import { MEDIA_SOURCE, normalizeMediaSource } from '@/utils/steps/media-source'
+import { isLegacyAiSourceLabel, isLegacyUploadSourceLabel } from '@/utils/steps/legacy-zh'
 import type { EditSceneImageModalProps } from './types'
 
 export function isSinglePrimaryImageEditor(
@@ -11,8 +14,9 @@ export function isSinglePrimaryImageEditor(
 
 export function mapSourceLabelToRpsType(source?: string): 'upload' | 'official' | 'ai' {
   if (!source) return 'upload'
-  if (/自动|对话|生成|\bAI\b|ai/i.test(source)) return 'ai'
-  if (/本地|本地上传/i.test(source)) return 'upload'
+  const normalized = normalizeMediaSource(source)
+  if (normalized === MEDIA_SOURCE.GENERATED || isLegacyAiSourceLabel(source)) return 'ai'
+  if (normalized === MEDIA_SOURCE.UPLOAD || isLegacyUploadSourceLabel(source)) return 'upload'
   return 'official'
 }
 
@@ -153,12 +157,12 @@ export function mapSessionTaskKind(raw: string | undefined): SceneModalSseTaskKi
 }
 
 export function defaultProgressTextForTaskKind(taskKind: SceneModalSseTaskKind): string {
-  if (taskKind === 'upscale') return '高清处理中…'
-  if (taskKind === 'multi-view') return '多机位生图中...'
-  if (taskKind === 'form-image') return '正在生成形态图…'
-  if (taskKind === 'setting-card') return '设定卡生成中…'
-  if (taskKind === 'dialogue') return '对话作图中…'
-  return '生图中…'
+  if (taskKind === 'upscale') return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.0970b0f4')
+  if (taskKind === 'multi-view') return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.be0c3b60')
+  if (taskKind === 'form-image') return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.eaadcdd6')
+  if (taskKind === 'setting-card') return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.6411cf44')
+  if (taskKind === 'dialogue') return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.acb5545f')
+  return translateGlobal('components.steps.edit.scene.image.scene.modal.task.parsers.39e1a910')
 }
 
 export function removeLocalGeneratingPlaceholders(images: any[]): any[] {
@@ -183,10 +187,10 @@ export function notifyFormCardBatchSettled(sourceImageIds: number[]) {
   )
 }
 
-export const formatDate = (dateString: string) => {
+export const formatDate = (dateString: string, locale: Locale) => {
   if (!dateString) return ''
   const date = new Date(dateString)
-  return date.toLocaleString('zh-CN', {
+  return date.toLocaleString(locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

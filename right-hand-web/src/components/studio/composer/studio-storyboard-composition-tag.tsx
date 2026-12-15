@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CanvasPopover as StudioCanvasPopover } from "@/components/canvas/chrome/canvas-popover"
 import { useState } from 'react'
 import { AppstoreOutlined, SettingOutlined } from '@ant-design/icons'
@@ -17,6 +18,7 @@ import {
 } from './studio-storyboard-composition-panel'
 
 export function StudioStoryboardCompositionTag({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const [open, setOpen] = useState(false)
   const item = getStudioStoryboardComposition(node.data.storyboardCompositionId)
@@ -66,7 +68,7 @@ export function StudioStoryboardCompositionTag({ node }: { node: StudioCanvasNod
       <button
         type="button"
         className="studio-storyboard-composition-tag"
-        aria-label={`分镜构图：${item.label}`}
+        aria-label={translate('components.studio.composer.studio.storyboard.composition.tag.7bf83c64', { p0: (item.label) ?? '' })}
       >
         <i className="studio-storyboard-composition-tag__icon" aria-hidden>
           <StudioChromeIcon name="nodeStoryboard" fallback={<AppstoreOutlined />} />

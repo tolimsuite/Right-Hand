@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Slider, Switch } from 'antd'
 import { CloseOutlined, RedoOutlined } from '@ant-design/icons'
@@ -50,6 +51,7 @@ export function StudioImageMultiAnglePanel({
   multiViewModelCode?: string | null
   aspectRatio?: string
 }) {
+  const translate = useTranslation()
   const [values, setValues] = useState<StudioMultiAngleValues>(DEFAULT_MULTI_ANGLE)
   const [submitting, setSubmitting] = useState(false)
   const [sceneReady, setSceneReady] = useState(false)
@@ -80,8 +82,8 @@ export function StudioImageMultiAnglePanel({
     return () => { active = false }
   }, [canvasEdit.active, ensureSourceResource, node.data.mediaUrl, node.id, runtime])
 
-  const prompt = useMemo(() => buildStudioMultiAnglePrompt(values), [values])
-  const hintText = useMemo(() => presetPromptHint(values.preset), [values.preset])
+  const prompt = useMemo(() => buildStudioMultiAnglePrompt(values, translate), [translate, values])
+  const hintText = useMemo(() => presetPromptHint(values.preset, translate), [translate, values.preset])
 
   const quoteRequest = useMemo<BillingQuoteRequest | null>(() => {
     if (submitDisabledReason || !node.data.mediaUrl || !storyboardId || !multiViewModelCode || !prompt) return null
@@ -112,7 +114,7 @@ export function StudioImageMultiAnglePanel({
     : quotedCredits ?? estimateStudioCredits({ mediaKind: 'image' })
   const quoteIsFree = canvasEdit.active ? canvasQuote.quote?.isFree === true : quotedCredits === 0
   const activeReason = canvasEdit.active
-    ? canvasEdit.disabledReason || (!canvasModel ? canvasEdit.error || '暂无可用的多机位模型' : !sourceResourceId || !sourceVersion ? '正在保存原图素材' : canvasQuote.error || (canvasQuote.quote?.matched === false ? '当前参数没有可用计费规则' : !canvasQuote.quote ? '正在获取报价' : ''))
+    ? canvasEdit.disabledReason || (!canvasModel ? canvasEdit.error || translate('components.studio.composer.studio.image.multi.angle.panel.76ab4724') : !sourceResourceId || !sourceVersion ? translate('components.studio.composer.studio.image.multi.angle.panel.cb6fe575') : canvasQuote.error || (canvasQuote.quote?.matched === false ? translate('components.studio.composer.studio.image.multi.angle.panel.33e56812') : !canvasQuote.quote ? translate('components.studio.composer.studio.image.multi.angle.panel.2df3a1a3') : ''))
     : submitDisabledReason
 
   useEffect(() => {
@@ -166,7 +168,7 @@ export function StudioImageMultiAnglePanel({
   const handleSubmit = () => {
     if (activeReason || submitting) return
     if (canvasEdit.active && runtime?.getNodeVersion(node.id) !== sourceVersion) {
-      message.warning('原图节点版本已变化，请重新获取报价')
+      message.warning(translate('components.studio.composer.studio.image.multi.angle.panel.62918f03'))
       setSourceResource(null)
       void ensureSourceResource().then((resource) => {
         const version = runtime?.getNodeVersion(node.id)
@@ -178,23 +180,23 @@ export function StudioImageMultiAnglePanel({
     void (canvasEdit.active && canvasModel
       ? canvasEdit.submit({ modelCode: canvasModel.modelCode, funcCode: 'canvas.image.multi_view', capabilityCode: 'image_edit',
         imageEdit: { operation: 'MULTI_VIEW', sourceObjectId: node.id, sourceExpectedVersion: sourceVersion, camera },
-        expectedImageCount: 1, label: '多角度', purpose: node.data.imagePurpose ?? 'generic', prompt })
+        expectedImageCount: 1, label: translate('components.studio.composer.studio.image.multi.angle.panel.bbca33fa'), purpose: node.data.imagePurpose ?? 'generic', prompt })
       : onSubmit(prompt)).then((ok) => {
       if (ok) onClose()
-    }).catch((error: unknown) => message.error(error instanceof Error ? error.message : '多角度提交失败'))
+    }).catch((error: unknown) => message.error(error instanceof Error ? error.message : translate('components.studio.composer.studio.image.multi.angle.panel.58c8a4ef')))
       .finally(() => setSubmitting(false))
   }
 
   return (
     <div className="studio-image-multi-angle-shell studio-image-multi-angle-shell--dock">
       <header className="studio-image-multi-angle-header">
-        <strong>多角度编辑器</strong>
-        <button type="button" aria-label="关闭" onClick={onClose}>
+        <strong>{translate('components.studio.composer.studio.image.multi.angle.panel.c97911ea')}</strong>
+        <button type="button" aria-label={translate('components.studio.composer.studio.image.multi.angle.panel.5d549bfd')} onClick={onClose}>
           <CloseOutlined />
         </button>
       </header>
 
-      <div className="studio-image-multi-angle-tabs" role="tablist" aria-label="机位预设">
+      <div className="studio-image-multi-angle-tabs" role="tablist" aria-label={translate('components.studio.composer.studio.image.multi.angle.panel.271a15f2')}>
         {MULTI_ANGLE_PRESET_TABS.map((tab) => (
           <button
             key={tab.id}
@@ -204,7 +206,7 @@ export function StudioImageMultiAnglePanel({
             className={values.preset === tab.id ? 'is-active' : ''}
             onClick={() => applyPreset(tab.id)}
           >
-            {tab.label}
+            {translate(tab.labelKey)}
           </button>
         ))}
       </div>
@@ -231,14 +233,13 @@ export function StudioImageMultiAnglePanel({
           <div className="studio-image-multi-angle-viewport__footer">
             <button type="button" className="studio-image-multi-angle-viewport__reset" onClick={resetValues}>
               <RedoOutlined aria-hidden />
-              重置参数
-            </button>
+              {translate('components.studio.composer.studio.image.multi.angle.panel.edd0adc4')}</button>
           </div>
         </section>
 
         <aside className="studio-image-multi-angle-controls">
           <MultiAngleSliderRow
-            label="水平环绕"
+            label={translate('components.studio.composer.studio.image.multi.angle.panel.7bea671b')}
             value={values.horizontal}
             min={0}
             max={360}
@@ -247,7 +248,7 @@ export function StudioImageMultiAnglePanel({
             onChange={(v) => patchAngles({ horizontal: v })}
           />
           <MultiAngleSliderRow
-            label="垂直俯仰"
+            label={translate('components.studio.composer.studio.image.multi.angle.panel.ccbac44e')}
             value={values.vertical}
             min={-75}
             max={75}
@@ -256,18 +257,18 @@ export function StudioImageMultiAnglePanel({
             onChange={(v) => patchAngles({ vertical: v })}
           />
           <MultiAngleSliderRow
-            label="景别缩放"
+            label={translate('components.studio.composer.studio.image.multi.angle.panel.77de5cfe')}
             value={values.focal}
             min={0}
             max={10}
             step={1}
-            displayValue={focalToLabel(values.focal)}
+            displayValue={focalToLabel(values.focal, translate)}
             unit=""
             onChange={(v) => patchAngles({ focal: v })}
           />
 
           <div className="studio-image-multi-angle-hint-row">
-            <span>提示词</span>
+            <span>{translate('components.studio.composer.studio.image.multi.angle.panel.cf98209c')}</span>
             <Switch
               size="small"
               checked={values.promptHint}
@@ -286,11 +287,11 @@ export function StudioImageMultiAnglePanel({
           open={canvasModelOpen}
           onOpenChange={setCanvasModelOpen}
           placement="top"
-          ariaLabel={'\u591a\u89d2\u5ea6\u6a21\u578b'}
+          ariaLabel={translate('components.studio.composer.studio.image.multi.angle.panel.5c1100c4')}
           activeKey={canvasModel?.modelCode || ''}
           items={canvasSelection.models.map((item) => ({ key: item.modelCode, label: item.modelName }))}
           onSelect={setCanvasModelCode}
-          trigger={<StudioComposerChip label={canvasModel?.modelName || '\u9009\u62e9\u6a21\u578b'} active={canvasModelOpen} />}
+          trigger={<StudioComposerChip label={canvasModel?.modelName || translate('components.studio.composer.studio.image.multi.angle.panel.47eb1006')} active={canvasModelOpen} />}
         />}
         <StudioCreditSendButton
               credits={quoteCredits}
@@ -333,6 +334,7 @@ function MultiAngleSliderRow({
   unit: string
   onChange: (value: number) => void
 }) {
+  useTranslation()
   return (
     <label className="image-lighting-slider">
       <span className="studio-image-lighting-slider__label">{label}</span>

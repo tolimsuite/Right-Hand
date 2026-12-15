@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Spin } from 'antd'
 import { useEffect,useState } from 'react'
 import iconStartRaw from '@/assets/img/icon/icon_start.svg'
@@ -26,17 +27,18 @@ export interface SelectAssetVoiceTabProps {
   onSelect: (voice: OfficialVoicePick) => void
 }
 
-const GENDER_MAP: Record<string, string> = { female: '女性', male: '男性', neutral: '中性' }
-const AGE_MAP: Record<string, string> = {
-  child: '儿童',
-  teen: '少年',
-  young: '青年',
-  adult: '成年',
-  middle: '中年',
-  elderly: '老年'
+const GENDER_KEYS: Record<string, string> = { female: 'components.steps.select.asset.voice.tab.3c9ea1c3', male: 'components.steps.select.asset.voice.tab.b986e92a', neutral: 'components.steps.select.asset.voice.tab.a18f2e95' }
+const AGE_KEYS: Record<string, string> = {
+  child: 'components.steps.select.asset.voice.tab.d3f38ea8',
+  teen: 'components.steps.select.asset.voice.tab.07958701',
+  young: 'components.steps.select.asset.voice.tab.6f970021',
+  adult: 'components.steps.select.asset.voice.tab.d85b5693',
+  middle: 'components.steps.select.asset.voice.tab.f863afce',
+  elderly: 'components.steps.select.asset.voice.tab.dce0ab34'
 }
 
 export function SelectAssetVoiceTab({ open, selectedIds, onSelect }: SelectAssetVoiceTabProps) {
+  const translate = useTranslation()
   const [voices, setVoices] = useState<OfficialVoicePick[]>([])
   const [loading, setLoading] = useState(false)
   const { playingId, play, stop } = useReferenceAudioPreview()
@@ -49,9 +51,9 @@ export function SelectAssetVoiceTab({ open, selectedIds, onSelect }: SelectAsset
       setVoices(
         rows.map((item: any) => ({
           id: String(item.id),
-          name: item.voiceName || '未命名',
-          gender: GENDER_MAP[item.gender] || item.gender || '未知',
-          ageLabel: AGE_MAP[item.ageRange] || item.ageRange || '未知',
+          name: item.voiceName || translate('components.steps.select.asset.voice.tab.e62776b1'),
+          gender: String(item.gender || '').trim(),
+          ageLabel: String(item.ageRange || '').trim(),
           avatar: item.avatarUrl || `https://api.dicebear.com/7.x/avataaars/png?seed=${item.id}`,
           previewUrl: item.sampleUrl || '',
           voiceLibraryId: Number(item.id) > 0 ? Number(item.id) : undefined
@@ -62,6 +64,10 @@ export function SelectAssetVoiceTab({ open, selectedIds, onSelect }: SelectAsset
     } finally {
       setLoading(false)
     }
+  }
+
+  function metadataLabel(keys: Record<string, string>, value: string): string {
+    return translate(keys[value] ?? '') || value || translate('components.steps.select.asset.voice.tab.b08eac9a')
   }
 
   function onAvatarClick(v: OfficialVoicePick) {
@@ -86,11 +92,11 @@ export function SelectAssetVoiceTab({ open, selectedIds, onSelect }: SelectAsset
       {loading ? (
         <div className="saim-voice-empty">
           <Spin size="large" />
-          <p className="saim-voice-empty__text">正在加载官方音色…</p>
+          <p className="saim-voice-empty__text">{translate('components.steps.select.asset.voice.tab.9817ab99')}</p>
         </div>
       ) : voices.length === 0 ? (
         <div className="saim-voice-empty">
-          <p className="saim-voice-empty__text">暂无官方音色</p>
+          <p className="saim-voice-empty__text">{translate('components.steps.select.asset.voice.tab.5ac299cf')}</p>
         </div>
       ) : (
         <div className="saim-voice-list">
@@ -126,14 +132,14 @@ export function SelectAssetVoiceTab({ open, selectedIds, onSelect }: SelectAsset
                   </div>
                 ) : (
                   <div className="saim-voice-card__play-inner">
-                    <img className="saim-voice-card__play-icon" src={iconStartUrl} alt="试听" width={24} height={24} />
+                    <img className="saim-voice-card__play-icon" src={iconStartUrl} alt={translate('components.steps.select.asset.voice.tab.247eebf1')} width={24} height={24} />
                   </div>
                 )}
               </div>
               <div className="saim-voice-card__text">
                 <div className="saim-voice-card__name">{v.name}</div>
                 <div className="saim-voice-card__tags">
-                  {v.gender}/{v.ageLabel}
+                  {metadataLabel(GENDER_KEYS, v.gender)}/{metadataLabel(AGE_KEYS, v.ageLabel)}
                 </div>
               </div>
               <button
@@ -144,7 +150,7 @@ export function SelectAssetVoiceTab({ open, selectedIds, onSelect }: SelectAsset
                   handleSelect(v)
                 }}
               >
-                {selectedIds.has(v.id) ? '已选择' : '选择TA'}
+                {selectedIds.has(v.id) ? translate('components.steps.select.asset.voice.tab.9490e432') : translate('components.steps.select.asset.voice.tab.2f733448')}
               </button>
             </div>
           ))}

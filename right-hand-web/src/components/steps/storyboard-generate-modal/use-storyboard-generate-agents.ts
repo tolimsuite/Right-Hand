@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useRef,useState } from 'react'
 import { useCreationStore } from '@/stores/canvas/creation'
@@ -27,6 +28,7 @@ export function useStoryboardGenerateAgents(options: {
   source: 'script' | 'video'
   agent: StoryboardAgent
 }) {
+  const translate = useTranslation()
   const { source, agent } = options
 
   const agentRef = useRef(agent)
@@ -59,7 +61,7 @@ export function useStoryboardGenerateAgents(options: {
   const activeAgentPickerList =
     agentPickerContext === 'video' ? videoAgentOptions : scriptAgentOptions
 
-  const agentPickerDefaultQuery = agentPickerContext === 'video' ? '导演' : '分镜'
+  const agentPickerDefaultQuery = agentPickerContext === 'video' ? translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9f5fba2d') : translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.47cee22c')
 
   const agentPickerFuncCode =
     agentPickerContext === 'script'
@@ -118,11 +120,11 @@ export function useStoryboardGenerateAgents(options: {
       setScriptAgentOptions(agentOptionsFromGroup(groups, STORYBOARD_SCRIPT_AGENT_BIZ_CATEGORY))
       applyScriptAgentSelection(autoPickDefault)
       if (autoPickDefault && !scriptAgentOptionsRef.current.length) {
-        message.warning('暂无可用分镜脚本智能体')
+        message.warning(translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.8cb39f05'))
       }
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '加载分镜脚本智能体失败')
+      message.error(err?.msg || err?.message || translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.7cb705ba'))
       setScriptAgentOptions([])
     } finally {
       setScriptAgentsLoading(false)
@@ -169,11 +171,11 @@ export function useStoryboardGenerateAgents(options: {
       )
       applyVideoAgentSelection(autoPickDefault)
       if (autoPickDefault && !videoAgentOptionsRef.current.length) {
-        message.warning('暂无可用分镜视频提示词智能体')
+        message.warning(translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9bd07180'))
       }
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '加载分镜视频提示词智能体失败')
+      message.error(err?.msg || err?.message || translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.3aaf2aa8'))
       setVideoAgentOptions([])
     } finally {
       setVideoAgentsLoading(false)
@@ -190,13 +192,13 @@ export function useStoryboardGenerateAgents(options: {
         await loadScriptAgents(false)
       }
       if (!scriptAgentOptionsRef.current.length) {
-        message.warning('暂无可用分镜脚本智能体')
+        message.warning(translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.8cb39f05'))
         return
       }
     } else if (!videoAgentOptionsRef.current.length) {
       await loadVideoAgents(false)
       if (!videoAgentOptionsRef.current.length) {
-        message.warning('暂无可用分镜视频提示词智能体')
+        message.warning(translate('components.steps.storyboard.generate.modal.use.storyboard.generate.agents.9bd07180'))
         return
       }
     }

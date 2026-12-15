@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { resolveClientApiUrl } from "@/utils/api"
 
 export const DIRECTOR_PANORAMA_DEFAULT_RADIUS = 60
@@ -35,7 +36,7 @@ export function isDirectorPanoramaFile(file: File): boolean {
 }
 
 export function createDirectorPanoramaObjectUrl(file: File): string {
-  if (!isDirectorPanoramaFile(file)) throw new Error('请选择图片文件作为全景图')
+  if (!isDirectorPanoramaFile(file)) throw new Error(translateGlobal('components.studio.director.director.panorama.5b7acf1c'))
   return URL.createObjectURL(file)
 }
 

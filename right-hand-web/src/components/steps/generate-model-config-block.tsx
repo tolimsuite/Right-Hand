@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { SettingOutlined } from '@ant-design/icons'
 import { Select,Tooltip } from 'antd'
 import type { ReactNode } from 'react'
@@ -51,10 +52,10 @@ const DEFAULT_ASPECT_RATIO_OPTIONS: SelectOption<string>[] = [
   { value: '1:1', label: '1:1' }
 ]
 const DEFAULT_COUNT_OPTIONS: SelectOption<number>[] = [
-  { value: 1, label: '1张' },
-  { value: 2, label: '2张' },
-  { value: 3, label: '3张' },
-  { value: 4, label: '4张' }
+  { value: 1, label: 'components.steps.generate.model.config.block.c4730794' },
+  { value: 2, label: 'components.steps.generate.model.config.block.70480096' },
+  { value: 3, label: 'components.steps.generate.model.config.block.a9f36f31' },
+  { value: 4, label: 'components.steps.generate.model.config.block.394b8267' }
 ]
 const DEFAULT_QUALITY_OPTIONS: SelectOption<string>[] = [
   { value: '1k', label: '1K' },
@@ -72,18 +73,18 @@ const DEFAULT_VIDEO_DURATION_OPTIONS: SelectOption<string>[] = [
   { value: '10', label: '10 s' }
 ]
 const DEFAULT_VIDEO_COUNT_OPTIONS: SelectOption<number>[] = [
-  { value: 1, label: '1个' },
-  { value: 2, label: '2个' },
-  { value: 3, label: '3个' },
-  { value: 4, label: '4个' }
+  { value: 1, label: 'components.steps.generate.model.config.block.c9e1788a' },
+  { value: 2, label: 'components.steps.generate.model.config.block.805bec48' },
+  { value: 3, label: 'components.steps.generate.model.config.block.116ffe24' },
+  { value: 4, label: 'components.steps.generate.model.config.block.9447a8a7' }
 ]
 const DEFAULT_VIDEO_QUALITY_OPTIONS: SelectOption<string>[] = [
   { value: '1080p', label: '1080P' },
   { value: '720p', label: '720P' }
 ]
 const DEFAULT_VIDEO_AUDIO_OPTIONS: SelectOption<string>[] = [
-  { value: 'silent', label: '无声视频' },
-  { value: 'with_audio', label: '带音频' }
+  { value: 'silent', label: 'components.steps.generate.model.config.block.b3edf192' },
+  { value: 'with_audio', label: 'components.steps.generate.model.config.block.b4cdfcc5' }
 ]
 
 export function GenerateModelConfigBlock({
@@ -101,8 +102,8 @@ export function GenerateModelConfigBlock({
   showAction = true,
   showTitle = false,
   showFieldLabels = false,
-  title = '模型配置',
-  modelLabel = '模型版本',
+  title: titleProp,
+  modelLabel: modelLabelProp,
   paramColumns = 3,
   columns = 3,
   selectClass = 'setting-select',
@@ -125,10 +126,15 @@ export function GenerateModelConfigBlock({
   modelSlot,
   actionSlot
 }: GenerateModelConfigBlockProps) {
+  const translate = useTranslation()
+  const title = titleProp ?? translate('components.steps.generate.model.config.block.3e11906f')
+  const modelLabel = modelLabelProp ?? translate('components.steps.generate.model.config.block.f1af8db2')
   const resolvedParamColumns = paramColumns ?? columns ?? 3
 
   const aspectRatioSelectOptions = aspectRatioOptions ?? DEFAULT_ASPECT_RATIO_OPTIONS
-  const countSelectOptions = countOptions?.length ? countOptions : DEFAULT_COUNT_OPTIONS
+  const countSelectOptions = countOptions?.length
+    ? countOptions
+    : DEFAULT_COUNT_OPTIONS.map((option) => ({ ...option, label: translate(option.label) }))
   const qualitySelectOptions = (() => {
     const base = qualityOptions ?? DEFAULT_QUALITY_OPTIONS
     if (!qualityOptions && showQuality3k && !base.some((o) => o.value === '3k')) {
@@ -148,12 +154,14 @@ export function GenerateModelConfigBlock({
     : DEFAULT_VIDEO_DURATION_OPTIONS
   const videoCountSelectOptions = videoCountOptions?.length
     ? videoCountOptions
-    : DEFAULT_VIDEO_COUNT_OPTIONS
+    : DEFAULT_VIDEO_COUNT_OPTIONS.map((option) => ({ ...option, label: translate(option.label) }))
   const videoQualitySelectOptions = videoQualityOptions?.length
     ? videoQualityOptions
     : DEFAULT_VIDEO_QUALITY_OPTIONS
   const videoAudioSelectOptions =
-    videoAudioOptions != null ? videoAudioOptions : DEFAULT_VIDEO_AUDIO_OPTIONS
+    videoAudioOptions != null
+      ? videoAudioOptions
+      : DEFAULT_VIDEO_AUDIO_OPTIONS.map((option) => ({ ...option, label: translate(option.label) }))
 
   const selectPopupProps = {
     ...(getPopupContainer ? { getPopupContainer } : {}),
@@ -184,7 +192,7 @@ export function GenerateModelConfigBlock({
           {mode === 'video' ? (
             <>
               <div className="setting-item">
-                {showFieldLabels ? <label>分辨率</label> : null}
+                {showFieldLabels ? <label>{translate('components.steps.generate.model.config.block.d6f38374')}</label> : null}
                 <Select
                   value={aspectRatio}
                   onChange={(v) => onAspectRatioChange?.(v)}
@@ -196,7 +204,7 @@ export function GenerateModelConfigBlock({
               </div>
               {showDuration ? (
                 <div className="setting-item">
-                  {showFieldLabels ? <label>时长</label> : null}
+                  {showFieldLabels ? <label>{translate('components.steps.generate.model.config.block.89508d9b')}</label> : null}
                   <div className="setting-duration-select-wrap">
                     <Tooltip title={durationTip || undefined} placement="top">
                       <Select
@@ -212,7 +220,7 @@ export function GenerateModelConfigBlock({
                 </div>
               ) : null}
               <div className="setting-item">
-                {showFieldLabels ? <label>数量</label> : null}
+                {showFieldLabels ? <label>{translate('components.steps.generate.model.config.block.6905a05f')}</label> : null}
                 <Select
                   value={count}
                   onChange={(v) => onCountChange?.(v)}
@@ -223,7 +231,7 @@ export function GenerateModelConfigBlock({
                 />
               </div>
               <div className="setting-item">
-                {showFieldLabels ? <label>画质</label> : null}
+                {showFieldLabels ? <label>{translate('components.steps.generate.model.config.block.437f0436')}</label> : null}
                 <Select
                   value={quality}
                   onChange={(v) => onQualityChange?.(v)}
@@ -235,7 +243,7 @@ export function GenerateModelConfigBlock({
               </div>
               {showAudio ? (
                 <div className="setting-item">
-                  {showFieldLabels ? <label>音频</label> : null}
+                  {showFieldLabels ? <label>{translate('components.steps.generate.model.config.block.4ff8df03')}</label> : null}
                   <Select
                     value={audio}
                     onChange={(v) => onAudioChange?.(v)}
@@ -250,9 +258,9 @@ export function GenerateModelConfigBlock({
           ) : (
             <>
               <div className="setting-item">
-                {showFieldLabels ? <label>比例</label> : null}
+                {showFieldLabels ? <label>{translate('components.steps.generate.model.config.block.e0b9174a')}</label> : null}
                 <Select
-                  aria-label="比例"
+                  aria-label={translate('components.steps.generate.model.config.block.e0b9174a')}
                   value={aspectRatio}
                   onChange={(v) => onAspectRatioChange?.(v)}
                   className={selectClass}
@@ -262,7 +270,7 @@ export function GenerateModelConfigBlock({
                 />
               </div>
               <div className="setting-item">
-                {showFieldLabels ? <label>张数</label> : null}
+                {showFieldLabels ? <label>{translate('components.steps.generate.model.config.block.b1e59a99')}</label> : null}
                 <Select
                   value={count}
                   onChange={(v) => onCountChange?.(v)}
@@ -273,9 +281,9 @@ export function GenerateModelConfigBlock({
                 />
               </div>
               <div className="setting-item">
-                {showFieldLabels ? <label>清晰度</label> : null}
+                {showFieldLabels ? <label>{translate('components.steps.generate.model.config.block.fc11012b')}</label> : null}
                 <Select
-                  aria-label="清晰度"
+                  aria-label={translate('components.steps.generate.model.config.block.fc11012b')}
                   value={quality}
                   onChange={(v) => onQualityChange?.(v)}
                   className={selectClass}

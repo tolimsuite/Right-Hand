@@ -1,18 +1,21 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { CANVAS_AGENT_TYPEWRITER_PROMPTS } from '@/utils/studio/canvas-agent-typewriter'
+import { canvasAgentTypewriterPrompts } from '@/utils/studio/canvas-agent-typewriter'
+import { useTranslation } from '@/locales'
 
 const TYPE_MS = 72
 const HOLD_MS = 1600
 const ERASE_MS = 28
 const GAP_MS = 420
 
-export function useCanvasAgentTypewriter(active: boolean, prompts: readonly string[] = CANVAS_AGENT_TYPEWRITER_PROMPTS) {
+export function useCanvasAgentTypewriter(active: boolean, prompts?: readonly string[]) {
+  const translate = useTranslation()
   const [text, setText] = useState('')
 
   useEffect(() => {
-    if (!active || !prompts.length) return
+    const promptList = prompts ?? canvasAgentTypewriterPrompts()
+    if (!active || !promptList.length) return
     let alive = true
     let prompt = 0
     let index = 0
@@ -20,7 +23,7 @@ export function useCanvasAgentTypewriter(active: boolean, prompts: readonly stri
     let timer = 0
     const tick = () => {
       if (!alive) return
-      const current = prompts[prompt]
+      const current = promptList[prompt]
       if (mode === 'type') {
         index += 1
         setText(current.slice(0, index))
@@ -37,7 +40,7 @@ export function useCanvasAgentTypewriter(active: boolean, prompts: readonly stri
         index -= 1
         setText(current.slice(0, Math.max(0, index)))
         if (index <= 0) {
-          prompt = (prompt + 1) % prompts.length
+          prompt = (prompt + 1) % promptList.length
           mode = 'gap'
           timer = window.setTimeout(tick, GAP_MS)
         } else {
@@ -54,7 +57,7 @@ export function useCanvasAgentTypewriter(active: boolean, prompts: readonly stri
       window.clearTimeout(timer)
       setText('')
     }
-  }, [active, prompts])
+  }, [active, prompts, translate])
 
   return text
 }

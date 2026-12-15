@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { StudioSegmentedTabs } from './studio-segmented-tabs'
 
 export function StudioModelTypeTabs<T extends string>({ options, value, onChange }: {
@@ -7,6 +8,7 @@ export function StudioModelTypeTabs<T extends string>({ options, value, onChange
   value: T
   onChange: (value: T) => void
 }) {
+  const translate = useTranslation()
   return <StudioSegmentedTabs options={options} value={value} onChange={onChange}
-    ariaLabel="模型类型" className="studio-model-menu__tabs" />
+    ariaLabel={translate('components.studio.composer.studio.model.type.tabs.4ff823c3')} className="studio-model-menu__tabs" />
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { VideoClipRange as StudioVideoClipRange } from "@/types"
 import { StudioVideoFilmstrip } from './studio-video-filmstrip'
@@ -41,6 +42,7 @@ export function StudioVideoClipTimeline({
   playheadSeconds?: number
   className?: string
 }) {
+  const translate = useTranslation()
   const trackRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
   const detectedDurationRef = useRef(value.durationSeconds)
@@ -134,7 +136,7 @@ export function StudioVideoClipTimeline({
         <div className="studio-video-clip__frames">
           <StudioVideoFilmstrip key={videoUrl} url={videoUrl} onDuration={receiveDuration} />
         </div>
-        <span className="studio-video-clip__hover-hint">点击可截取片段</span>
+        <span className="studio-video-clip__hover-hint">{translate('components.studio.composer.studio.video.clip.timeline.1900b47f')}</span>
         {playheadSeconds != null ? <i className="video-clip__playhead" style={{ left: `${Math.min(100, Math.max(0, playheadSeconds / duration * 100))}%` }} /> : null}
         {selected ? (
           <div
@@ -153,26 +155,25 @@ export function StudioVideoClipTimeline({
             <button
               type="button"
               className="studio-video-clip__handle is-start"
-              aria-label={'片段开始时间 ' + startTime + '，支持左右方向键微调'}
+              aria-label={translate('components.studio.composer.studio.video.clip.timeline.1949bc20', { p0: startTime })}
               onKeyDown={(event) => adjustBoundary(event, 'start')}
               onPointerDown={(event) => startDrag(event, 'start')}
             />
             <span className="studio-video-clip__duration">
-              <output aria-label={'截取区间 ' + startTime + ' 至 ' + endTime}>
-                {(normalized.endSeconds - normalized.startSeconds).toFixed(3)} 秒
-              </output>
+              <output aria-label={translate('components.studio.composer.studio.video.clip.timeline.908ecd5e', { p0: startTime, p1: endTime })}>
+                {translate('components.studio.composer.studio.video.clip.timeline.276bfdc0', { p0: ((normalized.endSeconds - normalized.startSeconds).toFixed(3)) ?? '' })}</output>
             </span>
             <button
               type="button"
               className="studio-video-clip__handle is-end"
-              aria-label={'片段结束时间 ' + endTime + '，支持左右方向键微调'}
+              aria-label={translate('components.studio.composer.studio.video.clip.timeline.40d9bfed', { p0: endTime })}
               onKeyDown={(event) => adjustBoundary(event, 'end')}
               onPointerDown={(event) => startDrag(event, 'end')}
             />
           </div>
         ) : null}
       </div>
-      {showCount ? <span className="studio-video-clip__count">{selected ? 1 : 0}/{maxClips} 个片段</span> : null}
+      {showCount ? <span className="studio-video-clip__count">{translate('components.studio.composer.studio.video.clip.timeline.106055ee', { p0: selected ? 1 : 0, p1: maxClips })}</span> : null}
     </div>
   )
 }

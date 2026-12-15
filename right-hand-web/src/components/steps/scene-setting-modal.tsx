@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
@@ -22,6 +23,7 @@ import {
   decoratePropSettingHtml,
   decorateSceneSettingHtml
 } from '@/utils/character-setting-profile'
+import { getLegacyAssetTitlePrefix, getLegacyAssetTitleSuffix } from '@/utils/steps/legacy-zh'
 import './scene-setting-modal-styles'
 
 interface Props {
@@ -44,27 +46,6 @@ interface HistoryVersion {
   createdAt: string
 }
 
-function getAssetTitlePrefix(fullName: string, variant: 'scene' | 'character' | 'prop'): string {
-  const m =
-    variant === 'scene'
-      ? fullName.match(/^(场景\d+):/)
-      : variant === 'character'
-        ? fullName.match(/^(角色\d+):/)
-        : fullName.match(/^(道具\d+):/)
-  return m ? m[1] + ':' : ''
-}
-
-function getAssetTitleSuffix(fullName: string, variant: 'scene' | 'character' | 'prop'): string {
-  const re =
-    variant === 'scene'
-      ? /^场景\d+:\s*(.+)$/
-      : variant === 'character'
-        ? /^角色\d+:\s*(.+)$/
-        : /^道具\d+:\s*(.+)$/
-  const m = fullName.match(re)
-  return m ? m[1] : fullName
-}
-
 function buildFullDisplayName(prefix: string, suffixTrimmed: string): string {
   if (!suffixTrimmed) return ''
   return prefix ? `${prefix} ${suffixTrimmed}` : suffixTrimmed
@@ -79,18 +60,21 @@ export function SceneSettingModal({
   settingVariant = 'scene',
   promptOnly = false,
   editable = true,
-  readOnlyTip = '形态信息不存在，暂时无法修改',
+  readOnlyTip: readOnlyTipProp,
   onOpenChange,
   onSyncTitle,
   onSave,
   onSaveAndUpdate
 }: Props) {
-  const titlePrefix = getAssetTitlePrefix((sceneName || '').trim(), settingVariant)
+  const translate = useTranslation()
+  const locale = useLocale()
+  const readOnlyTip = readOnlyTipProp ?? translate('components.steps.scene.setting.modal.4e884b21')
+  const titlePrefix = getLegacyAssetTitlePrefix((sceneName || '').trim(), settingVariant)
 
   const titleInputPlaceholder = (() => {
     const v = settingVariant
-    const label = v === 'scene' ? '场景' : v === 'character' ? '角色' : '道具'
-    return `${label}名称`
+    const label = v === 'scene' ? translate('components.steps.scene.setting.modal.9b3f6f21') : v === 'character' ? translate('components.steps.scene.setting.modal.f07d3c17') : translate('components.steps.scene.setting.modal.fc405cb4')
+    return translate('components.steps.scene.setting.modal.f2725bb5', { p0: (label) ?? '' })
   })()
 
   const editingNameSuffixRef = useRef('')
@@ -103,7 +87,7 @@ export function SceneSettingModal({
   const resolvedFullAssetName = () =>
     buildFullDisplayName(titlePrefix, (editingNameSuffixRef.current || '').trim())
 
-  const titleSuffixDisplay = getAssetTitleSuffix((sceneName || '').trim(), settingVariant)
+  const titleSuffixDisplay = getLegacyAssetTitleSuffix((sceneName || '').trim(), settingVariant)
 
   const [editingTitleField, setEditingTitleField] = useState(false)
   const titleInputRef = useRef<InputRef | null>(null)
@@ -124,12 +108,12 @@ export function SceneSettingModal({
     const current = (sceneName || '').trim()
     setEditingTitleField(false)
     if (!full) {
-      message.warning('请填写名称')
-      setEditingNameSuffix(getAssetTitleSuffix(current, settingVariant))
+      message.warning(translate('components.steps.scene.setting.modal.9b221f0f'))
+      setEditingNameSuffix(getLegacyAssetTitleSuffix(current, settingVariant))
       return
     }
     if (full === current) {
-      setEditingNameSuffix(getAssetTitleSuffix(current, settingVariant))
+      setEditingNameSuffix(getLegacyAssetTitleSuffix(current, settingVariant))
       return
     }
     onSyncTitle?.(full)
@@ -139,10 +123,10 @@ export function SceneSettingModal({
 
   const primarySyncLabel =
     promptOnly
-      ? '保存形态图设定'
+      ? translate('components.steps.scene.setting.modal.d6292d66')
       : settingVariant === 'character'
-        ? '保存并同步角色设定'
-        : '保存并同步道具设定'
+        ? translate('components.steps.scene.setting.modal.1d1c3c9a')
+        : translate('components.steps.scene.setting.modal.8a90e0f0')
 
   const usesStructuredSettingLock =
     !promptOnly &&
@@ -151,13 +135,13 @@ export function SceneSettingModal({
   const settingWarmTip = (() => {
     if (promptOnly) return ''
     if (settingVariant === 'character') {
-      return '小节标题（角色介绍、基本信息、视觉关键词、性格标签、推荐色系、主要识别特征）请勿删除或修改'
+      return translate('components.steps.scene.setting.modal.f3f92628')
     }
     if (settingVariant === 'scene') {
-      return '小节标题（概要、场景视觉描述、角色可落位、人群）请勿删除或修改；角色可落位每行一条槽位；人群须写「有人群」或「无人群」，无人群时说明可留空。'
+      return translate('components.steps.scene.setting.modal.7348041b')
     }
     if (settingVariant === 'prop') {
-      return '小节标题（道具概要、道具视觉描述）请勿删除或修改；概要为人读简介，视觉描述供生成配图。'
+      return translate('components.steps.scene.setting.modal.f179d7c1')
     }
     return ''
   })()
@@ -214,7 +198,7 @@ export function SceneSettingModal({
       return
     }
     setEditingTitleField(false)
-    setEditingNameSuffix(getAssetTitleSuffix((sceneName || '').trim(), settingVariant))
+    setEditingNameSuffix(getLegacyAssetTitleSuffix((sceneName || '').trim(), settingVariant))
     const timer = window.setTimeout(() => {
       const raw = localContentRef.current || ''
       let decorated = raw
@@ -263,15 +247,15 @@ export function SceneSettingModal({
 
   const handleCopy = async () => {
     if (isHtmlContentEmpty(localContentRef.current)) {
-      message.warning('没有内容可复制')
+      message.warning(translate('components.steps.scene.setting.modal.86b07cf5'))
       return
     }
 
     try {
       await navigator.clipboard.writeText(htmlToPlainText(localContentRef.current))
-      message.success('已复制到剪贴板')
+      message.success(translate('components.steps.scene.setting.modal.00a405d6'))
     } catch {
-      message.error('复制失败')
+      message.error(translate('components.steps.scene.setting.modal.d84a4a0c'))
     }
   }
 
@@ -282,12 +266,12 @@ export function SceneSettingModal({
     }
 
     Modal.confirm({
-      title: '确认清空',
-      content: '确定要清空所有内容吗？此操作不可撤销。',
+      title: translate('components.steps.scene.setting.modal.7e8f756b'),
+      content: translate('components.steps.scene.setting.modal.55186051'),
       onOk: () => {
         setLocalContent('')
         saveToHistory('')
-        message.success('已清空')
+        message.success(translate('components.steps.scene.setting.modal.e31a8c94'))
       }
     })
   }
@@ -300,7 +284,7 @@ export function SceneSettingModal({
     if (!editable) return
     setLocalContent(version.content)
     saveToHistory(version.content)
-    message.success('已恢复此版本')
+    message.success(translate('components.steps.scene.setting.modal.c05de1cc'))
     setShowHistoryPanel(false)
   }
 
@@ -309,12 +293,12 @@ export function SceneSettingModal({
     if (selectedHistoryId === id) {
       setSelectedHistoryId(null)
     }
-    message.success('已删除')
+    message.success(translate('components.steps.scene.setting.modal.aa89f19c'))
   }
 
   const formatTime = (time: string) => {
     const date = new Date(time)
-    return date.toLocaleString('zh-CN', {
+    return date.toLocaleString(locale, {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -325,7 +309,7 @@ export function SceneSettingModal({
 
   const getPreview = (content: string) => {
     const plain = htmlToPlainText(content)
-    if (!plain) return '空内容'
+    if (!plain) return translate('components.steps.scene.setting.modal.f7d248c1')
     return plain.length > 100 ? plain.substring(0, 100) + '...' : plain
   }
 
@@ -333,7 +317,7 @@ export function SceneSettingModal({
     if (!editable) return
     setLocalContent(content)
     saveToHistory(content)
-    message.success('导入成功')
+    message.success(translate('components.steps.scene.setting.modal.ff69099d'))
     setShowImportModal(false)
   }
 
@@ -387,7 +371,7 @@ export function SceneSettingModal({
                 className="modal-title-editable"
                 role="button"
                 tabIndex={0}
-                title={titleSuffixDisplay || '点击修改名称'}
+                title={titleSuffixDisplay || translate('components.steps.scene.setting.modal.36f2a72c')}
                 onClick={(e) => {
                   e.stopPropagation()
                   startTitleEdit()
@@ -398,53 +382,49 @@ export function SceneSettingModal({
                   startTitleEdit()
                 }}
               >
-                {titleSuffixDisplay || '（未命名）'}
+                {titleSuffixDisplay || translate('components.steps.scene.setting.modal.0177fcda')}
               </span>
             )}
           </div>
-          <button type="button" className="setting-modal-close" aria-label="关闭" onClick={handleCancel}>
+          <button type="button" className="setting-modal-close" aria-label={translate('components.steps.scene.setting.modal.5d549bfd')} onClick={handleCancel}>
             <CloseOutlined />
           </button>
         </header>
 
         <div className="setting-modal-body">
           <div className="modal-content">
-            undefined
             <div className="toolbar">
               <div className="toolbar-left">
-                <button className="toolbar-btn" onClick={handleUndo} disabled={!editable || !canUndo} title="撤销">
+                <button className="toolbar-btn" onClick={handleUndo} disabled={!editable || !canUndo} title={translate('components.steps.scene.setting.modal.041da4d4')}>
                   <UndoOutlined />
-                  <span>撤销</span>
+                  <span>{translate('components.steps.scene.setting.modal.041da4d4')}</span>
                 </button>
-                <button className="toolbar-btn" onClick={handleRedo} disabled={!editable || !canRedo} title="重做">
+                <button className="toolbar-btn" onClick={handleRedo} disabled={!editable || !canRedo} title={translate('components.steps.scene.setting.modal.57d02f90')}>
                   <RedoOutlined />
-                  <span>重做</span>
+                  <span>{translate('components.steps.scene.setting.modal.57d02f90')}</span>
                 </button>
-                <button className="toolbar-btn" onClick={handleCopy} title="复制">
+                <button className="toolbar-btn" onClick={handleCopy} title={translate('components.steps.scene.setting.modal.16fafb4f')}>
                   <CopyOutlined />
-                  <span>复制</span>
+                  <span>{translate('components.steps.scene.setting.modal.16fafb4f')}</span>
                 </button>
-                <button className="toolbar-btn" onClick={handleClear} disabled={!editable} title="清空">
+                <button className="toolbar-btn" onClick={handleClear} disabled={!editable} title={translate('components.steps.scene.setting.modal.289268fd')}>
                   <DeleteOutlined />
-                  <span>清空</span>
+                  <span>{translate('components.steps.scene.setting.modal.289268fd')}</span>
                 </button>
               </div>
               <div className="toolbar-right">
                 <Button icon={<FileAddOutlined />} disabled={!editable} onClick={() => setShowImportModal(true)}>
-                  导入文档
-                </Button>
+                  {translate('components.steps.scene.setting.modal.9763634a')}</Button>
                 <Button icon={<HistoryOutlined />} onClick={() => setShowHistoryPanel(true)}>
-                  历史版本
-                </Button>
+                  {translate('components.steps.scene.setting.modal.ffc1ec94')}</Button>
               </div>
             </div>
 
-            undefined
             <div className="editor-container">
               <RichTextEditor
                 value={localContent}
                 className={`script-editor${usesStructuredSettingLock ? ' script-editor--structured-setting' : ''}`}
-                placeholder='可直接输入,或点击右上角"导入文档"按钮导入'
+                placeholder={translate('components.steps.scene.setting.modal.d34a6b8e')}
                 minHeight="0"
                 maxLength={10000}
                 disabled={!editable}
@@ -460,21 +440,20 @@ export function SceneSettingModal({
             ) : null}
           </div>
 
-          undefined
           <div className="modal-footer">
             <Button onClick={handleCancel}>
-              <div className="text-gradient">取消</div>
+              <div className="text-gradient">{translate('components.steps.scene.setting.modal.000894d0')}</div>
             </Button>
             {showSceneDualSave ? (
               editable ? (
                 <Button onClick={handleSaveOnly}>
-                  <div className="text-gradient">仅保存</div>
+                  <div className="text-gradient">{translate('components.steps.scene.setting.modal.33537e9f')}</div>
                 </Button>
               ) : (
                 <Tooltip title={readOnlyTip}>
                   <span className="setting-save-disabled-tooltip">
                     <Button disabled>
-                      <div className="text-gradient">仅保存</div>
+                      <div className="text-gradient">{translate('components.steps.scene.setting.modal.33537e9f')}</div>
                     </Button>
                   </span>
                 </Tooltip>
@@ -483,14 +462,12 @@ export function SceneSettingModal({
             {showSceneDualSave ? (
               editable ? (
                 <Button type="primary" onClick={handleSaveAndUpdate}>
-                  保存并更新场景图
-                </Button>
+                  {translate('components.steps.scene.setting.modal.5eb12e47')}</Button>
               ) : (
                 <Tooltip title={readOnlyTip}>
                   <span className="setting-save-disabled-tooltip">
                     <Button type="primary" disabled>
-                      保存并更新场景图
-                    </Button>
+                      {translate('components.steps.scene.setting.modal.5eb12e47')}</Button>
                   </span>
                 </Tooltip>
               )
@@ -513,7 +490,6 @@ export function SceneSettingModal({
         </div>
       </div>
 
-      undefined
       <Drawer
         open={showHistoryPanel}
         onClose={() => setShowHistoryPanel(false)}
@@ -526,14 +502,14 @@ export function SceneSettingModal({
         title={
           <div className="drawer-title">
             <HistoryOutlined />
-            <span>历史版本</span>
+            <span>{translate('components.steps.scene.setting.modal.ffc1ec94')}</span>
           </div>
         }
       >
         {historyVersions.length === 0 ? (
           <div className="empty-history">
             <FileTextOutlined className="empty-icon" />
-            <p>暂无历史记录</p>
+            <p>{translate('components.steps.scene.setting.modal.ad79e7f9')}</p>
           </div>
         ) : (
           <div className="history-list">
@@ -544,7 +520,7 @@ export function SceneSettingModal({
                 onClick={() => selectHistoryVersion(version)}
               >
                 <div className="history-header">
-                  <span className="history-title">版本 {historyVersions.length - index}</span>
+                  <span className="history-title">{translate('components.steps.scene.setting.modal.9c54b4a5', { p0: (historyVersions.length - index) })}</span>
                   <span className="history-time">{formatTime(version.createdAt)}</span>
                 </div>
                 <div className="history-preview">{getPreview(version.content)}</div>
@@ -557,8 +533,7 @@ export function SceneSettingModal({
                       restoreVersion(version)
                     }}
                   >
-                    恢复此版本
-                  </Button>
+                    {translate('components.steps.scene.setting.modal.a961402b')}</Button>
                   <Button
                     size="small"
                     type="link"
@@ -568,8 +543,7 @@ export function SceneSettingModal({
                       deleteVersion(version.id)
                     }}
                   >
-                    删除
-                  </Button>
+                    {translate('components.steps.scene.setting.modal.274c0925')}</Button>
                 </div>
               </div>
             ))}
@@ -577,7 +551,6 @@ export function SceneSettingModal({
         )}
       </Drawer>
 
-      undefined
       <ImportScriptModal
         open={showImportModal}
         acceptAssetType="script"

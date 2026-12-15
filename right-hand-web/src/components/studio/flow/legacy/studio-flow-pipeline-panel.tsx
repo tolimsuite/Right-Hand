@@ -1,3 +1,4 @@
+import { useTranslation } from '@/locales'
 import {
   Button,
   Flex,
@@ -16,6 +17,7 @@ import type { NodeStatus as StudioNodeStatus } from "@/types";
 import { useStudioFlowRuntime } from './studio-flow-runtime-provider';
 
 function FlowPipelinePanel() {
+  const translate = useTranslation()
   const { token } = antdTheme.useToken();
   const {
     steps,
@@ -34,8 +36,7 @@ function FlowPipelinePanel() {
   if (!isUiOpen) {
     return (
       <Button type="primary" icon={<PlayCircleOutlined />} onClick={openUi}>
-        打开流程编排
-      </Button>
+        {translate('components.studio.flow.legacy.studio.flow.pipeline.panel.c239fa6b')}</Button>
     );
   }
 
@@ -44,27 +45,27 @@ function FlowPipelinePanel() {
     { label: string; color: string; background: string }
   > = {
     empty: {
-      label: '未开始',
+      label: translate('components.studio.flow.legacy.studio.flow.pipeline.panel.43e7ad54'),
       color: token.colorTextSecondary,
       background: token.colorFillSecondary,
     },
     queued: {
-      label: '排队中',
+      label: translate('components.studio.flow.legacy.studio.flow.pipeline.panel.0eddabe7'),
       color: token.colorWarningText,
       background: token.colorWarningBg,
     },
     generating: {
-      label: '生成中',
+      label: translate('components.studio.flow.legacy.studio.flow.pipeline.panel.11f883ff'),
       color: token.colorPrimaryText,
       background: token.colorPrimaryBg,
     },
     success: {
-      label: '已完成',
+      label: translate('components.studio.flow.legacy.studio.flow.pipeline.panel.5e7b376a'),
       color: token.colorSuccessText,
       background: token.colorSuccessBg,
     },
     failed: {
-      label: '失败',
+      label: translate('components.studio.flow.legacy.studio.flow.pipeline.panel.eb208cd0'),
       color: token.colorErrorText,
       background: token.colorErrorBg,
     },
@@ -72,7 +73,7 @@ function FlowPipelinePanel() {
 
   return (
     <section
-      aria-label="流程编排"
+      aria-label={translate('components.studio.flow.legacy.studio.flow.pipeline.panel.a55aa1be')}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -87,11 +88,9 @@ function FlowPipelinePanel() {
       <Flex align="flex-start" justify="space-between" gap={token.marginSM}>
         <div>
           <Typography.Title level={4} style={{ margin: 0 }}>
-            七步流程
-          </Typography.Title>
+            {translate('components.studio.flow.legacy.studio.flow.pipeline.panel.9d5dce42')}</Typography.Title>
           <Typography.Text type="secondary">
-            从画布节点状态派生，不维护第二份流程事实
-          </Typography.Text>
+            {translate('components.studio.flow.legacy.studio.flow.pipeline.panel.c2649cfe')}</Typography.Text>
         </div>
         <Flex gap={token.marginXS} wrap>
           <Button
@@ -99,23 +98,20 @@ function FlowPipelinePanel() {
             icon={<ReloadOutlined />}
             onClick={resetUi}
           >
-            重置视图
-          </Button>
+            {translate('components.studio.flow.legacy.studio.flow.pipeline.panel.58007c57')}</Button>
           <Button
             size="small"
             icon={<CloseOutlined />}
             onClick={closeUi}
           >
-            关闭
-          </Button>
+            {translate('components.studio.flow.legacy.studio.flow.pipeline.panel.5d549bfd')}</Button>
         </Flex>
       </Flex>
 
       <div aria-live="polite">
         <Flex align="center" justify="space-between">
           <Typography.Text>
-            已完成 {completedCount} / {steps.length}
-          </Typography.Text>
+            {translate('components.studio.flow.legacy.studio.flow.pipeline.panel.4c0c8232', { p0: (completedCount) ?? '', p1: (steps.length) ?? '' })}</Typography.Text>
           <Typography.Text type="secondary">
             {progressPercent}%
           </Typography.Text>
@@ -123,18 +119,17 @@ function FlowPipelinePanel() {
         <Progress
           percent={progressPercent}
           showInfo={false}
-          aria-label={`流程进度 ${progressPercent}%`}
+          aria-label={translate('components.studio.flow.legacy.studio.flow.pipeline.panel.802354f8', { p0: (progressPercent) ?? '' })}
         />
       </div>
 
       {!hasFlowGraph ? (
         <Button type="primary" icon={<PlayCircleOutlined />} onClick={openUi}>
-          准备流程画布
-        </Button>
+          {translate('components.studio.flow.legacy.studio.flow.pipeline.panel.6c04600b')}</Button>
       ) : null}
 
       <ol
-        aria-label="流程步骤"
+        aria-label={translate('components.studio.flow.legacy.studio.flow.pipeline.panel.0f86ad37')}
         style={{
           display: 'flex',
           flexDirection: 'column',
@@ -171,7 +166,7 @@ function FlowPipelinePanel() {
                   type="text"
                   disabled={unavailable}
                   aria-current={isActive ? 'step' : undefined}
-                  aria-label={`打开步骤：${step.definition.label}`}
+                  aria-label={translate('components.studio.flow.legacy.studio.flow.pipeline.panel.d350b641', { p0: (step.definition.label) ?? '' })}
                   onClick={() => openStep(step.definition.id)}
                   style={{
                     flex: 1,
@@ -205,18 +200,17 @@ function FlowPipelinePanel() {
                     fontSize: token.fontSizeSM,
                   }}
                 >
-                  {unavailable ? '节点缺失' : presentation.label}
+                  {unavailable ? translate('components.studio.flow.legacy.studio.flow.pipeline.panel.1d1974b6') : presentation.label}
                 </span>
 
                 <Button
                   size="small"
                   icon={<CheckOutlined />}
                   disabled={unavailable || step.status === 'success'}
-                  aria-label={`标记${step.definition.label}为已完成`}
+                  aria-label={translate('components.studio.flow.legacy.studio.flow.pipeline.panel.59f0a141', { p0: (step.definition.label) ?? '' })}
                   onClick={() => completeStep(step.definition.id)}
                 >
-                  完成
-                </Button>
+                  {translate('components.studio.flow.legacy.studio.flow.pipeline.panel.cf3ab6ef')}</Button>
               </Flex>
             </li>
           );
@@ -227,6 +221,7 @@ function FlowPipelinePanel() {
 }
 
 export function StudioFlowPipelinePanel() {
+  useTranslation()
   return (
     <ThemeProvider appearance="dark">
       <FlowPipelinePanel />

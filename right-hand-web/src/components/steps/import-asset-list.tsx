@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useLocale, useTranslation, type Locale } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { Modal, message } from 'antd'
 import { CloseOutlined, FileTextOutlined, VideoCameraOutlined } from '@ant-design/icons'
@@ -128,19 +129,19 @@ function buildPreviewContent(detail: AssetCenterDetailVO): { imageUrl: string; h
   if (coverUrl) {
     return { imageUrl: coverUrl, html: '' }
   }
-  return { imageUrl: '', html: '<p class="import-asset-preview-modal__empty">暂无预览内容</p>' }
+  return { imageUrl: '', html: translateGlobal('components.steps.import.asset.list.026385f1') }
 }
 
-function formatTime(time: string) {
+function formatTime(time: string, locale: Locale) {
   const raw = String(time || '').trim()
   if (!raw) return ''
   const date = new Date(raw.includes('-') ? raw.replace(/-/g, '/') : raw)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString('zh-CN')
+  return date.toLocaleDateString(locale)
 }
 
-function showAssetMeta(asset: any) {
-  return !!formatTime(asset.updatedAt)
+function showAssetMeta(asset: any, locale: Locale) {
+  return !!formatTime(asset.updatedAt, locale)
 }
 
 export function ImportAssetList({
@@ -159,6 +160,8 @@ export function ImportAssetList({
   onSelect,
   onNavigate
 }: ImportAssetListProps) {
+  const translate = useTranslation()
+  const locale = useLocale()
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
   const [listLoading, setListLoading] = useState(false)
   const [assets, setAssets] = useState<any[]>([])
@@ -203,13 +206,13 @@ export function ImportAssetList({
 
   async function handleFilePreview(asset: any) {
     if (asset.importSource === 'OFFICIAL_ASSET') {
-      setPreviewTitle(asset.name || '预览'); setPreviewOpen(true); setPreviewLoading(false)
+      setPreviewTitle(asset.name || translate('components.steps.import.asset.list.16a0a9b0')); setPreviewOpen(true); setPreviewLoading(false)
       setPreviewImageUrl(asset.type === 'image' ? String(asset.url || asset.thumbnail || '') : '')
       setPreviewHtml(asset.type === 'video' ? '<video src="' + escapeHtml(String(asset.url || '')) + '" controls playsinline></video>' : asset.type === 'image' ? '' : '<pre>' + escapeHtml(String(asset.content || '')) + '</pre>')
       return
     }
     if (sourceAssets && typeof asset.content === 'string') {
-      setPreviewTitle(asset.name || '预览'); setPreviewOpen(true); setPreviewLoading(false)
+      setPreviewTitle(asset.name || translate('components.steps.import.asset.list.16a0a9b0')); setPreviewOpen(true); setPreviewLoading(false)
       setPreviewImageUrl(asset.type === 'image' ? String(asset.url || '') : '')
       setPreviewHtml(asset.type === 'video' ? '<video src="' + escapeHtml(String(asset.url || '')) + '" controls playsinline></video>' : asset.type === 'image' ? '' : '<pre>' + escapeHtml(asset.content) + '</pre>')
       return
@@ -220,14 +223,14 @@ export function ImportAssetList({
       activeCategoryCode ||
       String(asset.categoryCode || raw.categoryCode || raw.assetType || '').trim()
     if (!/^[1-9][0-9]{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n) {
-      message.warning('无法预览该资产')
+      message.warning(translate('components.steps.import.asset.list.54e30c50'))
       return
     }
     if (!categoryCode) {
-      message.warning('缺少分类信息，无法预览')
+      message.warning(translate('components.steps.import.asset.list.3a9b5eba'))
       return
     }
-    setPreviewTitle(asset.name || '预览')
+    setPreviewTitle(asset.name || translate('components.steps.import.asset.list.16a0a9b0'))
     setPreviewOpen(true)
     setPreviewLoading(true)
     setPreviewImageUrl('')
@@ -237,12 +240,12 @@ export function ImportAssetList({
         categoryCode,
         id
       })
-      setPreviewTitle(detail.name || detail.categoryName || asset.name || '预览')
+      setPreviewTitle(detail.name || detail.categoryName || asset.name || translate('components.steps.import.asset.list.16a0a9b0'))
       const content = buildPreviewContent(detail)
       setPreviewImageUrl(content.imageUrl)
       setPreviewHtml(sanitizeDisplayHtml(content.html))
     } catch (e: any) {
-      message.error(e?.msg ?? e?.message ?? '加载预览失败')
+      message.error(e?.msg ?? e?.message ?? translate('components.steps.import.asset.list.3d74159d'))
       setPreviewOpen(false)
     } finally {
       setPreviewLoading(false)
@@ -259,7 +262,7 @@ export function ImportAssetList({
       return categories.map(([code, name]) => ({ id: 'folder-source-' + code, name, type: 'folder', itemCount: sourceAssets.filter(asset => asset.categoryCode === code).length }))
     }
     const path0 = currentPath.length === 0
-    const nowLabel = () => new Date().toLocaleDateString('zh-CN')
+    const nowLabel = () => new Date().toISOString()
 
     if (type === 'material' && path0 && category === 'material-library') {
       const allRows = await fetchOfficialMaterialAllRows()
@@ -443,7 +446,7 @@ export function ImportAssetList({
       }
     } catch (e: any) {
       if (seq === loadSeqRef.current) {
-        message.error(e?.msg ?? e?.message ?? '加载资产失败')
+        message.error(e?.msg ?? e?.message ?? translate('components.steps.import.asset.list.19c4478b'))
         setAssets([])
       }
     } finally {
@@ -505,13 +508,13 @@ export function ImportAssetList({
   return (
     <div className="asset-list">
       {listLoading ? (
-        <div className="asset-list__loading">加载中…</div>
+        <div className="asset-list__loading">{translate('components.steps.import.asset.list.f54539fd')}</div>
       ) : assets.length === 0 ? (
         <div className="empty-state">
           <div className="empty-icon-wrapper">
             <img src={noDataIconUrl} alt="" className="empty-image-icon empty-image-icon--xl" />
           </div>
-          <p className="empty-text">暂无数据</p>
+          <p className="empty-text">{translate('components.steps.import.asset.list.89d9ae34')}</p>
         </div>
       ) : displayMode === 'folder' ? (
         <div className="assets-grid assets-grid--folder">
@@ -533,9 +536,9 @@ export function ImportAssetList({
               <div className="asset-info">
                 <div className="asset-name">{asset.name}</div>
                 <div className="asset-meta">
-                  <span className="asset-count">{asset.itemCount ?? 0}项</span>
-                  {formatTime(asset.updatedAt) && (
-                    <span className="asset-time">{formatTime(asset.updatedAt)}</span>
+                  <span className="asset-count">{translate('components.steps.import.asset.list.6012dfc8', { p0: (asset.itemCount ?? 0) ?? '' })}</span>
+                  {showAssetMeta(asset, locale) && (
+                    <span className="asset-time">{formatTime(asset.updatedAt, locale)}</span>
                   )}
                 </div>
               </div>
@@ -556,7 +559,7 @@ export function ImportAssetList({
                 ) : (
                   <VideoCameraOutlined className="asset-icon asset-icon--center" />
                 )}
-                {asset.featured && <span className="featured-badge">精选</span>}
+                {asset.featured && <span className="featured-badge">{translate('components.steps.import.asset.list.cf2834be')}</span>}
                 <img
                   className="asset-card-select"
                   src={isAssetSelected(asset) ? dialogSelectSelIcon : dialogSelectNorIcon}
@@ -600,7 +603,7 @@ export function ImportAssetList({
                 ) : (
                   <img src={noDataIconUrl} alt="" className="asset-image-placeholder" />
                 )}
-                {asset.featured && <span className="featured-badge">精选</span>}
+                {asset.featured && <span className="featured-badge">{translate('components.steps.import.asset.list.cf2834be')}</span>}
                 <img
                   className="asset-card-select"
                   src={isAssetSelected(asset) ? dialogSelectSelIcon : dialogSelectNorIcon}
@@ -639,14 +642,14 @@ export function ImportAssetList({
                 ) : (
                   <FileTextOutlined className="asset-icon asset-icon--center" />
                 )}
-                {asset.featured && <span className="featured-badge">精选</span>}
+                {asset.featured && <span className="featured-badge">{translate('components.steps.import.asset.list.cf2834be')}</span>}
               </div>
               <div className="asset-info">
                 <div className="asset-name">{asset.name}</div>
-                {showAssetMeta(asset) && (
+                {showAssetMeta(asset, locale) && (
                   <div className="asset-meta">
-                    {formatTime(asset.updatedAt) && (
-                      <span className="asset-time">{formatTime(asset.updatedAt)}</span>
+                    {showAssetMeta(asset, locale) && (
+                      <span className="asset-time">{formatTime(asset.updatedAt, locale)}</span>
                     )}
                   </div>
                 )}
@@ -675,7 +678,7 @@ export function ImportAssetList({
             <button
               type="button"
               className="import-asset-preview-modal-close"
-              aria-label="关闭"
+              aria-label={translate('components.steps.import.asset.list.5d549bfd')}
               onClick={closePreview}
             >
               <CloseOutlined />
@@ -683,7 +686,7 @@ export function ImportAssetList({
           </header>
           <div className="import-asset-preview-modal-content">
             {previewLoading ? (
-              <div className="import-asset-preview-modal__loading">加载预览…</div>
+              <div className="import-asset-preview-modal__loading">{translate('components.steps.import.asset.list.19c35cb1')}</div>
             ) : previewImageUrl ? (
               <ImagePreviewViewer url={previewImageUrl} alt={previewTitle} maxHeight="62vh" />
             ) : (

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation, type MessageParams } from '@/locales'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useStudioComposerPresentation } from './studio-composer-presentation-context'
@@ -33,15 +34,15 @@ interface MentionCandidate {
   ref: StudioComposerRef
 }
 
-const CATEGORIES: Array<{
+const CATEGORY_DEFINITIONS: Array<{
   key: MentionCategory
-  label: string
+  labelKey: string
   icon: typeof PictureOutlined
 }> = [
-  { key: 'image', label: '图片', icon: PictureOutlined },
-  { key: 'video', label: '视频', icon: PlaySquareOutlined },
-  { key: 'audio', label: '音频', icon: AudioOutlined },
-  { key: 'text', label: '文本', icon: FileTextOutlined }
+  { key: 'image', labelKey: 'components.studio.composer.studio.mention.panel.1f7ddfb7', icon: PictureOutlined },
+  { key: 'video', labelKey: 'components.studio.composer.studio.mention.panel.f0387568', icon: PlaySquareOutlined },
+  { key: 'audio', labelKey: 'components.studio.composer.studio.mention.panel.4ff8df03', icon: AudioOutlined },
+  { key: 'text', labelKey: 'components.studio.composer.studio.mention.panel.2a405997', icon: FileTextOutlined }
 ]
 
 const REFERENCED_COLLAPSE_THRESHOLD = 6
@@ -68,24 +69,26 @@ function previewIcon(mediaKind: StudioMediaKind) {
   return <PictureOutlined />
 }
 
-function candidateFromNode(node: StudioCanvasNode): MentionCandidate {
+type Translate = (key: string, params?: MessageParams) => string
+
+function candidateFromNode(node: StudioCanvasNode, translate: Translate): MentionCandidate {
   const ref = studioNodeToComposerRef(node)
   return {
     id: `node:${node.id}`,
     title: node.data.title,
-    subtitle: '画布节点',
+    subtitle: translate('components.studio.composer.studio.mention.panel.c7a2058d'),
     mediaKind: ref.mediaKind,
     previewUrl: ref.previewUrl,
     ref
   }
 }
 
-function candidateFromAsset(asset: StudioSavedAsset): MentionCandidate {
+function candidateFromAsset(asset: StudioSavedAsset, translate: Translate): MentionCandidate {
   const ref = studioComposerRefFromAsset(asset)
   return {
     id: `asset:${asset.id}`,
     title: asset.title,
-    subtitle: '资产库',
+    subtitle: translate('components.studio.composer.studio.mention.panel.2cd6400a'),
     mediaKind: ref.mediaKind,
     previewUrl: ref.previewUrl,
     ref
@@ -106,6 +109,7 @@ function MentionRow({ item, onSelect }: {
   item: MentionCandidate
   onSelect: (ref: StudioComposerRef) => void
 }) {
+  useTranslation()
   return (
     <StudioCanvasTooltip title={item.title} anchorToChild placement="top">
       <button
@@ -145,6 +149,7 @@ export function StudioMentionPanel({
   onQueryChange: (query: string) => void
   exiting?: boolean
 }) {
+  const translate = useTranslation()
   const assets = useStudioUiStore((state) => state.savedAssets)
   const presentation = useStudioComposerPresentation()
   const [nodes] = useState(() => useStudioUiStore.getState().nodes)
@@ -223,12 +228,12 @@ export function StudioMentionPanel({
     for (const node of nodes) {
       if (node.id === target.id || !hasStudioMentionableContent(node)) continue
       if (keyword && !node.data.title.toLowerCase().includes(keyword)) continue
-      if (!keyword && referencedIds.has(node.id)) referenced.push(candidateFromNode(node))
-      else if (keyword || matchesCategory(node, activeCategory)) available.push(candidateFromNode(node))
+      if (!keyword && referencedIds.has(node.id)) referenced.push(candidateFromNode(node, translate))
+      else if (keyword || matchesCategory(node, activeCategory)) available.push(candidateFromNode(node, translate))
     }
     for (const asset of assets) {
       if (keyword ? asset.title.toLowerCase().includes(keyword) : matchesAssetCategory(asset, activeCategory)) {
-        available.push(candidateFromAsset(asset))
+        available.push(candidateFromAsset(asset, translate))
       }
     }
     if (keyword) {
@@ -236,10 +241,10 @@ export function StudioMentionPanel({
       available.sort((left, right) => Number(isExact(right)) - Number(isExact(left)))
     }
     return { referenced, available }
-  }, [activeCategory, assets, keyword, nodes, ordinal, target.data.composerRefs, target.id])
+  }, [activeCategory, assets, keyword, nodes, ordinal, target.data.composerRefs, target.id, translate])
 
   const available = numberedRef ? [{
-    id: numberedRef.id, title: numberedRef.title, subtitle: '第 ' + ordinal + ' 张参考图',
+    id: numberedRef.id, title: numberedRef.title, subtitle: translate('components.studio.composer.studio.mention.panel.fb7bc0f9', { p0: ordinal ?? '' }),
     mediaKind: numberedRef.mediaKind, previewUrl: numberedRef.previewUrl, ref: numberedRef
   }] : groups.available
   const canCollapse = groups.referenced.length > REFERENCED_COLLAPSE_THRESHOLD
@@ -252,7 +257,7 @@ export function StudioMentionPanel({
       inert={exiting}
       aria-hidden={exiting}
       role="group"
-      aria-label="引用素材"
+      aria-label={translate('components.studio.composer.studio.mention.panel.2ae22b7a')}
       style={{ left: anchor.left, top: anchor.top, width: anchor.width }}
       onBlur={(event) => {
         const next = event.relatedTarget
@@ -265,16 +270,16 @@ export function StudioMentionPanel({
       >
         <label className="studio-mention-panel__search">
           <SearchOutlined aria-hidden="true" />
-          <input value={query} aria-label="搜索素材" placeholder="搜索素材" onChange={(event) => onQueryChange(event.target.value)} />
+          <input value={query} aria-label={translate('components.studio.composer.studio.mention.panel.eeafc714')} placeholder={translate('components.studio.composer.studio.mention.panel.eeafc714')} onChange={(event) => onQueryChange(event.target.value)} />
         </label>
-        <div className="studio-mention-panel__categories" role="group" aria-label="素材类型">
-          {CATEGORIES.map(({ key, label, icon: Icon }) => (
+        <div className="studio-mention-panel__categories" role="group" aria-label={translate('components.studio.composer.studio.mention.panel.939d6e25')}>
+          {CATEGORY_DEFINITIONS.map(({ key, labelKey, icon: Icon }) => (
             <button key={key} type="button" aria-pressed={!keyword && activeCategory === key} onClick={() => {
               setActiveCategory(key)
               if (keyword) onQueryChange('')
             }}>
               <Icon aria-hidden="true" />
-              <span>{label}</span>
+              <span>{translate(labelKey)}</span>
             </button>
           ))}
         </div>
@@ -282,11 +287,11 @@ export function StudioMentionPanel({
           {groups.referenced.length > 0 ? (
             <>
               <div className="studio-mention-panel__heading">
-                <span>已引用</span>
+                <span>{translate('components.studio.composer.studio.mention.panel.e8d6a540')}</span>
                 {canCollapse ? (
                   <button
                     type="button"
-                    aria-label={showReferenced ? '折叠已引用' : '展开已引用'}
+                    aria-label={showReferenced ? translate('components.studio.composer.studio.mention.panel.4af26d6f') : translate('components.studio.composer.studio.mention.panel.06075668')}
                     aria-expanded={showReferenced}
                     onClick={() => setReferencedCollapsed(showReferenced)}
                   >
@@ -301,12 +306,12 @@ export function StudioMentionPanel({
           ) : null}
           {available.length > 0 ? (
             <>
-              {groups.referenced.length > 0 ? <div className="studio-mention-panel__heading">其他素材</div> : null}
+              {groups.referenced.length > 0 ? <div className="studio-mention-panel__heading">{translate('components.studio.composer.studio.mention.panel.0bf97859')}</div> : null}
               {available.map(item => <MentionRow key={item.id} item={item} onSelect={onSelect} />)}
             </>
           ) : groups.referenced.length === 0 ? (
             <div className="studio-mention-panel__empty" role="status">
-              {ordinal !== undefined ? '当前节点没有这张参考图' : keyword ? '未找到匹配素材' : '暂无可用素材'}
+              {ordinal !== undefined ? translate('components.studio.composer.studio.mention.panel.6c3cf914') : keyword ? translate('components.studio.composer.studio.mention.panel.e19184dd') : translate('components.studio.composer.studio.mention.panel.f5504f9f')}
             </div>
           ) : null}
         </div>

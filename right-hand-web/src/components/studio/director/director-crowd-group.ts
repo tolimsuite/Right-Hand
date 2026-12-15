@@ -1,4 +1,6 @@
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorObject, DirectorTransform } from "@/types"
+import { DIRECTOR_LEGACY_CROWD_NAME_PATTERN } from '@/utils/studio/director-compatibility'
 
 export interface DirectorCrowdGroup {
   id: string
@@ -15,7 +17,7 @@ const LEGACY_CROWD_GROUP_ID = 'crowd-legacy'
 
 export function resolveDirectorCrowdGroupId(object: DirectorObject): string | undefined {
   if (object.crowdGroupId) return object.crowdGroupId
-  if (object.kind === 'actor' && /^群演/.test(object.name)) return LEGACY_CROWD_GROUP_ID
+  if (object.kind === 'actor' && DIRECTOR_LEGACY_CROWD_NAME_PATTERN.test(object.name)) return LEGACY_CROWD_GROUP_ID
   return undefined
 }
 
@@ -41,7 +43,7 @@ export function groupDirectorSceneActors(actors: DirectorObject[]): DirectorActo
     leads,
     crowds: crowdOrder.map((id, index) => ({
       id,
-      label: crowdOrder.length <= 1 ? '群众列表' : `群众列表 ${index + 1}`,
+      label: crowdOrder.length <= 1 ? translateGlobal('components.studio.director.director.crowd.group.d4124646') : translateGlobal('components.studio.director.director.crowd.group.cbb9b7f5', { p0: index + 1 }),
       members: crowdMap.get(id) ?? []
     }))
   }

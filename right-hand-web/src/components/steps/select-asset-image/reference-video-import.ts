@@ -1,7 +1,9 @@
+import { translate as translateGlobal } from '@/locales'
 import { userStoryboardUpload } from '@/utils/business-api'
 import { uploadVideoToOssWithToast } from '@/utils/oss-upload'
 import type { ReferenceMediaItem } from '@/utils/reference-media-item'
 import { readVideoDurationSeconds } from '@/utils/video-duration'
+import { MEDIA_SOURCE } from '@/utils/steps/media-source'
 
 export interface ReferenceVideoImportContext {
   projectId: number
@@ -25,15 +27,15 @@ type LibraryVideoItem = {
 
 function assertContext(context: ReferenceVideoImportContext) {
   if (!Number.isFinite(context.projectId) || context.projectId <= 0) {
-    throw new Error('缺少项目信息，无法导入参考视频')
+    throw new Error(translateGlobal('components.steps.select.asset.image.reference.video.import.91f8ef74'))
   }
   if (!Number.isFinite(context.storyboardId) || context.storyboardId <= 0) {
-    throw new Error('缺少分镜信息，无法导入参考视频')
+    throw new Error(translateGlobal('components.steps.select.asset.image.reference.video.import.ffa8b656'))
   }
 }
 
 function videoName(item: LibraryVideoItem, index = 0): string {
-  return String(item.name || item.title || '').trim() || `参考视频${index + 1}`
+  return String(item.name || item.title || '').trim() || translateGlobal('components.steps.select.asset.image.reference.video.import.0167b776', { p0: (index + 1) })
 }
 
 function toReferenceVideoItem(opts: {
@@ -63,7 +65,7 @@ async function registerReferenceVideo(
 ): Promise<ReferenceMediaItem> {
   assertContext(context)
   const url = String(item.url || item.thumbnail || '').trim()
-  if (!url) throw new Error('参考视频地址无效')
+  if (!url) throw new Error(translateGlobal('components.steps.select.asset.image.reference.video.import.9ea1f697'))
   const durationSeconds = await readVideoDurationSeconds(url)
   const record = await userStoryboardUpload({
     projectId: context.projectId,
@@ -75,7 +77,7 @@ async function registerReferenceVideo(
   })
   const recordId = Number(record?.id)
   if (!Number.isFinite(recordId) || recordId <= 0) {
-    throw new Error('参考视频登记失败，请重试')
+    throw new Error(translateGlobal('components.steps.select.asset.image.reference.video.import.9e3d6d5e'))
   }
   return toReferenceVideoItem({
     recordId,
@@ -108,15 +110,15 @@ export async function importLocalReferenceVideos(
     })
     const recordId = Number(record?.id)
     if (!Number.isFinite(recordId) || recordId <= 0) {
-      throw new Error(`视频“${file.name}”登记失败，请重试`)
+      throw new Error(translateGlobal('components.steps.select.asset.image.reference.video.import.6c7815b5', { p0: (file.name) ?? '' }))
     }
     result.push(
       toReferenceVideoItem({
         recordId,
         url,
-        name: file.name.replace(/\.[^/.]+$/, '') || `参考视频${index + 1}`,
+        name: file.name.replace(/\.[^/.]+$/, '') || translateGlobal('components.steps.select.asset.image.reference.video.import.0167b776', { p0: (index + 1) }),
         durationSeconds,
-        source: '本地上传'
+        source: MEDIA_SOURCE.UPLOAD
       })
     )
   }
@@ -147,12 +149,12 @@ export async function importLibraryReferenceVideos(
           recordId,
           url,
           name: videoName(item, index),
-          source: '资产库导入'
+          source: MEDIA_SOURCE.ASSET_LIBRARY
         })
       )
       continue
     }
-    result.push(await registerReferenceVideo(item, context, '资产库导入'))
+    result.push(await registerReferenceVideo(item, context, MEDIA_SOURCE.ASSET_LIBRARY))
   }
   return result
 }

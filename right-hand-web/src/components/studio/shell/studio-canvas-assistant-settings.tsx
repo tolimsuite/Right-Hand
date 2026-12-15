@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useContext, useEffect, useState } from 'react'
 import { Button, Input, Modal, Segmented } from 'antd'
 import { useAssistantBudgetRenewal } from '@/hooks/assistant/use-assistant-budget-renewal'
@@ -30,13 +31,14 @@ type SettingsProps = {
 }
 
 export function StudioCanvasAssistantSettingsDialog({ open, ...props }: SettingsProps) {
+  const translate = useTranslation()
   const active = useContext(StudioOverlayActiveContext)
   useStudioEscapeLayer(open && active, props.onClose)
   useEffect(() => {
     if (open && !active) props.onClose()
   }, [active, open, props.onClose])
   return <StudioWorkspaceModalProvider rootClassName="create-flow-modal canvas-assistant-settings">
-    <Modal title="画布助手设置" open={open && active} onCancel={props.onClose} footer={null} width={520} destroyOnHidden>
+    <Modal title={translate('components.studio.shell.studio.canvas.assistant.settings.8f656c6b')} open={open && active} onCancel={props.onClose} footer={null} width={520} destroyOnHidden>
       <CanvasAssistantSettingsSections {...props} />
     </Modal>
   </StudioWorkspaceModalProvider>
@@ -45,20 +47,21 @@ export function StudioCanvasAssistantSettingsDialog({ open, ...props }: Settings
 function CanvasAssistantSettingsSections({
   onClose, snapshot, store, busy, budgetKey, budget, onSave
 }: Omit<SettingsProps, 'open'>) {
+  const translate = useTranslation()
   const [section, setSection] = useState<'run' | 'defaults'>(() =>
     snapshot?.activeRun && !isHistoricalRun(snapshot.activeRun.status) ? 'run' : 'defaults')
   const hasRun = Boolean(snapshot?.activeRun)
   const visibleSection = !hasRun ? 'defaults' : !budgetKey ? 'run' : section
   return <>
-    {hasRun && budgetKey ? <Segmented block value={visibleSection} aria-label="预算范围"
-      options={[{ label: '本轮预算', value: 'run' }, { label: '后续预算', value: 'defaults' }]}
+    {hasRun && budgetKey ? <Segmented block value={visibleSection} aria-label={translate('components.studio.shell.studio.canvas.assistant.settings.3c670156')}
+      options={[{ label: translate('components.studio.shell.studio.canvas.assistant.settings.8629bde9'), value: 'run' }, { label: translate('components.studio.shell.studio.canvas.assistant.settings.70fe43fa'), value: 'defaults' }]}
       onChange={setSection} /> : null}
     {snapshot?.activeRun ? <section hidden={visibleSection !== 'run'} className="canvas-assistant-settings__section">
       <StudioCanvasAssistantSettings key={snapshot.sessionId} snapshot={snapshot} store={store} busy={busy} />
     </section> : null}
     <section hidden={visibleSection !== 'defaults'} className="canvas-assistant-settings__section">
       {budgetKey ? <StudioCanvasBudgetDefaults key={budgetKey} budget={budget} onSave={onSave} onClose={onClose} />
-        : <p role="status">连接画布后可设置预算。</p>}
+        : <p role="status">{translate('components.studio.shell.studio.canvas.assistant.settings.0aa20154')}</p>}
     </section>
   </>
 }
@@ -68,6 +71,7 @@ export function StudioCanvasBudgetDefaults({ budget, onSave, onClose }: {
   onSave: (value?: CanvasBudget) => void
   onClose?: () => void
 }) {
+  const translate = useTranslation()
   const [total, setTotal] = useState(budget?.absoluteMaxCharge ?? '')
   const [perCall, setPerCall] = useState(budget?.perCallMaxCharge ?? '')
   const [feedback, setFeedback] = useState<{ error: boolean; text: string }>()
@@ -75,7 +79,7 @@ export function StudioCanvasBudgetDefaults({ budget, onSave, onClose }: {
     try {
       onSave(value)
       if (!value) { setTotal(''); setPerCall('') }
-      setFeedback({ error: false, text: value ? '已保存，新一轮对话将使用此预算。' : '已恢复系统默认预算。' })
+      setFeedback({ error: false, text: value ? translate('components.studio.shell.studio.canvas.assistant.settings.821da184') : translate('components.studio.shell.studio.canvas.assistant.settings.74aa3c87') })
     } catch (cause) { setFeedback({ error: true, text: assistantErrorMessage(cause) }) }
   }
   return <form className="canvas-assistant-budget-defaults" onSubmit={event => {
@@ -83,24 +87,24 @@ export function StudioCanvasBudgetDefaults({ budget, onSave, onClose }: {
     const absoluteMaxCharge = total.trim(), perCallMaxCharge = perCall.trim()
     const totalUnits = assistantBudgetUnits(absoluteMaxCharge), callUnits = assistantBudgetUnits(perCallMaxCharge)
     if (totalUnits === null || callUnits === null || callUnits > totalUnits) {
-      setFeedback({ error: true, text: '请填写有效积分额度，最多四位小数。单次上限不能超过总上限。' })
+      setFeedback({ error: true, text: translate('components.studio.shell.studio.canvas.assistant.settings.456215ec') })
       return
     }
     save({ absoluteMaxCharge, perCallMaxCharge })
   }}>
-    <p className="canvas-assistant-settings__description">设置新一轮助手运行的积分上限。</p>
+    <p className="canvas-assistant-settings__description">{translate('components.studio.shell.studio.canvas.assistant.settings.14ad6418')}</p>
     <div className="canvas-assistant-settings__fields">
-      <label>本轮总上限<Input inputMode="decimal" suffix="积分" status={feedback?.error ? 'error' : undefined}
+      <label>{translate('components.studio.shell.studio.canvas.assistant.settings.abe0c94e')}<Input inputMode="decimal" suffix={translate('components.studio.shell.studio.canvas.assistant.settings.26750350')} status={feedback?.error ? 'error' : undefined}
         value={total} onChange={event => { setTotal(event.target.value); setFeedback(undefined) }} /></label>
-      <label>单次执行上限<Input inputMode="decimal" suffix="积分" status={feedback?.error ? 'error' : undefined}
+      <label>{translate('components.studio.shell.studio.canvas.assistant.settings.8de3afe5')}<Input inputMode="decimal" suffix={translate('components.studio.shell.studio.canvas.assistant.settings.26750350')} status={feedback?.error ? 'error' : undefined}
         value={perCall} onChange={event => { setPerCall(event.target.value); setFeedback(undefined) }} /></label>
     </div>
     {feedback ? <p className="canvas-assistant-settings__feedback" role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p> : null}
     <div className="canvas-assistant-settings__actions">
-      {budget ? <Button className="canvas-assistant-settings__restore" type="text" onClick={() => save()}>恢复默认</Button> : null}
+      {budget ? <Button className="canvas-assistant-settings__restore" type="text" onClick={() => save()}>{translate('components.studio.shell.studio.canvas.assistant.settings.e655512d')}</Button> : null}
       <div className="canvas-assistant-settings__primary-actions">
-        {onClose ? <Button onClick={onClose}>取消</Button> : null}
-        <Button htmlType="submit" type="primary">保存预算</Button>
+        {onClose ? <Button onClick={onClose}>{translate('components.studio.shell.studio.canvas.assistant.settings.000894d0')}</Button> : null}
+        <Button htmlType="submit" type="primary">{translate('components.studio.shell.studio.canvas.assistant.settings.c2c93005')}</Button>
       </div>
     </div>
   </form>
@@ -111,6 +115,7 @@ export function StudioCanvasAssistantSettings({ snapshot, store, busy }: {
   store: AssistantSessionStore
   busy: boolean
 }) {
+  const translate = useTranslation()
   const run = snapshot.activeRun
   const runId = run?.runId
   const revision = run?.stateRevision
@@ -129,7 +134,7 @@ export function StudioCanvasAssistantSettings({ snapshot, store, busy }: {
     void store.api.budgetDetail(runId).then(budget => {
       if (!current) return
       if (budget.runId !== runId || budget.runRevision !== revision) {
-        setRead({ runId, revision, error: '授权状态已更新，请重新读取。' })
+        setRead({ runId, revision, error: translate('components.studio.shell.studio.canvas.assistant.settings.730e8f11') })
         return
       }
       setRead({ runId, revision, budget })
@@ -147,23 +152,23 @@ export function StudioCanvasAssistantSettings({ snapshot, store, busy }: {
   }, [budget, expired])
 
   return <div className="assistant-panel">
-    <p className="canvas-assistant-settings__description">调整本轮的积分上限、执行方式和授权期限。</p>
-    {!runId || result && !budget && !result.error ? <p role="status">发送一条创作消息后，即可在这里调整本轮生成预算。</p> : null}
-    {runId && !result ? <p role="status">正在读取生成预算…</p> : null}
-    {result?.error ? <div role="alert"><p>{result.error}</p><Button onClick={() => { setRead(undefined); setRefresh(value => value + 1) }}>重新读取</Button></div> : null}
+    <p className="canvas-assistant-settings__description">{translate('components.studio.shell.studio.canvas.assistant.settings.729402a0')}</p>
+    {!runId || result && !budget && !result.error ? <p role="status">{translate('components.studio.shell.studio.canvas.assistant.settings.4ef13a3d')}</p> : null}
+    {runId && !result ? <p role="status">{translate('components.studio.shell.studio.canvas.assistant.settings.f64f9aad')}</p> : null}
+    {result?.error ? <div role="alert"><p>{result.error}</p><Button onClick={() => { setRead(undefined); setRefresh(value => value + 1) }}>{translate('components.studio.shell.studio.canvas.assistant.settings.6da6187b')}</Button></div> : null}
     {budget ? <>
       <dl className="canvas-assistant-settings__usage">
-        {[['已使用', budget.settled], ['已预留', budget.reserved], ['剩余积分', budget.remaining]].map(([label, value]) =>
+        {[[translate('components.studio.shell.studio.canvas.assistant.settings.6b66a882'), budget.settled], [translate('components.studio.shell.studio.canvas.assistant.settings.01a4b5f5'), budget.reserved], [translate('components.studio.shell.studio.canvas.assistant.settings.c4046de6'), budget.remaining]].map(([label, value]) =>
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      {historical ? <p role="status">本轮已结束。开始新一轮后可调整新一轮的生成预算。</p>
+      {historical ? <p role="status">{translate('components.studio.shell.studio.canvas.assistant.settings.08918538')}</p>
         : expired && !assistantBudgetCanRenew(budget) ? <p role="status">{assistantBudgetRenewalBlockReason(budget)}</p>
         : budget.availableRunBudgetScope ? <StudioCanvasAssistantBudget
           key={budget.policyRevision + ':' + budget.authorizationRevision + ':' + budget.availableRunBudgetScope.scopeDigest}
           scope={budget.availableRunBudgetScope} policy={budget} renewal={expired} settings
           disabled={busy || renewing || run?.hasActiveTasks === true || run?.stopRequested === true}
           onSubmit={input => revise(input, expired)} />
-        : <p role="status">当前授权范围暂不可用。</p>}
+        : <p role="status">{translate('components.studio.shell.studio.canvas.assistant.settings.b75915a4')}</p>}
     </> : null}
     {renewalNotice ? <p role="status">{renewalNotice}</p> : null}
   </div>

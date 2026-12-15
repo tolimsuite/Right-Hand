@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent, TransitionEvent as ReactTransitionEvent } from 'react'
 import { Button, Modal, Tooltip, message } from 'antd'
@@ -44,9 +45,9 @@ export type ExtractModalScope = 'all' | 'scene' | 'character' | 'prop'
 type AgentKind = 'scene' | 'character' | 'prop'
 
 const columnConfig: { kind: AgentKind; label: string }[] = [
-  { kind: 'scene', label: '提取场景' },
-  { kind: 'character', label: '提取角色' },
-  { kind: 'prop', label: '提取道具' }
+  { kind: 'scene', label: 'components.steps.extract.agent.modal.69e94e8b' },
+  { kind: 'character', label: 'components.steps.extract.agent.modal.30e39823' },
+  { kind: 'prop', label: 'components.steps.extract.agent.modal.5587ec7c' }
 ]
 
 export interface ExtractAgentStartPayload {
@@ -73,10 +74,10 @@ const PROGRESS_DURATION_MS = 1400
 
 const emptyAgent = (): ExtractAgentOption => ({ id: '', name: '', thumbnail: '', desc: '' })
 
-function kindLabel(kind: AgentKind): string {
-  if (kind === 'scene') return '场景'
-  if (kind === 'character') return '角色'
-  return '道具'
+function kindLabel(kind: AgentKind, translate: ReturnType<typeof useTranslation>): string {
+  if (kind === 'scene') return translate('components.steps.extract.agent.modal.9b3f6f21')
+  if (kind === 'character') return translate('components.steps.extract.agent.modal.f07d3c17')
+  return translate('components.steps.extract.agent.modal.fc405cb4')
 }
 
 export function ExtractAgentModal({
@@ -90,18 +91,22 @@ export function ExtractAgentModal({
   onModelCodesChange,
   onStart
 }: Props) {
+  const translate = useTranslation()
   const currentProjectId = useCreationStore((state) => state.currentProjectId)
   const currentEpisodeId = useCreationStore((state) => state.currentEpisodeId)
-  const visibleColumns = scope === 'all' ? columnConfig : columnConfig.filter((c) => c.kind === scope)
+  const visibleColumns = (scope === 'all' ? columnConfig : columnConfig.filter((c) => c.kind === scope)).map((column) => ({
+    ...column,
+    label: translate(column.label)
+  }))
 
   const extractModalTitle =
     scope === 'scene'
-      ? '提取场景'
+      ? translate('components.steps.extract.agent.modal.69e94e8b')
       : scope === 'character'
-        ? '提取角色'
+        ? translate('components.steps.extract.agent.modal.30e39823')
         : scope === 'prop'
-          ? '提取道具'
-          : '提取场景/角色/道具'
+          ? translate('components.steps.extract.agent.modal.5587ec7c')
+          : translate('components.steps.extract.agent.modal.5b753336')
 
   const extractColumnsClass =
     visibleColumns.length === 1
@@ -266,7 +271,7 @@ export function ExtractAgentModal({
     if (!kinds.length) return
     const projectId = Number(useCreationStore.getState().currentProjectId)
     if (!Number.isFinite(projectId) || projectId <= 0) {
-      message.warning('请先选择作品')
+      message.warning(translate('components.steps.extract.agent.modal.a3208a31'))
       setGenConfigReady(false)
       return
     }
@@ -294,7 +299,7 @@ export function ExtractAgentModal({
       setGenConfigReady(true)
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '加载生成配置失败')
+      message.error(err?.msg || err?.message || translate('components.steps.extract.agent.modal.26af1bfa'))
       for (const kind of kinds) {
         agentsByKindRef.current[kind] = []
         modelsByKindRef.current[kind] = []
@@ -311,12 +316,12 @@ export function ExtractAgentModal({
   const openPicker = async (kind: AgentKind) => {
     pickerKindRef.current = kind
     setPickerKind(kind)
-    setPickerDefaultQuery(kindLabel(kind))
+    setPickerDefaultQuery(kindLabel(kind, translate))
     if (!agentsByKindRef.current[kind].length) {
       await loadGenConfigForKinds([kind])
     }
     if (!agentsByKindRef.current[kind].length) {
-      message.warning(`暂无可用${kindLabel(kind)}智能体`)
+      message.warning(translate('components.steps.extract.agent.modal.38dad694', { p0: (kindLabel(kind, translate)) ?? '' }))
       return
     }
     setPickerOpen(true)
@@ -481,7 +486,7 @@ export function ExtractAgentModal({
     for (const col of visibleColumns) {
       const a = localAgentsRef.current[col.kind]
       if (!a?.id?.trim()) {
-        message.warning(`请先为「${col.label}」选择智能体`)
+        message.warning(translate('components.steps.extract.agent.modal.b0773f44', { p0: (col.label) ?? '' }))
         return
       }
     }
@@ -568,7 +573,7 @@ export function ExtractAgentModal({
               aria-valuenow={Math.round(progressPercent)}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label="提取进度"
+              aria-label={translate('components.steps.extract.agent.modal.0152fdcc')}
             >
               <div className="extract-progress__track">
                 <div
@@ -618,7 +623,7 @@ export function ExtractAgentModal({
                           {localAgents[col.kind].thumbnail ? (
                             <ShimmerImage
                               src={localAgents[col.kind].thumbnail}
-                              alt={localAgents[col.kind].name || col.label + '智能体'}
+                              alt={localAgents[col.kind].name || translate('components.steps.extract.agent.modal.45f4b94d', { p0: col.label })}
                               imgClass="extract-col__img"
                               wrapperClass="extract-col__img-shimmer"
                               objectFit="cover"
@@ -633,13 +638,13 @@ export function ExtractAgentModal({
                         </div>
                         <figcaption className="extract-col__caption">
                           <div className="extract-col__name">
-                            {localAgents[col.kind].name || '点击选择智能体'}
+                            {localAgents[col.kind].name || translate('components.steps.extract.agent.modal.19bac36a')}
                           </div>
                           <p className="extract-col__desc">
                             {localAgents[col.kind].desc ||
                               (localAgents[col.kind].name
-                                ? '暂无描述'
-                                : '从列表中选择适合本环节的智能体')}
+                                ? translate('components.steps.extract.agent.modal.d85f0c79')
+                                : translate('components.steps.extract.agent.modal.3077fc44'))}
                           </p>
                         </figcaption>
                       </figure>
@@ -657,7 +662,7 @@ export function ExtractAgentModal({
             loading={continueQuote.loading}
             error={continueQuote.error}
             active={open && genConfigReady}
-            idleText={activeContinueQuoteRequest ? '' : '正在准备预计费用…'}
+            idleText={activeContinueQuoteRequest ? '' : translate('components.steps.extract.agent.modal.29541231')}
             className="billing-quote-hint--submit"
           />
           {actionMode === 'continueOrReextract' ? (
@@ -666,12 +671,12 @@ export function ExtractAgentModal({
               loading={reextractQuote.loading}
               error={reextractQuote.error}
               active={open && genConfigReady}
-              idleText={activeReextractQuoteRequest ? '' : '正在准备预计费用…'}
+              idleText={activeReextractQuoteRequest ? '' : translate('components.steps.extract.agent.modal.29541231')}
               className="billing-quote-hint--submit"
             />
           ) : null}
           <Button className="extract-btn-cancel" size="large" onClick={handleCancel}>
-            <div className="text-gradient">取消</div>
+            <div className="text-gradient">{translate('components.steps.extract.agent.modal.000894d0')}</div>
           </Button>
           {actionMode === 'continueOrReextract' ? (
             <>
@@ -679,7 +684,7 @@ export function ExtractAgentModal({
                 disabled={isExtracting || !genConfigReady}
                 resolveRequest={() => resolveExtractBillingRequest(false)}
                 onConfirm={() => handleStart(false)}
-                title="确认继续提取"
+                title={translate('components.steps.extract.agent.modal.edc178f4')}
               >
                 <Button
                   type="primary"
@@ -688,24 +693,22 @@ export function ExtractAgentModal({
                   data-onboarding="extract-agent-start"
                   disabled={isExtracting || !genConfigReady}
                 >
-                  继续提取
-                </Button>
+                  {translate('components.steps.extract.agent.modal.cc4206a2')}</Button>
               </BillingQuoteConfirm>
-              <Tooltip title="重新提取会将之前提取的内容删除并重新计费">
+              <Tooltip title={translate('components.steps.extract.agent.modal.5941706f')}>
                 <span className="extract-btn-reextract-wrap">
                   <BillingQuoteConfirm
                     disabled={isExtracting || !genConfigReady}
                     resolveRequest={() => resolveExtractBillingRequest(true)}
                     onConfirm={() => handleStart(true)}
-                    title="确认重新提取"
+                    title={translate('components.steps.extract.agent.modal.90cbea65')}
                   >
                     <Button
                       size="large"
                       className="extract-btn-reextract"
                       disabled={isExtracting || !genConfigReady}
                     >
-                      重新提取
-                    </Button>
+                      {translate('components.steps.extract.agent.modal.ad7e232f')}</Button>
                   </BillingQuoteConfirm>
                 </span>
               </Tooltip>
@@ -715,7 +718,7 @@ export function ExtractAgentModal({
               disabled={isExtracting || !genConfigReady}
               resolveRequest={() => resolveExtractBillingRequest(false)}
               onConfirm={() => handleStart(false)}
-              title="确认开始提取"
+              title={translate('components.steps.extract.agent.modal.105b0800')}
             >
               <Button
                 type="primary"
@@ -724,8 +727,7 @@ export function ExtractAgentModal({
                 data-onboarding="extract-agent-start"
                 disabled={isExtracting || !genConfigReady}
               >
-                开始提取
-              </Button>
+                {translate('components.steps.extract.agent.modal.21b74798')}</Button>
             </BillingQuoteConfirm>
           )}
         </div>

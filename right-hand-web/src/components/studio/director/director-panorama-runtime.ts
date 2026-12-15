@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import * as THREE from 'three'
 import { applyDirectorPanoramaTransform } from './director-panorama'
 
@@ -20,9 +21,9 @@ export function createDirectorPanoramaSphere() {
 
 export async function loadDirectorPanoramaBitmapTexture(url: string): Promise<THREE.Texture> {
   const response = await fetch(url)
-  if (!response.ok) throw new Error('全景图加载失败')
+  if (!response.ok) throw new Error(translateGlobal('components.studio.director.director.panorama.runtime.d00105a9'))
   const blob = await response.blob()
-  if (!blob.size) throw new Error('全景图内容为空')
+  if (!blob.size) throw new Error(translateGlobal('components.studio.director.director.panorama.runtime.d3b6abbf'))
   const bitmap = await createImageBitmap(blob)
   const texture = new THREE.Texture(bitmap)
   texture.colorSpace = THREE.SRGBColorSpace

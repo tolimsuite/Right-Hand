@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { CameraOutlined, CaretRightOutlined, QuestionCircleOutlined, ReloadOutlined } from '@ant-design/icons'
 import { App, Alert, Button, Image, InputNumber, Select, Space } from 'antd'
@@ -23,22 +24,22 @@ import { createDirectorPreviewFrameClock } from '@/utils/studio/director-preview
 import { useVirtualCameraHost } from '@/hooks/studio/use-virtual-camera-host'
 import { CanvasTooltip as StudioCanvasTooltip } from "@/components/canvas/chrome/canvas-tooltip"
 
-const PRESETS: Array<{ value: DirectorCameraMovePreset; label: string }> = [
-  { value: 'orbit', label: '环绕' },
-  { value: 'half-orbit', label: '半弧' },
-  { value: 'dolly-in', label: '推近' },
-  { value: 'dolly-out', label: '拉远' },
-  { value: 'crane', label: '升降' },
-  { value: 'truck', label: '横移' },
-  { value: 'spiral', label: '螺旋上升' }
+const PRESET_DEFINITIONS: Array<{ value: DirectorCameraMovePreset; labelKey: string }> = [
+  { value: 'orbit', labelKey: 'components.studio.director.director.virtual.camera.panel.d6076d84' },
+  { value: 'half-orbit', labelKey: 'components.studio.director.director.virtual.camera.panel.3fbff544' },
+  { value: 'dolly-in', labelKey: 'components.studio.director.director.virtual.camera.panel.62cad4ed' },
+  { value: 'dolly-out', labelKey: 'components.studio.director.director.virtual.camera.panel.b18d31d5' },
+  { value: 'crane', labelKey: 'components.studio.director.director.virtual.camera.panel.80426a6e' },
+  { value: 'truck', labelKey: 'components.studio.director.director.virtual.camera.panel.7cf6d385' },
+  { value: 'spiral', labelKey: 'components.studio.director.director.virtual.camera.panel.24a5455c' }
 ]
 
-const DRAW_MODES: Array<{ value: DirectorPathDrawMode; label: string }> = [
-  { value: 'stroke', label: '铅笔' },
-  { value: 'circle', label: '圆环' },
-  { value: 'line', label: '直线' },
-  { value: 'rect', label: '矩形' },
-  { value: 'pen', label: '钢笔' }
+const DRAW_MODE_DEFINITIONS: Array<{ value: DirectorPathDrawMode; labelKey: string }> = [
+  { value: 'stroke', labelKey: 'components.studio.director.director.virtual.camera.panel.e5b4170a' },
+  { value: 'circle', labelKey: 'components.studio.director.director.virtual.camera.panel.ddf02b95' },
+  { value: 'line', labelKey: 'components.studio.director.director.virtual.camera.panel.71afc10c' },
+  { value: 'rect', labelKey: 'components.studio.director.director.virtual.camera.panel.21f3f679' },
+  { value: 'pen', labelKey: 'components.studio.director.director.virtual.camera.panel.50cbedce' }
 ]
 
 export function DirectorVirtualCameraPanel({
@@ -62,7 +63,10 @@ export function DirectorVirtualCameraPanel({
   workspaceId: string
   viewport?: React.RefObject<DirectorViewportHandle | null>
 }) {
+  const translate = useTranslation()
   const { message } = App.useApp()
+  const presets = useMemo(() => PRESET_DEFINITIONS.map((item) => ({ value: item.value, label: translate(item.labelKey) })), [translate])
+  const drawModes = useMemo(() => DRAW_MODE_DEFINITIONS.map((item) => ({ value: item.value, label: translate(item.labelKey) })), [translate])
   const [video, setVideo] = useState<DirectorCameraVideoSource | null>(null)
   const [previewError, setPreviewError] = useState('')
   const latest = useRef({ scene, cameraId, getLiveScene })
@@ -74,7 +78,7 @@ export function DirectorVirtualCameraPanel({
       renderer.resize(960, 540)
       setPreviewError('')
     } catch {
-      setPreviewError('当前设备无法启动手机取景画面')
+      setPreviewError(translate('components.studio.director.director.virtual.camera.panel.7a5cb036'))
       return
     }
     const listeners = new Set<() => void>()
@@ -192,61 +196,61 @@ export function DirectorVirtualCameraPanel({
     }
   }
 
-  const recordLabel = host.recording ? '停止并保存'
-    : host.recordingStatus === 'error' && host.recordingTake ? '重试保存' : '录制运镜'
+  const recordLabel = host.recording ? translate('components.studio.director.director.virtual.camera.panel.20428921')
+    : host.recordingStatus === 'error' && host.recordingTake ? translate('components.studio.director.director.virtual.camera.panel.9c65a408') : translate('components.studio.director.director.virtual.camera.panel.923a8121')
   const recordDisabled = host.connection !== 'connected' || locked || host.recordingBusy || (!host.recording && !!host.recordingStartBlockedReason)
-  const recordHint = host.recordingBusy ? '正在处理录制，请稍候'
-    : host.recording ? '停止录制并保存到当前时间轴'
-      : locked ? '请先解锁当前机位' : host.recordingStartBlockedReason || '将手机运镜录制到当前画布的动画时间轴'
-  const pairLabel = host.connection === 'error' ? '重试连接'
-    : host.session?.guestOnline ? '重新配对' : '刷新二维码'
-  const pairBlockedReason = previewError || (host.recording || host.recordingBusy ? '请先结束当前录制'
-    : host.connection === 'creating' ? '正在建立配对会话' : '')
-  const pairHint = pairBlockedReason || (host.session?.guestOnline ? '断开当前手机并生成新二维码' : '生成新的手机配对二维码')
-  const recordStatus = host.recordingStatus === 'starting' ? '正在确认开始录制…'
-    : host.recordingStatus === 'saving' ? '正在保存并同步时间轴…'
+  const recordHint = host.recordingBusy ? translate('components.studio.director.director.virtual.camera.panel.edf2aed1')
+    : host.recording ? translate('components.studio.director.director.virtual.camera.panel.a326f773')
+      : locked ? translate('components.studio.director.director.virtual.camera.panel.a21ff1e9') : host.recordingStartBlockedReason || translate('components.studio.director.director.virtual.camera.panel.7aad05dd')
+  const pairLabel = host.connection === 'error' ? translate('components.studio.director.director.virtual.camera.panel.29a37e32')
+    : host.session?.guestOnline ? translate('components.studio.director.director.virtual.camera.panel.27f04dfe') : translate('components.studio.director.director.virtual.camera.panel.95744545')
+  const pairBlockedReason = previewError || (host.recording || host.recordingBusy ? translate('components.studio.director.director.virtual.camera.panel.9af4cb31')
+    : host.connection === 'creating' ? translate('components.studio.director.director.virtual.camera.panel.1dd2052e') : '')
+  const pairHint = pairBlockedReason || (host.session?.guestOnline ? translate('components.studio.director.director.virtual.camera.panel.f6bab255') : translate('components.studio.director.director.virtual.camera.panel.126ffaa5'))
+  const recordStatus = host.recordingStatus === 'starting' ? translate('components.studio.director.director.virtual.camera.panel.fd5aba29')
+    : host.recordingStatus === 'saving' ? translate('components.studio.director.director.virtual.camera.panel.b57bb689')
       : host.recordingTake && host.recordingStatus === 'recording'
-        ? `正在录制 · 已保存 ${host.recordingTake.frameCount} 帧` : ''
+        ? translate('components.studio.director.director.virtual.camera.panel.8ad4b922', { p0: (host.recordingTake.frameCount) ?? '' }) : ''
   const savedTakes = host.recordingDrafts.filter(take => take.state !== 'DISCARDED')
 
   return (
     <div className="director-inspector__scroll director-motion-panel">
       <section
         className="director-control-section director-control-section--flat director-virtual-camera"
-        aria-label="虚拟相机"
+        aria-label={translate('components.studio.director.director.virtual.camera.panel.09e5d2e9')}
       >
         <div className="director-section-title">
           <span className="director-virtual-camera__heading">
-            <strong>虚拟相机</strong>
-            <StudioCanvasTooltip title="手机和电脑连接同一个 Wi-Fi 后扫码。配对和运镜时请保持此面板打开。">
-              <button type="button" className="director-virtual-camera__help" aria-label="虚拟相机连接说明"><QuestionCircleOutlined /></button>
+            <strong>{translate('components.studio.director.director.virtual.camera.panel.09e5d2e9')}</strong>
+            <StudioCanvasTooltip title={translate('components.studio.director.director.virtual.camera.panel.eeb41605')}>
+              <button type="button" className="director-virtual-camera__help" aria-label={translate('components.studio.director.director.virtual.camera.panel.c4ae179a')}><QuestionCircleOutlined /></button>
             </StudioCanvasTooltip>
           </span>
           <span
             className={`director-virtual-camera__status${host.connection === 'connected' ? ' is-connected' : ''}`}
           >
             <i />
-            {previewError ? '取景不可用' : host.connection === 'connected'
-              ? '已连接'
+            {previewError ? translate('components.studio.director.director.virtual.camera.panel.52d65d88') : host.connection === 'connected'
+              ? translate('components.studio.director.director.virtual.camera.panel.1c4b83b8')
               : host.connection === 'creating'
-                ? '正在建会话'
-                : host.connection === 'error' ? '连接失败' : '等待连接'}
+                ? translate('components.studio.director.director.virtual.camera.panel.69744a48')
+                : host.connection === 'error' ? translate('components.studio.director.director.virtual.camera.panel.86658ddb') : translate('components.studio.director.director.virtual.camera.panel.fbb682b7')}
           </span>
         </div>
         {host.connection === 'connected' ? (
-          <div role="status" className="director-virtual-camera__connected">手机已连接 · 当前机位实时预览</div>
+          <div role="status" className="director-virtual-camera__connected">{translate('components.studio.director.director.virtual.camera.panel.26f70633')}</div>
         ) : host.connection === 'waiting' && !host.session?.guestOnline && !pairingExpired && host.qrUrl && qrImage?.url === host.qrUrl ? (
           <div className="director-virtual-camera__qr">
-            <Image preview={false} src={qrImage.data} alt="手机虚拟相机连接二维码" />
+            <Image preview={false} src={qrImage.data} alt={translate('components.studio.director.director.virtual.camera.panel.4b30479f')} />
           </div>
         ) : (
           <div role="status" className="director-virtual-camera__connected">
-            {previewError || (host.connection === 'error' ? host.connectionError || '信令会话暂不可用'
-              : host.connection === 'creating' ? '正在建立信令会话…'
-                : host.session?.guestOnline ? '手机已扫码，正在建立局域网直连…'
-                  : pairingExpired ? '二维码已过期，请刷新'
-                    : !host.session?.pairingCode ? '请生成新二维码'
-                      : !host.qrUrl ? '当前环境缺少手机可访问的 HTTPS 入口' : '正在准备连接二维码…')}
+            {previewError || (host.connection === 'error' ? host.connectionError || translate('components.studio.director.director.virtual.camera.panel.d1050120')
+              : host.connection === 'creating' ? translate('components.studio.director.director.virtual.camera.panel.5d364ec1')
+                : host.session?.guestOnline ? translate('components.studio.director.director.virtual.camera.panel.9fff7c79')
+                  : pairingExpired ? translate('components.studio.director.director.virtual.camera.panel.b6ff0afd')
+                    : !host.session?.pairingCode ? translate('components.studio.director.director.virtual.camera.panel.e81d3e18')
+                      : !host.qrUrl ? translate('components.studio.director.director.virtual.camera.panel.6b10ae9e') : translate('components.studio.director.director.virtual.camera.panel.3c2f7fca'))}
           </div>
         )}
         <div className="director-virtual-camera__actions">
@@ -268,38 +272,38 @@ export function DirectorVirtualCameraPanel({
         {recordStatus && <div role="status" className="director-virtual-camera__record-status">{recordStatus}</div>}
         {host.recordingError && <Alert type="warning" showIcon message={host.recordingError} />}
         <details className="director-virtual-camera__history">
-          <summary><CaretRightOutlined aria-hidden />录制与恢复{savedTakes.length > 0 && <span>{savedTakes.length}</span>}</summary>
+          <summary><CaretRightOutlined aria-hidden />{translate('components.studio.director.director.virtual.camera.panel.8d078511')}{savedTakes.length > 0 && <span>{savedTakes.length}</span>}</summary>
           <div className="director-virtual-camera__history-tools">
-            <StudioCanvasTooltip title="断线后可恢复服务端已保存的片段。请先重新连接原机位，恢复内容会插入当前播放位置。">
-              <button type="button" className="director-virtual-camera__help" aria-label="录制恢复说明"><QuestionCircleOutlined /></button>
+            <StudioCanvasTooltip title={translate('components.studio.director.director.virtual.camera.panel.c07ecd8c')}>
+              <button type="button" className="director-virtual-camera__help" aria-label={translate('components.studio.director.director.virtual.camera.panel.58b847d8')}><QuestionCircleOutlined /></button>
             </StudioCanvasTooltip>
             <Button size="small" type="text" loading={host.recordingsLoading} disabled={host.recordingBusy}
-              onClick={() => void host.refreshRecordings()}>刷新录制</Button>
+              onClick={() => void host.refreshRecordings()}>{translate('components.studio.director.director.virtual.camera.panel.97689c85')}</Button>
           </div>
           {savedTakes.map(take => <div key={take.takeId} className="director-virtual-camera__take">
-            <div>{(take.durationMs / 1000).toFixed(1)} 秒 · {take.frameCount} 帧 · {take.state === 'APPLIED' ? '已应用' : take.state === 'READY' ? '已保存待应用' : '待恢复'}{take.recovered ? '（保存前缀）' : ''}</div>
+            <div>{translate('components.studio.director.director.virtual.camera.panel.afe845de', { p0: ((take.durationMs / 1000).toFixed(1)) ?? '', p1: (take.frameCount) ?? '', p2: (take.state === 'APPLIED' ? translate('components.studio.director.director.virtual.camera.panel.47106df5') : take.state === 'READY' ? translate('components.studio.director.director.virtual.camera.panel.9dba6d3e') : translate('components.studio.director.director.virtual.camera.panel.cbd1fae9')) ?? '', p3: (take.recovered ? translate('components.studio.director.director.virtual.camera.panel.86f2a44a') : '') ?? '' })}</div>
             <Space wrap>
-              <StudioCanvasTooltip title={take.state !== 'APPLIED' && host.connection !== 'connected' ? '请先重新连接原机位' : undefined}>
+              <StudioCanvasTooltip title={take.state !== 'APPLIED' && host.connection !== 'connected' ? translate('components.studio.director.director.virtual.camera.panel.8eaacc8a') : undefined}>
                 <span><Button size="small" disabled={host.recordingBusy || host.recording || (take.state !== 'APPLIED' && host.connection !== 'connected')}
-                  onClick={() => host.recoverRecording(take)}>{take.state === 'APPLIED' ? '同步录制' : '恢复片段'}</Button></span>
+                  onClick={() => host.recoverRecording(take)}>{take.state === 'APPLIED' ? translate('components.studio.director.director.virtual.camera.panel.4b57a5a6') : translate('components.studio.director.director.virtual.camera.panel.14d76217')}</Button></span>
               </StudioCanvasTooltip>
-              {take.state !== 'APPLIED' && <Button danger size="small" disabled={host.recordingBusy || host.recording} onClick={() => host.discardRecording(take)}>丢弃草稿</Button>}
+              {take.state !== 'APPLIED' && <Button danger size="small" disabled={host.recordingBusy || host.recording} onClick={() => host.discardRecording(take)}>{translate('components.studio.director.director.virtual.camera.panel.304dfea9')}</Button>}
             </Space>
           </div>)}
-          {!savedTakes.length && !host.recordingsLoading && <p className="director-virtual-camera__record-status">暂无已保存录制</p>}
-          {host.recordingCursor && <Button size="small" loading={host.recordingsLoading} onClick={() => void host.refreshRecordings(host.recordingCursor!)}>更多录制</Button>}
+          {!savedTakes.length && !host.recordingsLoading && <p className="director-virtual-camera__record-status">{translate('components.studio.director.director.virtual.camera.panel.8c25904e')}</p>}
+          {host.recordingCursor && <Button size="small" loading={host.recordingsLoading} onClick={() => void host.refreshRecordings(host.recordingCursor!)}>{translate('components.studio.director.director.virtual.camera.panel.4e8e2761')}</Button>}
         </details>
       </section>
 
       <section
         className={`director-control-section director-control-section--flat${locked ? ' is-locked' : ''}`}
-        aria-label="预设运镜"
+        aria-label={translate('components.studio.director.director.virtual.camera.panel.fb9daa15')}
       >
         <div className="director-section-title">
-          <strong>预设运镜</strong>
+          <strong>{translate('components.studio.director.director.virtual.camera.panel.fb9daa15')}</strong>
         </div>
         <label className="director-field">
-          <span>时长</span>
+          <span>{translate('components.studio.director.director.virtual.camera.panel.89508d9b')}</span>
           <Space.Compact>
             <InputNumber
               size="small"
@@ -309,23 +313,23 @@ export function DirectorVirtualCameraPanel({
               disabled={locked}
               onChange={(value) => value !== null && setDuration(Math.max(0.2, value))}
             />
-            <span className="director-field-unit">秒</span>
+            <span className="director-field-unit">{translate('components.studio.director.director.virtual.camera.panel.5de8eb9e')}</span>
           </Space.Compact>
         </label>
         <Select<string>
-          aria-label="选择预设运镜"
-          placeholder="选择替换或追加运镜"
+          aria-label={translate('components.studio.director.director.virtual.camera.panel.03a85448')}
+          placeholder={translate('components.studio.director.director.virtual.camera.panel.cd4eeecc')}
           disabled={locked}
           value={null}
           onChange={runPreset}
           options={[
             {
-              label: '替换运镜',
-              options: PRESETS.map((item) => ({ value: `replace:${item.value}`, label: item.label }))
+              label: translate('components.studio.director.director.virtual.camera.panel.a7c77784'),
+              options: presets.map((item) => ({ value: `replace:${item.value}`, label: item.label }))
             },
             {
-              label: '追加运镜',
-              options: PRESETS.map((item) => ({ value: `append:${item.value}`, label: item.label }))
+              label: translate('components.studio.director.director.virtual.camera.panel.2f729115'),
+              options: presets.map((item) => ({ value: `append:${item.value}`, label: item.label }))
             }
           ]}
         />
@@ -333,17 +337,17 @@ export function DirectorVirtualCameraPanel({
 
       <section
         className={`director-control-section director-control-section--flat${locked ? ' is-locked' : ''}`}
-        aria-label="创建运动轨迹"
+        aria-label={translate('components.studio.director.director.virtual.camera.panel.269d32e1')}
       >
         <div className="director-section-title">
-          <strong>创建运动轨迹</strong>
+          <strong>{translate('components.studio.director.director.virtual.camera.panel.269d32e1')}</strong>
         </div>
         <Select<DirectorPathDrawMode>
-          aria-label="选择轨迹绘制工具"
-          placeholder="铅笔 / 圆环 / 直线 / 矩形 / 钢笔"
+          aria-label={translate('components.studio.director.director.virtual.camera.panel.b9f41c47')}
+          placeholder={translate('components.studio.director.director.virtual.camera.panel.d484d479')}
           disabled={locked}
           value={null}
-          options={DRAW_MODES}
+          options={drawModes}
           onChange={(mode) => {
             try {
               onChange(startDirectorCameraPathDrawing(scene, cameraId, mode))
@@ -354,17 +358,24 @@ export function DirectorVirtualCameraPanel({
         />
       </section>
 
-      <section className="director-control-section director-control-section--flat" aria-label="选择轨迹片段">
+      <section className="director-control-section director-control-section--flat" aria-label={translate('components.studio.director.director.virtual.camera.panel.e70a6246')}>
         <div className="director-section-title">
-          <strong>当前片段</strong>
+          <strong>{translate('components.studio.director.director.virtual.camera.panel.2a5b44ce')}</strong>
         </div>
         <Select
-          aria-label="选择轨迹片段"
-          placeholder="本机位暂无轨迹"
+          aria-label={translate('components.studio.director.director.virtual.camera.panel.e70a6246')}
+          placeholder={translate('components.studio.director.director.virtual.camera.panel.d0904f54')}
           value={selectedClipId}
           options={clips.map((clip, index) => ({
             value: clip.id,
-            label: `${index + 1}. ${clip.preset ? PRESETS.find((item) => item.value === clip.preset)?.label : '自定义轨迹'} · ${clip.start.toFixed(1)}–${clip.end.toFixed(1)}s`
+            label: translate('components.studio.director.director.virtual.camera.panel.a20f94e0', {
+              p0: index + 1,
+              p1: clip.preset
+                ? presets.find((item) => item.value === clip.preset)?.label
+                : translate('components.studio.director.director.virtual.camera.panel.ad316aaf'),
+              p2: clip.start.toFixed(1),
+              p3: clip.end.toFixed(1)
+            })
           }))}
           onChange={setSelectedClipId}
         />

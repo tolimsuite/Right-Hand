@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
 applyStep3GenVisualFromRoute,
 waitForCreationStoreHydrated
@@ -34,6 +35,7 @@ import { useSceneModalTaskStateCore } from './use-scene-modal-task-state-core'
 export type { SceneModalTaskStateApi }
 
 export function useSceneModalTaskState(ctx: EditSceneImageModalCtx): SceneModalTaskStateApi {
+  const translate = useTranslation()
   const stateCore = useSceneModalTaskStateCore(ctx, {
     clearSceneModalGeneratingUi,
     isHistoryItemGenerating,
@@ -220,7 +222,7 @@ export function useSceneModalTaskState(ctx: EditSceneImageModalCtx): SceneModalT
     if (ctx.upscaleTargetKey.get() === ctx.buildCanvasOverlayKey(sceneIdx, imgIdx)) {
       ctx.upscaleUiPhase.set('idle')
       ctx.upscaleTargetKey.set('')
-      ctx.upscaleProgressText.set('高清处理中…')
+      ctx.upscaleProgressText.set(translate('components.steps.edit.scene.image.use.scene.modal.task.state.0970b0f4'))
       ctx.canvasOverlayTaskKind.set(null)
     }
   }
@@ -263,7 +265,7 @@ export function useSceneModalTaskState(ctx: EditSceneImageModalCtx): SceneModalT
       id: `local-generating-${ctx.buildEditorScopeKeyForSceneIndex(sceneIdx)}-${Date.now()}`,
       url: '',
       thumbnail: '',
-      title: '生成中',
+      title: translate('components.steps.edit.scene.image.use.scene.modal.task.state.11f883ff'),
       _generating: true,
       _localGeneratingPlaceholder: true
     })
@@ -292,7 +294,7 @@ export function useSceneModalTaskState(ctx: EditSceneImageModalCtx): SceneModalT
         id: `local-generating-${editorScopeKey}-${Date.now()}`,
         url: '',
         thumbnail: '',
-        title: '生成中',
+        title: translate('components.steps.edit.scene.image.use.scene.modal.task.state.11f883ff'),
         _generating: true,
         _localGeneratingPlaceholder: true
       }

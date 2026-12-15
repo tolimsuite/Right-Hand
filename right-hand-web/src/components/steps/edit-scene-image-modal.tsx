@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { FlowActionIcon } from '@/components/share/feedback/flow-action-icon'
 
 import { CreateEditorViewport } from '@/components/share/viewport/create-editor-viewport'
@@ -96,6 +97,7 @@ const canvasToolbarIconMap: Record<CanvasToolbarKey, { nor: string; sel: string 
 export type { EditSceneImageModalProps }
 
 export function EditSceneImageModal(props: EditSceneImageModalProps) {
+  const translate = useTranslation()
   const c = useEditSceneImageModalController(props)
 
   const [canvasToolbarHoverKey, setCanvasToolbarHoverKey] = useState<CanvasToolbarKey | null>(null)
@@ -187,7 +189,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
   const generationQuote = useBillingQuote(quoteRequest)
   const quoteModel = selectedDialogueModel
   const quoteModelSelected = Boolean(quoteModel?.id)
-  const quoteIdleText = quoteModelSelected && !quoteRequest ? '正在准备预计费用…' : ''
+  const quoteIdleText = quoteModelSelected && !quoteRequest ? translate('components.steps.edit.scene.image.modal.29541231') : ''
   const isAutoRegenerateTaskRunning = (sceneIndex: number) => {
     const hasCurrentImageFormId =
       sceneIndex === currentSceneIndex &&
@@ -227,7 +229,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
       await action(sceneIndex, imageIndex, image)
     } catch (error: unknown) {
       const err = error as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '重新生成失败，请稍后重试')
+      message.error(err?.msg || err?.message || translate('components.steps.edit.scene.image.modal.9f2fb2d0'))
     } finally {
       autoRegenerateSubmittingScopesRef.current.delete(scopeKey)
       setAutoRegenerateSubmittingScopeKeys((scopeKeys) =>
@@ -253,8 +255,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
         />
       }
     >
-      重新生成
-    </Button>
+      {translate('components.steps.edit.scene.image.modal.68a267f5')}</Button>
   )
 
   return (
@@ -270,10 +271,9 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
       onCancel={c.handleCancel}
     >
       <CreateEditorViewport className="edit-scene-image-container">
-        undefined
         <div className="modal-header">
           <Button type="text" className="back-btn" icon={<ArrowLeftOutlined />} onClick={c.handleCancel}>
-            <span>返回</span>
+            <span>{translate('components.steps.edit.scene.image.modal.a10537c5')}</span>
           </Button>
           <HorizontalScrollTabBar
             ref={c.sceneTabBarRef}
@@ -371,7 +371,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
             ) : (
               <div className="figma-stage-layout">
                 <aside className="stage-history-panel">
-                  <h4 className="panel-title">生成记录</h4>
+                  <h4 className="panel-title">{translate('components.steps.edit.scene.image.modal.170e4628')}</h4>
                   <div className="history-list">
                     {currentSceneImages.map((img, index) => (
                       <HistoryRecordWrap
@@ -379,8 +379,8 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                         showSetMain={c.canSetMainFromHistory(index)}
                         isMain={c.isHistoryItemMain(index)}
                         setMainLabel={c.addImageButtonLabel()}
-                        selectedMainLabel="已设置主图"
-                        unsetMainLabel="取消主图"
+                        selectedMainLabel={translate('components.steps.edit.scene.image.modal.3fff8d6e')}
+                        unsetMainLabel={translate('components.steps.edit.scene.image.modal.8ad1b396')}
                         setMainLoading={c.isAddingSceneImage() || c.isCancellingAdd()}
                         onSetMain={() => void c.handleSetMainFromHistory(index)}
                         onUnsetMain={() => void c.handleCancelAddImage(index)}
@@ -400,13 +400,13 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                           {img.url ? (
                             <ShimmerImage
                               src={img.url}
-                              alt={`历史图${index + 1}`}
+                              alt={translate('components.steps.edit.scene.image.modal.8f0b96d8', { p0: (index + 1) })}
                               imgClass="history-item__image"
                               objectFit="cover"
                               revealDirection="fade"
                             />
                           ) : !c.isHistoryItemGenerating(index) ? (
-                            <div className="history-empty">空</div>
+                            <div className="history-empty">{translate('components.steps.edit.scene.image.modal.c5713785')}</div>
                           ) : null}
                           {c.isHistoryItemGenerating(index) && (
                             <div className="history-generating-mask" role="status" aria-live="polite">
@@ -431,7 +431,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                                 }
                               }}
                             >
-                              <img src={deleteIcon} alt="删除" />
+                              <img src={deleteIcon} alt={translate('components.steps.edit.scene.image.modal.274c0925')} />
                             </div>
                           )}
                         </button>
@@ -440,10 +440,10 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                   </div>
                   <div className="history-actions">
                     <Button block icon={<UploadOutlined />} onClick={c.handleUploadLocalImage}>
-                      <EllipsisTooltip title="选择本地文件" />
+                      <EllipsisTooltip title={translate('components.steps.edit.scene.image.modal.14afd08c')} />
                     </Button>
                     <Button block icon={<FolderOutlined />} onClick={c.handleOpenAssetLibrary}>
-                      <EllipsisTooltip title="资产库导入" />
+                      <EllipsisTooltip title={translate('components.steps.edit.scene.image.modal.6fe326de')} />
                     </Button>
                   </div>
                 </aside>
@@ -461,14 +461,13 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                           onClick={() => c.handleModifyImage(c.currentImageIndex.value)}
                           icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('drawing')} />}
                         >
-                          点选改图
-                        </Button>
+                          {translate('components.steps.edit.scene.image.modal.06a6e283')}</Button>
                       )}
                       {showAutoRegenerate && props.resolveAutoRegenerateBillingRequest ? (
                         <BillingQuoteConfirm
                           key={currentAutoRegenerateScopeKey}
                           disabled={autoRegenerateDisabled}
-                          title="确认重新生成当前形态图？"
+                          title={translate('components.steps.edit.scene.image.modal.d5f4cbac')}
                           resolveRequest={() => {
                             const sceneIndex = c.currentSceneIndex.get()
                             return props.resolveAutoRegenerateBillingRequest!(
@@ -485,7 +484,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                         autoRegenerateButton
                       ) : null}
                       {c.showToolbarSettingCard() && !c.whiteBaseImageReadyForSettingCard() ? (
-                        <Tooltip title="请先选择平台生成或本地上传的角色图">
+                        <Tooltip title={translate('components.steps.edit.scene.image.modal.0ca9563c')}>
                           <span className="canvas-toolbar-tooltip-wrap">
                             <Button
                               type="text"
@@ -496,8 +495,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                               onMouseLeave={() => setCanvasToolbarHoverKey(null)}
                               icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('chat')} />}
                             >
-                              生成设定图
-                            </Button>
+                              {translate('components.steps.edit.scene.image.modal.bfa7ae97')}</Button>
                           </span>
                         </Tooltip>
                       ) : c.showToolbarSettingCard() ? (
@@ -528,8 +526,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                             onMouseLeave={() => setCanvasToolbarHoverKey(null)}
                             icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('chat')} />}
                           >
-                            生成设定图
-                          </Button>
+                            {translate('components.steps.edit.scene.image.modal.bfa7ae97')}</Button>
                         </SettingCardImagePopover>
                       ) : c.isSceneEditMode() ? (
                         <Button
@@ -543,8 +540,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                           onClick={() => void c.handleSceneSplitFourGrid(c.currentImageIndex.value)}
                           icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('fourGrid')} />}
                         >
-                          拆分四宫格
-                        </Button>
+                          {translate('components.steps.edit.scene.image.modal.8de07fec')}</Button>
                       ) : (
                         <Button
                           type="text"
@@ -555,8 +551,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                           onClick={() => c.handleDialogueImage(c.currentImageIndex.value)}
                           icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('chat')} />}
                         >
-                          对话作图
-                        </Button>
+                          {translate('components.steps.edit.scene.image.modal.e0aa7452')}</Button>
                       )}
                       <UpscaleModelPopover
                         imageIndex={c.currentImageIndex.value}
@@ -586,8 +581,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                           onMouseLeave={() => setCanvasToolbarHoverKey(null)}
                           icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('hd')} />}
                         >
-                          变清晰
-                        </Button>
+                          {translate('components.steps.edit.scene.image.modal.3fc59932')}</Button>
                       </UpscaleModelPopover>
                       <Button
                         type="text"
@@ -600,8 +594,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                         onClick={() => c.handleMultiAngle(c.currentImageIndex.value)}
                         icon={<FlowActionIcon className="toolbar-tab-icon" src={getCanvasToolbarIcon('camera')} />}
                       >
-                        多机位
-                      </Button>
+                        {translate('components.steps.edit.scene.image.modal.681dbb1a')}</Button>
                       {currentImg?._pending ? (
                         <Button
                           type="text"
@@ -630,10 +623,10 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                         >
                           {c.cancelAddDisabledTooltip() ? (
                             <Tooltip title={c.cancelAddDisabledTooltip()}>
-                              <span>取消添加</span>
+                              <span>{translate('components.steps.edit.scene.image.modal.bf6dfec2')}</span>
                             </Tooltip>
                           ) : (
-                            <>取消添加</>
+                            <>{translate('components.steps.edit.scene.image.modal.bf6dfec2')}</>
                           )}
                         </Button>
                       ) : (
@@ -652,7 +645,6 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                         </Button>
                       )}
                     </div>
-                    undefined
                     {currentImg && (
                       <div className="scene-canvas-meta">
                         <div className="scene-canvas-meta-left">
@@ -692,8 +684,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                           <div className="canvas-upscale-mask canvas-upscale-mask--failed" role="alert">
                             <p className="canvas-upscale-mask__err">{c.upscaleFailedMessage.value}</p>
                             <Button size="small" type="primary" ghost onClick={c.clearUpscaleOverlay}>
-                              知道了
-                            </Button>
+                              {translate('components.steps.edit.scene.image.modal.2dd92c70')}</Button>
                           </div>
                         ) : null}
                         {currentImg?.url ? (
@@ -711,7 +702,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                             <p className="canvas-generating__text">{c.sceneGenerateOverlayText()}</p>
                           </div>
                         ) : (
-                          <div className="canvas-empty">还没有内容,先去左侧创建一个吧</div>
+                          <div className="canvas-empty">{translate('components.steps.edit.scene.image.modal.a5ec8e97')}</div>
                         )}
                       </div>
                     </div>
@@ -721,8 +712,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                 <aside className="stage-config-panel">
                   <div className="config-tabs">
                     <button type="button" className="config-tab active">
-                      对话作图
-                    </button>
+                      {translate('components.steps.edit.scene.image.modal.e0aa7452')}</button>
                   </div>
                   <div className="scene-config-below-tabs">
                     <div className="scene-config-scroll create-modal-config-scroll">
@@ -778,8 +768,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
                         disabled={c.showGenerateFooterButtonLoading()}
                         onClick={() => void c.handleStartDialogueGenerate()}
                       >
-                        开始生图
-                      </Button>
+                        {translate('components.steps.edit.scene.image.modal.e32e0c2c')}</Button>
                     </div>
                   </div>
                 </aside>
@@ -789,7 +778,6 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
         </div>
       </CreateEditorViewport>
 
-      undefined
       <SceneSettingModal
         open={c.showSceneSettingModal.value}
         onOpenChange={(v) => c.showSceneSettingModal.set(v)}
@@ -810,11 +798,10 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
         onSaveAndUpdate={c.handleSaveAndUpdateSceneSetting}
       />
 
-      undefined
       <ImportScriptModal
         open={c.showAssetLibraryModal.value}
         onOpenChange={(v) => c.showAssetLibraryModal.set(v)}
-        title="导入图片"
+        title={translate('components.steps.edit.scene.image.modal.e2ab9353')}
         acceptAssetType="image"
         onImport={c.handleAssetLibraryImport}
       />
@@ -824,7 +811,7 @@ export function EditSceneImageModal(props: EditSceneImageModalProps) {
         scenes={c.scenesForImportModal()}
         editingSceneIndex={c.currentSceneIndex.value}
         multiple
-        title="选择参考画面"
+        title={translate('components.steps.edit.scene.image.modal.944854fb')}
         onSelectMultiple={c.handleDialogueImportMultiple}
       />
       <MultiAngleCameraModal

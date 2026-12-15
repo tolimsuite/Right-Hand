@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useId, type ReactNode, type RefObject } from 'react'
 import { InfiniteScrollLoadFooter } from '@/components/share/feedback/infinite-scroll-load-footer'
 import type { UserAssetStyleCategoryItem } from '@/types/business-api'
@@ -43,6 +44,7 @@ export function StyleLibraryMorePanel({
   appending = false,
   children
 }: StyleLibraryMorePanelProps) {
+  const translate = useTranslation()
   const panelId = useId()
   const activeCategory = categories.find(category => category.code === activeCategoryCode)
   return (
@@ -52,7 +54,7 @@ export function StyleLibraryMorePanel({
           <div
             className="style-category-filter"
             role="tablist"
-            aria-label="精选风格分类"
+            aria-label={translate('components.steps.global.setting.style.library.more.panel.5f001363')}
             aria-orientation="horizontal"
             onKeyDown={(event) => {
               if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
@@ -68,9 +70,9 @@ export function StyleLibraryMorePanel({
             }}
           >
             {categoriesLoading ? (
-              <span className="style-category-filter__hint">分类加载中…</span>
+              <span className="style-category-filter__hint">{translate('components.steps.global.setting.style.library.more.panel.67d1fb1f')}</span>
             ) : categoriesError ? (
-              <span className="style-category-filter__hint">分类加载失败，请重新打开</span>
+              <span className="style-category-filter__hint">{translate('components.steps.global.setting.style.library.more.panel.b0dd366c')}</span>
             ) : (
               categories.map((category) => (
                 <button
@@ -99,11 +101,11 @@ export function StyleLibraryMorePanel({
           onScroll={onScroll}
         >
           {loadError ? (
-            <p className="dict-placeholder">加载失败，请稍后重试</p>
+            <p className="dict-placeholder">{translate('components.steps.global.setting.style.library.more.panel.b6f8fc8e')}</p>
           ) : !loaded ? (
-            <p className="dict-placeholder">加载中…</p>
+            <p className="dict-placeholder">{translate('components.steps.global.setting.style.library.more.panel.f54539fd')}</p>
           ) : !hasItems ? (
-            <p className="dict-placeholder">暂无数据</p>
+            <p className="dict-placeholder">{translate('components.steps.global.setting.style.library.more.panel.89d9ae34')}</p>
           ) : null}
           {loaded && !loadError ? (
             <div className={`styles-grid${appending ? ' styles-grid--appending' : ''}`}>{children}</div>

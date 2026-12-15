@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CanvasPopover as StudioCanvasPopover } from "@/components/canvas/chrome/canvas-popover"
 import { useEffect, useMemo, useState } from 'react'
 import { CheckOutlined, DeleteOutlined, EllipsisOutlined, EyeOutlined, LoadingOutlined, PlusOutlined, SaveOutlined, SwapOutlined, ThunderboltOutlined } from '@ant-design/icons'
@@ -44,13 +45,14 @@ interface Props {
   onSave: (draft: StudioStoryboardWorkflowDraft, recordHistory?: boolean) => void
 }
 
-const ASSET_SLOTS: Array<{ kind: StudioStoryboardAssetKind; label: string; hint: string }> = [
-  { kind: 'scene', label: '场景', hint: '环境、空间或背景图片' },
-  { kind: 'character', label: '角色', hint: '人物或主体图片' },
-  { kind: 'prop', label: '道具', hint: '关键物件图片' }
+const ASSET_SLOTS: Array<{ kind: StudioStoryboardAssetKind; labelKey: string; hintKey: string }> = [
+  { kind: 'scene', labelKey: 'components.studio.composer.studio.storyboard.script.workflow.modal.9b3f6f21', hintKey: 'components.studio.composer.studio.storyboard.script.workflow.modal.7db79ece' },
+  { kind: 'character', labelKey: 'components.studio.composer.studio.storyboard.script.workflow.modal.f07d3c17', hintKey: 'components.studio.composer.studio.storyboard.script.workflow.modal.6dbd05b6' },
+  { kind: 'prop', labelKey: 'components.studio.composer.studio.storyboard.script.workflow.modal.fc405cb4', hintKey: 'components.studio.composer.studio.storyboard.script.workflow.modal.51957678' }
 ]
 
 export function StudioStoryboardScriptWorkflowModal({ open, node, onClose, onSave }: Props) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const nodes = useStudioUiStore((state) => state.nodes)
   const deleteNodes = useStudioUiStore((state) => state.deleteNodes)
@@ -74,7 +76,7 @@ export function StudioStoryboardScriptWorkflowModal({ open, node, onClose, onSav
   const availableImageIds = useMemo(() => new Set(imageNodes.map((item) => item.id)), [imageNodes])
   const validAssets = useMemo(() => normalizeStudioStoryboardAssets(assets, availableImageIds), [assets, availableImageIds])
   const progress = useMemo(() => studioStoryboardProgress(rows, validAssets), [rows, validAssets])
-  const smartDisabledReason = '后端暂未提供按画布分镜数据合成提示词的任务接口；请先使用自动平均或手动编辑提示词'
+  const smartDisabledReason = translate('components.studio.composer.studio.storyboard.script.workflow.modal.278467ab')
   const busy = false
   const visibleStep: 1 | 2 | 3 = step
 
@@ -117,16 +119,16 @@ export function StudioStoryboardScriptWorkflowModal({ open, node, onClose, onSav
   ) => flushSave(nextRows, nextAssets, nextStep, nextMode, false)
   const patchRow = (id: string, patch: Partial<StudioStoryboardTableRow>) => { const next = rows.map((row) => row.id === id ? patchStudioStoryboardRow(row, patch) : row); setRows(next); persist(next) }
   const addRow = () => {
-    if (rows.length >= 100) { message.info('最多支持 100 个镜头'); return }
+    if (rows.length >= 100) { message.info(translate('components.studio.composer.studio.storyboard.script.workflow.modal.e3f29b19')); return }
     const next = [...rows, createStudioStoryboardRow(rows.length + 1)]; setRows(next); persist(next)
   }
   const removeRow = (id: string) => {
-    if (rows.length === 1) { message.info('至少保留一个镜头'); return }
-    const next = rows.filter((row) => row.id !== id).map((row, index) => ({ ...row, shot: `镜头 ${index + 1}` }))
+    if (rows.length === 1) { message.info(translate('components.studio.composer.studio.storyboard.script.workflow.modal.dfd225b4')); return }
+    const next = rows.filter((row) => row.id !== id).map((row, index) => ({ ...row, shot: translate('components.studio.composer.studio.storyboard.script.workflow.modal.71f26509', { p0: index + 1 }) }))
     setRows(next); persist(next)
   }
   const chooseStep = (next: 1 | 2 | 3) => {
-    if (busy) { message.info('提示词任务执行中，请先停止生成'); return }
+    if (busy) { message.info(translate('components.studio.composer.studio.storyboard.script.workflow.modal.0ab446ae')); return }
     setStep(next); persist(rows, validAssets, next)
   }
   const chooseMode = (next: 'smart' | 'balanced') => {
@@ -152,15 +154,15 @@ export function StudioStoryboardScriptWorkflowModal({ open, node, onClose, onSav
     setSavingAssetNodeId(source.id)
     try {
       await userAssetCustomCreate({ assetType: kind, assetName: source.data.title, imageUrl: source.data.mediaUrl, promptText: source.data.prompt || undefined })
-      message.success('已保存到个人资产库')
+      message.success(translate('components.studio.composer.studio.storyboard.script.workflow.modal.6e525245'))
     } catch (error: unknown) {
       const detail = error as { msg?: string; message?: string }
-      message.error(detail.msg || detail.message || '保存个人资产失败')
+      message.error(detail.msg || detail.message || translate('components.studio.composer.studio.storyboard.script.workflow.modal.e04f184b'))
     } finally { setSavingAssetNodeId(null) }
   }
   const confirmDeleteImageNode = (source: StudioCanvasNode) => Modal.confirm({
-    title: `删除“${source.data.title}”？`, content: '会从项目画布删除图片节点及其连线，并清除脚本中的对应资产引用。',
-    okText: '删除', cancelText: '取消', okButtonProps: { danger: true }, className: 'create-flow-modal',
+    title: translate('components.studio.composer.studio.storyboard.script.workflow.modal.05c0c305', { p0: (source.data.title) ?? '' }), content: translate('components.studio.composer.studio.storyboard.script.workflow.modal.abf4a6ec'),
+    okText: translate('components.studio.composer.studio.storyboard.script.workflow.modal.274c0925'), cancelText: translate('components.studio.composer.studio.storyboard.script.workflow.modal.000894d0'), okButtonProps: { danger: true }, className: 'create-flow-modal',
     async onOk() {
       try {
         if (canvasRuntime) await canvasRuntime.deleteNodes([source.id])
@@ -169,20 +171,20 @@ export function StudioStoryboardScriptWorkflowModal({ open, node, onClose, onSav
         setAssets(next)
         persist(rows, next)
       } catch (error: unknown) {
-        message.error(apiErrorMessage(error, '删除图片节点失败'))
+        message.error(apiErrorMessage(error, translate('components.studio.composer.studio.storyboard.script.workflow.modal.2bfc8f85')))
         throw error
       }
     }
   })
   const synthesize = (targetRows = rows) => {
-    if (!targetRows.every((row) => row.description.trim())) { message.warning('请先补全待合成镜头的画面描述'); return }
+    if (!targetRows.every((row) => row.description.trim())) { message.warning(translate('components.studio.composer.studio.storyboard.script.workflow.modal.928a26b6')); return }
     if (promptMode === 'smart') { message.error(smartDisabledReason); return }
     const generated = targetRows.map((row) => ({ ...row, ...composeBalancedStoryboardPrompt(row) }))
     const byId = new Map(generated.map((row) => [row.id, row]))
     const next = rows.map((row) => byId.get(row.id) ?? row)
     setRows(next)
     persist(next)
-    message.success('已按镜头内容自动平均合成')
+    message.success(translate('components.studio.composer.studio.storyboard.script.workflow.modal.4fc4d18e'))
   }
 
   const activeTextRow = textEditor ? rows.find((row) => row.id === textEditor.rowId) : undefined
@@ -191,7 +193,7 @@ export function StudioStoryboardScriptWorkflowModal({ open, node, onClose, onSav
   const activePromptRow = rows.find((row) => row.id === promptRowId)
   return <Modal open={open} width="100%" title={null} footer={null} closable={false} keyboard={!busy} mask={{ closable: false }} style={{ top: 0, maxWidth: '100vw', paddingBottom: 0 }} className="create-flow-modal studio-storyboard-table-modal studio-storyboard-workflow-modal" onCancel={requestClose}>
     <div className="studio-storyboard-workflow">
-      <StepHeader active={visibleStep} progress={progress} disabled={busy} onStep={chooseStep} onClose={busy ? () => message.info('请先停止当前合成任务') : requestClose} />
+      <StepHeader active={visibleStep} progress={progress} disabled={busy} onStep={chooseStep} onClose={busy ? () => message.info(translate('components.studio.composer.studio.storyboard.script.workflow.modal.320f8ab5')) : requestClose} />
       <main>
         {visibleStep === 1 ? <ShotTable rows={rows} shotSizeOptions={shotOptions} onPatch={patchRow} onAdd={addRow} onRemove={removeRow} onOpenText={(rowId, field, title) => setTextEditor({ rowId, field, title })} onOpenDialogue={setDialogueRowId} onOpenMovement={setMovementRowId} onOpenPrompt={setPromptRowId} /> : null}
         {visibleStep === 2 ? <AssetStep assets={validAssets} imageNodes={imageNodes} savingAssetNodeId={savingAssetNodeId} onOpenPicker={setAssetPickerKind} onClear={clearAsset} onJump={jumpToNode} onSavePersonal={(source, kind) => { void saveToPersonalAssets(source, kind) }} onDelete={confirmDeleteImageNode} /> : null}
@@ -204,9 +206,8 @@ export function StudioStoryboardScriptWorkflowModal({ open, node, onClose, onSav
           disabled={visibleStep === 1 || busy}
           onClick={() => chooseStep((visibleStep - 1) as 1 | 2)}
         >
-          上一步
-        </button>
-        <span>{progress.promptCount}/{progress.totalShots} 个镜头已具备最终提示词</span>
+          {translate('components.studio.composer.studio.storyboard.script.workflow.modal.2c40d904')}</button>
+        <span>{translate('components.studio.composer.studio.storyboard.script.workflow.modal.a3fd9add', { p0: (progress.promptCount) ?? '', p1: (progress.totalShots) ?? '' })}</span>
         {visibleStep < 3 ? (
           <button
             type="button"
@@ -214,8 +215,7 @@ export function StudioStoryboardScriptWorkflowModal({ open, node, onClose, onSav
             disabled={busy}
             onClick={() => chooseStep((visibleStep + 1) as 2 | 3)}
           >
-            下一步：{visibleStep === 1 ? '准备资产' : '合成提示词'}
-          </button>
+            {translate('components.studio.composer.studio.storyboard.script.workflow.modal.524bea38', { p0: (visibleStep === 1 ? translate('components.studio.composer.studio.storyboard.script.workflow.modal.d8f50eb8') : translate('components.studio.composer.studio.storyboard.script.workflow.modal.cc6d3ca9')) ?? '' })}</button>
         ) : (
           <button
             type="button"
@@ -223,12 +223,11 @@ export function StudioStoryboardScriptWorkflowModal({ open, node, onClose, onSav
             disabled={!progress.complete || busy}
             onClick={requestClose}
           >
-            <CheckOutlined />完成编辑
-          </button>
+            <CheckOutlined />{translate('components.studio.composer.studio.storyboard.script.workflow.modal.a479a2f6')}</button>
         )}
       </footer>
     </div>
-    {activeTextRow && textEditor ? <StudioStoryboardTextModal key={`${activeTextRow.id}:${textEditor.field}:${activeTextRow[textEditor.field]}`} open title={textEditor.title} value={activeTextRow[textEditor.field]} placeholder={textEditor.field === 'soundEffect' ? '例如：风声、雨声、脚步声、鼓点……' : '输入镜头内容'} onClose={() => setTextEditor(null)} onSave={(value) => { patchRow(activeTextRow.id, { [textEditor.field]: value }); setTextEditor(null) }} /> : null}
+    {activeTextRow && textEditor ? <StudioStoryboardTextModal key={`${activeTextRow.id}:${textEditor.field}:${activeTextRow[textEditor.field]}`} open title={textEditor.title} value={activeTextRow[textEditor.field]} placeholder={textEditor.field === 'soundEffect' ? translate('components.studio.composer.studio.storyboard.script.workflow.modal.62d13898') : translate('components.studio.composer.studio.storyboard.script.workflow.modal.3fbf2f53')} onClose={() => setTextEditor(null)} onSave={(value) => { patchRow(activeTextRow.id, { [textEditor.field]: value }); setTextEditor(null) }} /> : null}
     {activeDialogueRow ? <StudioStoryboardDialogueModal key={`${activeDialogueRow.id}:${JSON.stringify(activeDialogueRow.dialogue)}`} row={activeDialogueRow} onClose={() => setDialogueRowId(null)} onSave={(dialogue) => { patchRow(activeDialogueRow.id, { dialogue }); setDialogueRowId(null) }} /> : null}
     {activeMovementRow ? <StudioStoryboardMovementModal key={`${activeMovementRow.id}:${activeMovementRow.cameraMovement}`} row={activeMovementRow} options={movementOptions} onClose={() => setMovementRowId(null)} onSave={(cameraMovement) => { patchRow(activeMovementRow.id, { cameraMovement }); setMovementRowId(null) }} /> : null}
     {activePromptRow ? <StudioStoryboardPromptModal key={`${activePromptRow.id}:${activePromptRow.finalPrompt}:${activePromptRow.motionPrompt}`} row={activePromptRow} promptMode={promptMode} smartDisabledReason={smartDisabledReason} loading={false} streamPreview="" onMode={chooseMode} onClose={() => setPromptRowId(null)} onPatch={(patch) => patchRow(activePromptRow.id, patch)} onSynthesize={() => synthesize([activePromptRow])} onStop={() => undefined} /> : null}
@@ -237,9 +236,10 @@ export function StudioStoryboardScriptWorkflowModal({ open, node, onClose, onSav
 }
 
 function StepHeader({ active, progress, disabled, onStep, onClose }: { active: 1 | 2 | 3; progress: ReturnType<typeof studioStoryboardProgress>; disabled: boolean; onStep: (step: 1 | 2 | 3) => void; onClose: () => void }) {
-  const steps = [{ id: 1 as const, label: '确认镜头', detail: `${progress.confirmedShots}/${progress.totalShots} 已填写画面` }, { id: 2 as const, label: '准备资产', detail: progress.assetCount ? `${progress.assetCount}/3 已选择` : '暂无资产' }, { id: 3 as const, label: '合成提示词', detail: `${progress.promptCount}/${progress.totalShots} 已合成` }]
+  const translate = useTranslation()
+  const steps = [{ id: 1 as const, label: translate('components.studio.composer.studio.storyboard.script.workflow.modal.df5a0caf'), detail: translate('components.studio.composer.studio.storyboard.script.workflow.modal.55f9e285', { p0: (progress.confirmedShots) ?? '', p1: (progress.totalShots) ?? '' }) }, { id: 2 as const, label: translate('components.studio.composer.studio.storyboard.script.workflow.modal.d8f50eb8'), detail: progress.assetCount ? translate('components.studio.composer.studio.storyboard.script.workflow.modal.373675a6', { p0: (progress.assetCount) ?? '' }) : translate('components.studio.composer.studio.storyboard.script.workflow.modal.ea1ef903') }, { id: 3 as const, label: translate('components.studio.composer.studio.storyboard.script.workflow.modal.cc6d3ca9'), detail: translate('components.studio.composer.studio.storyboard.script.workflow.modal.bd72ae04', { p0: (progress.promptCount) ?? '', p1: (progress.totalShots) ?? '' }) }]
   return <header className="studio-storyboard-workflow__header">
-    <div className="studio-storyboard-workflow__steps" role="tablist" aria-label="分镜脚本步骤">
+    <div className="studio-storyboard-workflow__steps" role="tablist" aria-label={translate('components.studio.composer.studio.storyboard.script.workflow.modal.e352c39f')}>
       {steps.map((item, index) => (
         <div key={item.id} className="studio-storyboard-workflow__step-wrap">
           <button
@@ -261,16 +261,18 @@ function StepHeader({ active, progress, disabled, onStep, onClose }: { active: 1
         </div>
       ))}
     </div>
-    <div className="studio-storyboard-workflow__summary">{progress.promptCount}/{progress.totalShots} 完成后可批量生成视频</div>
-    <button type="button" className="studio-storyboard-workflow__close" aria-label="关闭" onClick={onClose}>×</button>
+    <div className="studio-storyboard-workflow__summary">{translate('components.studio.composer.studio.storyboard.script.workflow.modal.cf8b61ef', { p0: (progress.promptCount) ?? '', p1: (progress.totalShots) ?? '' })}</div>
+    <button type="button" className="studio-storyboard-workflow__close" aria-label={translate('components.studio.composer.studio.storyboard.script.workflow.modal.5d549bfd')} onClick={onClose}>×</button>
   </header>
 }
 
 function ShotTable({ rows, shotSizeOptions, onPatch, onAdd, onRemove, onOpenText, onOpenDialogue, onOpenMovement, onOpenPrompt }: { rows: StudioStoryboardTableRow[]; shotSizeOptions: Array<{ label: string; value: string }>; onPatch: (id: string, patch: Partial<StudioStoryboardTableRow>) => void; onAdd: () => void; onRemove: (id: string) => void; onOpenText: (id: string, field: 'description' | 'lighting' | 'soundEffect', title: string) => void; onOpenDialogue: (id: string) => void; onOpenMovement: (id: string) => void; onOpenPrompt: (id: string) => void }) {
-  return <div className="studio-storyboard-shot-table"><div className="studio-storyboard-shot-table__scroll"><div className="studio-storyboard-shot-table__head">{['镜号', '时长', '画面描述', '景别', '光影氛围', '对白·旁白', '音效', '运镜', '最终提示词', '操作'].map((item) => <span key={item}>{item}</span>)}</div>{rows.map((row, index) => <div key={row.id} className="studio-storyboard-shot-table__row" style={{ background: row.rowColor || undefined }}><span>{index + 1}</span><DurationCell key={`${row.id}:${row.duration}`} value={row.duration} onSave={(duration) => onPatch(row.id, { duration })} /><Cell value={row.description} onClick={() => onOpenText(row.id, 'description', `第 ${index + 1} 镜 · 画面描述`)} /><Select variant="borderless" value={row.shotSize || undefined} placeholder="+" options={shotSizeOptions} onChange={(value) => onPatch(row.id, { shotSize: value })} /><Cell value={row.lighting} onClick={() => onOpenText(row.id, 'lighting', `第 ${index + 1} 镜 · 光影氛围`)} /><Cell value={dialogueSummary(row)} onClick={() => onOpenDialogue(row.id)} /><Cell value={row.soundEffect} onClick={() => onOpenText(row.id, 'soundEffect', `第 ${index + 1} 镜 · 音效`)} /><Cell value={row.cameraMovement} onClick={() => onOpenMovement(row.id)} /><button type="button" className="studio-storyboard-cell-button studio-storyboard-cell-button--prompt" onClick={() => onOpenPrompt(row.id)}>{row.finalPrompt && row.motionPrompt ? '查看提示词' : '待生成提示词'}</button><StudioCanvasPopover trigger="click" placement="bottomRight" arrow={false} content={<RowActions row={row} onPatch={onPatch} onRemove={onRemove} />}><button type="button" className="studio-storyboard-row-menu"><EllipsisOutlined /></button></StudioCanvasPopover></div>)}</div><button type="button" className="studio-storyboard-add-shot" disabled={rows.length >= 100} title={rows.length >= 100 ? '最多支持 100 个镜头' : undefined} onClick={onAdd}><PlusOutlined />{rows.length >= 100 ? '已达 100 个镜头上限' : '新增镜头'}</button></div>
+  const translate = useTranslation()
+  return <div className="studio-storyboard-shot-table"><div className="studio-storyboard-shot-table__scroll"><div className="studio-storyboard-shot-table__head">{[translate('components.studio.composer.studio.storyboard.script.workflow.modal.c99a548e'), translate('components.studio.composer.studio.storyboard.script.workflow.modal.89508d9b'), translate('components.studio.composer.studio.storyboard.script.workflow.modal.3ac54de1'), translate('components.studio.composer.studio.storyboard.script.workflow.modal.d56da378'), translate('components.studio.composer.studio.storyboard.script.workflow.modal.6d44bc4a'), translate('components.studio.composer.studio.storyboard.script.workflow.modal.8fdb4f5b'), translate('components.studio.composer.studio.storyboard.script.workflow.modal.a32233bb'), translate('components.studio.composer.studio.storyboard.script.workflow.modal.6e0af0ad'), translate('components.studio.composer.studio.storyboard.script.workflow.modal.bde9d36c'), translate('components.studio.composer.studio.storyboard.script.workflow.modal.a96c09ca')].map((item) => <span key={item}>{item}</span>)}</div>{rows.map((row, index) => <div key={row.id} className="studio-storyboard-shot-table__row" style={{ background: row.rowColor || undefined }}><span>{index + 1}</span><DurationCell key={`${row.id}:${row.duration}`} value={row.duration} onSave={(duration) => onPatch(row.id, { duration })} /><Cell value={row.description} onClick={() => onOpenText(row.id, 'description', translate('components.studio.composer.studio.storyboard.script.workflow.modal.937fd3eb', { p0: index + 1 }))} /><Select variant="borderless" value={row.shotSize || undefined} placeholder="+" options={shotSizeOptions} onChange={(value) => onPatch(row.id, { shotSize: value })} /><Cell value={row.lighting} onClick={() => onOpenText(row.id, 'lighting', translate('components.studio.composer.studio.storyboard.script.workflow.modal.ac12caad', { p0: index + 1 }))} /><Cell value={dialogueSummary(row, translate)} onClick={() => onOpenDialogue(row.id)} /><Cell value={row.soundEffect} onClick={() => onOpenText(row.id, 'soundEffect', translate('components.studio.composer.studio.storyboard.script.workflow.modal.ba40628c', { p0: index + 1 }))} /><Cell value={row.cameraMovement} onClick={() => onOpenMovement(row.id)} /><button type="button" className="studio-storyboard-cell-button studio-storyboard-cell-button--prompt" onClick={() => onOpenPrompt(row.id)}>{row.finalPrompt && row.motionPrompt ? translate('components.studio.composer.studio.storyboard.script.workflow.modal.249b18db') : translate('components.studio.composer.studio.storyboard.script.workflow.modal.d029f359')}</button><StudioCanvasPopover trigger="click" placement="bottomRight" arrow={false} content={<RowActions row={row} onPatch={onPatch} onRemove={onRemove} />}><button type="button" className="studio-storyboard-row-menu"><EllipsisOutlined /></button></StudioCanvasPopover></div>)}</div><button type="button" className="studio-storyboard-add-shot" disabled={rows.length >= 100} title={rows.length >= 100 ? translate('components.studio.composer.studio.storyboard.script.workflow.modal.e3f29b19') : undefined} onClick={onAdd}><PlusOutlined />{rows.length >= 100 ? translate('components.studio.composer.studio.storyboard.script.workflow.modal.9b5f4b38') : translate('components.studio.composer.studio.storyboard.script.workflow.modal.c8c174c9')}</button></div>
 }
 
 function DurationCell({ value, onSave }: { value: number; onSave: (value: number) => void }) {
+  useTranslation()
   const clampDuration = (next: number | null) => Math.min(10, Math.max(3, Number(next) || 5))
   return (
     <Space.Compact className="studio-storyboard-duration">
@@ -287,12 +289,25 @@ function DurationCell({ value, onSave }: { value: number; onSave: (value: number
   )
 }
 
-function Cell({ value, onClick }: { value: string; onClick: () => void }) { return <button type="button" className="studio-storyboard-cell-button" title={value} onClick={onClick}>{value || '+'}</button> }
-function RowActions({ row, onPatch, onRemove }: { row: StudioStoryboardTableRow; onPatch: (id: string, patch: Partial<StudioStoryboardTableRow>) => void; onRemove: (id: string) => void }) { return <div className="studio-storyboard-row-actions"><span>请选择颜色</span><div>{STUDIO_STORYBOARD_ROW_COLORS.map((color) => <button key={color || 'none'} type="button" className={row.rowColor === color || (!row.rowColor && !color) ? 'is-active' : ''} style={{ background: color || 'transparent' }} aria-label={color ? `使用配色 ${color}` : '清除配色'} onClick={() => onPatch(row.id, { rowColor: color || undefined })} />)}</div><button type="button" onClick={() => onRemove(row.id)}><DeleteOutlined />删除该行</button></div> }
-
-function AssetStep({ assets, imageNodes, savingAssetNodeId, onOpenPicker, onClear, onJump, onSavePersonal, onDelete }: { assets: StudioStoryboardAssetRef[]; imageNodes: StudioCanvasNode[]; savingAssetNodeId: string | null; onOpenPicker: (kind: StudioStoryboardAssetKind) => void; onClear: (kind: StudioStoryboardAssetKind) => void; onJump: (nodeId: string) => void; onSavePersonal: (node: StudioCanvasNode, kind: StudioStoryboardAssetKind) => void; onDelete: (node: StudioCanvasNode) => void }) {
-  return <div className="studio-storyboard-assets">{ASSET_SLOTS.map((slot) => { const asset = assets.find((item) => item.kind === slot.kind); const source = asset ? imageNodes.find((item) => item.id === asset.nodeId) : undefined; return <section key={slot.kind}><header><strong>{slot.label}</strong><span>{slot.hint}</span></header>{asset && source ? <div className="studio-storyboard-asset-card"><img src={asset.imageUrl} alt={asset.title} /><span>{asset.title}</span><StudioCanvasPopover trigger="click" placement="bottomRight" arrow={false} content={<div className="studio-storyboard-asset-actions"><button type="button" onClick={() => openImagePreviewModal({ url: asset.imageUrl, title: asset.title })}><EyeOutlined />预览</button><button type="button" onClick={() => onOpenPicker(slot.kind)}><SwapOutlined />替换图片</button><button type="button" onClick={() => onJump(source.id)}>跳转至节点</button><button type="button" onClick={() => onClear(slot.kind)}>清除图片</button><button type="button" disabled={savingAssetNodeId === source.id} onClick={() => onSavePersonal(source, slot.kind)}>{savingAssetNodeId === source.id ? <LoadingOutlined /> : <SaveOutlined />}保存到个人资产</button><button type="button" className="is-danger" onClick={() => onDelete(source)}><DeleteOutlined />删除</button></div>}><button type="button" className="studio-storyboard-asset-card__menu"><EllipsisOutlined /></button></StudioCanvasPopover></div> : <button type="button" className="studio-storyboard-asset-empty" onClick={() => onOpenPicker(slot.kind)}><PlusOutlined /><span>从当前画布选择{slot.label}图片</span></button>}</section> })}</div>
+function Cell({ value, onClick }: { value: string; onClick: () => void }) {
+  useTranslation()
+  return <button type="button" className="studio-storyboard-cell-button" title={value} onClick={onClick}>{value || '+'}</button>
+}
+function RowActions({ row, onPatch, onRemove }: { row: StudioStoryboardTableRow; onPatch: (id: string, patch: Partial<StudioStoryboardTableRow>) => void; onRemove: (id: string) => void }) {
+  const translate = useTranslation()
+  return <div className="studio-storyboard-row-actions"><span>{translate('components.studio.composer.studio.storyboard.script.workflow.modal.f476c497')}</span><div>{STUDIO_STORYBOARD_ROW_COLORS.map((color) => <button key={color || 'none'} type="button" className={row.rowColor === color || (!row.rowColor && !color) ? 'is-active' : ''} style={{ background: color || 'transparent' }} aria-label={color ? translate('components.studio.composer.studio.storyboard.script.workflow.modal.3baa7b44', { p0: (color) ?? '' }) : translate('components.studio.composer.studio.storyboard.script.workflow.modal.59a1c2de')} onClick={() => onPatch(row.id, { rowColor: color || undefined })} />)}</div><button type="button" onClick={() => onRemove(row.id)}><DeleteOutlined />{translate('components.studio.composer.studio.storyboard.script.workflow.modal.9c197ff6')}</button></div>
 }
 
-function SynthesisStep({ rows, promptMode, smartDisabledReason, synthesizing, streamPreview, onMode, onOpenPrompt, onSynthesize, onStop }: { rows: StudioStoryboardTableRow[]; promptMode: 'smart' | 'balanced'; smartDisabledReason: string | null; synthesizing: boolean; streamPreview: string; onMode: (mode: 'smart' | 'balanced') => void; onOpenPrompt: (id: string) => void; onSynthesize: () => void; onStop: () => void }) { const disabled = promptMode === 'smart' && Boolean(smartDisabledReason); return <div className="studio-storyboard-synthesis"><div className="studio-storyboard-synthesis__toolbar"><StudioStoryboardPromptMode value={promptMode} disabled={synthesizing} onChange={onMode} />{synthesizing ? <Button danger onClick={onStop}>停止生成</Button> : <Button type="primary" title={disabled ? smartDisabledReason || undefined : undefined} disabled={disabled} onClick={onSynthesize}><ThunderboltOutlined />一键合成提示词</Button>}</div>{disabled ? <p className="studio-storyboard-synthesis__warning">{smartDisabledReason}</p> : null}{synthesizing ? <StudioStoryboardStream content={streamPreview} /> : null}<div className="studio-storyboard-synthesis__list">{rows.map((row, index) => <button key={row.id} type="button" disabled={synthesizing} onClick={() => onOpenPrompt(row.id)}><i>{index + 1}</i><span><strong>{row.shot} · {row.duration}s</strong><small>{row.description || '尚未填写画面描述'}</small></span><em className={row.finalPrompt && row.motionPrompt ? 'is-complete' : ''}>{row.finalPrompt && row.motionPrompt ? '查看提示词' : '待合成'}</em></button>)}</div></div> }
-function dialogueSummary(row: StudioStoryboardTableRow): string { return row.dialogue.filter((item) => item.content.trim()).map((item) => item.kind === 'narration' ? `[旁白]${item.content}` : `${item.speaker || '未绑定'}：${item.content}`).join('\n') }
+function AssetStep({ assets, imageNodes, savingAssetNodeId, onOpenPicker, onClear, onJump, onSavePersonal, onDelete }: { assets: StudioStoryboardAssetRef[]; imageNodes: StudioCanvasNode[]; savingAssetNodeId: string | null; onOpenPicker: (kind: StudioStoryboardAssetKind) => void; onClear: (kind: StudioStoryboardAssetKind) => void; onJump: (nodeId: string) => void; onSavePersonal: (node: StudioCanvasNode, kind: StudioStoryboardAssetKind) => void; onDelete: (node: StudioCanvasNode) => void }) {
+  const translate = useTranslation()
+  return <div className="studio-storyboard-assets">{ASSET_SLOTS.map((slot) => { const asset = assets.find((item) => item.kind === slot.kind); const source = asset ? imageNodes.find((item) => item.id === asset.nodeId) : undefined; const label = translate(slot.labelKey); return <section key={slot.kind}><header><strong>{label}</strong><span>{translate(slot.hintKey)}</span></header>{asset && source ? <div className="studio-storyboard-asset-card"><img src={asset.imageUrl} alt={asset.title} /><span>{asset.title}</span><StudioCanvasPopover trigger="click" placement="bottomRight" arrow={false} content={<div className="studio-storyboard-asset-actions"><button type="button" onClick={() => openImagePreviewModal({ url: asset.imageUrl, title: asset.title })}><EyeOutlined />{translate('components.studio.composer.studio.storyboard.script.workflow.modal.16a0a9b0')}</button><button type="button" onClick={() => onOpenPicker(slot.kind)}><SwapOutlined />{translate('components.studio.composer.studio.storyboard.script.workflow.modal.df7bd708')}</button><button type="button" onClick={() => onJump(source.id)}>{translate('components.studio.composer.studio.storyboard.script.workflow.modal.bbf02f13')}</button><button type="button" onClick={() => onClear(slot.kind)}>{translate('components.studio.composer.studio.storyboard.script.workflow.modal.9455e6c2')}</button><button type="button" disabled={savingAssetNodeId === source.id} onClick={() => onSavePersonal(source, slot.kind)}>{savingAssetNodeId === source.id ? <LoadingOutlined /> : <SaveOutlined />}{translate('components.studio.composer.studio.storyboard.script.workflow.modal.c448301c', { p0: label })}</button><button type="button" className="is-danger" onClick={() => onDelete(source)}><DeleteOutlined />{translate('components.studio.composer.studio.storyboard.script.workflow.modal.274c0925')}</button></div>}><button type="button" className="studio-storyboard-asset-card__menu"><EllipsisOutlined /></button></StudioCanvasPopover></div> : <button type="button" className="studio-storyboard-asset-empty" onClick={() => onOpenPicker(slot.kind)}><PlusOutlined /><span>{translate('components.studio.composer.studio.storyboard.script.workflow.modal.4e5ab6e9', { p0: label })}</span></button>}</section> })}</div>
+}
+
+function SynthesisStep({ rows, promptMode, smartDisabledReason, synthesizing, streamPreview, onMode, onOpenPrompt, onSynthesize, onStop }: { rows: StudioStoryboardTableRow[]; promptMode: 'smart' | 'balanced'; smartDisabledReason: string | null; synthesizing: boolean; streamPreview: string; onMode: (mode: 'smart' | 'balanced') => void; onOpenPrompt: (id: string) => void; onSynthesize: () => void; onStop: () => void }) {
+  const translate = useTranslation()
+  const disabled = promptMode === 'smart' && Boolean(smartDisabledReason)
+  return <div className="studio-storyboard-synthesis"><div className="studio-storyboard-synthesis__toolbar"><StudioStoryboardPromptMode value={promptMode} disabled={synthesizing} onChange={onMode} />{synthesizing ? <Button danger onClick={onStop}>{translate('components.studio.composer.studio.storyboard.script.workflow.modal.803bdf43')}</Button> : <Button type="primary" title={disabled ? smartDisabledReason || undefined : undefined} disabled={disabled} onClick={onSynthesize}><ThunderboltOutlined />{translate('components.studio.composer.studio.storyboard.script.workflow.modal.e18ef5bd')}</Button>}</div>{disabled ? <p className="studio-storyboard-synthesis__warning">{smartDisabledReason}</p> : null}{synthesizing ? <StudioStoryboardStream content={streamPreview} /> : null}<div className="studio-storyboard-synthesis__list">{rows.map((row, index) => <button key={row.id} type="button" disabled={synthesizing} onClick={() => onOpenPrompt(row.id)}><i>{index + 1}</i><span><strong>{row.shot} · {row.duration}s</strong><small>{row.description || translate('components.studio.composer.studio.storyboard.script.workflow.modal.981cb23e')}</small></span><em className={row.finalPrompt && row.motionPrompt ? 'is-complete' : ''}>{row.finalPrompt && row.motionPrompt ? translate('components.studio.composer.studio.storyboard.script.workflow.modal.249b18db') : translate('components.studio.composer.studio.storyboard.script.workflow.modal.2e4c6a5a')}</em></button>)}</div></div>
+}
+function dialogueSummary(row: StudioStoryboardTableRow, translate: ReturnType<typeof useTranslation>): string {
+  return row.dialogue.filter((item) => item.content.trim()).map((item) => item.kind === 'narration' ? translate('components.studio.composer.studio.storyboard.script.workflow.modal.8fc8a04b', { p0: item.content ?? '' }) : translate('components.studio.composer.studio.storyboard.script.workflow.modal.376c2438', { p0: (item.speaker || translate('components.studio.composer.studio.storyboard.script.workflow.modal.424c3afa')) ?? '', p1: (item.content) ?? '' })).join('\n')
+}

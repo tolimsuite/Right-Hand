@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useMemo, useState } from 'react'
 import type {
   UserSkillInputValue,
@@ -38,6 +39,7 @@ export default function StoryScriptAgentInputRequestCard({
   disabled = false,
   onSubmit
 }: Props) {
+  const translate = useTranslation()
   const lockedAnswers = savedResponse?.answers ?? []
   const [values, setValues] = useState<Record<string, AnswerValue | undefined>>(() => {
     const savedByQuestion = new Map(lockedAnswers.map((answer) => [answer.questionId, answer.value]))
@@ -91,7 +93,7 @@ export default function StoryScriptAgentInputRequestCard({
   async function submit() {
     if (disabled || submitted || submitting) return
     if (missingRequired.length) {
-      setValidationMessage(`请先完成：${missingRequired.map((question) => question.question).join('、')}`)
+      setValidationMessage(translate('components.steps.story.script.agent.story.script.agent.input.request.card.3e19bf88', { p0: (missingRequired.map((question) => question.question).join('、')) ?? '' }))
       return
     }
     const answers = inputRequest.questions.flatMap<UserSkillInputAnswer>((question) => {
@@ -102,12 +104,12 @@ export default function StoryScriptAgentInputRequestCard({
     setSubmitting(true)
     try {
       if (!await onSubmit(inputRequest, answers)) {
-        setValidationMessage('提交失败，请检查后重试')
+        setValidationMessage(translate('components.steps.story.script.agent.story.script.agent.input.request.card.60d05b68'))
         return
       }
       setSubmitted(true)
     } catch {
-      setValidationMessage('提交失败，请稍后重试')
+      setValidationMessage(translate('components.steps.story.script.agent.story.script.agent.input.request.card.52886995'))
     } finally {
       setSubmitting(false)
     }
@@ -116,13 +118,12 @@ export default function StoryScriptAgentInputRequestCard({
   return (
     <article className={`story-agent-clarification story-agent-input-request${submitted ? ' is-answered' : ''}`}>
       <header>
-        <span>{submitted ? '信息已提交' : inputRequest.title || '确认创作方向'}</span>
-        <small>第 {inputRequest.round} 轮</small>
+        <span>{submitted ? translate('components.steps.story.script.agent.story.script.agent.input.request.card.ed74abd8') : inputRequest.title || translate('components.steps.story.script.agent.story.script.agent.input.request.card.635e65a2')}</span>
+        <small>{translate('components.steps.story.script.agent.story.script.agent.input.request.card.7bc3009c', { p0: (inputRequest.round) ?? '' })}</small>
       </header>
       {inputRequest.assumptions.length ? (
         <p className="story-agent-input-request__assumption">
-          其余信息将按以下理解继续：{inputRequest.assumptions.join('；')}
-        </p>
+          {translate('components.steps.story.script.agent.story.script.agent.input.request.card.85ee5e72', { p0: (inputRequest.assumptions.join('；')) ?? '' })}</p>
       ) : null}
       <div className="story-agent-input-request__questions">
         {inputRequest.questions.map((question, index) => {
@@ -132,7 +133,7 @@ export default function StoryScriptAgentInputRequestCard({
             <section key={question.id} className="story-agent-input-request__question">
               <div className="story-agent-input-request__question-title">
                 <strong>{index + 1}. {question.question}</strong>
-                <span>{question.required ? '必填' : '可选'}</span>
+                <span>{question.required ? translate('components.steps.story.script.agent.story.script.agent.input.request.card.ee468a13') : translate('components.steps.story.script.agent.story.script.agent.input.request.card.ddc9e79d')}</span>
               </div>
               {question.reason ? <p>{question.reason}</p> : null}
               {question.options.length ? (
@@ -153,7 +154,7 @@ export default function StoryScriptAgentInputRequestCard({
                       >
                         {option.label}
                         {question.recommendedValue != null
-                          && String(question.recommendedValue) === String(option.value) ? ' · 推荐' : ''}
+                          && String(question.recommendedValue) === String(option.value) ? translate('components.steps.story.script.agent.story.script.agent.input.request.card.f7e59b62') : ''}
                       </button>
                     )
                   })}
@@ -161,7 +162,7 @@ export default function StoryScriptAgentInputRequestCard({
               ) : null}
               {question.allowCustom || question.inputType === 'number' || question.inputType === 'text' ? (
                 <div className="story-agent-clarification__custom">
-                  <label htmlFor={`skill-input-${inputRequest.requestId}-${question.id}`}>自定义</label>
+                  <label htmlFor={`skill-input-${inputRequest.requestId}-${question.id}`}>{translate('components.steps.story.script.agent.story.script.agent.input.request.card.4547aaf5')}</label>
                   <div className="story-agent-clarification__custom-input-wrap">
                     {question.inputType === 'textarea' ? (
                       <textarea
@@ -199,8 +200,7 @@ export default function StoryScriptAgentInputRequestCard({
                   disabled={disabled || answersLocked || submitted || submitting}
                   onClick={() => setValue(question, USER_SKILL_AI_DECIDE_VALUE)}
                 >
-                  交给 AI 决定
-                </button>
+                  {translate('components.steps.story.script.agent.story.script.agent.input.request.card.79dcb355')}</button>
               ) : null}
             </section>
           )
@@ -209,7 +209,7 @@ export default function StoryScriptAgentInputRequestCard({
       {!submitted ? (
         <footer className="story-agent-input-request__actions">
           {inputRequest.questions.some((question) => question.allowAiDecide) ? (
-            <button type="button" disabled={disabled || answersLocked || submitting} onClick={useAiDefaults}>采用推荐 / AI 决定</button>
+            <button type="button" disabled={disabled || answersLocked || submitting} onClick={useAiDefaults}>{translate('components.steps.story.script.agent.story.script.agent.input.request.card.a09b4c0b')}</button>
           ) : null}
           <button
             type="button"
@@ -217,7 +217,7 @@ export default function StoryScriptAgentInputRequestCard({
             disabled={disabled || submitting}
             onClick={() => void submit()}
           >
-            {submitting ? '提交中…' : answersLocked ? '重试上次提交' : '提交并继续'}
+            {submitting ? translate('components.steps.story.script.agent.story.script.agent.input.request.card.80b0c975') : answersLocked ? translate('components.steps.story.script.agent.story.script.agent.input.request.card.19d17e2a') : translate('components.steps.story.script.agent.story.script.agent.input.request.card.c5b03ecf')}
           </button>
         </footer>
       ) : null}

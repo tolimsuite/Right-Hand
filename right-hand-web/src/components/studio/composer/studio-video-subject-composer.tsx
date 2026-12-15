@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { UserOutlined } from '@ant-design/icons'
 import { useEffect, useState } from 'react'
 import type { CanvasNode as StudioCanvasNode } from "@/types"
@@ -18,6 +19,7 @@ import { canvasResourceMatchesNodeMedia } from '@/utils/canvas/canvas-current-re
 import "@/components/canvas/node/video/video-subject-styles"
 
 export function StudioVideoSubjectComposer({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const funcCode = node.data.videoSubjectEdit?.mode === 'matting'
     ? 'video_portrait_segmentation' : 'canvas.video.subject_edit'
@@ -58,13 +60,13 @@ export function StudioVideoSubjectComposer({ node }: { node: StudioCanvasNode })
   const definition = SUBJECT_MODES[edit.mode]
   const problem = subjectEditProblem(edit)
   const busy = operation.busy || node.data.status === 'generating' || node.data.status === 'queued'
-  return <StudioComposerFrame node={node} allowEmptySubmit placeholder="在操作语句后补充画面要求（可选）"
+  return <StudioComposerFrame node={node} allowEmptySubmit placeholder={translate('components.studio.composer.studio.video.subject.composer.f52ab716')}
     quoteOverride={toolQuote} onPromptDraftChange={(value) => setQuoteDraft({ nodeId: node.id, source: node.data.prompt, value })}
     pricingModel={canvasRuntime ? resolveStudioComposerModelFromNode(pool.models, node) : undefined}
     pricingLoading={Boolean(canvasRuntime && pool.loading)}
-    submitDisabledReason={busy ? '正在处理视频' : pool.loading ? '正在读取视频模型'
-      : !sourceSnapshot ? '源视频已变化或尚未加载，请确认原片后重新标记主体'
-        : pool.error || problem || (canvasRuntime && !pool.models.some(model => model.modelCode === node.data.model) ? '请选择当前业务可用的视频模型' : '')}
+    submitDisabledReason={busy ? translate('components.studio.composer.studio.video.subject.composer.c17729fa') : pool.loading ? translate('components.studio.composer.studio.video.subject.composer.b475b5f0')
+      : !sourceSnapshot ? translate('components.studio.composer.studio.video.subject.composer.f4f0d118')
+        : pool.error || problem || (canvasRuntime && !pool.models.some(model => model.modelCode === node.data.model) ? translate('components.studio.composer.studio.video.subject.composer.452aa453') : '')}
     onSubmit={sourceSnapshot ? (prompt) => operation.run({ source: sourceSnapshot, targetNodeId: node.id, operation: definition.operation,
       label: definition.label, modelCode: node.data.model, clipRange: edit.range, subjectEdits: edit.marks,
       prompt: subjectEditRequestPrompt(edit, prompt) }) : undefined}

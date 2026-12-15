@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useImperativeHandle, useRef, useState, type ComponentProps, type Ref } from 'react'
 import { message } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -24,6 +25,7 @@ export function StudioCanvasAssistantAttachmentPicker({ disabled, onAdd, current
   onOpenDocuments?: () => void
   ref?: Ref<StudioCanvasAssistantAttachmentPickerHandle>
 }) {
+  const translate = useTranslation()
   const input = useRef<HTMLInputElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [libraryOpen, setLibraryOpen] = useState(false)
@@ -31,25 +33,25 @@ export function StudioCanvasAssistantAttachmentPicker({ disabled, onAdd, current
   const library = () => { if (!disabled) setLibraryOpen(true) }
   const documents = () => {
     if (disabled) return
-    if (!onOpenDocuments) { void message.warning('当前服务尚未开放原文文档导入'); return }
+    if (!onOpenDocuments) { void message.warning(translate('components.studio.shell.studio.canvas.assistant.attachment.picker.c86f4ee8')); return }
     setMenuOpen(false); setLibraryOpen(false); onOpenDocuments()
   }
   const add = async (items: CanvasAssistantAttachment[]) => {
     if (disabled || !items.length) return false
     try { return await onAdd(items) }
-    catch (cause) { void message.error(apiErrorMessage(cause, '素材导入失败')); return false }
+    catch (cause) { void message.error(apiErrorMessage(cause, translate('components.studio.shell.studio.canvas.assistant.attachment.picker.9cbd4efa'))); return false }
   }
   useImperativeHandle(ref, () => ({ openLocal: local, openLibrary: library, openDocuments: documents }))
   return <>
-    <input ref={input} type="file" multiple accept=".txt,.md,.docx,.pdf,image/*,video/*" className="sr-only" aria-label="上传文本图片或视频" disabled={disabled} onChange={event => {
+    <input ref={input} type="file" multiple accept=".txt,.md,.docx,.pdf,image/*,video/*" className="sr-only" aria-label={translate('components.studio.shell.studio.canvas.assistant.attachment.picker.010e5e1a')} disabled={disabled} onChange={event => {
       const files = Array.from(event.target.files || []); event.target.value = ''
       void add(files)
     }} />
-    <StudioCanvasDropdownPopover open={menuOpen} onOpenChange={setMenuOpen} placement="topLeft" ariaLabel="添加素材" getPopupContainer={getStudioComposerPopupContainer} items={[
-      { key: 'local', label: '本地上传', icon: <StudioIconGlyph name="upload" /> }, { key: 'library', label: '素材库添加', icon: <StudioIconGlyph name="library" /> },
-      ...(onOpenDocuments ? [{ key: 'document', label: '导入原文文档', icon: <StudioIconGlyph name="outline" /> }] : [])
+    <StudioCanvasDropdownPopover open={menuOpen} onOpenChange={setMenuOpen} placement="topLeft" ariaLabel={translate('components.studio.shell.studio.canvas.assistant.attachment.picker.c9ce48de')} getPopupContainer={getStudioComposerPopupContainer} items={[
+      { key: 'local', label: translate('components.studio.shell.studio.canvas.assistant.attachment.picker.d4c70a95'), icon: <StudioIconGlyph name="upload" /> }, { key: 'library', label: translate('components.studio.shell.studio.canvas.assistant.attachment.picker.75f89ad6'), icon: <StudioIconGlyph name="library" /> },
+      ...(onOpenDocuments ? [{ key: 'document', label: translate('components.studio.shell.studio.canvas.assistant.attachment.picker.fdab75b3'), icon: <StudioIconGlyph name="outline" /> }] : [])
     ]} onSelect={key => { if (key === 'local') local(); else if (key === 'document') documents(); else if (key === 'library') library() }}
-      trigger={<StudioCanvasTooltip title={disabled ? '当前不可添加素材' : '添加素材'}><button type="button" className="canvas-agent-attachment-trigger" aria-label="添加素材" aria-haspopup="menu" aria-expanded={menuOpen} disabled={disabled}><PlusOutlined /></button></StudioCanvasTooltip>} />
-    <ImportScriptModal key={currentAssets.projectId} open={libraryOpen} title="添加素材" multiple acceptAssetType="mixed" currentProjectAssets={currentAssets} onOpenChange={setLibraryOpen} onLocalFileSelect={local} onImportMultiple={add} />
+      trigger={<StudioCanvasTooltip title={disabled ? translate('components.studio.shell.studio.canvas.assistant.attachment.picker.411b556b') : translate('components.studio.shell.studio.canvas.assistant.attachment.picker.c9ce48de')}><button type="button" className="canvas-agent-attachment-trigger" aria-label={translate('components.studio.shell.studio.canvas.assistant.attachment.picker.c9ce48de')} aria-haspopup="menu" aria-expanded={menuOpen} disabled={disabled}><PlusOutlined /></button></StudioCanvasTooltip>} />
+    <ImportScriptModal key={currentAssets.projectId} open={libraryOpen} title={translate('components.studio.shell.studio.canvas.assistant.attachment.picker.c9ce48de')} multiple acceptAssetType="mixed" currentProjectAssets={currentAssets} onOpenChange={setLibraryOpen} onLocalFileSelect={local} onImportMultiple={add} />
   </>
 }

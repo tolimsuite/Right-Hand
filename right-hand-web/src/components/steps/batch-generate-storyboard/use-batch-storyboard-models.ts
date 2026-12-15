@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { message } from 'antd'
 import type { ModelOption } from '@/types/model-agent-options'
@@ -44,6 +45,7 @@ export function useBatchStoryboardModels(options: {
   projectCreationMode: string
   routeRef: RefObject<RouteLikeLocation>
 }) {
+  const translate = useTranslation()
   const { projectCreationMode, routeRef } = options
 
   const videoModelLoadGenRef = useRef(0)
@@ -192,7 +194,7 @@ export function useBatchStoryboardModels(options: {
       setAgent(nextAgent)
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '加载智能体列表失败')
+      message.error(err?.msg || err?.message || translate('components.steps.batch.generate.storyboard.use.batch.storyboard.models.b84604b6'))
       setAgentOptions([])
       agentRef.current = ''
       setAgent('')
@@ -219,7 +221,7 @@ export function useBatchStoryboardModels(options: {
     }
     setModelOptions(
       list.map((item) => ({
-        label: item.modelName || item.modelCode || '未命名模型',
+        label: item.modelName || item.modelCode || translate('components.steps.batch.generate.storyboard.use.batch.storyboard.models.8e2fa3fb'),
         value: String(item.modelCode || item.id)
       }))
     )
@@ -283,7 +285,7 @@ export function useBatchStoryboardModels(options: {
     } catch (e: unknown) {
       if (gen !== videoModelLoadGenRef.current) return
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '加载视频模型失败')
+      message.error(err?.msg || err?.message || translate('components.steps.batch.generate.storyboard.use.batch.storyboard.models.802cbecf'))
       setVideoRawModelList([])
       setVideoModelOptions([])
     } finally {

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Button } from 'antd'
 import {
   UploadOutlined,
@@ -25,24 +26,25 @@ import type { VideoModalCtx } from './types'
 const deleteIcon = assetUrl(deleteIconRaw)
 
 export function VideoHistoryPanel({ ctx }: { ctx: VideoModalCtx }) {
+  const translate = useTranslation()
   const videos = ctx.currentSceneVideos()
   const selectedVideoIdx = ctx.selectedVideoIdx.value
 
   return (
     <aside className="stage-history-panel">
-      <h4 className="panel-title">生成记录</h4>
+      <h4 className="panel-title">{translate('components.steps.edit.storyboard.video.video.stage.panels.170e4628')}</h4>
       <div className="history-list">
         {videos.length === 0 ? (
-          <div className="history-empty-msg">暂无生成记录</div>
+          <div className="history-empty-msg">{translate('components.steps.edit.storyboard.video.video.stage.panels.97703ac3')}</div>
         ) : (
           videos.map((v: any, idx: number) => (
             <HistoryRecordWrap
               key={v.id || idx}
               showSetMain={ctx.canSetMainFromHistory(idx)}
               isMain={ctx.isHistoryVideoMain(idx)}
-              setMainLabel="选为分镜视频"
-              selectedMainLabel="已设置主视频"
-              unsetMainLabel="取消主视频"
+              setMainLabel={translate('components.steps.edit.storyboard.video.video.stage.panels.30050b31')}
+              selectedMainLabel={translate('components.steps.edit.storyboard.video.video.stage.panels.0e0a96d5')}
+              unsetMainLabel={translate('components.steps.edit.storyboard.video.video.stage.panels.eb3e89d9')}
               setMainLoading={ctx.isSettingFinalVideo.value}
               onSetMain={() => void ctx.handleSetMainFromHistory(idx)}
               onUnsetMain={() => void ctx.unsetAsStoryboardVideo(idx)}
@@ -76,7 +78,7 @@ export function VideoHistoryPanel({ ctx }: { ctx: VideoModalCtx }) {
                     fallbackGated={selectedVideoIdx !== idx}
                   />
                 ) : !ctx.isHistoryVideoItemGenerating(idx) ? (
-                  <div className="history-empty">空</div>
+                  <div className="history-empty">{translate('components.steps.edit.storyboard.video.video.stage.panels.c5713785')}</div>
                 ) : null}
                 {ctx.isHistoryVideoItemGenerating(idx) ? (
                   <div className="history-generating-mask" role="status" aria-live="polite">
@@ -100,7 +102,7 @@ export function VideoHistoryPanel({ ctx }: { ctx: VideoModalCtx }) {
                       ctx.handleDeleteVideo(idx)
                     }}
                   >
-                    <img src={deleteIcon} alt="删除" />
+                    <img src={deleteIcon} alt={translate('components.steps.edit.storyboard.video.video.stage.panels.274c0925')} />
                   </div>
                 ) : null}
               </button>
@@ -110,10 +112,10 @@ export function VideoHistoryPanel({ ctx }: { ctx: VideoModalCtx }) {
       </div>
       <div className="history-actions">
         <Button block onClick={ctx.handleUploadLocalVideo} icon={<UploadOutlined />}>
-          <EllipsisTooltip title="本地上传视频" />
+          <EllipsisTooltip title={translate('components.steps.edit.storyboard.video.video.stage.panels.236c1b0b')} />
         </Button>
         <Button block onClick={ctx.handleOpenVideoLibrary} icon={<FolderOutlined />}>
-          <EllipsisTooltip title="资源库导入视频" />
+          <EllipsisTooltip title={translate('components.steps.edit.storyboard.video.video.stage.panels.9035d418')} />
         </Button>
       </div>
     </aside>
@@ -131,6 +133,7 @@ function VideoCanvasCard({
   idx: number
   cardView: boolean
 }) {
+  const translate = useTranslation()
   const generating = ctx.isVideoCanvasItemGenerating(idx)
   return (
     <div
@@ -170,7 +173,7 @@ function VideoCanvasCard({
         ) : !generating ? (
           <div className="video-placeholder">
             <VideoCameraOutlined />
-            <span>未设置分镜视频</span>
+            <span>{translate('components.steps.edit.storyboard.video.video.stage.panels.53819b1a')}</span>
           </div>
         ) : (
           <div className="video-placeholder video-placeholder--blank" />
@@ -187,8 +190,8 @@ function VideoCanvasCard({
           <button
             type="button"
             className="dubbing-video-play-btn"
-            title="播放视频"
-            aria-label="播放视频"
+            title={translate('components.steps.edit.storyboard.video.video.stage.panels.c5c8eda8')}
+            aria-label={translate('components.steps.edit.storyboard.video.video.stage.panels.c5c8eda8')}
             onClick={(e) => {
               e.stopPropagation()
               void ctx.toggleVideoPreviewPlayback(idx)
@@ -234,8 +237,7 @@ function VideoCanvasCard({
               onClick={() => void ctx.setAsStoryboardVideo(idx)}
             >
               <CheckOutlined className="mr-1" />
-              设置为分镜视频
-            </Button>
+              {translate('components.steps.edit.storyboard.video.video.stage.panels.a6cefc9f')}</Button>
           ) : (
             <Button
               size="small"
@@ -245,8 +247,7 @@ function VideoCanvasCard({
               onClick={() => void ctx.unsetAsStoryboardVideo(idx)}
             >
               <CheckCircleFilled className="mr-1" />
-              取消设置
-            </Button>
+              {translate('components.steps.edit.storyboard.video.video.stage.panels.a56b8c56')}</Button>
           )}
         </div>
       ) : null}
@@ -255,6 +256,7 @@ function VideoCanvasCard({
 }
 
 export function VideoStageSkeleton() {
+  useTranslation()
   return (
     <div className="panel-skeleton right-panel-skeleton">
       <div className="skeleton-stage-layout">
@@ -299,6 +301,7 @@ export function VideoStageSkeleton() {
 }
 
 export function VideoCanvasSection({ ctx }: { ctx: VideoModalCtx }) {
+  const translate = useTranslation()
   const videos = ctx.currentSceneVideos()
   const viewMode = ctx.viewMode.value
 
@@ -311,20 +314,18 @@ export function VideoCanvasSection({ ctx }: { ctx: VideoModalCtx }) {
             onClick={() => ctx.viewMode.set('list')}
           >
             <UnorderedListOutlined className="view-btn-icon" />
-            列表
-          </button>
+            {translate('components.steps.edit.storyboard.video.video.stage.panels.91b9b0ca')}</button>
           <button
             className={`view-btn${viewMode === 'card' ? ' active' : ''}`}
             onClick={() => ctx.viewMode.set('card')}
           >
             <AppstoreOutlined className="view-btn-icon" />
-            卡片
-          </button>
+            {translate('components.steps.edit.storyboard.video.video.stage.panels.7d61d724')}</button>
         </div>
       </div>
       <div ref={ctx.videoCanvasBodyRef} className="video-canvas-body video-canvas-body--enhance-wrap">
         {videos.length === 0 && !ctx.isSceneVideoGenerating(ctx.currentSceneIndex.value) ? (
-          <div className="canvas-empty video-canvas-empty">还没有内容,先去右侧配置并生成吧</div>
+          <div className="canvas-empty video-canvas-empty">{translate('components.steps.edit.storyboard.video.video.stage.panels.f9d9d738')}</div>
         ) : viewMode === 'list' ? (
           <div className="videos-list videos-list--in-canvas">
             {videos.map((v: any, idx: number) => (

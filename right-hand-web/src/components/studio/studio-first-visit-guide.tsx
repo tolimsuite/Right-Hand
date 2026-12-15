@@ -1,13 +1,14 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { Button } from 'antd'
 import { useLocalOnboardingOnce } from '@/hooks/use-local-onboarding-once'
 
 const FREE_STEPS = [
-  { target: '[data-guide="planning"]', title: '从左下角打开开始面板', text: '点击画布左下角的导航图标，可让 Agent 搭结构，也能直接添加十类节点。' },
-  { target: '[data-guide="canvas"]', title: '选中节点就近编辑', text: '单选显示 360px 编辑浮层；多选显示批量工具条。' },
-  { target: '[data-guide="liquid-orb"]', title: '从动效球体打开 AI 助手', text: '空画布居中显示；创建节点后停靠右侧，也可拖到任意位置。任务统一放在左侧面板。' }
+  { target: '[data-guide="planning"]', titleKey: 'components.studio.studio.first.visit.guide.ad3fbbf9', textKey: 'components.studio.studio.first.visit.guide.6d31cb1f' },
+  { target: '[data-guide="canvas"]', titleKey: 'components.studio.studio.first.visit.guide.85ea8754', textKey: 'components.studio.studio.first.visit.guide.9e37e9bc' },
+  { target: '[data-guide="liquid-orb"]', titleKey: 'components.studio.studio.first.visit.guide.dbc40575', textKey: 'components.studio.studio.first.visit.guide.13fffa88' }
 ]
 
 type GuideRect = { top: number; right: number; bottom: number; left: number; width: number; height: number }
@@ -27,7 +28,12 @@ function visibleTargetRect(selector: string): GuideRect | null {
 }
 
 export function StudioFirstVisitGuide() {
-  const steps = FREE_STEPS
+  const translate = useTranslation()
+  const steps = FREE_STEPS.map(step => ({
+    target: step.target,
+    title: translate(step.titleKey),
+    text: translate(step.textKey)
+  }))
   const [step, setStep] = useState(-1)
   const [targetRect, setTargetRect] = useState<GuideRect | null>(null)
   const [cardSize, setCardSize] = useState<{ width: number; height: number } | null>(null)
@@ -99,13 +105,13 @@ export function StudioFirstVisitGuide() {
           }} />
         </>
       ) : null}
-      <aside ref={cardRef} style={cardStyle} className="studio-first-guide" role="dialog" aria-label="Studio 首次使用引导">
+      <aside ref={cardRef} style={cardStyle} className="studio-first-guide" role="dialog" aria-label={translate('components.studio.studio.first.visit.guide.8dc53562')}>
         <span>{step + 1} / {steps.length}</span>
         <strong>{item.title}</strong>
         <p>{item.text}</p>
         <div>
-          <Button size="small" type="text" onClick={() => close('skipped')}>跳过</Button>
-          <Button size="small" type="primary" onClick={() => step === steps.length - 1 ? close('completed') : setStep(step + 1)}>{step === steps.length - 1 ? '完成' : '下一步'}</Button>
+          <Button size="small" type="text" onClick={() => close('skipped')}>{translate('components.studio.studio.first.visit.guide.b2669337')}</Button>
+          <Button size="small" type="primary" onClick={() => step === steps.length - 1 ? close('completed') : setStep(step + 1)}>{step === steps.length - 1 ? translate('components.studio.studio.first.visit.guide.cf3ab6ef') : translate('components.studio.studio.first.visit.guide.47f4f00a')}</Button>
         </div>
       </aside>
     </div>

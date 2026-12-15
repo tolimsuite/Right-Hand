@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { message } from 'antd'
 import { StudioCanvasAssistantAttachmentPicker, type StudioCanvasAssistantAttachmentPickerHandle } from './studio-canvas-assistant-attachment-picker'
@@ -13,7 +14,7 @@ import { apiErrorMessage } from "@/utils/api-error"
 import { canvasAssistantAttachmentKind, canvasAssistantLibraryAttachment, type CanvasAssistantAttachment, type CanvasAssistantAttachmentKind } from '@/utils/canvas/canvas-assistant-attachment'
 function plainContent(content: string) {
   const text = /<[a-z][\s\S]*>/i.test(content) ? htmlToPlainPreserveLineBreaks(content) : content
-  if (!text.trim() || text.length > 65536 || new TextEncoder().encode(text).length > 128 * 1024) throw new Error('文本为空或超过节点正文限制，请缩短后导入')
+  if (!text.trim() || text.length > 65536 || new TextEncoder().encode(text).length > 128 * 1024) throw new Error(translateGlobal('components.studio.shell.studio.canvas.assistant.attachments.427340b8'))
   return text
 }
 
@@ -22,6 +23,7 @@ export interface StudioCanvasAssistantAttachmentHandle extends StudioCanvasAssis
 }
 
 export function StudioCanvasAssistantAttachments({ disabled, onReferencesAdded, onOpenDocuments, ref }: { disabled: boolean; onReferencesAdded?: (ids: string[]) => void; onOpenDocuments?: () => void; ref?: Ref<StudioCanvasAssistantAttachmentHandle> }) {
+  const translate = useTranslation()
   const runtime = useCanvasProjectRuntime()
   const nodes = useStudioUiStore(state => state.nodes)
   const scopeKey = useStudioUiStore(state => state.scopeKey)
@@ -30,14 +32,14 @@ export function StudioCanvasAssistantAttachments({ disabled, onReferencesAdded, 
   const inFlight = useRef(false)
   const [busy, setBusy] = useState(false)
   const blocked = disabled || busy || !runtime || !runtime.connected || !runtime.canEdit
-  const projectId = runtime?.project?.projectId || '', projectName = runtime?.project?.projectName || '当前画布'
+  const projectId = runtime?.project?.projectId || '', projectName = runtime?.project?.projectName || translate('components.studio.shell.studio.canvas.assistant.attachments.7b663c4a')
   const workspaceRevision = runtime?.project?.workspace.revision
   const nodeResources = runtime?.nodeResources, getNodeVersion = runtime?.getNodeVersion
   const currentAssets = useMemo(() => ({ projectId, projectName, snapshotSavedAt: savedAt, assets: nodes.filter(node => ['text', 'image', 'video'].includes(node.data.kind) && !node.data.canvasTransient && (getNodeVersion?.(node.id) ?? 0) > 0).filter(node => node.data.kind === 'text' ? !!node.data.documentContent : !!node.data.mediaUrl && (!!nodeResources?.(node.id).length || /^[1-9][0-9]*$/.test(String(node.data.canvasCurrentResultId || '')))).map(node => ({
     id: node.id, canvasNodeId: node.id, canvasObjectVersion: getNodeVersion?.(node.id), canvasWorkspaceRevision: workspaceRevision, name: node.data.title || node.data.label,
     type: node.data.kind === 'text' ? 'text' : node.data.kind, content: node.data.documentContent || '', url: node.data.mediaUrl || '', thumbnail: node.data.mediaUrl || '',
-    categoryCode: node.data.kind.toUpperCase(), categoryName: node.data.kind === 'text' ? '文本' : node.data.kind === 'image' ? '图片' : '视频'
-  })) }), [nodes, savedAt, projectId, projectName, workspaceRevision, nodeResources, getNodeVersion])
+    categoryCode: node.data.kind.toUpperCase(), categoryName: node.data.kind === 'text' ? translate('components.studio.shell.studio.canvas.assistant.attachments.2a405997') : node.data.kind === 'image' ? translate('components.studio.shell.studio.canvas.assistant.attachments.1f7ddfb7') : translate('components.studio.shell.studio.canvas.assistant.attachments.f0387568')
+  })) }), [nodes, savedAt, projectId, projectName, workspaceRevision, nodeResources, getNodeVersion, translate])
 
   const add = async (items: CanvasAssistantAttachment[]) => {
     if (blocked || inFlight.current || !runtime?.project || !items.length) return null
@@ -46,7 +48,7 @@ export function StudioCanvasAssistantAttachments({ disabled, onReferencesAdded, 
       if (item instanceof File) return kind
       if (item.canvasNodeId) {
         const source = useStudioUiStore.getState().nodes.find(node => node.id === item.canvasNodeId)
-        if (!source || runtime.getNodeVersion(source.id) !== item.canvasObjectVersion) throw new Error('画布素材已变化，请重新选择')
+        if (!source || runtime.getNodeVersion(source.id) !== item.canvasObjectVersion) throw new Error(translate('components.studio.shell.studio.canvas.assistant.attachments.ba560ace'))
       } else canvasAssistantLibraryAttachment(item)
       return kind
     })
@@ -63,7 +65,7 @@ export function StudioCanvasAssistantAttachments({ disabled, onReferencesAdded, 
         }
         const kind = kinds[index], localUrl = item instanceof File && kind !== 'text' ? createTrackedObjectUrl(item) : undefined
         try {
-          const title = item instanceof File ? item.name.replace(/\.[^.]+$/, '') : String(item.name || item.title || '导入素材')
+          const title = item instanceof File ? item.name.replace(/\.[^.]+$/, '') : String(item.name || item.title || translate('components.studio.shell.studio.canvas.assistant.attachments.97daf3e0'))
           const nodeId = useStudioUiStore.getState().addNode(kind, undefined, { title, status: 'generating', canvasTransient: true, mediaKind: kind, ...(localUrl ? { mediaUrl: localUrl } : {}) })
           jobs.push({ item, kind, nodeId, localUrl })
           referenceOrder.push(nodeId)
@@ -77,7 +79,7 @@ export function StudioCanvasAssistantAttachments({ disabled, onReferencesAdded, 
           if (!(job.item instanceof File) && job.item.canvasNodeId) {
             const sourceNodeId = job.item.canvasNodeId
             const source = useStudioUiStore.getState().nodes.find(node => node.id === sourceNodeId)
-            if (!source || runtime.getNodeVersion(source.id) !== sourceVersion || (job.kind === 'text' ? source.data.documentContent !== job.item.content : source.data.mediaUrl !== job.item.url)) throw new Error('源素材已变化，请重新选择')
+            if (!source || runtime.getNodeVersion(source.id) !== sourceVersion || (job.kind === 'text' ? source.data.documentContent !== job.item.content : source.data.mediaUrl !== job.item.url)) throw new Error(translate('components.studio.shell.studio.canvas.assistant.attachments.ed0ffa60'))
           }
           if (job.kind === 'text') {
             let content: string
@@ -85,7 +87,7 @@ export function StudioCanvasAssistantAttachments({ disabled, onReferencesAdded, 
             else if (job.item.canvasNodeId || job.item.importSource === 'OFFICIAL_ASSET') content = String(job.item.content || '')
             else {
               const id = String(job.item.raw?.id ?? job.item.id), categoryCode = String(job.item.raw?.categoryCode || job.item.categoryCode || job.item.raw?.assetType || '').trim()
-              if (!categoryCode) throw new Error('素材缺少分类，请重新选择')
+              if (!categoryCode) throw new Error(translate('components.studio.shell.studio.canvas.assistant.attachments.8c19b251'))
               const detail = await userAssetCenterDetail({ categoryCode, id })
               const value = detail.content || {}
               content = String([value.originalText, value.storyScript, value.dialogueText, value.ttsText, value.promptText, value.introduction, value.summary].find(text => typeof text === 'string' && text.trim()) || '')
@@ -97,10 +99,10 @@ export function StudioCanvasAssistantAttachments({ disabled, onReferencesAdded, 
               ...(job.item.canvasNodeId ? { nodeId: String(job.item.canvasNodeId) } : { assetId: String(job.item.raw?.id ?? job.item.id) }), title: String(job.item.name || ''), mediaKind: job.kind,
               ...(job.item.importSource === 'ASSET_CENTER' ? { sourceCategoryCode: String(job.item.raw?.categoryCode || job.item.categoryCode || '').trim() } : {})
             })
-            if (resource.mediaType !== job.kind.toUpperCase()) throw new Error('素材类型与节点不一致')
+            if (resource.mediaType !== job.kind.toUpperCase()) throw new Error(translate('components.studio.shell.studio.canvas.assistant.attachments.25a27d6e'))
             if (!(job.item instanceof File) && job.item.canvasNodeId) {
               const resolvedVersion = runtime.getNodeVersion(job.item.canvasNodeId)
-              if (resolvedVersion === null || resolvedVersion <= 0) throw new Error('源素材已变化，请重新选择')
+              if (resolvedVersion === null || resolvedVersion <= 0) throw new Error(translate('components.studio.shell.studio.canvas.assistant.attachments.ed0ffa60'))
               sourceVersion = resolvedVersion
             }
             patch = { mediaUrl: resource.resourceUrl, mediaKind: job.kind, canvasResourceIds: [String(resource.resourceId)], canvasPrimaryResourceId: String(resource.resourceId) }
@@ -109,25 +111,25 @@ export function StudioCanvasAssistantAttachments({ disabled, onReferencesAdded, 
           if (!(job.item instanceof File) && job.item.canvasNodeId) {
             const sourceNodeId = job.item.canvasNodeId
             const source = useStudioUiStore.getState().nodes.find(node => node.id === sourceNodeId)
-            if (!source || runtime.getNodeVersion(source.id) !== sourceVersion || (job.kind === 'text' ? source.data.documentContent !== job.item.content : source.data.mediaUrl !== job.item.url)) throw new Error('源素材已变化，请重新选择')
+            if (!source || runtime.getNodeVersion(source.id) !== sourceVersion || (job.kind === 'text' ? source.data.documentContent !== job.item.content : source.data.mediaUrl !== job.item.url)) throw new Error(translate('components.studio.shell.studio.canvas.assistant.attachments.ed0ffa60'))
           }
           useStudioUiStore.getState().updateNodeData(job.nodeId, { ...patch, status: 'success', canvasTransient: false, errorMessage: undefined })
           succeeded += 1
         } catch (cause) {
-          if (current(job.nodeId)) useStudioUiStore.getState().updateNodeData(job.nodeId, { status: 'failed', errorMessage: apiErrorMessage(cause, '导入失败，请重新选择素材'), mediaUrl: undefined })
+          if (current(job.nodeId)) useStudioUiStore.getState().updateNodeData(job.nodeId, { status: 'failed', errorMessage: apiErrorMessage(cause, translate('components.studio.shell.studio.canvas.assistant.attachments.ad4e724f')), mediaUrl: undefined })
         } finally { revokeObjectUrl(job.localUrl) }
       }
       if (useStudioUiStore.getState().scopeKey !== expectedScope) return null
       if (succeeded) {
         try { await runtime.saveNow() }
-        catch (cause) { void message.error('素材已导入，画布保存未完成：' + apiErrorMessage(cause)); return null }
+        catch (cause) { void message.error(translate('components.studio.shell.studio.canvas.assistant.attachments.ae6f9484', { p0: apiErrorMessage(cause) })); return null }
       }
-      if (succeeded !== jobs.length) { void message.error('部分素材未导入，请查看画布节点上的失败原因'); return null }
+      if (succeeded !== jobs.length) { void message.error(translate('components.studio.shell.studio.canvas.assistant.attachments.6658163e')); return null }
       return referenceOrder
     } catch (cause) {
       for (const job of jobs) {
         const node = useStudioUiStore.getState().nodes.find(item => item.id === job.nodeId)
-        if (current(job.nodeId) && node?.data.canvasTransient && node.data.status === 'generating') useStudioUiStore.getState().updateNodeData(job.nodeId, { status: 'failed', errorMessage: apiErrorMessage(cause, '导入未完成，请重新选择素材'), mediaUrl: undefined })
+        if (current(job.nodeId) && node?.data.canvasTransient && node.data.status === 'generating') useStudioUiStore.getState().updateNodeData(job.nodeId, { status: 'failed', errorMessage: apiErrorMessage(cause, translate('components.studio.shell.studio.canvas.assistant.attachments.ceb87e9b')), mediaUrl: undefined })
       }
       throw cause
     } finally { jobs.forEach(job => revokeObjectUrl(job.localUrl)); inFlight.current = false; setBusy(false) }

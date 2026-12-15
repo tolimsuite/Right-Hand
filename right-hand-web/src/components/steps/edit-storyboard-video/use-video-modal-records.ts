@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { message,Modal } from 'antd'
 import {
 userStoryboardRecordDelete,
@@ -26,11 +27,13 @@ function nextTick(fn: () => void) {
 }
 
 export function useVideoModalRecords(ctx: VideoModalCtx): void {
+  const translate = useTranslation()
+  const locale = useLocale()
   const { fetchProjectRecordsForStoryboard, localStoryboardImagesForScene, mapRecordRowToVideoItem, refreshStepPanelImagesForReference, refreshVideoRecords, refreshVideoRecordsFresh } = useVideoModalRecordRefreshOps(ctx)
   function applyTerminalVideoItemsToScene(sceneIdx: number, data: unknown) {
     const storyboardId = Number(ctx.props().scenes[sceneIdx]?.storyboardId)
     if (!Number.isFinite(storyboardId) || storyboardId <= 0) return
-    const title = String(ctx.props().scenes[sceneIdx]?.name || '').trim() || '分镜视频'
+    const title = String(ctx.props().scenes[sceneIdx]?.name || '').trim() || translate('components.steps.edit.storyboard.video.use.video.modal.records.201273e6')
     const merged = mergeVideoBatchSuccessItemsIntoVideos(
       ctx.props().scenes[sceneIdx]?.videos,
       storyboardId,
@@ -91,18 +94,18 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
 
     const storyboardId = ctx.currentStoryboardId()
     if (!storyboardId) {
-      message.warning('分镜信息异常，请刷新后重试')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.e4caf04a'))
       return
     }
 
     const video = ctx.currentSceneVideos()[idx]
     if (!video) {
-      message.warning('没有可设置的视频')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.42d9da2b'))
       return
     }
 
     if (!String(video.url || '').trim()) {
-      message.warning('产物未完成')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.8d7d5165'))
       return
     }
 
@@ -110,13 +113,13 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
     try {
       const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
       if (!saveCtx) {
-        message.warning('缺少项目信息，无法设置主视频')
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.0f17bf0c'))
         return
       }
 
       const recordId = await resolveOrPersistStoryboardVideoRecordId(video)
       if (!recordId) {
-        message.warning('视频落库失败，无法设为分镜视频')
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.3afbf3a2'))
         return
       }
 
@@ -131,10 +134,10 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
       ctx.store().clearStoryboardPanelVideoGenError(storyboardId)
       ctx.store().clearStoryboardPanelVideoGenStatus(storyboardId)
       await refreshVideoRecords(ctx.currentSceneIndex.get())
-      message.success('确认成功')
+      message.success(translate('components.steps.edit.storyboard.video.use.video.modal.records.296cdfff'))
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '设置分镜视频失败')
+      message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.records.b999192e'))
     } finally {
       ctx.isSettingFinalVideo.set(false)
     }
@@ -145,7 +148,7 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
 
     const storyboardId = ctx.currentStoryboardId()
     if (!storyboardId) {
-      message.warning('分镜信息异常，请刷新后重试')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.e4caf04a'))
       return
     }
 
@@ -157,7 +160,7 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
       recordId = await resolveStoryboardVideoRecordIdForUnset(video, storyboardId)
     }
     if (!recordId) {
-      message.warning('分镜信息异常，请刷新后重试')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.e4caf04a'))
       return
     }
 
@@ -172,10 +175,10 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
       if (saveCtx) clearProjectStoryboardRecordCache(saveCtx)
       await ctx.refreshHeaderTabs(true)
       await refreshVideoRecords(ctx.currentSceneIndex.get())
-      message.success('取消成功')
+      message.success(translate('components.steps.edit.storyboard.video.use.video.modal.records.0461596f'))
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '取消分镜视频失败')
+      message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.records.81a3d9b8'))
     } finally {
       ctx.isSettingFinalVideo.set(false)
     }
@@ -208,15 +211,15 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
   function handleDeleteVideo(videoIndex: number) {
     const video = ctx.currentSceneVideos()[videoIndex]
     if (!canDeleteHistoryVideo(video)) {
-      message.warning('当前记录无法删除')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.a128e644'))
       return
     }
 
     Modal.confirm({
-      title: '确认删除',
-      content: '确定要删除这条生成记录吗？删除后不可恢复。',
-      okText: '确定',
-      cancelText: '取消',
+      title: translate('components.steps.edit.storyboard.video.use.video.modal.records.4cb3632c'),
+      content: translate('components.steps.edit.storyboard.video.use.video.modal.records.9db465a8'),
+      okText: translate('components.steps.edit.storyboard.video.use.video.modal.records.276b46df'),
+      cancelText: translate('components.steps.edit.storyboard.video.use.video.modal.records.000894d0'),
       onOk: async () => {
         const recordId = resolveStoryboardVideoRecordId(video)
         const storyboardId = ctx.currentStoryboardId()
@@ -228,10 +231,10 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
             await userStoryboardRecordDelete({ storyboardId, recordId })
             if (saveCtx) clearProjectStoryboardRecordCache(saveCtx)
             await refreshVideoRecords(ctx.currentSceneIndex.get(), { force: true })
-            message.success('删除成功')
+            message.success(translate('components.steps.edit.storyboard.video.use.video.modal.records.0f3020fb'))
           } catch (e: unknown) {
             const err = e as { msg?: string; message?: string }
-            message.error(err?.msg || err?.message || '删除失败')
+            message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.records.808279a7'))
             throw e
           } finally {
             ctx.isDeletingRecord.set(false)
@@ -240,7 +243,7 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
         }
 
         removeLocalVideo(videoIndex)
-        message.success('已删除')
+        message.success(translate('components.steps.edit.storyboard.video.use.video.modal.records.aa89f19c'))
       }
     })
   }
@@ -255,17 +258,17 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
 
       const storyboardId = ctx.currentStoryboardId()
       if (!storyboardId) {
-        message.warning('分镜信息异常，请刷新后重试')
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.e4caf04a'))
         return
       }
 
       const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
       if (!saveCtx) {
-        message.warning('缺少项目信息，请从「我的作品」打开作品后再操作')
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.7465eb32'))
         return
       }
 
-      const hideLoading = message.loading('正在上传视频...', 0)
+      const hideLoading = message.loading(translate('components.steps.edit.storyboard.video.use.video.modal.records.a5395b15'), 0)
       try {
         const videoDuration = await readVideoDurationSeconds(file)
         const url = await uploadVideoToOssWithToast(file)
@@ -280,10 +283,10 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
           videoDuration
         })
         await refreshVideoRecordsFresh(ctx.currentSceneIndex.get(), { focusLatest: true })
-        message.success('视频已添加')
+        message.success(translate('components.steps.edit.storyboard.video.use.video.modal.records.6b4be444'))
       } catch (err: unknown) {
         const ax = err as { msg?: string; message?: string }
-        message.error(ax?.msg || ax?.message || '视频上传失败，请重试')
+        message.error(ax?.msg || ax?.message || translate('components.steps.edit.storyboard.video.use.video.modal.records.4bed3ccd'))
       } finally {
         hideLoading()
       }
@@ -310,29 +313,29 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
 
   function handleVideoLibraryImport(asset: any) {
     if (!isVideoAsset(asset)) {
-      message.error('仅支持导入视频，请选择视频文件')
+      message.error(translate('components.steps.edit.storyboard.video.use.video.modal.records.7a7a4b7a'))
       return
     }
     const url = asset.url || asset.src
     if (!url) {
-      message.error('视频地址无效')
+      message.error(translate('components.steps.edit.storyboard.video.use.video.modal.records.6610390c'))
       return
     }
 
     void (async () => {
       const storyboardId = ctx.currentStoryboardId()
       if (!storyboardId) {
-        message.warning('分镜信息异常，请刷新后重试')
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.e4caf04a'))
         return
       }
 
       const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
       if (!saveCtx) {
-        message.warning('缺少项目信息，请从「我的作品」打开作品后再操作')
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.records.7465eb32'))
         return
       }
 
-      const hideLoading = message.loading('正在导入视频...', 0)
+      const hideLoading = message.loading(translate('components.steps.edit.storyboard.video.use.video.modal.records.a71d6549'), 0)
       try {
         const videoDuration = await readVideoDurationSeconds(String(url))
         await userStoryboardUpload({
@@ -344,10 +347,10 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
           videoDuration
         })
         await refreshVideoRecordsFresh(ctx.currentSceneIndex.get(), { focusLatest: true })
-        message.success('视频已添加')
+        message.success(translate('components.steps.edit.storyboard.video.use.video.modal.records.6b4be444'))
       } catch (err: unknown) {
         const ax = err as { msg?: string; message?: string }
-        message.error(ax?.msg || ax?.message || '视频导入失败，请重试')
+        message.error(ax?.msg || ax?.message || translate('components.steps.edit.storyboard.video.use.video.modal.records.c7a47a8e'))
       } finally {
         hideLoading()
       }
@@ -357,7 +360,7 @@ export function useVideoModalRecords(ctx: VideoModalCtx): void {
   const formatDate = (dateString: string) => {
     if (!dateString) return ''
     const date = new Date(dateString)
-    return date.toLocaleString('zh-CN', {
+    return date.toLocaleString(locale, {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',

@@ -1,3 +1,4 @@
+import { useTranslation } from '@/locales'
 import {
   Button,
   Empty,
@@ -23,15 +24,15 @@ interface ComposerValues {
   status: StudioNodeStatus;
 }
 
-const STATUS_OPTIONS: Array<{
+const STATUS_OPTION_KEYS: Array<{
   value: StudioNodeStatus;
-  label: string;
+  labelKey: string;
 }> = [
-  { value: 'empty', label: '未开始' },
-  { value: 'queued', label: '排队中' },
-  { value: 'generating', label: '生成中' },
-  { value: 'success', label: '已完成' },
-  { value: 'failed', label: '失败' },
+  { value: 'empty', labelKey: 'components.studio.flow.legacy.studio.flow.step.composer.43e7ad54' },
+  { value: 'queued', labelKey: 'components.studio.flow.legacy.studio.flow.step.composer.0eddabe7' },
+  { value: 'generating', labelKey: 'components.studio.flow.legacy.studio.flow.step.composer.11f883ff' },
+  { value: 'success', labelKey: 'components.studio.flow.legacy.studio.flow.step.composer.5e7b376a' },
+  { value: 'failed', labelKey: 'components.studio.flow.legacy.studio.flow.step.composer.eb208cd0' },
 ];
 
 export interface StudioFlowStepComposerProps {
@@ -41,11 +42,16 @@ export interface StudioFlowStepComposerProps {
 export function StudioFlowStepComposer({
   stepId,
 }: StudioFlowStepComposerProps) {
+  const translate = useTranslation()
   const { token } = antdTheme.useToken();
   const [form] = Form.useForm<ComposerValues>();
   const [saved, setSaved] = useState(false);
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData);
   const { steps, openUi } = useStudioFlowRuntime();
+  const statusOptions = STATUS_OPTION_KEYS.map((option) => ({
+    value: option.value,
+    label: translate(option.labelKey),
+  }));
   const step = steps.find((item) => item.definition.id === stepId);
   const nodeId = step?.nodeId ?? null;
   const prompt = step?.prompt ?? '';
@@ -65,18 +71,17 @@ export function StudioFlowStepComposer({
     return (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description="请先从流程面板打开一个可用步骤。"
+        description={translate('components.studio.flow.legacy.studio.flow.step.composer.b58e33dd')}
       >
         <Button type="primary" onClick={openUi}>
-          准备流程画布
-        </Button>
+          {translate('components.studio.flow.legacy.studio.flow.step.composer.6c04600b')}</Button>
       </Empty>
     );
   }
 
   return (
     <section
-      aria-label={`编辑步骤：${step.definition.label}`}
+      aria-label={translate('components.studio.flow.legacy.studio.flow.step.composer.9dbabf43', { p0: (step.definition.label) ?? '' })}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -111,30 +116,30 @@ export function StudioFlowStepComposer({
       >
         <Form.Item
           name="prompt"
-          label="提示词"
-          rules={[{ required: true, message: '请输入步骤提示词。' }]}
+          label={translate('components.studio.flow.legacy.studio.flow.step.composer.cf98209c')}
+          rules={[{ required: true, message: translate('components.studio.flow.legacy.studio.flow.step.composer.91299064') }]}
         >
           <Input.TextArea
             rows={4}
             autoSize={{ minRows: 4, maxRows: 10 }}
-            placeholder="描述这一步的目标、约束与期望结果"
+            placeholder={translate('components.studio.flow.legacy.studio.flow.step.composer.f19e035c')}
           />
         </Form.Item>
 
-        <Form.Item name="documentContent" label="文档内容">
+        <Form.Item name="documentContent" label={translate('components.studio.flow.legacy.studio.flow.step.composer.78a7c0d7')}>
           <Input.TextArea
             rows={8}
             autoSize={{ minRows: 8, maxRows: 18 }}
-            placeholder="记录剧本、分镜、提示或步骤产物"
+            placeholder={translate('components.studio.flow.legacy.studio.flow.step.composer.f1a5ce2c')}
           />
         </Form.Item>
 
         <Form.Item
           name="status"
-          label="状态"
-          rules={[{ required: true, message: '请选择步骤状态。' }]}
+          label={translate('components.studio.flow.legacy.studio.flow.step.composer.eded7668')}
+          rules={[{ required: true, message: translate('components.studio.flow.legacy.studio.flow.step.composer.80dbf526') }]}
         >
-          <Select options={STATUS_OPTIONS} aria-label="步骤状态" />
+          <Select options={statusOptions} aria-label={translate('components.studio.flow.legacy.studio.flow.step.composer.859569d8')} />
         </Form.Item>
 
         <Flex align="center" justify="space-between" gap={token.marginSM}>
@@ -142,11 +147,10 @@ export function StudioFlowStepComposer({
             type={saved ? 'success' : 'secondary'}
             role="status"
           >
-            {saved ? '已保存到本地画布。' : '修改仅保存在本地。'}
+            {saved ? translate('components.studio.flow.legacy.studio.flow.step.composer.7b474b5f') : translate('components.studio.flow.legacy.studio.flow.step.composer.a8718438')}
           </Typography.Text>
           <Button type="primary" htmlType="submit" icon={<SaveOutlined />}>
-            保存步骤
-          </Button>
+            {translate('components.studio.flow.legacy.studio.flow.step.composer.7767166f')}</Button>
         </Flex>
       </Form>
     </section>

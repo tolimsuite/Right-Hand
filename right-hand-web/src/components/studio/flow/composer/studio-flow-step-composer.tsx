@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useMemo } from 'react'
 import { Tag } from 'antd'
 import type { CanvasNode as StudioCanvasNode, FlowStep as StudioFlowStep } from "@/types"
@@ -9,17 +10,18 @@ import { StudioComposerFrame } from '@/components/studio/composer/studio-compose
 import { selectFlowStepNode as selectStudioFlowStepNode } from "@/utils/studio/flow-node-selection"
 import { StudioFlowComposerHeader } from './studio-flow-composer-shared'
 
-const STEP_HINT: Record<StudioFlowStep, string> = {
-  'global-setting': '管理作品级参数与风格配置',
-  'story-script': '编辑完整剧本并运行 Agent',
-  'scene-character': '批量管理场景、角色与道具素材',
-  'storyboard-script': '列表编辑分镜脚本与批量生图',
-  'storyboard-video': '批量生成分镜视频',
-  dubbing: '批量配音与音画同步',
-  preview: '时间轴预览与完整导出'
+const STEP_HINT_KEYS: Record<StudioFlowStep, string> = {
+  'global-setting': 'components.studio.flow.composer.studio.flow.step.composer.d04b5603',
+  'story-script': 'components.studio.flow.composer.studio.flow.step.composer.62b5b296',
+  'scene-character': 'components.studio.flow.composer.studio.flow.step.composer.88aa6af9',
+  'storyboard-script': 'components.studio.flow.composer.studio.flow.step.composer.fe65f495',
+  'storyboard-video': 'components.studio.flow.composer.studio.flow.step.composer.dd84ad78',
+  dubbing: 'components.studio.flow.composer.studio.flow.step.composer.ca9e2ab1',
+  preview: 'components.studio.flow.composer.studio.flow.step.composer.059c6329'
 }
 
 export function StudioFlowStepComposer({ node, step }: { node: StudioCanvasNode; step: StudioFlowStep }) {
+  const translate = useTranslation()
   const nodes = useStudioUiStore((state) => state.nodes)
   const panels = useCreationStore((state) => state.formData.storyboardScript.panels)
   const stats = useMemo(() => {
@@ -29,14 +31,14 @@ export function StudioFlowStepComposer({ node, step }: { node: StudioCanvasNode;
   }, [nodes, step])
 
   const extraTags = step === 'storyboard-script'
-    ? [`${panels.length} 个镜头`]
+    ? [translate('components.studio.flow.composer.studio.flow.step.composer.aba3a0fc', { p0: (panels.length) ?? '' })]
     : step === 'scene-character'
-      ? [`${stats.success}/${stats.total || stats.total} 素材就绪`]
-      : [`${stats.success}/${stats.total || 0} 实体完成`]
+      ? [translate('components.studio.flow.composer.studio.flow.step.composer.53582874', { p0: (stats.success) ?? '', p1: (stats.total || stats.total) ?? '' })]
+      : [translate('components.studio.flow.composer.studio.flow.step.composer.cf78569c', { p0: (stats.success) ?? '', p1: (stats.total || 0) ?? '' })]
 
   return (
     <div className="studio-flow-composer nodrag nowheel">
-      <StudioFlowComposerHeader node={node} subtitle={STEP_HINT[step]} />
+      <StudioFlowComposerHeader node={node} subtitle={translate(STEP_HINT_KEYS[step])} />
       <div className="studio-flow-composer__parameters">
         {extraTags.map((item) => <Tag key={item}>{item}</Tag>)}
       </div>
@@ -44,15 +46,14 @@ export function StudioFlowStepComposer({ node, step }: { node: StudioCanvasNode;
         node={node}
         readOnly
         showSend={false}
-        placeholder={`这是「${node.data.title}」流程控制节点。选中下方实体节点可在对话框内编辑。`}
+        placeholder={translate('components.studio.flow.composer.studio.flow.step.composer.33afe0ae', { p0: (node.data.title) ?? '' })}
       />
       <button
         type="button"
         className="studio-flow-composer__secondary-action"
         onClick={() => selectStudioFlowStepNode(step)}
       >
-        聚焦本步骤实体
-      </button>
+        {translate('components.studio.flow.composer.studio.flow.step.composer.cb975b76')}</button>
     </div>
   )
 }

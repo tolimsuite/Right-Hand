@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
 captureCreationLiveGenScope
 } from '@/hooks/use-creation-live-gen-scope-guard'
@@ -127,6 +128,7 @@ export interface StoryboardModalSessionStateApi {
 export function useStoryboardModalSessionState(
   ctx: EditStoryboardImageModalCtx
 ): StoryboardModalSessionStateApi {
+  const translate = useTranslation()
   const sessionCore = createStoryboardModalSessionCore(ctx)
   const {
     storyboardImageModalSessionScope,
@@ -211,7 +213,7 @@ export function useStoryboardModalSessionState(
     if (ctx.storyboardGenerateTargetKey.get() === overlayKey) {
       ctx.storyboardGenerateTargetKey.set('')
     }
-    ctx.storyboardGenerateProgressText.set('分镜图生成中…')
+    ctx.storyboardGenerateProgressText.set(translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.e010c7d7'))
     clearLocalGeneratingPlaceholdersForScene(sceneIdx)
   }
 
@@ -260,7 +262,7 @@ export function useStoryboardModalSessionState(
     if (ctx.storyboardGenerateTargetKey.get() === overlayKey) {
       ctx.storyboardGenerateTargetKey.set('')
     }
-    ctx.storyboardGenerateProgressText.set('分镜图生成中…')
+    ctx.storyboardGenerateProgressText.set(translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.e010c7d7'))
   }
 
   function primeCanvasOverlayFromSession(sceneIdx: number) {
@@ -273,7 +275,7 @@ export function useStoryboardModalSessionState(
       'upscale' | 'multiangle' | 'ninegrid'
     >
     const defaultText =
-      tab === 'upscale' ? '高清处理中…' : tab === 'ninegrid' ? '九宫格生图中...' : '多机位生图中...'
+      tab === 'upscale' ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.0970b0f4') : tab === 'ninegrid' ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.1771cce8') : translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.be0c3b60')
 
     if (sceneIdx === ctx.currentSceneIndex.get()) {
       ctx.currentImageIndex.set(imageIdx)
@@ -347,7 +349,7 @@ export function useStoryboardModalSessionState(
     const creationStore = ctx.store()
     const batchLive = formatTaskSseLiveTextWithCounts(
       creationStore.storyboardImageBatchProgress,
-      '分镜图生成中'
+      translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.42209d06')
     )
     const singleLive = formatTaskSseLiveText(task || {}, '')
     if (singleLive || (creationStore.isGeneratingStoryboardImageBatch && batchLive)) {
@@ -389,7 +391,7 @@ export function useStoryboardModalSessionState(
     ctx.upscaleUiPhase.set('running')
     ctx.canvasOverlayTaskKind.set('dialogue')
     const live = formatTaskSseLiveText(task || {}, '')
-    ctx.upscaleProgressText.set(live || '对话作图中...')
+    ctx.upscaleProgressText.set(live || translate('components.steps.edit.storyboard.image.use.storyboard.modal.session.state.93784d5a'))
   }
 
   function suspendOtherStoryboardImageModalFollows(keepStoryboardId: number | null) {

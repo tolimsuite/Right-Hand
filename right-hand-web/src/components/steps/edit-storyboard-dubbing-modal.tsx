@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CreateEditorViewport } from '@/components/share/viewport/create-editor-viewport'
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
@@ -131,6 +132,7 @@ export function EditStoryboardDubbingModal({
   onPanelsChange,
   onStoryboardVideoPanelsChange
 }: EditStoryboardDubbingModalProps) {
+  const translate = useTranslation()
   void onStoryboardVideoPanelsChange
 
   const route = useRouteLike()
@@ -186,7 +188,7 @@ export function EditStoryboardDubbingModal({
         name:
           panel.title ||
           propsRef.current.storyboardScriptPanels[index]?.title ||
-          `分镜${index + 1}`,
+          translate('components.steps.edit.storyboard.dubbing.modal.46227906', { p0: (index + 1) }),
         storyboardId: resolveStoryboardIdForIndex(ctx, index) ?? undefined
       })),
     route,
@@ -214,7 +216,7 @@ export function EditStoryboardDubbingModal({
     getDownloadName: () =>
       getDubbingPreviewTitle(ctx) ||
       propsRef.current.dubbingPanels[S.currentSceneIndex.get()]?.title ||
-      '分镜视频'
+      translate('components.steps.edit.storyboard.dubbing.modal.201273e6')
   })
   heroResetRef.current = hero.resetHeroVideoPreviewState
 
@@ -445,7 +447,7 @@ export function EditStoryboardDubbingModal({
     : dubbingPanels.map((panel, idx) => ({
         sceneIndex: idx,
         storyboardId: resolveStoryboardIdForIndex(ctx, idx) ?? undefined,
-        name: panel.title || `分镜${idx + 1}`,
+        name: panel.title || translate('components.steps.edit.storyboard.dubbing.modal.46227906', { p0: (idx + 1) }),
         thumbnailUrl: resolveDubbingCoverImageUrl(ctx, idx),
         hasFinalAsset: false,
         dubbingConfigured: isPanelDubbingConfigured(panel)
@@ -510,7 +512,7 @@ export function EditStoryboardDubbingModal({
     S.draftVoiceProviderHint.set(
       [payload.providerName, payload.modelCode].filter(Boolean).join('|')
     )
-    message.success(`已选择音色：${payload.name}`)
+    message.success(translate('components.steps.edit.storyboard.dubbing.modal.db0293a4', { p0: (payload.name) ?? '' }))
   }
 
   return (
@@ -528,7 +530,7 @@ export function EditStoryboardDubbingModal({
       <CreateEditorViewport className="edit-scene-image-container">
         <div className="modal-header">
           <Button type="text" className="back-btn" icon={<ArrowLeftOutlined />} onClick={handleCancel}>
-            <span>返回</span>
+            <span>{translate('components.steps.edit.storyboard.dubbing.modal.a10537c5')}</span>
           </Button>
           <HorizontalScrollTabBar
             ref={sceneTabBarRef}
@@ -549,7 +551,6 @@ export function EditStoryboardDubbingModal({
             <DubbingModalSkeleton />
           ) : (
             <div className="figma-stage-layout dubbing-stage-layout">
-              undefined
               <DubbingHistoryPanel
                 navEntries={rightNavEntries}
                 selectedNavKey={selectedNavKey}
@@ -567,12 +568,10 @@ export function EditStoryboardDubbingModal({
                 onDeleteHistoryDubbing={(nav) => handleDeleteHistoryDubbing(ctx, nav)}
               />
 
-              undefined
               <section className="stage-canvas-panel video-stage-canvas dubbing-stage-canvas">
                 {dubbingCanvasMode === 'empty' ? (
                   <div className="canvas-empty video-canvas-empty">
-                    暂无分镜视频，请先在「视频生成」步骤生成或上传
-                  </div>
+                    {translate('components.steps.edit.storyboard.dubbing.modal.de315f24')}</div>
                 ) : (
                   <div
                     ref={dubbingVideoCanvasBodyRef}
@@ -594,7 +593,7 @@ export function EditStoryboardDubbingModal({
                             <div className="video-card-generating-mask" role="status" aria-live="polite">
                               <LoadingOutlined spin className="video-card-generating-mask__icon" />
                               <span className="video-card-generating-mask__text">
-                                {lipSyncProgressHint || '正在生成中...'}
+                                {lipSyncProgressHint || translate('components.steps.edit.storyboard.dubbing.modal.44f85760')}
                               </span>
                             </div>
                           </>
@@ -620,8 +619,8 @@ export function EditStoryboardDubbingModal({
                               <button
                                 type="button"
                                 className="dubbing-video-play-btn"
-                                title="播放视频"
-                                aria-label="播放视频"
+                                title={translate('components.steps.edit.storyboard.dubbing.modal.c5c8eda8')}
+                                aria-label={translate('components.steps.edit.storyboard.dubbing.modal.c5c8eda8')}
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   void hero.toggleHeroVideoPlayback()
@@ -668,8 +667,7 @@ export function EditStoryboardDubbingModal({
                                 onClick={() => void onCancelDubbingSetting(ctx)}
                               >
                                 <CheckCircleFilled className="mr-1" />
-                                取消设置
-                              </Button>
+                                {translate('components.steps.edit.storyboard.dubbing.modal.a56b8c56')}</Button>
                             ) : (
                               <Button
                                 type="primary"
@@ -682,8 +680,7 @@ export function EditStoryboardDubbingModal({
                                 onClick={() => void applyLipSyncFromPreview(ctx)}
                               >
                                 <CheckOutlined className="mr-1" />
-                                设置为音画同步结果
-                              </Button>
+                                {translate('components.steps.edit.storyboard.dubbing.modal.7360de74')}</Button>
                             )
                           ) : null}
                           {uploadPendingActive ? (
@@ -694,8 +691,7 @@ export function EditStoryboardDubbingModal({
                               icon={<PlusOutlined />}
                               onClick={() => void confirmSetLipSync(ctx)}
                             >
-                              设置分镜音画同步结果
-                            </Button>
+                              {translate('components.steps.edit.storyboard.dubbing.modal.51031429')}</Button>
                           ) : null}
                         </div>
                       ) : null}
@@ -704,7 +700,6 @@ export function EditStoryboardDubbingModal({
                 )}
               </section>
 
-              undefined
               <aside className="stage-config-panel dubbing-stage-config">
                 <div className="dubbing-config-below-tabs">
                   <DubbingEditLeftPanel

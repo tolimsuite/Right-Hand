@@ -1,4 +1,6 @@
+import { translate as translateGlobal } from '@/locales'
 import { userVoiceLibraryList,userVoiceLibraryTags } from '@/utils/business-api'
+import { isLegacyNoVoiceName } from '@/utils/steps/legacy-zh'
 import { fallbackEmotionNameToCode } from './helpers'
 import type { DubbingModalCtx } from './types'
 
@@ -33,7 +35,7 @@ export function applyVoiceFromLibraryRow(
   const S = ctx.state
   const id = Number(row?.id)
   if (!Number.isFinite(id) || id <= 0) return
-  S.draftVoiceName.set(String(row.voiceName || '').trim() || '未命名')
+  S.draftVoiceName.set(String(row.voiceName || '').trim() || translateGlobal('components.steps.edit.storyboard.dubbing.draft.ops.e62776b1'))
   S.draftVoiceAvatarUrl.set(String(row.avatarUrl || '').trim())
   S.draftVoiceLibraryId.set(id)
   const modelId = Number(row.modelId)
@@ -50,7 +52,7 @@ export async function ensureVoiceSelectionFromLibrary(ctx: DubbingModalCtx) {
     if (!list.length) return
 
     const name = S.draftVoiceName.get().trim()
-    if (name && name !== '无音色') {
+    if (name && !isLegacyNoVoiceName(name)) {
       const hit = list.find(
         (row: { voiceName?: string }) => String(row?.voiceName || '').trim() === name
       )
@@ -60,7 +62,7 @@ export async function ensureVoiceSelectionFromLibrary(ctx: DubbingModalCtx) {
       }
     }
 
-    if (!name || name === '无音色') {
+    if (!name || isLegacyNoVoiceName(name)) {
       applyVoiceFromLibraryRow(ctx, list[0]!)
     }
   } catch {
@@ -98,7 +100,7 @@ export function loadDraftForIndex(ctx: DubbingModalCtx, i: number) {
     return
   }
   S.draftDialogue.set(panel?.dialogue?.trim() ? String(panel.dialogue) : script.slice(0, 50))
-  S.draftEmotion.set(panel?.dubbingEmotion || '中性')
+  S.draftEmotion.set(panel?.dubbingEmotion || translateGlobal('components.steps.edit.storyboard.dubbing.draft.ops.a18f2e95'))
   S.draftLipSync.set(!!panel?.dubbingLipSync)
   S.draftVoiceName.set(panel?.dubbingVoiceName || '')
   S.draftVoiceAvatarUrl.set(panel?.dubbingVoiceAvatarUrl || '')

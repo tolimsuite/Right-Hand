@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { message,Modal } from 'antd'
 import {
 userAssetRpsFormImageDelete,
@@ -64,7 +65,7 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
         await userAssetRpsFormImageUpdate({ imageId, name: nextTitle })
       } catch (e: unknown) {
         const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || '图片名称同步失败')
+        message.error(err?.msg || err?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.a576a8eb'))
         return
       }
     }
@@ -91,7 +92,7 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
     }
 
     ctx.props().onUpdate(ctx.currentSceneIndex.get(), { images: ctx.buildVisibleImagesForParent() })
-    message.success('标题已更新')
+    message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.8f7812b4'))
   }
 
   const removeImage = (index: number) => {
@@ -102,7 +103,7 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
         ctx.currentImageIndex.set(Math.max(0, updatedScenes[ctx.currentSceneIndex.get()].images!.length - 1))
       }
       ctx.props().onUpdate(ctx.currentSceneIndex.get(), updatedScenes[ctx.currentSceneIndex.get()])
-      message.success('图片已移除')
+      message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.300d1f61'))
     }
   }
 
@@ -120,11 +121,11 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
     const remaining = FORM_IMAGE_REFERENCE_LIMIT - ctx.dialogueSourceImages.get().length
     const finalAppend = toAppend.slice(0, Math.max(0, remaining))
     if (finalAppend.length < toAppend.length) {
-      message.warning(`参考图最多 ${FORM_IMAGE_REFERENCE_LIMIT} 张，已截取前几张`)
+      message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.dc097ca2', { p0: (FORM_IMAGE_REFERENCE_LIMIT) ?? '' }))
     }
     ctx.dialogueSourceImages.set([...ctx.dialogueSourceImages.get(), ...finalAppend])
     if (finalAppend.length > 0) {
-      message.success(`已导入 ${finalAppend.length} 张参考图`)
+      message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.e1bce3cd', { p0: (finalAppend.length) ?? '' }))
     }
   }
 
@@ -137,10 +138,10 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
     if (img && img.url) {
       openImagePreviewModal({
         url: img.url,
-        title: img.title || `场景图${index + 1}`
+        title: img.title || translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.697a70dd', { p0: (index + 1) })
       })
     } else {
-      message.warning('暂无图片可预览')
+      message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.c11e2022'))
     }
   }
 
@@ -171,7 +172,7 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
               })
             } catch (e: unknown) {
               const err = e as { msg?: string; message?: string }
-              message.warning(err?.msg || err?.message || '同步个人资产形态图失败')
+              message.warning(err?.msg || err?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.f6c84ff4'))
             }
           }
           if (Number.isFinite(rpsImageIdRaw)) {
@@ -188,7 +189,7 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
               ctx.emitSceneTabUpdate(snapshotImages, tabIdx)
             })()
           }
-          message.success('图片已替换')
+          message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.0320094b'))
         }
       }
     }
@@ -198,18 +199,18 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
   const handleDownloadImage = (index: number) => {
     const img = ctx.currentSceneImages()[index]
     if (img && img.url) {
-      void downloadMediaFileWithToast(img.url, img.title || `场景图${index + 1}.png`, '图片')
+      void downloadMediaFileWithToast(img.url, img.title || translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.177a7241', { p0: (index + 1) }), translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.1f7ddfb7'))
     } else {
-      message.warning('暂无图片可下载')
+      message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.11ac9743'))
     }
   }
 
   const handleDeleteImage = (index: number) => {
     Modal.confirm({
-      title: '确认删除',
-      content: '确定要删除这张图片吗？',
-      okText: '确定',
-      cancelText: '取消',
+      title: translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.4cb3632c'),
+      content: translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.cc1709e2'),
+      okText: translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.276b46df'),
+      cancelText: translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.000894d0'),
       onOk: async () => {
         const img = ctx.currentSceneImages()[index] as { rpsImageId?: number } | undefined
         const rpsImageId = Number(img?.rpsImageId)
@@ -218,7 +219,7 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
             await userAssetRpsFormImageDelete({ imageId: rpsImageId })
           } catch (e: unknown) {
             const err = e as { msg?: string; message?: string }
-            message.warning(err?.msg || err?.message || '删除后端形态图失败，仅移除本地展示')
+            message.warning(err?.msg || err?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.a03e3473'))
           }
         }
         await ctx.initFormImageListOnOpen()
@@ -230,7 +231,7 @@ export function createSceneModalImageInteractionOps(ctx: EditSceneImageModalCtx)
   const handleModifyImage = (index: number) => {
     const img = ctx.currentSceneImages()[index]
     if (!img?.url) {
-      message.warning('请先选择一张可编辑的图片')
+      message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.image.interaction.ops.d03e6b1f'))
       return
     }
     ctx.touchEditImageUrl.set(img.url)

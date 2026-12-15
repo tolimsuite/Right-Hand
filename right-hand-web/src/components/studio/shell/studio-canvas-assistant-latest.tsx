@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowDownOutlined, DownOutlined } from '@ant-design/icons'
 
@@ -7,6 +8,7 @@ export function StudioCanvasAssistantLatest({ sessionId, onJumpToLatest }: {
   sessionId: string
   onJumpToLatest?: () => void
 }) {
+  const translate = useTranslation()
   const host = useRef<HTMLDivElement>(null)
   const [visible, setVisible] = useState(false)
   useEffect(() => {
@@ -21,7 +23,7 @@ export function StudioCanvasAssistantLatest({ sessionId, onJumpToLatest }: {
     update()
     return () => { viewport.removeEventListener('scroll', update); observer.disconnect() }
   }, [sessionId])
-  return <div ref={host} className={onJumpToLatest ? "canvas-assistant-latest-anchor is-compact" : "canvas-assistant-latest-anchor"}>{visible ? <button type="button" aria-label="返回最新消息" title="返回最新消息" onClick={() => {
+  return <div ref={host} className={onJumpToLatest ? "canvas-assistant-latest-anchor is-compact" : "canvas-assistant-latest-anchor"}>{visible ? <button type="button" aria-label={translate('components.studio.shell.studio.canvas.assistant.latest.3a705b27')} title={translate('components.studio.shell.studio.canvas.assistant.latest.3a705b27')} onClick={() => {
     if (onJumpToLatest) {
       onJumpToLatest()
       return

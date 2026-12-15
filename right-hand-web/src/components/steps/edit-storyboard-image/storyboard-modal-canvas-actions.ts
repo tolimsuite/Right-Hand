@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import {
 captureCreationLiveGenScope,
@@ -51,25 +52,25 @@ const handleUpscaleModelSelect = async (payload: {
   const imageIndex = payload.imageIndex
   const img = ctx.currentSceneImages()[imageIndex] as any
   if (!img?.url) {
-    message.warning('请先选择一张可用图片')
+    message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.911f17c9'))
     return
   }
 
   const storyboardId = ctx.sceneStoryboardIdNum(sceneIdx)
   if (storyboardId == null) {
-    message.warning('分镜ID缺失，无法发起变清晰')
+    message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.d9e661e9'))
     return
   }
 
   const genRecordId = ctx.resolveStoryboardRecordId(img)
   if (genRecordId == null) {
-    message.warning('当前图片无有效生成记录，请先生成分镜图后再使用变清晰')
+    message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.3f979f9b'))
     return
   }
 
   const modelCode = String(payload.modelCode || '').trim()
   if (!modelCode) {
-    message.warning('暂无可用高清模型，请联系管理员配置 image_upscale 功能池')
+    message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.86eeef4e'))
     return
   }
 
@@ -78,7 +79,7 @@ const handleUpscaleModelSelect = async (payload: {
   const taskScope = captureCreationLiveGenScope()
   const taskSessionScope = modalGenSessionScopeFromScopeKey(taskScope.scopeKey)
 
-  beginCanvasTaskOverlay(sceneIdx, imageIndex, 'upscale', '正在提交高清任务…')
+  beginCanvasTaskOverlay(sceneIdx, imageIndex, 'upscale', translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.bf0798f4'))
   ctx.upscaleContext.current = { sceneIndex: sceneIdx, imageIndex }
   activeCanvasOverlayFollowStoryboardIds.add(storyboardId)
 
@@ -111,7 +112,7 @@ const handleUpscaleModelSelect = async (payload: {
         ctx.upscaleProgressText.set(
           formatTaskSseJoinedLiveText(p, '') ||
             (typeof p.percent === 'number' ? `${Math.round(p.percent)}%` : '') ||
-            '高清处理中…'
+            translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.0970b0f4')
         )
         const task = ctx.getModalImageGenTask(storyboardId)
         if (task?.taskId) {
@@ -141,7 +142,7 @@ const handleUpscaleModelSelect = async (payload: {
     clearModalImageGenSession(ctx.storyboardImageModalSessionScope())
     ctx.store().clearStoryboardImageGenTask(storyboardId)
     ctx.clearStoryboardPanelImageGenerating(storyboardId)
-    ctx.upscaleFailedMessage.set(String((e as Error)?.message || '高清任务异常'))
+    ctx.upscaleFailedMessage.set(String((e as Error)?.message || translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.27ac9c01')))
     return
   } finally {
     activeCanvasOverlayFollowStoryboardIds.delete(storyboardId)
@@ -168,8 +169,8 @@ const handleUpscaleModelSelect = async (payload: {
     ctx.clearLocalGeneratingPlaceholdersForScene(sceneIdx)
     ctx.upscaleFailedMessage.set(
       'errorMessage' in upscaleResult
-        ? upscaleResult.errorMessage || '高清任务失败'
-        : '高清任务失败'
+        ? upscaleResult.errorMessage || translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.be14e1d4')
+        : translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.be14e1d4')
     )
     return
   }
@@ -178,13 +179,13 @@ const handleUpscaleModelSelect = async (payload: {
 
   await ctx.refreshSceneRecordsAfterTask(storyboardId, upscaleResult, beforeCount, genRecordId)
 
-  if (matchesCreationLiveGenScope(taskScope)) message.success('高清处理完成')
+  if (matchesCreationLiveGenScope(taskScope)) message.success(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.f610555b'))
 }
 
 const handleMultiAngle = (imageIndex: number) => {
   const img = ctx.currentSceneImages()[imageIndex]
   if (!img?.url) {
-    message.warning('请先选择一张可用图片')
+    message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.911f17c9'))
     return
   }
   ctx.multiAngleTargetIndex.current = imageIndex
@@ -196,20 +197,20 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
   const imageIndex = ctx.multiAngleTargetIndex.current
   if (imageIndex === null) return
   if (!ctx.currentSceneImages()[imageIndex]) {
-    message.warning('当前图片已失效，请关闭多机位弹窗后重试')
+    message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.0063c0d1'))
     return
   }
 
   const storyboardId = ctx.currentStoryboardId()
   if (!storyboardId) {
-    message.warning('分镜ID缺失，无法发起多机位生图')
+    message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.bcf1b1ce'))
     return
   }
 
   const rawImg = ctx.currentSceneImages()[imageIndex] as Record<string, unknown>
   const imageUrl = String(payload.imageUrl || rawImg?.url || rawImg?.thumbnail || '').trim()
   if (!imageUrl) {
-    message.warning('当前图片地址无效，无法发起多机位生图')
+    message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.2576aabc'))
     return
   }
 
@@ -218,7 +219,7 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
     (isNineGrid ? ctx.nineGridSelectedModel() : ctx.multiViewSelectedModel())?.id || ''
   ).trim()
   if (!modelCode) {
-    message.warning(isNineGrid ? '暂无可用九宫格生图模型' : '请先选择多机位生图模型')
+    message.warning(isNineGrid ? translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.5f7e8694') : translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.3768f8e5'))
     return
   }
 
@@ -226,13 +227,13 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
   if (isNineGrid) {
     angles = (payload.nineGridAngles || []).map((a) => String(a || '').trim())
     if (angles.length !== 9 || angles.some((a) => !a)) {
-      message.warning('九宫格机位数据异常，请重试')
+      message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.98a7d1c4'))
       return
     }
   } else {
     const anglePrompt = String(payload.multiAnglePromptConcat || '').trim()
     if (!anglePrompt) {
-      message.warning('机位提示词不能为空')
+      message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.25ce41b0'))
       return
     }
     angles = [anglePrompt]
@@ -249,7 +250,7 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
     sceneIdx,
     imageIndex,
     overlayKind,
-    isNineGrid ? '九宫格生图任务提交中...' : '多机位生图任务提交中...'
+    isNineGrid ? translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.7a6b1d94') : translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.c9ca1899')
   )
   activeCanvasOverlayFollowStoryboardIds.add(storyboardId)
 
@@ -284,7 +285,7 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
       },
       onProgress: (p) => {
         ctx.upscaleProgressText.set(
-          p.message || p.stepTitle || (isNineGrid ? '九宫格生图中...' : '多机位生图中...')
+          p.message || p.stepTitle || (isNineGrid ? translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.1771cce8') : translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.be0c3b60'))
         )
         const task = ctx.getModalImageGenTask(storyboardId)
         if (task?.taskId) {
@@ -314,7 +315,7 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
     ctx.clearStoryboardPanelImageGenerating(storyboardId)
     endCanvasTaskOverlay()
     message.error(
-      String((e as Error)?.message || (isNineGrid ? '九宫格生图失败' : '多机位生图失败'))
+      String((e as Error)?.message || (isNineGrid ? translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.43040847') : translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.822a47a6')))
     )
     return
   } finally {
@@ -338,10 +339,10 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
     endCanvasTaskOverlay()
     message.error(
       'errorMessage' in result
-        ? result.errorMessage || (isNineGrid ? '九宫格生图失败' : '多机位生图失败')
+        ? result.errorMessage || (isNineGrid ? translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.43040847') : translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.822a47a6'))
         : isNineGrid
-          ? '九宫格生图失败'
-          : '多机位生图失败'
+          ? translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.43040847')
+          : translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.822a47a6')
     )
     return
   }
@@ -350,14 +351,14 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
   await ctx.refreshSceneRecordsAfterTask(storyboardId, result, beforeCount)
 
   if (matchesCreationLiveGenScope(taskScope)) {
-    message.success(isNineGrid ? '九宫格生图完成' : '多机位生图完成')
+    message.success(isNineGrid ? translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.232e7f24') : translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.5cc78dde'))
   }
 }
 
 const handleModifyImage = (imageIndex: number) => {
   const img = ctx.currentSceneImages()[imageIndex]
   if (!img?.url) {
-    message.warning('请先选择一张可编辑的图片')
+    message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.canvas.actions.d03e6b1f'))
     return
   }
   ctx.touchEditImageUrl.set(img.url)

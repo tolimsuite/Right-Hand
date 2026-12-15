@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect } from 'react'
 import { App } from 'antd'
 import type { CanvasNode as StudioCanvasNode } from "@/types"
@@ -14,6 +15,7 @@ import { useUiStore as useStudioUiStore } from "@/stores/canvas/ui"
 import { isLocalStudioFlowBinding } from '@/utils/studio/flow-local-draft'
 
 export function StudioFlowStoryScriptComposer({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const { message } = App.useApp()
   const runtime = useStudioFlowRuntime()
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
@@ -40,27 +42,27 @@ export function StudioFlowStoryScriptComposer({ node }: { node: StudioCanvasNode
       storyScript: { ...useCreationStore.getState().formData.storyScript, content: prompt }
     })
     if (localOnly) {
-      message.success('剧本已保存到本地工作区')
+      message.success(translate('components.studio.flow.composer.studio.flow.story.script.composer.8e2fb779'))
       return
     }
     const result = await flushScript()
-    if (result === 'saved') message.success('剧本已保存')
-    else if (result === 'clean') message.success('剧本无变更')
-    else if (result === 'conflict') message.error('剧本与服务端冲突，请点击节点查看并处理')
-    else message.error('剧本保存失败')
+    if (result === 'saved') message.success(translate('components.studio.flow.composer.studio.flow.story.script.composer.1dd6f9f2'))
+    else if (result === 'clean') message.success(translate('components.studio.flow.composer.studio.flow.story.script.composer.a0f03da1'))
+    else if (result === 'conflict') message.error(translate('components.studio.flow.composer.studio.flow.story.script.composer.1f694305'))
+    else message.error(translate('components.studio.flow.composer.studio.flow.story.script.composer.f953e12c'))
   }
 
   return (
     <div className="studio-flow-composer nodrag nowheel">
       <StudioFlowComposerHeader
         node={node}
-        subtitle={localOnly ? '故事剧本 · 本地工作区' : '故事剧本 · 服务端同步'}
+        subtitle={localOnly ? translate('components.studio.flow.composer.studio.flow.story.script.composer.edf87eec') : translate('components.studio.flow.composer.studio.flow.story.script.composer.3e77b8a5')}
       />
       <StudioComposerFrame
         node={node}
         placeholder={localOnly
-          ? '在此编辑剧本正文，Enter 保存到本地工作区'
-          : '在此编辑剧本正文，Enter 保存到服务端'}
+          ? translate('components.studio.flow.composer.studio.flow.story.script.composer.bca050e8')
+          : translate('components.studio.flow.composer.studio.flow.story.script.composer.0a783506')}
         onSubmit={saveScript}
       />
     </div>

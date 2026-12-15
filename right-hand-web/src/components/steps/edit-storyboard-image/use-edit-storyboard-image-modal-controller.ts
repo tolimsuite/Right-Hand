@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect,useRef } from 'react'
 import type { HorizontalScrollTabBarHandle } from '@/components/share/feedback/horizontal-scroll-tab-bar'
 import { useCreateFlowScopeChangedResume } from '@/hooks/use-create-flow-live-gen-resume'
@@ -39,6 +40,7 @@ export function useEditStoryboardImageModalController(rawProps: EditStoryboardIm
   ctx: EditStoryboardImageModalCtx
   headerTabsForDisplay: StoryboardModalHeaderTab[]
 } {
+  const translate = useTranslation()
   const props: ResolvedEditStoryboardImageModalProps = {
     ...rawProps,
     editorScopeKey: rawProps.editorScopeKey ?? 'storyboard-image'
@@ -154,7 +156,7 @@ export function useEditStoryboardImageModalController(rawProps: EditStoryboardIm
   const storyboardPromptProgrammaticSyncDepth = useMirrored(0)
   const isGeneratingPrompt = useMirrored(false)
   const isGeneratingStoryboardImage = useMirrored(false)
-  const storyboardGenerateProgressText = useMirrored('分镜图生成中…')
+  const storyboardGenerateProgressText = useMirrored(translate('components.steps.edit.storyboard.image.use.edit.storyboard.image.modal.controller.e010c7d7'))
   const storyboardGenerateTargetKey = useMirrored('')
   const promptGenerateTargetKey = useMirrored('')
 
@@ -192,7 +194,7 @@ export function useEditStoryboardImageModalController(rawProps: EditStoryboardIm
 
   const upscaleUiPhase = useMirrored<'idle' | 'running' | 'failed'>('idle')
   const upscaleTargetKey = useMirrored('')
-  const upscaleProgressText = useMirrored('高清处理中…')
+  const upscaleProgressText = useMirrored(translate('components.steps.edit.storyboard.image.use.edit.storyboard.image.modal.controller.0970b0f4'))
   const upscaleFailedMessage = useMirrored('')
   const upscaleContext = useRef<{ sceneIndex: number; imageIndex: number } | null>(null)
   const canvasOverlayTaskKind = useMirrored<StoryboardCanvasOverlayTaskKind | null>(null)

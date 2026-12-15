@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CanvasPopover as StudioCanvasPopover } from "@/components/canvas/chrome/canvas-popover"
 import { CanvasDropdownPopover as StudioCanvasDropdownPopover } from "@/components/canvas/chrome/canvas-dropdown-menu"
 import { CanvasTooltip as StudioCanvasTooltip } from "@/components/canvas/chrome/canvas-tooltip"
@@ -37,7 +38,7 @@ export function StudioModelPicker({
   popupPlacement,
   disabled = false,
   size = 'default',
-  ariaLabel = '选择生成模型',
+  ariaLabel,
   onChange
 }: {
   value?: string
@@ -58,6 +59,8 @@ export function StudioModelPicker({
   ariaLabel?: string
   onChange: (value: string, model: UserModelListItem) => void
 }) {
+  const translate = useTranslation()
+  const resolvedAriaLabel = ariaLabel ?? translate('components.studio.composer.studio.model.picker.2decaa81')
   const catalog = useStudioModels(mediaKind ?? 'image', { enabled: optionsProp == null })
   const [open, setOpen] = useState(false)
   const options = optionsProp ?? catalog.data
@@ -78,7 +81,7 @@ export function StudioModelPicker({
   const selected = matched ?? (invalidSelection || !syncDefaults ? undefined : fallback)
   const selectedValue = selected?.modelCode
   const label = selected?.modelName
-    ?? (loading ? '加载模型' : error ? '模型加载失败' : invalidSelection ? '所选模型已不可用' : options.length ? '选择模型' : '暂无模型')
+    ?? (loading ? translate('components.studio.composer.studio.model.picker.e90c332e') : error ? translate('components.studio.composer.studio.model.picker.ea18a811') : invalidSelection ? translate('components.studio.composer.studio.model.picker.d26fe13b') : options.length ? translate('components.studio.composer.studio.model.picker.47eb1006') : translate('components.studio.composer.studio.model.picker.85e639d2'))
   const onChangeRef = useRef(onChange)
   const providerIcon = (
     <StudioModelProviderIcon
@@ -113,7 +116,7 @@ export function StudioModelPicker({
       autoAdjustOverflow
       align={{ overflow: { adjustX: true, adjustY: true, shiftX: true } }}
       getPopupContainer={getStudioComposerPopupContainer}
-      ariaLabel={ariaLabel}
+      ariaLabel={resolvedAriaLabel}
       activeKey={selectedValue}
       items={options.map(item => ({
         key: item.modelCode,
@@ -127,9 +130,9 @@ export function StudioModelPicker({
         if (!disabled && item) onChange(code, item)
       }}
       trigger={(
-        <StudioCanvasTooltip title={disabled ? '正在优化提示词，暂不可切换模型' : label} open={open ? false : undefined}>
+        <StudioCanvasTooltip title={disabled ? translate('components.studio.composer.studio.model.picker.c93ed83f') : label} open={open ? false : undefined}>
           <StudioComposerChip className="studio-composer-chip--model" icon={providerIcon} label={label}
-            aria-label={ariaLabel} aria-haspopup="menu" aria-expanded={!disabled && open}
+            aria-label={resolvedAriaLabel} aria-haspopup="menu" aria-expanded={!disabled && open}
             disabled={disabled || loading || !options.length} />
         </StudioCanvasTooltip>
       )}
@@ -149,7 +152,7 @@ export function StudioModelPicker({
       content={(
         <div className="studio-model-menu studio-model-menu--fixed">
           <StudioModelMenuState loading={loading} error={error} hasModels={Boolean(options.length)} hasMatches retry={reload} />
-          <div className="studio-model-menu__list canvas-popover-scroll" role="listbox" aria-busy={loading} aria-label={ariaLabel}>
+          <div className="studio-model-menu__list canvas-popover-scroll" role="listbox" aria-busy={loading} aria-label={resolvedAriaLabel}>
             {options.map((item) => (
               <StudioModelMenuOption key={item.modelCode} item={item} selected={item.modelCode === selectedValue}
                 onSelect={() => { onChange(item.modelCode, item); setOpen(false) }} />
@@ -163,7 +166,7 @@ export function StudioModelPicker({
           <StudioPanelSelectTrigger
             label={label}
             icon={providerIcon}
-            ariaLabel={ariaLabel}
+            ariaLabel={resolvedAriaLabel}
             size={size}
             disabled={disabled}
           />
@@ -174,7 +177,7 @@ export function StudioModelPicker({
             className="studio-composer-chip--model"
             icon={providerIcon}
             label={label}
-            aria-label={ariaLabel}
+          aria-label={resolvedAriaLabel}
             aria-haspopup="listbox"
             aria-expanded={open}
           />

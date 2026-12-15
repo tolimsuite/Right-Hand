@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import {
 captureCreationLiveGenScope,
@@ -20,18 +21,18 @@ async function handleSettingCardSelect(payload: {
   imageIndex: number
 }) {
   if (!ctx.isSettingCardTypeSupported()) {
-    message.warning('设定卡生成仅支持角色形态')
+    message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.002f8487'))
     return
   }
   if (!ctx.whiteBaseImageReadyForSettingCard()) {
-    message.warning('请先选择平台生成或本地上传的角色图')
+    message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0ca9563c'))
     return
   }
 
   const agentCode = String(payload.agentCode || '').trim()
   const modelCode = String(payload.modelCode || '').trim()
   if (!agentCode && !modelCode) {
-    message.warning('请选择智能体')
+    message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.bac9f814'))
     return
   }
 
@@ -41,11 +42,11 @@ async function handleSettingCardSelect(payload: {
   const img = ctx.currentSceneImages()[imgIdx] as { rpsImageId?: number } | undefined
   const imageId = Number(img?.rpsImageId)
   if (!Number.isFinite(imageId) || imageId <= 0) {
-    message.warning('图片ID不能为空')
+    message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.e0dcab5c'))
     return
   }
 
-  ctx.beginCanvasTaskOverlay(sceneIdx, imgIdx, '设定卡生成中…', 'setting-card')
+  ctx.beginCanvasTaskOverlay(sceneIdx, imgIdx, translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.6411cf44'), 'setting-card')
   let submittedTaskId: number | null = null
   let deferOverlayCleanup = false
   const liveScope = captureCreationLiveGenScope()
@@ -72,7 +73,7 @@ async function handleSettingCardSelect(payload: {
           liveGenScopeKey: liveScope.scopeKey,
           editorScopeKey: scopeKey,
           taskId: submittedTaskId,
-          text: formatTaskSseJoinedLiveText(p, '设定卡生成中…')
+          text: formatTaskSseJoinedLiveText(p, translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.6411cf44'))
         })
       }
     })
@@ -102,7 +103,7 @@ async function handleSettingCardSelect(payload: {
     }
     if (!res.imageUrl) {
       clearSettingTaskUi()
-      if (ctx.isSameModalScope(modalScope)) message.success('角色设定卡已生成')
+      if (ctx.isSameModalScope(modalScope)) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.3647bbaa'))
       return
     }
     ctx.clearSceneModalTaskStateIfOwned(taskOwner())
@@ -130,7 +131,7 @@ const handleUpscaleModelSelect = async (payload: {
   const index = payload.imageIndex
   const img = ctx.currentSceneImages()[index] as any
   if (!img?.url) {
-    message.warning('请先选择一张可用图片')
+    message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.911f17c9'))
     return
   }
   const rid = Number(img?.rpsImageId)
@@ -144,13 +145,13 @@ const handleUpscaleModelSelect = async (payload: {
     })
   }
   if (imageId == null || !Number.isFinite(imageId)) {
-    message.error('未找到形态图实例 ID，无法提交高清任务（请确认已同步到个人资产形态图）')
+    message.error(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.4126a8f4'))
     return
   }
 
   const liveScope = captureCreationLiveGenScope()
 
-  ctx.beginCanvasTaskOverlay(sceneIdx, index, '正在提交高清任务…', 'upscale')
+  ctx.beginCanvasTaskOverlay(sceneIdx, index, translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.bf0798f4'), 'upscale')
   const scenesSnapshot = ctx.cloneScenesForTask()
   const taskContext = {
     sceneIndex: sceneIdx,
@@ -179,7 +180,7 @@ const handleUpscaleModelSelect = async (payload: {
           text:
             formatTaskSseJoinedLiveText(p, '') ||
             (typeof p.percent === 'number' ? `${Math.round(p.percent)}%` : '') ||
-            '高清处理中…'
+            translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0970b0f4')
         })
       }
     })
@@ -187,7 +188,7 @@ const handleUpscaleModelSelect = async (payload: {
     if (ctx.upscaleContext.current === taskContext) {
       ctx.upscaleUiPhase.set('failed')
       ctx.canvasOverlayTaskKind.set(null)
-      ctx.upscaleFailedMessage.set(String((e as Error)?.message || '高清任务异常'))
+      ctx.upscaleFailedMessage.set(String((e as Error)?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.27ac9c01')))
     }
     return
   }
@@ -221,7 +222,7 @@ const handleUpscaleModelSelect = async (payload: {
     if (canClearTaskUi && ctx.upscaleContext.current === taskCtx) {
       ctx.upscaleUiPhase.set('failed')
       ctx.canvasOverlayTaskKind.set(null)
-      ctx.upscaleFailedMessage.set(upscaleResult.errorMessage || '高清任务失败')
+      ctx.upscaleFailedMessage.set(upscaleResult.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.be14e1d4'))
     }
     return
   }
@@ -253,14 +254,14 @@ const handleUpscaleModelSelect = async (payload: {
     }
   }
   if (canClearTaskUi && sameScope && ctx.currentSceneIndex.get() === taskCtx.sceneIndex) {
-    message.success('高清处理完成')
+    message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.f610555b'))
   }
 }
 
 const handleMultiAngle = (index: number) => {
   const img = ctx.currentSceneImages()[index]
   if (!img?.url) {
-    message.warning('请先选择一张可用图片')
+    message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.911f17c9'))
     return
   }
   ctx.multiAngleTargetIndex.current = index
@@ -272,7 +273,7 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
   const index = ctx.multiAngleTargetIndex.current
   if (index === null) return
   if (!ctx.currentSceneImages()[index]) {
-    message.warning('当前图片已失效，请关闭多机位弹窗后重试')
+    message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.0063c0d1'))
     return
   }
   const sceneIdx = ctx.currentSceneIndex.get()
@@ -287,17 +288,17 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
   if (!Number.isFinite(formId) || formId <= 0) formId = null
 
   if (formId == null) {
-    message.warning('当前图片缺少形态信息，无法发起多机位生图')
+    message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.a5332872'))
     return
   }
 
   const modelCode = String(ctx.multiViewSelectedModel()?.id || '').trim()
   if (!modelCode) {
-    message.warning('暂无可用多机位模型，请联系管理员配置 image_multi_view 功能池')
+    message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.b042ba81'))
     return
   }
 
-  ctx.beginCanvasTaskOverlay(sceneIdx, index, '多机位生图任务提交中...', 'multi-view')
+  ctx.beginCanvasTaskOverlay(sceneIdx, index, translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.c9ca1899'), 'multi-view')
 
   let submittedTaskId: number | null = null
   const result = await runMultiViewImageTask({
@@ -315,7 +316,7 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
         liveGenScopeKey: liveScope.scopeKey,
         editorScopeKey: taskScopeKey,
         taskId: submittedTaskId,
-        text: formatTaskSseJoinedLiveText(p, '多机位生图中...')
+        text: formatTaskSseJoinedLiveText(p, translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.be0c3b60'))
       })
     }
   })
@@ -347,7 +348,7 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
   if (canClearTaskUi) ctx.endCanvasTaskOverlay(sceneIdx, index)
 
   if (result.ok === false) {
-    if (ctx.isSameModalScope(modalScope)) message.error(result.errorMessage || '多机位生图失败')
+    if (ctx.isSameModalScope(modalScope)) message.error(result.errorMessage || translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.822a47a6'))
     return
   }
   await ctx.claimFormImagesForModal(submittedTaskId ?? 0, 'form_multi_view', { imageId: result.imageId })
@@ -358,7 +359,7 @@ const handleMultiAngleGenerate = async (payload: MultiAngleGeneratePayload) => {
     })
   }
 
-  if (ctx.isSameModalScope(modalScope)) message.success('多机位生图完成')
+  if (ctx.isSameModalScope(modalScope)) message.success(translateGlobal('components.steps.edit.scene.image.scene.modal.canvas.generate.actions.5cc78dde'))
 
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('create-flow-global-tasks-updated'))

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useState } from 'react'
 import { Button, Modal, Select, message } from 'antd'
 import { AppstoreOutlined, LoadingOutlined } from '@ant-design/icons'
@@ -34,6 +35,7 @@ import {
 } from '@/utils/model-capability'
 import { assetUrl } from '@/utils/asset-url'
 import subtractIconRaw from '@/assets/img/icon/Subtract.svg'
+import { LEGACY_PROJECT_GEN_CONFIG_TAB_LABEL_KEYS } from '@/utils/steps/legacy-zh'
 import './project-gen-config-modal-styles'
 
 const subtractIconUrl = assetUrl(subtractIconRaw)
@@ -51,14 +53,6 @@ interface SceneRowDraft {
   availableModels: UserModelListItem[]
 }
 
-const TAB_LABEL_MAP: Record<string, string> = {
-  '资产提取（文字）': '资产提取(文字)',
-  '形态文案（文字）': '形态提取(文字)',
-  '形态生图（图片）': '形态生图(图片)',
-  '分镜（文字）': '分镜脚本(文字)',
-  '分镜生图（图片）': '分镜生图(图片)'
-}
-
 export interface ProjectGenConfigModalProps {
   open: boolean
   projectId: number | null
@@ -67,8 +61,9 @@ export interface ProjectGenConfigModalProps {
   onSaved?: () => void
 }
 
-function tabLabel(title: string): string {
-  return TAB_LABEL_MAP[title] ?? title
+function tabLabel(title: string, translate: ReturnType<typeof useTranslation>): string {
+  const key = LEGACY_PROJECT_GEN_CONFIG_TAB_LABEL_KEYS[title]
+  return key ? translate(key) : title
 }
 
 function sceneLabelLines(label: string): string[] {
@@ -82,20 +77,20 @@ function sceneLabelLines(label: string): string[] {
   return lines
 }
 
-function configSourceMeta(source?: string): { label: string; className: string; title: string } {
+function configSourceMeta(source: string | undefined, translate: ReturnType<typeof useTranslation>): { label: string; className: string; title: string } {
   if (source === 'project') {
-    return { label: '作品配置', className: 'is-project', title: '已保存为当前作品的个性化配置' }
+    return { label: translate('components.steps.project.gen.config.modal.a67831bc'), className: 'is-project', title: translate('components.steps.project.gen.config.modal.be87a360') }
   }
   if (source === 'draft') {
-    return { label: '待保存', className: 'is-draft', title: '当前选择尚未保存' }
+    return { label: translate('components.steps.project.gen.config.modal.3057ec80'), className: 'is-draft', title: translate('components.steps.project.gen.config.modal.e154f1a1') }
   }
   if (source === 'none') {
-    return { label: '待配置', className: 'is-empty', title: '当前场景没有可用的智能体或模型' }
+    return { label: translate('components.steps.project.gen.config.modal.0cff678f'), className: 'is-empty', title: translate('components.steps.project.gen.config.modal.fa969d6b') }
   }
   return {
-    label: '策略默认',
+    label: translate('components.steps.project.gen.config.modal.57c2bd7b'),
     className: 'is-default',
-    title: '来自后台策略矩阵；配置下线时会自动切换到当前可用默认项'
+    title: translate('components.steps.project.gen.config.modal.73868e90')
   }
 }
 
@@ -261,6 +256,7 @@ export function ProjectGenConfigModal({
   onOpenChange,
   onSaved
 }: ProjectGenConfigModalProps) {
+  const translate = useTranslation()
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [activeTabIndex, setActiveTabIndex] = useState(0)
@@ -301,14 +297,14 @@ export function ProjectGenConfigModal({
 
   function agentDisplayName(sceneCode: string): string {
     const r = rowValue(sceneCode)
-    return r.agentName || r.agentCode || '选择智能体'
+    return r.agentName || r.agentCode || translate('components.steps.project.gen.config.modal.218daf8d')
   }
 
   function agentDisplayDesc(sceneCode: string): string {
     const agent = selectedAgent(sceneCode)
     if (agent?.desc) return agent.desc
-    if (rowValue(sceneCode).agentCode) return '已配置默认智能体'
-    return '点击选择默认智能体'
+    if (rowValue(sceneCode).agentCode) return translate('components.steps.project.gen.config.modal.de1cb5da')
+    return translate('components.steps.project.gen.config.modal.90170887')
   }
 
   function agentThumbnail(sceneCode: string): string {
@@ -319,7 +315,7 @@ export function ProjectGenConfigModal({
     const hit = selectedModelItem(sceneCode)
     if (hit?.modelName) return String(hit.modelName)
     const code = rowValue(sceneCode).modelCode
-    return code || '选择模型'
+    return code || translate('components.steps.project.gen.config.modal.47eb1006')
   }
 
   function modelDisplayLogo(sceneCode: string): string {
@@ -327,8 +323,8 @@ export function ProjectGenConfigModal({
   }
 
   function modelDisplayInitial(sceneCode: string): string {
-    const name = modelDisplayName(sceneCode)
-    if (!name || name === '选择模型') return 'M'
+    const name = selectedModelItem(sceneCode)?.modelName || rowValue(sceneCode).modelCode
+    if (!name) return 'M'
     return name.slice(0, 1).toUpperCase()
   }
 
@@ -354,7 +350,7 @@ export function ProjectGenConfigModal({
   async function loadAll() {
     const pid = Number(projectId)
     if (!Number.isFinite(pid) || pid <= 0) {
-      message.warning('请先选择作品后再配置')
+      message.warning(translate('components.steps.project.gen.config.modal.2064d05d'))
       return
     }
 
@@ -397,7 +393,7 @@ export function ProjectGenConfigModal({
       setApplicableSceneCodes(sceneCodes)
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '加载生成配置失败')
+      message.error(err?.msg || err?.message || translate('components.steps.project.gen.config.modal.26af1bfa'))
     } finally {
       setLoading(false)
     }
@@ -414,7 +410,7 @@ export function ProjectGenConfigModal({
     setPickerAgents(agents)
     setPickerAvailableModels([...(rowValue(sceneCode).availableModels ?? [])])
     if (!agents.length) {
-      message.warning('暂无可用智能体')
+      message.warning(translate('components.steps.project.gen.config.modal.849fca95'))
       return
     }
     setAgentPickerOpen(true)
@@ -469,7 +465,7 @@ export function ProjectGenConfigModal({
   async function handleSave() {
     const pid = Number(projectId)
     if (!Number.isFinite(pid) || pid <= 0) {
-      message.warning('项目无效')
+      message.warning(translate('components.steps.project.gen.config.modal.0866a782'))
       return
     }
 
@@ -495,7 +491,7 @@ export function ProjectGenConfigModal({
     }>
 
     if (!configs.length) {
-      message.warning('请至少完成一项场景的智能体与模型配置')
+      message.warning(translate('components.steps.project.gen.config.modal.6c0a284b'))
       return
     }
 
@@ -513,12 +509,12 @@ export function ProjectGenConfigModal({
       if (imageCodes.scene || imageCodes.character || imageCodes.prop) {
         useCreationStore.getState().updateExtractImageModelCodes(imageCodes)
       }
-      message.success('生成配置已保存')
+      message.success(translate('components.steps.project.gen.config.modal.70beff6e'))
       onSaved?.()
       onOpenChange(false)
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '保存失败')
+      message.error(err?.msg || err?.message || translate('components.steps.project.gen.config.modal.bf2ff699'))
     } finally {
       setSaving(false)
     }
@@ -548,23 +544,22 @@ export function ProjectGenConfigModal({
           padding: '20px 24px'
         }
       }}
-      title={<ModalTitleWatermark title="生成配置" watermark="CONFIGURATION" />}
+      title={<ModalTitleWatermark title={translate('components.steps.project.gen.config.modal.7d3f99fd')} watermark="CONFIGURATION" />}
     >
       <div className="pgc-shell">
         <div className="pgc-body">
           <p className="pgc-desc">
-            为当前作品配置各业务场景的默认智能体与模型。自动提取、批量生成未手动选模型时将使用此处配置（经济/性能模式跟随作品「模型策略」）。
-          </p>
+            {translate('components.steps.project.gen.config.modal.94bd4f19')}</p>
           {loading ? (
             <div className="pgc-loading" role="status" aria-live="polite" aria-busy="true">
               <LoadingOutlined spin className="pgc-loading__icon" />
-              <p className="pgc-loading__text">正在加载生成配置…</p>
+              <p className="pgc-loading__text">{translate('components.steps.project.gen.config.modal.78e33dd4')}</p>
             </div>
           ) : (
             <>
               <div className="header-tabs">
                 <div className="import-tab-bar__inner">
-                  <nav className="import-tab-inner" aria-label="生成配置分类">
+                  <nav className="import-tab-inner" aria-label={translate('components.steps.project.gen.config.modal.4d820cbe')}>
                     {visibleSceneGroups.map((group, index) => (
                       <button
                         key={group.title}
@@ -572,7 +567,7 @@ export function ProjectGenConfigModal({
                         className={`import-tab${activeTabIndex === index ? ' import-tab--active' : ''}`}
                         onClick={() => setActiveTabIndex(index)}
                       >
-                        {tabLabel(group.title)}
+                        {tabLabel(group.title, translate)}
                       </button>
                     ))}
                   </nav>
@@ -596,10 +591,11 @@ export function ProjectGenConfigModal({
                       >
                         <div className="pgc-config-head-row">
                           <div className="pgc-config-head">
-                            <span className="pgc-config-head__text">智能体/模型</span>
+                            <span className="pgc-config-head__text">{translate('components.steps.project.gen.config.modal.fed56e9c')}</span>
                             {(() => {
                               const source = configSourceMeta(
-                                rowValue(String(scene.sceneCode)).source
+                                rowValue(String(scene.sceneCode)).source,
+                                translate
                               )
                               return (
                                 <span
@@ -621,10 +617,10 @@ export function ProjectGenConfigModal({
                           {scene.kind === 'image' ? (
                             <>
                               <div className="pgc-config-head pgc-config-head--param">
-                                <span className="pgc-config-head__text">清晰度</span>
+                                <span className="pgc-config-head__text">{translate('components.steps.project.gen.config.modal.fc11012b')}</span>
                               </div>
                               <div className="pgc-config-head pgc-config-head--param">
-                                <span className="pgc-config-head__text">比例</span>
+                                <span className="pgc-config-head__text">{translate('components.steps.project.gen.config.modal.e0b9174a')}</span>
                               </div>
                             </>
                           ) : null}
@@ -699,7 +695,7 @@ export function ProjectGenConfigModal({
                                 <Select
                                   className="pgc-select pgc-select--param"
                                   value={rowValue(String(scene.sceneCode)).resolution || undefined}
-                                  placeholder="清晰度"
+                                  placeholder={translate('components.steps.project.gen.config.modal.fc11012b')}
                                   options={resolutionOptionsFor(String(scene.sceneCode))}
                                   disabled={!resolutionOptionsFor(String(scene.sceneCode)).length}
                                   classNames={{ popup: { root: 'pgc-select-popup' } }}
@@ -712,7 +708,7 @@ export function ProjectGenConfigModal({
                                 <Select
                                   className="pgc-select pgc-select--param"
                                   value={rowValue(String(scene.sceneCode)).aspectRatio || undefined}
-                                  placeholder="比例"
+                                  placeholder={translate('components.steps.project.gen.config.modal.e0b9174a')}
                                   options={aspectRatioOptionsFor(String(scene.sceneCode))}
                                   disabled={!aspectRatioOptionsFor(String(scene.sceneCode)).length}
                                   classNames={{ popup: { root: 'pgc-select-popup' } }}
@@ -729,8 +725,7 @@ export function ProjectGenConfigModal({
                   ))}
                 </div>
                 <p className="pgc-fallback-note">
-                  后台停用模型或智能体后，未固定的场景会自动使用当前可用的策略默认项；历史生成结果和计费记录不受影响。
-                </p>
+                  {translate('components.steps.project.gen.config.modal.773692a1')}</p>
               </div>
             </>
           )}
@@ -738,7 +733,7 @@ export function ProjectGenConfigModal({
 
         <div className="pgc-footer">
           <Button size="large" className="pgc-btn-cancel" disabled={loading} onClick={handleCancel}>
-            <div className="text-gradient">取消</div>
+            <div className="text-gradient">{translate('components.steps.project.gen.config.modal.000894d0')}</div>
           </Button>
           <Button
             type="primary"
@@ -748,8 +743,7 @@ export function ProjectGenConfigModal({
             disabled={loading}
             onClick={handleSave}
           >
-            确定
-          </Button>
+            {translate('components.steps.project.gen.config.modal.276b46df')}</Button>
         </div>
       </div>
 

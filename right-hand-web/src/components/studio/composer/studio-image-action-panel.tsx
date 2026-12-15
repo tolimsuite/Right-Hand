@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { CanvasPopover as StudioCanvasPopover } from "@/components/canvas/chrome/canvas-popover"
 import { StudioChromeIcon } from '@/components/studio/theme/studio-chrome-icon'
 import { useEffect, useMemo, useState } from 'react'
@@ -28,6 +29,7 @@ type StudioSettingSubject = 'scene' | 'character' | 'prop'
 type StudioSettingLayout = 'single' | 'grid4'
 
 export function StudioImageActionPanel({ node, actions }: { node: StudioCanvasNode; actions: StudioImageActions }) {
+  const translate = useTranslation()
   const openImageLighting = useStudioUiStore((state) => state.openImageLighting)
   const [dialog, setDialog] = useState<DialogKind>(null)
   const [input, setInput] = useState('')
@@ -57,8 +59,8 @@ export function StudioImageActionPanel({ node, actions }: { node: StudioCanvasNo
       const ok = dialog === 'multiView'
         ? await actions.multiView(input)
         : dialog === 'setting'
-          ? await actions.edit(buildStudioSettingPrompt(input, settingSubject, settingLayout), '设定图', node.data.imagePurpose)
-          : await actions.edit(input, '图片编辑', node.data.imagePurpose)
+          ? await actions.edit(buildStudioSettingPrompt(input, settingSubject, settingLayout), translate('components.studio.composer.studio.image.action.panel.1f375faa'), node.data.imagePurpose)
+          : await actions.edit(input, translate('components.studio.composer.studio.image.action.panel.8fe324b6'), node.data.imagePurpose)
       if (ok) setDialog(null)
     } finally {
       setSubmitting(false)
@@ -104,9 +106,9 @@ export function StudioImageActionPanel({ node, actions }: { node: StudioCanvasNo
 
   const panelContent = (
     <div className="studio-image-actions">
-      <header><strong>图片工具</strong><span>真实任务按功能模型池提交</span></header>
-      <ActionButton icon={<StudioChromeIcon name="imageEdit" fallback={<EditOutlined />} />} label="编辑" description="输入修改要求并生成新节点" reason={actions.reasonFor('edit')} onClick={() => openDialog('edit', node.data.prompt)} />
-      <ActionButton icon={<StudioChromeIcon name="sun" fallback={<BgColorsOutlined />} />} label="打光" description="本地预览亮度、色温、方向和轮廓光" reason={node.data.mediaUrl ? null : '请先上传或生成源图片'} onClick={() => openImageLighting(node.id)} />
+      <header><strong>{translate('components.studio.composer.studio.image.action.panel.98020ee4')}</strong><span>{translate('components.studio.composer.studio.image.action.panel.2c32333b')}</span></header>
+      <ActionButton icon={<StudioChromeIcon name="imageEdit" fallback={<EditOutlined />} />} label={translate('components.studio.composer.studio.image.action.panel.d50b446b')} description={translate('components.studio.composer.studio.image.action.panel.e95a288f')} reason={actions.reasonFor('edit')} onClick={() => openDialog('edit', node.data.prompt)} />
+      <ActionButton icon={<StudioChromeIcon name="sun" fallback={<BgColorsOutlined />} />} label={translate('components.studio.composer.studio.image.action.panel.79337849')} description={translate('components.studio.composer.studio.image.action.panel.51479517')} reason={node.data.mediaUrl ? null : translate('components.studio.composer.studio.image.action.panel.9657b90a')} onClick={() => openImageLighting(node.id)} />
       <GridActionRow
         gridSize={gridSize}
         busy={actions.localGridBusy}
@@ -114,11 +116,11 @@ export function StudioImageActionPanel({ node, actions }: { node: StudioCanvasNo
         onGridSizeChange={setGridSize}
         onRun={() => { void actions.splitGrid(gridSize) }}
       />
-      <ActionButton icon={<StudioChromeIcon name="angle" fallback={<RotateRightOutlined />} />} label="多机位" description="通过真实多机位模型生成新观察角度" reason={actions.reasonFor('multiView')} onClick={() => openDialog('multiView', '保持主体一致，切换为右前方四分之三机位')} />
-      <ActionButton icon={<StudioChromeIcon name="imageUpscale" fallback={<ThunderboltOutlined />} />} label="图片高清" description="基于真实生成记录提交高清任务" reason={actions.reasonFor('upscale')} onClick={() => { void actions.upscale() }} />
-      <ActionButton icon={<StudioChromeIcon name="imageGlobalLight" fallback={<GlobalOutlined />} />} label="全局光影" description="调整全局补光并形成编辑提示词" reason={node.data.mediaUrl ? null : '请先上传或生成源图片'} onClick={() => openImageLighting(node.id)} />
-      <ActionButton icon={<StudioChromeIcon name="imageSetting" fallback={<PictureOutlined />} />} label="设定图" description="保持主体一致，生成标准化设定图" reason={actions.reasonFor('edit')} onClick={() => openDialog('setting', '保持主体身份与外观一致，生成标准化设定图，背景干净，比例准确，细节清晰')} />
-      <ActionButton icon={<StudioChromeIcon name="imageRegenerate" fallback={<ReloadOutlined />} />} label="重新生成" description="复用真实分镜生图任务与统一 SSE" reason={actions.reasonFor('storyboard')} onClick={() => { void actions.regenerate() }} />
+      <ActionButton icon={<StudioChromeIcon name="angle" fallback={<RotateRightOutlined />} />} label={translate('components.studio.composer.studio.image.action.panel.681dbb1a')} description={translate('components.studio.composer.studio.image.action.panel.8f634b1d')} reason={actions.reasonFor('multiView')} onClick={() => openDialog('multiView', translate('components.studio.composer.studio.image.action.panel.fb2194d6'))} />
+      <ActionButton icon={<StudioChromeIcon name="imageUpscale" fallback={<ThunderboltOutlined />} />} label={translate('components.studio.composer.studio.image.action.panel.70b26cf9')} description={translate('components.studio.composer.studio.image.action.panel.a03874bc')} reason={actions.reasonFor('upscale')} onClick={() => { void actions.upscale() }} />
+      <ActionButton icon={<StudioChromeIcon name="imageGlobalLight" fallback={<GlobalOutlined />} />} label={translate('components.studio.composer.studio.image.action.panel.a231186a')} description={translate('components.studio.composer.studio.image.action.panel.8ed679fe')} reason={node.data.mediaUrl ? null : translate('components.studio.composer.studio.image.action.panel.9657b90a')} onClick={() => openImageLighting(node.id)} />
+      <ActionButton icon={<StudioChromeIcon name="imageSetting" fallback={<PictureOutlined />} />} label={translate('components.studio.composer.studio.image.action.panel.1f375faa')} description={translate('components.studio.composer.studio.image.action.panel.8f54df01')} reason={actions.reasonFor('edit')} onClick={() => openDialog('setting', translate('components.studio.composer.studio.image.action.panel.319e2469'))} />
+      <ActionButton icon={<StudioChromeIcon name="imageRegenerate" fallback={<ReloadOutlined />} />} label={translate('components.studio.composer.studio.image.action.panel.68a267f5')} description={translate('components.studio.composer.studio.image.action.panel.cf41911d')} reason={actions.reasonFor('storyboard')} onClick={() => { void actions.regenerate() }} />
     </div>
   )
 
@@ -134,11 +136,11 @@ export function StudioImageActionPanel({ node, actions }: { node: StudioCanvasNo
         classNames={{ root: 'studio-composer-popover studio-composer-popover--canvas' }}
         content={panelContent}
       >
-        <StudioComposerChip icon={<StudioChromeIcon name="sparkle" fallback={<EditOutlined />} />} label="图片工具" />
+        <StudioComposerChip icon={<StudioChromeIcon name="sparkle" fallback={<EditOutlined />} />} label={translate('components.studio.composer.studio.image.action.panel.98020ee4')} />
       </StudioCanvasPopover>
       <Modal
         open={Boolean(dialog)}
-        title={dialog === 'multiView' ? '多机位生成' : dialog === 'setting' ? '设定图' : '图片编辑'}
+        title={dialog === 'multiView' ? translate('components.studio.composer.studio.image.action.panel.b9dd3a1f') : dialog === 'setting' ? translate('components.studio.composer.studio.image.action.panel.1f375faa') : translate('components.studio.composer.studio.image.action.panel.8fe324b6')}
         footer={null}
         className="create-flow-modal studio-image-action-modal"
         onCancel={() => setDialog(null)}
@@ -146,22 +148,22 @@ export function StudioImageActionPanel({ node, actions }: { node: StudioCanvasNo
         <div className="studio-image-action-dialog">
           {dialog === 'setting' ? (
             <div className="studio-image-setting-options">
-              <label><span>设定图类型</span><Select<StudioSettingSubject> value={settingSubject} onChange={setSettingSubject} options={[
-                { value: 'scene', label: '场景设定图' },
-                { value: 'character', label: '角色设定图' },
-                { value: 'prop', label: '道具设定图' }
+              <label><span>{translate('components.studio.composer.studio.image.action.panel.65aa35df')}</span><Select<StudioSettingSubject> value={settingSubject} onChange={setSettingSubject} options={[
+                { value: 'scene', label: translate('components.studio.composer.studio.image.action.panel.0a53809c') },
+                { value: 'character', label: translate('components.studio.composer.studio.image.action.panel.59bde9b6') },
+                { value: 'prop', label: translate('components.studio.composer.studio.image.action.panel.10409569') }
               ]} /></label>
-              <label><span>版式</span><Select<StudioSettingLayout> value={settingLayout} onChange={setSettingLayout} options={[
-                { value: 'single', label: '单图' },
-                { value: 'grid4', label: '四宫格整图' }
+              <label><span>{translate('components.studio.composer.studio.image.action.panel.d51cb5d2')}</span><Select<StudioSettingLayout> value={settingLayout} onChange={setSettingLayout} options={[
+                { value: 'single', label: translate('components.studio.composer.studio.image.action.panel.b2e9d80a') },
+                { value: 'grid4', label: translate('components.studio.composer.studio.image.action.panel.a417dd8b') }
               ]} /></label>
             </div>
           ) : null}
           <Input.TextArea value={input} rows={6} maxLength={1800} showCount onChange={(event) => setInput(event.target.value)} />
-          <p>{reason || `将使用 ${dialog === 'multiView' ? actions.pools.multiView[0]?.modelName : actions.pools.edit[0]?.modelName} 提交真实任务。`}</p>
-          {dialog === 'setting' && settingLayout === 'grid4' ? <p>本次真实编辑任务只生成一张四宫格整图。任务完成后如需拆成多个节点，请由用户在图片工具中显式执行“宫格切分”。</p> : null}
-          <BillingQuoteHint quote={quote.quote} loading={quote.loading} error={quote.error} active={Boolean(quoteRequest)} idleText="参数完整后显示服务端报价" />
-          <div><Button onClick={() => setDialog(null)}>取消</Button><Button type="primary" disabled={Boolean(reason) || !input.trim()} loading={submitting} onClick={() => { void submitDialog() }}>{dialog === 'setting' && settingLayout === 'grid4' ? '生成四宫格整图节点' : '生成新节点'}</Button></div>
+          <p>{reason || translate('components.studio.composer.studio.image.action.panel.900fb5e7', { p0: (dialog === 'multiView' ? actions.pools.multiView[0]?.modelName : actions.pools.edit[0]?.modelName) ?? '' })}</p>
+          {dialog === 'setting' && settingLayout === 'grid4' ? <p>{translate('components.studio.composer.studio.image.action.panel.dddce6f9')}</p> : null}
+          <BillingQuoteHint quote={quote.quote} loading={quote.loading} error={quote.error} active={Boolean(quoteRequest)} idleText={translate('components.studio.composer.studio.image.action.panel.ce15c6cf')} />
+          <div><Button onClick={() => setDialog(null)}>{translate('components.studio.composer.studio.image.action.panel.000894d0')}</Button><Button type="primary" disabled={Boolean(reason) || !input.trim()} loading={submitting} onClick={() => { void submitDialog() }}>{dialog === 'setting' && settingLayout === 'grid4' ? translate('components.studio.composer.studio.image.action.panel.2bf50375') : translate('components.studio.composer.studio.image.action.panel.c09cb9e5')}</Button></div>
         </div>
       </Modal>
     </>
@@ -170,17 +172,18 @@ export function StudioImageActionPanel({ node, actions }: { node: StudioCanvasNo
 
 export function buildStudioSettingPrompt(input: string, subject: StudioSettingSubject, layout: StudioSettingLayout): string {
   const subjectInstruction: Record<StudioSettingSubject, string> = {
-    scene: '场景设定图，保持空间结构、时代环境、材质、光线和视觉风格统一，不新增无关角色',
-    character: '角色设定图，保持角色身份、五官、发型、服装、体型和配色严格一致',
-    prop: '道具设定图，保持道具结构、材质、比例、功能细节和磨损特征严格一致'
+    scene: translateGlobal('components.studio.composer.studio.image.action.panel.045b022c'),
+    character: translateGlobal('components.studio.composer.studio.image.action.panel.6ce601b8'),
+    prop: translateGlobal('components.studio.composer.studio.image.action.panel.c2c5fcd1')
   }
   const layoutInstruction = layout === 'grid4'
-    ? '四宫格整图版式，在同一张成品图中排布四个清晰画格，从正面、侧面、背面与细节视角展示；仅生成一张整图，不拆分或伪造多个结果'
-    : '单图版式，主体完整、构图清晰、留白规范，适合作为标准设定参考'
-  return `${subjectInstruction[subject]}。${layoutInstruction}。编辑要求：${input.trim()}`
+    ? translateGlobal('components.studio.composer.studio.image.action.panel.fb981c7e')
+    : translateGlobal('components.studio.composer.studio.image.action.panel.390e8d45')
+  return translateGlobal('components.studio.composer.studio.image.action.panel.7d143f3f', { p0: (subjectInstruction[subject]) ?? '', p1: (layoutInstruction) ?? '', p2: (input.trim()) ?? '' })
 }
 
 function ActionButton({ icon, label, description, reason, onClick }: { icon: React.ReactNode; label: string; description: string; reason: string | null; onClick: () => void }) {
+  useTranslation()
   return (
     <Tooltip title={reason || ''} placement="right">
       <span className="studio-image-actions__button-wrap">
@@ -205,22 +208,23 @@ function GridActionRow({
   onGridSizeChange: (value: 2 | 3) => void
   onRun: () => void
 }) {
+  const translate = useTranslation()
   return (
     <div className="studio-image-actions__row studio-image-actions__grid-row">
       <i><StudioChromeIcon name="gridSplit" fallback={<AppstoreOutlined />} /></i>
       <span className="studio-image-actions__copy">
-        <strong>宫格切分</strong>
-        <small>{reason || '浏览器确定性切成 4 或 9 张，不创建 SSE'}</small>
+        <strong>{translate('components.studio.composer.studio.image.action.panel.6ab9a5ef')}</strong>
+        <small>{reason || translate('components.studio.composer.studio.image.action.panel.5d218928')}</small>
       </span>
       <Select
         value={gridSize}
         disabled={busy}
         onChange={onGridSizeChange}
-        options={[{ value: 2, label: '四宫格' }, { value: 3, label: '九宫格' }]}
+        options={[{ value: 2, label: translate('components.studio.composer.studio.image.action.panel.bf3ce286') }, { value: 3, label: translate('components.studio.composer.studio.image.action.panel.033303a1') }]}
       />
       <Tooltip title={reason || ''} placement="right">
         <span className="studio-image-actions__disabled-trigger">
-          <Button type="primary" size="small" disabled={Boolean(reason)} loading={busy} onClick={onRun}>切分</Button>
+          <Button type="primary" size="small" disabled={Boolean(reason)} loading={busy} onClick={onRun}>{translate('components.studio.composer.studio.image.action.panel.fbe2beb5')}</Button>
         </span>
       </Tooltip>
     </div>

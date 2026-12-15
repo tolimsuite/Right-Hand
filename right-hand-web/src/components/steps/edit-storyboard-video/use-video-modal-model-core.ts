@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useRef } from 'react'
 import type { ModelOption } from '@/components/steps/model-select-dropdown'
@@ -33,6 +34,7 @@ import { findModelByReference } from '@/utils/model-reference'
 import type { VideoModalCtx } from './types'
 
 export function useVideoModalModelCore(ctx: VideoModalCtx) {
+  const translate = useTranslation()
   const mapVideoModelOption = (
     item: Parameters<typeof mapUserModelListItemToModelOption>[0]
   ): ModelOption => mapUserModelListItemToModelOption(item, { iconBg: 'var(--ant-blue-5)' })
@@ -47,7 +49,7 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
     mapItem: mapVideoModelOption,
     onError: (e) => {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '加载图生视频模型失败')
+      message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.model.core.4b0d9402'))
     }
   })
 
@@ -62,7 +64,7 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
     mapItem: mapVideoModelOption,
     onError: (e) => {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '加载多参生视频模型失败')
+      message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.model.core.8e1ef6ee'))
     }
   })
 
@@ -76,7 +78,7 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
     mapItem: mapVideoModelOption,
     onError: (e) => {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '加载首尾帧视频模型失败')
+      message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.model.core.60d0e74a'))
     }
   })
 
@@ -90,7 +92,7 @@ export function useVideoModalModelCore(ctx: VideoModalCtx) {
     mapItem: mapVideoModelOption,
     onError: (e) => {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '加载宫格视频模型失败')
+      message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.model.core.b7b1a508'))
     }
   })
 

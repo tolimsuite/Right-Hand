@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect,useRef } from 'react'
 import { useCreateFlowScopeChangedResume } from '@/hooks/use-create-flow-live-gen-resume'
 import { suspendTaskSseFollow } from '@/hooks/use-task-sse-follow'
@@ -25,6 +26,7 @@ export function useEditSceneImageModalEffects(
   ctx: EditSceneImageModalCtx,
   props: ResolvedEditSceneImageModalProps
 ) {
+  const translate = useTranslation()
   const propsRef = useRef(props)
   propsRef.current = props
   const {
@@ -172,7 +174,7 @@ useEffect(() => {
     ctx.clearUpscaleOverlay()
     isSceneSplitting.set(false)
     sceneSplitTargetKey.set('')
-    sceneSplitProgressText.set('正在拆分四宫格…')
+    sceneSplitProgressText.set(translate('components.steps.edit.scene.image.use.edit.scene.image.modal.effects.6f5d032a'))
   }
 }, [props.open])
 

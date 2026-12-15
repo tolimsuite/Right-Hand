@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { message } from 'antd'
 import {
 captureCreationLiveGenScope,
@@ -31,11 +32,13 @@ SceneModalTaskOwner
 export type { SceneModalGenerateApi }
 
 export function useSceneModalGenerate(ctx: EditSceneImageModalCtx): SceneModalGenerateApi {
+  const translate = useTranslation()
+  const locale = useLocale()
   const handleStartDialogueGenerate = async () => {
     if (ctx.showGenerateFooterButtonLoading()) return
     const instructionText = storyboardPromptHtmlToPlain(ctx.dialogueInstructionHtml.get() || '').trim()
     if (!instructionText) {
-      message.warning('请输入修改要求')
+      message.warning(translate('components.steps.edit.scene.image.use.scene.modal.generate.2cda0547'))
       return
     }
     const promptMaxLength = resolveModelPromptCharacterLimit(
@@ -44,7 +47,7 @@ export function useSceneModalGenerate(ctx: EditSceneImageModalCtx): SceneModalGe
       EDIT_ASSET_PROMPT_MAX_CHARS
     )
     if (instructionText.length > promptMaxLength) {
-      message.warning(`提示词不能超过 ${promptMaxLength.toLocaleString('zh-CN')} 个字符`)
+      message.warning(translate('components.steps.edit.scene.image.use.scene.modal.generate.37ea26ad', { p0: promptMaxLength.toLocaleString(locale) }))
       return
     }
 
@@ -56,13 +59,13 @@ export function useSceneModalGenerate(ctx: EditSceneImageModalCtx): SceneModalGe
     const currentImgRow = ctx.localSceneImages.get()[ctx.currentImageIndex.get()] as Record<string, unknown> | undefined
     const formId = resolveSceneModalGenerationFormId(currentImgRow, ctx.activeRpsFormIds())
     if (formId == null) {
-      message.warning('当前缺少形态信息，无法发起生图')
+      message.warning(translate('components.steps.edit.scene.image.use.scene.modal.generate.9c7341b3'))
       return
     }
 
     const modelCode = String(ctx.selectedDialogueModel()?.id || '').trim()
     if (!modelCode) {
-      message.warning('请先选择生图模型')
+      message.warning(translate('components.steps.edit.scene.image.use.scene.modal.generate.54b28f63'))
       return
     }
 
@@ -74,7 +77,7 @@ export function useSceneModalGenerate(ctx: EditSceneImageModalCtx): SceneModalGe
     const liveScope = captureCreationLiveGenScope()
     ctx.ensureGeneratingPlaceholderImage(sceneIdx)
     const imgIdx = ctx.currentImageIndex.get()
-    ctx.beginCanvasTaskOverlay(sceneIdx, imgIdx, '生图任务提交中...', 'dialogue')
+    ctx.beginCanvasTaskOverlay(sceneIdx, imgIdx, translate('components.steps.edit.scene.image.use.scene.modal.generate.cc5221c2'), 'dialogue')
 
     let submittedTaskId: number | null = null
     const settings = ctx.resolveDialogueOutputSettings()
@@ -152,16 +155,16 @@ export function useSceneModalGenerate(ctx: EditSceneImageModalCtx): SceneModalGe
     if (canClearTaskUi) ctx.endCanvasTaskOverlay(sceneIdx, imgIdx)
 
     if (result.ok === false) {
-      if (ctx.isSameModalScope(modalScope)) message.error(result.errorMessage || '生图失败')
+      if (ctx.isSameModalScope(modalScope)) message.error(result.errorMessage || translate('components.steps.edit.scene.image.use.scene.modal.generate.55d79574'))
       return
     }
     await ctx.claimFormImagesForModal(submittedTaskId ?? 0, 'form_edit_chat', { items: result.items })
     await ctx.refreshAfterEditChatGenerate(result.items, modalScope)
 
     const successCount = result.items.length
-    const failMsg = result.failCount ? `，${result.failCount} 张失败` : ''
+    const failMsg = result.failCount ? translate('components.steps.edit.scene.image.use.scene.modal.generate.3d17bc7b', { p0: (result.failCount) ?? '' }) : ''
     if (ctx.isSameModalScope(modalScope)) {
-      message.success(`对话作图完成，共生成 ${successCount} 张${failMsg}`)
+      message.success(translate('components.steps.edit.scene.image.use.scene.modal.generate.63de9f0c', { p0: (successCount) ?? '', p1: (failMsg) ?? '' }))
     }
 
     if (typeof window !== 'undefined') {
@@ -193,11 +196,11 @@ export function useSceneModalGenerate(ctx: EditSceneImageModalCtx): SceneModalGe
     } | undefined
 
     if (!img?.url) {
-      message.warning('请先选择一张可用图片')
+      message.warning(translate('components.steps.edit.scene.image.use.scene.modal.generate.911f17c9'))
       return
     }
     if (img._pending) {
-      message.warning(`请先完成「${ctx.addImageButtonLabel()}」后再拆分`)
+      message.warning(translate('components.steps.edit.scene.image.use.scene.modal.generate.7784817c', { p0: (ctx.addImageButtonLabel()) ?? '' }))
       return
     }
 
@@ -206,12 +209,12 @@ export function useSceneModalGenerate(ctx: EditSceneImageModalCtx): SceneModalGe
     const editorScopeKey = ctx.buildEditorScopeKeyForSceneIndex(sceneIdx)
     ctx.sceneSplitTargetKey.set(ctx.buildCanvasOverlayKey(sceneIdx, index))
     ctx.isSceneSplitting.set(true)
-    ctx.sceneSplitProgressText.set('正在准备…')
+    ctx.sceneSplitProgressText.set(translate('components.steps.edit.scene.image.use.scene.modal.generate.debc93cb'))
 
     try {
       let sourceImageId = resolveRpsImageIdFromLocalImage(img)
       if (sourceImageId == null) {
-        ctx.sceneSplitProgressText.set('正在同步图片信息…')
+        ctx.sceneSplitProgressText.set(translate('components.steps.edit.scene.image.use.scene.modal.generate.7ffc665c'))
         const syncResult = await ctx.syncImageToRpsApi(
           String(img.url).trim(),
           String(img.title || img.name || ''),
@@ -224,24 +227,24 @@ export function useSceneModalGenerate(ctx: EditSceneImageModalCtx): SceneModalGe
         }
       }
       if (sourceImageId == null) {
-        message.warning('当前图片尚未同步到服务端，无法拆分')
+        message.warning(translate('components.steps.edit.scene.image.use.scene.modal.generate.446bd2a2'))
         return
       }
 
       const projectId = Number(ctx.store().currentProjectId)
       if (!Number.isFinite(projectId) || projectId <= 0) {
-        message.warning('项目信息缺失，无法拆分')
+        message.warning(translate('components.steps.edit.scene.image.use.scene.modal.generate.9bbafa2a'))
         return
       }
 
-      ctx.sceneSplitProgressText.set('正在拆分四宫格…')
+      ctx.sceneSplitProgressText.set(translate('components.steps.edit.scene.image.use.scene.modal.generate.6f5d032a'))
       const result = await userAssetRpsFormImageSceneSplit({ projectId, sourceImageId })
       if (!ctx.props().open || ctx.currentSceneIndex.get() !== sceneIdx
         || ctx.buildEditorScopeKeyForSceneIndex(sceneIdx) !== editorScopeKey) return
       const split = result.results?.find((item) => Number(item.sourceImageId) === sourceImageId)
       const firstChildId = split?.children?.[0]?.id
       if (result.summary?.successCount !== 1 || !firstChildId) {
-        throw new Error(result.summary?.failures?.[0]?.reason || '四宫格拆分未生成图片')
+        throw new Error(result.summary?.failures?.[0]?.reason || translate('components.steps.edit.scene.image.use.scene.modal.generate.9e5f798f'))
       }
 
       ctx.lastInitFormImageListKey.current = ''
@@ -262,14 +265,14 @@ export function useSceneModalGenerate(ctx: EditSceneImageModalCtx): SceneModalGe
       }
 
       ctx.emitSceneTabUpdate(ctx.buildVisibleImagesForParent())
-      message.success('四宫格拆分完成，已加入左侧列表')
+      message.success(translate('components.steps.edit.scene.image.use.scene.modal.generate.24e535c7'))
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.error(err?.msg || err?.message || '四宫格拆分失败')
+      message.error(err?.msg || err?.message || translate('components.steps.edit.scene.image.use.scene.modal.generate.50f8b065'))
     } finally {
       ctx.isSceneSplitting.set(false)
       ctx.sceneSplitTargetKey.set('')
-      ctx.sceneSplitProgressText.set('正在拆分四宫格…')
+      ctx.sceneSplitProgressText.set(translate('components.steps.edit.scene.image.use.scene.modal.generate.6f5d032a'))
     }
   }
 
@@ -286,10 +289,10 @@ export function useSceneModalGenerate(ctx: EditSceneImageModalCtx): SceneModalGe
     )
     message.info(
       hasSavedReferences
-        ? '已切换到对话作图，并载入历史参考图'
+        ? translate('components.steps.edit.scene.image.use.scene.modal.generate.8b246345')
         : ctx.dialogueSourceImages.get().length > 0
-          ? '已切换到对话作图，并添加当前图片为参考图'
-          : '已切换到对话作图'
+          ? translate('components.steps.edit.scene.image.use.scene.modal.generate.b0df0fb7')
+          : translate('components.steps.edit.scene.image.use.scene.modal.generate.d967c771')
     )
   }
 

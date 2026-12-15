@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useRef } from 'react'
 import {
 findSceneModalSseTaskInScopes
@@ -61,6 +62,7 @@ export function useSceneModalTaskStateCore(
     | 'clearLocalGeneratingPlaceholders'
   >
 ) {
+  const translate = useTranslation()
 const {
   clearSceneModalGeneratingUi,
   isHistoryItemGenerating,
@@ -230,7 +232,7 @@ function clearUpscaleOverlay() {
   ctx.upscaleUiPhase.set('idle')
   ctx.upscaleTargetKey.set('')
   ctx.upscaleFailedMessage.set('')
-  ctx.upscaleProgressText.set('高清处理中…')
+  ctx.upscaleProgressText.set(translate('components.steps.edit.scene.image.use.scene.modal.task.state.core.0970b0f4'))
   ctx.upscaleContext.current = null
   ctx.canvasOverlayTaskKind.set(null)
 }

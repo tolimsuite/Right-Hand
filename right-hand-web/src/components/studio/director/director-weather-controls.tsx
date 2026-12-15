@@ -1,13 +1,14 @@
+import { useTranslation } from '@/locales'
 import { DIRECTOR_WEATHERS, type DirectorEnvironment, type DirectorWeather } from "@/utils/studio/director-environment"
 
-const WEATHER_LABELS: Record<DirectorWeather, string> = {
-  clear: '晴',
-  'partly-cloudy': '多云',
-  overcast: '阴',
-  rain: '雨',
-  thunderstorm: '雷雨',
-  snow: '雪',
-  fog: '雾',
+const WEATHER_LABEL_KEYS: Record<DirectorWeather, string> = {
+  clear: 'components.studio.director.director.weather.controls.ecad329a',
+  'partly-cloudy': 'components.studio.director.director.weather.controls.6e52f814',
+  overcast: 'components.studio.director.director.weather.controls.48ba3569',
+  rain: 'components.studio.director.director.weather.controls.547e580d',
+  thunderstorm: 'components.studio.director.director.weather.controls.db9ed532',
+  snow: 'components.studio.director.director.weather.controls.e76bf492',
+  fog: 'components.studio.director.director.weather.controls.035ec964',
 }
 
 function WeatherIcon({ weather }: { weather: DirectorWeather }) {
@@ -34,24 +35,25 @@ export function DirectorWeatherControls({ environment, weather = 'clear', onChan
   weather?: DirectorWeather
   onChange: (weather: DirectorWeather) => void
 }) {
+  const translate = useTranslation()
   const studio = environment === 'studio'
   return (
     <div className="director-weather">
       <div className="director-section-title">
-        <strong>天气</strong>
-        <span className="director-weather__status" aria-live="polite">{studio ? '棚内布光' : WEATHER_LABELS[weather]}</span>
+        <strong>{translate('components.studio.director.director.weather.controls.5174cdda')}</strong>
+        <span className="director-weather__status" aria-live="polite">{studio ? translate('components.studio.director.director.weather.controls.029aaa40') : translate(WEATHER_LABEL_KEYS[weather])}</span>
       </div>
-      <div className="director-preset-grid director-preset-grid--cards director-weather__options" role="group" aria-label="天气">
+      <div className="director-preset-grid director-preset-grid--cards director-weather__options" role="group" aria-label={translate('components.studio.director.director.weather.controls.5174cdda')}>
         {DIRECTOR_WEATHERS.map(value => {
           const active = !studio && value === weather
           return <button type="button" key={value} aria-pressed={active}
             className={active ? 'is-active' : undefined} onClick={() => { if (!active) onChange(value) }}>
             <WeatherIcon weather={value} />
-            <span>{WEATHER_LABELS[value]}</span>
+            <span>{translate(WEATHER_LABEL_KEYS[value])}</span>
           </button>
         })}
       </div>
-      {studio && <p className="director-field__hint">选择天气后切换到室外日光，随后可选夜景。</p>}
+      {studio && <p className="director-field__hint">{translate('components.studio.director.director.weather.controls.8d9a24d1')}</p>}
     </div>
   )
 }

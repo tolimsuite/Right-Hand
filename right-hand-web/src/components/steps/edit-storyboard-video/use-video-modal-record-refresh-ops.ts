@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useRef } from 'react'
 import type { StoryboardRecordRow } from '@/types/business-api'
@@ -14,17 +15,19 @@ resolveStoryboardRecordDisplayName,
 resolveStoryboardVideoSourceLabel
 } from '@/utils/storyboard-record-row'
 import { resolveStoryScriptSaveContext } from '@/utils/story-script-save-context'
+import { MEDIA_SOURCE, normalizeMediaSource } from '@/utils/steps/media-source'
 import type { VideoModalCtx } from './types'
 
 export function useVideoModalRecordRefreshOps(ctx: VideoModalCtx) {
+  const translate = useTranslation()
   function mapRecordRowToImageItem(r: StoryboardRecordRow): any {
     const url = (r.fileUrl || '').trim()
     return {
       id: String(r.id ?? ''),
       url,
       thumbnail: url,
-      title: '分镜图',
-      source: '生成记录',
+      title: translate('components.steps.edit.storyboard.video.use.video.modal.record.refresh.ops.69249bbd'),
+      source: MEDIA_SOURCE.GENERATED,
       importDate: r.createTime || undefined,
       _fromServer: true,
       _serverRow: r
@@ -62,12 +65,14 @@ export function useVideoModalRecordRefreshOps(ctx: VideoModalCtx) {
 
   function mapRecordRowToVideoItem(r: StoryboardRecordRow): any {
     const url = (r.fileUrl || '').trim()
-    const label = resolveStoryboardRecordDisplayName(r) || '分镜视频'
+    const label = resolveStoryboardRecordDisplayName(r) || translate('components.steps.edit.storyboard.video.use.video.modal.record.refresh.ops.201273e6')
     return {
       id: String(r.id ?? ''),
       url,
       title: label,
-      source: resolveStoryboardVideoSourceLabel({ _fromServer: true, _serverRow: r }),
+      source: normalizeMediaSource(
+        resolveStoryboardVideoSourceLabel({ _fromServer: true, _serverRow: r })
+      ),
       importDate: r.createTime || undefined,
       isStoryboardVideo: r.isSelected === 1 && isOriginalStoryboardVideoRecord(r),
       _generating: isPendingStoryboardRecord(r),
@@ -149,7 +154,7 @@ export function useVideoModalRecordRefreshOps(ctx: VideoModalCtx) {
       }
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '获取生成记录失败')
+      message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.record.refresh.ops.e4c4bacb'))
     }
   }
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useCreateEditorPortalStyle } from '@/components/share/viewport/create-editor-viewport'
@@ -73,6 +74,7 @@ export function SettingCardImagePopover({
   onSelect,
   children
 }: Props) {
+  const translate = useTranslation()
   const editorPortalStyle = useCreateEditorPortalStyle()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const triggerRef = useRef<HTMLDivElement | null>(null)
@@ -307,29 +309,29 @@ export function SettingCardImagePopover({
               className={panelClass}
               style={panelStyle}
               role="menu"
-              aria-label="生成角色设定卡"
+              aria-label={translate('components.steps.setting.card.image.popover.c9f66d66')}
             >
               {!isSupported ? (
                 <Alert
                   type="info"
                   showIcon
-                  message="仅支持角色形态"
+                  message={translate('components.steps.setting.card.image.popover.b0b969c1')}
                   className="setting-card-alert"
                 />
               ) : !isWhiteBaseReady ? (
                 <Alert
                   type="warning"
                   showIcon
-                  message="请先选择平台生成或本地上传的角色图"
+                  message={translate('components.steps.setting.card.image.popover.0ca9563c')}
                   className="setting-card-alert"
                 />
               ) : loading ? (
-                <div className="setting-card-empty">加载中…</div>
+                <div className="setting-card-empty">{translate('components.steps.setting.card.image.popover.f54539fd')}</div>
               ) : (
                 <div className="setting-card-scroll">
                   {agentOptions.length ? (
                     <>
-                      <p className="setting-card-section-label">智能体</p>
+                      <p className="setting-card-section-label">{translate('components.steps.setting.card.image.popover.45f4b94d')}</p>
                       <div className="setting-card-list">
                         {agentOptions.map((opt) => (
                           <button
@@ -366,7 +368,7 @@ export function SettingCardImagePopover({
                             <div className="setting-card-body">
                               <div className="setting-card-title-row">
                                 <span className="setting-card-title">{opt.name}</span>
-                                <span className="setting-card-tag">智能体</span>
+                                <span className="setting-card-tag">{translate('components.steps.setting.card.image.popover.45f4b94d')}</span>
                               </div>
                               {opt.desc ? <p className="setting-card-desc">{opt.desc}</p> : null}
                               <SettingCardAgentQuote
@@ -379,7 +381,7 @@ export function SettingCardImagePopover({
                       </div>
                     </>
                   ) : (
-                    <div className="setting-card-empty">暂无可用智能体</div>
+                    <div className="setting-card-empty">{translate('components.steps.setting.card.image.popover.849fca95')}</div>
                   )}
                 </div>
               )}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { QuestionCircleOutlined } from '@ant-design/icons'
 import { CanvasTooltip as StudioCanvasTooltip } from "@/components/canvas/chrome/canvas-tooltip"
 
@@ -10,14 +11,15 @@ export function StudioComposerAdvancedSettings({
   autoLinkEnabled: boolean
   onAutoLinkChange: (next: boolean) => void
 }) {
+  const translate = useTranslation()
   return (
     <div className="studio-composer-advanced">
-      <div className="studio-composer-advanced__title">高级设置</div>
+      <div className="studio-composer-advanced__title">{translate('components.studio.composer.studio.composer.advanced.settings.d5be3403')}</div>
       <div className="studio-composer-advanced__row">
         <div className="studio-composer-advanced__label">
-          <span>智能引用 AutoLink</span>
-          <StudioCanvasTooltip title="开启后，离开输入框或提交时可自动引用尚未引用的同名图片和视频节点">
-            <button type="button" className="studio-composer-advanced__help" aria-label="智能引用说明">
+          <span>{translate('components.studio.composer.studio.composer.advanced.settings.04f67ed8')}</span>
+          <StudioCanvasTooltip title={translate('components.studio.composer.studio.composer.advanced.settings.16f016d5')}>
+            <button type="button" className="studio-composer-advanced__help" aria-label={translate('components.studio.composer.studio.composer.advanced.settings.e809ccfc')}>
               <QuestionCircleOutlined />
             </button>
           </StudioCanvasTooltip>
@@ -25,7 +27,7 @@ export function StudioComposerAdvancedSettings({
         <button
           type="button"
           role="switch"
-          aria-label="智能引用 AutoLink"
+          aria-label={translate('components.studio.composer.studio.composer.advanced.settings.04f67ed8')}
           aria-checked={autoLinkEnabled}
           className={`studio-composer-advanced__switch${autoLinkEnabled ? ' is-on' : ''}`}
           onClick={() => onAutoLinkChange(!autoLinkEnabled)}

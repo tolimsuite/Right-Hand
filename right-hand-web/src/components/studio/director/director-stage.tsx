@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three'
@@ -61,6 +62,10 @@ import { canvasResourceDisplayUrl } from '@/utils/canvas/canvas-publication-file
 import { stableCanvasJson } from '@/utils/canvas/canvas-workspace-adapter'
 import { isDirectorPanoramaFile } from './director-panorama'
 import { useDirectorManagedResourceRefresh } from './use-director-managed-resource-refresh'
+import {
+  DIRECTOR_CURRENT_VIEW_PRESET_ID,
+  DIRECTOR_FRONT_PANORAMA_PRESET_ID
+} from '@/utils/studio/director-compatibility'
 
 function snapshotForHistory(scene: DirectorSceneData): DirectorSceneData {
   const { modeling, ...base } = scene
@@ -70,10 +75,12 @@ function snapshotForHistory(scene: DirectorSceneData): DirectorSceneData {
 const DirectorModelingRuntime = dynamic(() => import('./director-modeling-runtime').then(module => module.DirectorModelingRuntime), { ssr: false })
 
 export default function DirectorStage(props: { nodeId: string }) {
+  useTranslation()
   return <PrevizModalProvider><DirectorDocumentLoader nodeId={props.nodeId}>{document => <DirectorStageContent key={document.key} {...props} document={document} />}</DirectorDocumentLoader></PrevizModalProvider>
 }
 
 function DirectorStageContent({ nodeId, document }: { nodeId: string; document: DirectorLoadedDocument }) {
+  const translate = useTranslation()
   const { message } = App.useApp()
   const node = useStudioUiStore((state) => state.nodes.find((item) => item.id === nodeId))
   const storedScenes = useStudioUiStore((state) => state.directorScenes)
@@ -142,7 +149,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
   const [shotProperties, setShotProperties] = useState(false)
   const [modelingReady, setModelingReady] = useState(!scene.modeling)
   const [localError, setLocalError] = useState('')
-  const [localStatus, setLocalStatus] = useState('完整工程保存在本机')
+  const [localStatus, setLocalStatus] = useState(translate('components.studio.director.director.stage.5fa40bcf'))
   const [savedCloudScene, setSavedCloudScene] = useState<DirectorSceneData | null>(null)
   const [saving, setSaving] = useState(false)
   const [closing, setClosing] = useState(false)
@@ -181,9 +188,9 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
     const snapshot = sceneRef.current
     const current = () => isCurrentDirector(snapshot.id)
     const task = localFlight.current.catch(() => undefined).then(async () => {
-      if (!current()) throw new Error('画布或目标节点已变化，未覆盖当前工程')
+      if (!current()) throw new Error(translate('components.studio.director.director.stage.3b93024d'))
       if (localSaved.current === snapshot || publishedScene.current === snapshot) return snapshot
-      setLocalStatus('正在保存本机完整工程…')
+      setLocalStatus(translate('components.studio.director.director.stage.51ff6398'))
       let storedSnapshot = snapshot
       let recoveryWritten = true
       const writeRecovery = async () => {
@@ -202,9 +209,9 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
           const project = snapshot.modeling.project
           const revision = project.revision + 1
           const versionId = studioId('previz-version')
-          storedSnapshot = { ...snapshot, modeling: { ...snapshot.modeling, project: { ...project, revision, versionId, updatedAt: new Date().toISOString(), versions: [...project.versions, { id: versionId, revision, summary: '统一3D预演编辑', createdAt: new Date().toISOString(), scene: projectThreePreviz(snapshot).scene }].slice(-20) } } }
+          storedSnapshot = { ...snapshot, modeling: { ...snapshot.modeling, project: { ...project, revision, versionId, updatedAt: new Date().toISOString(), versions: [...project.versions, { id: versionId, revision, summary: translate('components.studio.director.director.stage.637b7457'), createdAt: new Date().toISOString(), scene: projectThreePreviz(snapshot).scene }].slice(-20) } } }
         }
-        if (!current()) throw new Error('画布或目标已变化，未覆盖当前工程')
+        if (!current()) throw new Error(translate('components.studio.director.director.stage.405a8dad'))
         await writeRecovery()
         historyFingerprint.current = fingerprint
       } else {
@@ -217,16 +224,16 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
       }
       if (current()) {
         setLocalError('')
-        setLocalStatus(recoveryWritten ? '完整工程已保存在本机' : '已保留另一窗口的本机恢复记录')
+        setLocalStatus(recoveryWritten ? translate('components.studio.director.director.stage.496972f7') : translate('components.studio.director.director.stage.7abb0533'))
       }
       return storedSnapshot
     }).catch(error => {
-      if (current()) { setLocalError(error instanceof Error ? error.message : '本机工程保存失败'); setLocalStatus('本机保存失败') }
+      if (current()) { setLocalError(error instanceof Error ? error.message : translate('components.studio.director.director.stage.fb55545b')); setLocalStatus(translate('components.studio.director.director.stage.efd3ccaa')) }
       throw error
     })
     localFlight.current = task
     return task
-  }, [document.canvasBase, document.key, isCurrentDirector])
+  }, [document.canvasBase, document.key, isCurrentDirector, translate])
   useEffect(() => {
     if (localError) return
     const timer = window.setTimeout(() => { void saveLocalDocument().catch(() => undefined) }, 600)
@@ -287,7 +294,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
 
   const changeScene = useCallback((next: DirectorSceneData) => {
     if (hasMissingThreePrevizBinding(next)) {
-      message.warning('请先调整建模分镜或轨道，再移除对应的场景对象。')
+      message.warning(translate('components.studio.director.director.stage.51b63a4e'))
       return sceneRef.current
     }
     const current = snapshotForHistory(sceneRef.current)
@@ -296,7 +303,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
     sceneRef.current = pruneDirectorPaths(next)
     setScene(sceneRef.current)
     return sceneRef.current
-  }, [message])
+  }, [message, translate])
   const replaceScene = useCallback((next: DirectorSceneData) => {
     sceneRef.current = next
     setScene(next)
@@ -324,11 +331,11 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
   const uploadPanorama = async (file: File) => {
     if (panoramaUploadInFlight.current) return
     if (!canvasRuntime?.canEdit) {
-      message.error('当前画布没有上传全景图的权限')
+      message.error(translate('components.studio.director.director.stage.7ce6f463'))
       return
     }
     if (!isDirectorPanoramaFile(file)) {
-      message.error('请选择图片文件作为全景图')
+      message.error(translate('components.studio.director.director.stage.5b7acf1c'))
       return
     }
 
@@ -341,14 +348,14 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
     setPanoramaUploading(true)
     try {
       const bitmap = await createImageBitmap(file).catch(() => {
-        throw new Error('浏览器无法读取这张全景图，请选择 JPG、PNG 或 WebP 图片')
+        throw new Error(translate('components.studio.director.director.stage.4a5a61bc'))
       })
       bitmap.close()
       if (!current()) return
       const resource = await canvasRuntime.uploadResource(file, 'IMAGE')
       if (!current() || sceneRef.current.panoramaUrl !== panoramaUrl) return
       const url = canvasResourceDisplayUrl(resource)
-      if (!url) throw new Error('全景图登记未返回可读取的地址')
+      if (!url) throw new Error(translate('components.studio.director.director.stage.30064a2d'))
       const latest = sceneRef.current
       changeScene({
         ...latest,
@@ -357,7 +364,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
         updatedAt: new Date().toISOString()
       })
     } catch (error) {
-      if (current()) message.error(error instanceof Error ? error.message : '全景图上传失败')
+      if (current()) message.error(error instanceof Error ? error.message : translate('components.studio.director.director.stage.b9939410'))
     } finally {
       if (current()) setPanoramaUploading(false)
       panoramaUploadInFlight.current = false
@@ -491,7 +498,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
 
   const requestCameraSetup = useCallback((preset: string) => {
     const current = sceneRef.current
-    const camera = preset === '当前视角'
+    const camera = preset === DIRECTOR_CURRENT_VIEW_PRESET_ID
       ? current.directorCamera ?? current.camera
       : DIRECTOR_CAMERA_PRESETS[preset] ?? current.directorCamera ?? current.camera
     setCameraSetupRequest({ key: Date.now(), preset, camera: structuredClone(camera) })
@@ -518,8 +525,8 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
     changeScene(next)
     selectObject(bookmark.id)
     setCameraSetupRequest(null)
-    message.success(`已创建机位「${bookmark.name}」`)
-  }, [changeScene, selectObject, message])
+    message.success(translate('components.studio.director.director.stage.930eb534', { p0: (bookmark.name) ?? '' }))
+  }, [changeScene, selectObject, message, translate])
 
   const alignCameraToViewport = useCallback((cameraId: string) => {
     const current = sceneRef.current
@@ -535,8 +542,8 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
       }),
       updatedAt: new Date().toISOString(),
     })
-    message.success('机位已对准当前导演视口')
-  }, [changeScene, message])
+    message.success(translate('components.studio.director.director.stage.c8551098'))
+  }, [changeScene, message, translate])
 
   const jumpToCamera = useCallback((cameraId: string) => {
     selectObject(cameraId)
@@ -570,9 +577,9 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
       directorSceneId: snapshot.id,
       status: 'success',
       ...(previewImageUrl ? { mediaKind: 'image' as const, mediaUrl: previewImageUrl } : {}),
-      resultSummary: `已保存 ${threePrevizObjectCount(snapshot)} 个对象、${cameraCount} 个机位、${snapshot.captures?.length ?? 0} 张截图`
+      resultSummary: translate('components.studio.director.director.stage.7d5f9133', { p0: (threePrevizObjectCount(snapshot)) ?? '', p1: (cameraCount) ?? '', p2: (snapshot.captures?.length ?? 0) ?? '' })
     }, true)
-  }, [nodeId, setDirectorScene, updateNodeData])
+  }, [nodeId, setDirectorScene, updateNodeData, translate])
 
   const prepareSceneForSave = useCallback((previewImageUrl?: string) => {
     const current = sceneRef.current
@@ -593,10 +600,10 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
   }, [nodeMediaUrl, viewportStatus])
 
   const saveCompleteScene = useCallback(async (previewImageUrl?: string, adoption?: Omit<CanvasSceneAdoption, 'sceneId'>) => {
-    if (closeInFlight.current) throw new Error('正在返回画布')
+    if (closeInFlight.current) throw new Error(translate('components.studio.director.director.stage.46fa522b'))
     prepareSceneForSave(previewImageUrl)
     const snapshot = await saveLocalDocument(Boolean(canvasRuntime?.project))
-    if (!isCurrentDirector(snapshot.id) || closeInFlight.current) throw new Error('已离开当前预演，未提交本次保存')
+    if (!isCurrentDirector(snapshot.id) || closeInFlight.current) throw new Error(translate('components.studio.director.director.stage.3574220f'))
     publishSceneToCanvas(snapshot, previewImageUrl, Boolean(adoption))
     if (canvasRuntime?.project) {
       await canvasRuntime.saveNow(adoption && { ...adoption, sceneId: snapshot.id })
@@ -611,7 +618,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
     } else {
       publishedScene.current = snapshot
     }
-  }, [canvasRuntime, isCurrentDirector, prepareSceneForSave, publishSceneToCanvas, saveLocalDocument])
+  }, [canvasRuntime, isCurrentDirector, prepareSceneForSave, publishSceneToCanvas, saveLocalDocument, translate])
 
   const saveScene = useCallback(async (): Promise<boolean> => {
     if (saving || closeInFlight.current) return false
@@ -619,17 +626,17 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
     try {
       await saveCompleteScene(capturePreviewUrl())
       if (!isCurrentDirector(sceneRef.current.id) || closeInFlight.current) return false
-      message.success(canvasRuntime?.project ? '3D预演场景已保存到当前画布' : '3D预演场景已保存到本机')
+      message.success(canvasRuntime?.project ? translate('components.studio.director.director.stage.2a0964c8') : translate('components.studio.director.director.stage.c3fc6c73'))
       return true
     } catch (error) {
       if (isCurrentDirector(sceneRef.current.id) && !closeInFlight.current) {
-        message.error(error instanceof Error ? error.message : '导演场景保存失败')
+        message.error(error instanceof Error ? error.message : translate('components.studio.director.director.stage.81ab5719'))
       }
       return false
     } finally {
       setSaving(false)
     }
-  }, [canvasRuntime, capturePreviewUrl, isCurrentDirector, saveCompleteScene, saving, message])
+  }, [canvasRuntime, capturePreviewUrl, isCurrentDirector, saveCompleteScene, saving, message, translate])
 
   const handleClose = useCallback(async () => {
     const sceneId = sceneRef.current.id
@@ -651,19 +658,19 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
       publishSceneToCanvas(snapshot, previewImageUrl)
       closeDirector()
     } catch (error) {
-      if (isCurrentDirector(sceneId)) setLocalError(error instanceof Error ? error.message : '本机工程保存失败')
+      if (isCurrentDirector(sceneId)) setLocalError(error instanceof Error ? error.message : translate('components.studio.director.director.stage.fb55545b'))
     } finally {
       closeInFlight.current = false
       if (isCurrentDirector(sceneId)) setClosing(false)
     }
-  }, [capturePreviewUrl, closeDirector, isCurrentDirector, prepareSceneForSave, publishSceneToCanvas, recording, saveLocalDocument])
+  }, [capturePreviewUrl, closeDirector, isCurrentDirector, prepareSceneForSave, publishSceneToCanvas, recording, saveLocalDocument, translate])
   const setMode = useCallback((mode: DirectorTransformMode) => {
     const cameraSelected = selectedObjectId === 'main-camera' || sceneRef.current.cameraBookmarks?.some((item) => item.id === selectedObjectId)
     const nextMode = cameraSelected && mode === 'scale' ? 'translate' : mode
-    if (nextMode !== mode) message.warning('机位仅支持移动和旋转')
+    if (nextMode !== mode) message.warning(translate('components.studio.director.director.stage.e3a4f1e2'))
     setTransformMode(nextMode)
     viewportRef.current?.setTransformMode(nextMode)
-  }, [selectedObjectId, message])
+  }, [selectedObjectId, message, translate])
 
   useEffect(() => {
     const cameraSelected = selectedObjectId === 'main-camera' || scene.cameraBookmarks?.some((item) => item.id === selectedObjectId)
@@ -673,7 +680,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
   useEffect(() => {
     if (viewportStatus !== 'loading') return
     const timeout = window.setTimeout(() => {
-      setViewportError('三维视口初始化超时。请检查浏览器硬件加速后重试，当前场景内容不会丢失。')
+      setViewportError(translate('components.studio.director.director.stage.c332ae66'))
       setViewportStatus('error')
     }, 12_000)
     return () => window.clearTimeout(timeout)
@@ -692,7 +699,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
       let affected: PrevizNode | undefined = node
       while (affected) {
         if (removedIds.has(affected.id)) {
-          message.warning('请先解锁要删除的对象、机位及其子对象')
+          message.warning(translate('components.studio.director.director.stage.21570f2e'))
           return
         }
         affected = affected.parentId ? byId.get(affected.parentId) : undefined
@@ -719,9 +726,9 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
         selectObjects(selection)
       }
     } catch (error) {
-      message.warning(error instanceof Error ? error.message : '无法删除场景对象')
+      message.warning(error instanceof Error ? error.message : translate('components.studio.director.director.stage.542cc48e'))
     }
-  }, [changeScene, modelingView, selectObjects, message])
+  }, [changeScene, modelingView, selectObjects, message, translate])
 
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => {
@@ -746,7 +753,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
       if (key === 'f') setMode('scale')
       if (key === 'h') viewportRef.current?.resetView()
       if (key === 't') changeScene({ ...sceneRef.current, directorCamera: { position: [0, 12, 0.01], target: [0, 0, 0], fov: 48 }, viewMode: 'director' })
-      if (key === 'y') changeScene({ ...sceneRef.current, directorCamera: structuredClone(DIRECTOR_CAMERA_PRESETS['正面全景']), viewMode: 'director' })
+      if (key === 'y') changeScene({ ...sceneRef.current, directorCamera: structuredClone(DIRECTOR_CAMERA_PRESETS[DIRECTOR_FRONT_PANORAMA_PRESET_ID]), viewMode: 'director' })
       if (key === 'x') changeScene({ ...sceneRef.current, gridSnap: !sceneRef.current.gridSnap })
       if ((event.key === 'Delete' || event.key === 'Backspace') && selectedObjectIdsRef.current.length) {
         event.preventDefault()
@@ -852,13 +859,13 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
   const capture = () => {
     const mediaUrl = viewportRef.current?.capture()
     if (!mediaUrl) {
-      message.error('截图失败，请等待三维视口加载完成')
+      message.error(translate('components.studio.director.director.stage.762a1517'))
       return
     }
     const current = sceneRef.current
     const captureItem: DirectorCapture = {
       id: studioId('capture'),
-      name: `机位截图 ${String((current.captures?.length ?? 0) + 1).padStart(2, '0')}`,
+      name: translate('components.studio.director.director.stage.954da5e6', { p0: (String((current.captures?.length ?? 0) + 1).padStart(2, '0')) ?? '' }),
       mediaUrl,
       camera: structuredClone(resolveDirectorActiveCamera(current)),
       createdAt: new Date().toISOString()
@@ -867,21 +874,21 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
     changeScene(next)
     setDirectorScene(next)
     updateNodeData(nodeId, { directorSceneId: next.id, status: 'success', mediaKind: 'image', mediaUrl })
-    message.success('当前机位已截取，可在右侧机位面板发送到画布')
+    message.success(translate('components.studio.director.director.stage.c2834ba2'))
   }
   const sendCaptureToCanvas = (mediaUrl: string) => {
     addDirectorCapture(nodeId, mediaUrl)
-    message.success('截图已发送到画布并建立引用连线')
+    message.success(translate('components.studio.director.director.stage.bafb275b'))
   }
   const captureBatch = (cameraIds?: string[], sendToCanvas = true) => {
     if (batchCapturing) return
     if (viewportStatus !== 'ready') {
-      message.error('请等待三维视口加载完成后再批量出图')
+      message.error(translate('components.studio.director.director.stage.729fdd70'))
       return
     }
     const { targets, omitted } = resolveDirectorBatchShotPlan(sceneRef.current, cameraIds)
     if (!targets.length) {
-      message.warning('请先添加或勾选要出图的机位')
+      message.warning(translate('components.studio.director.director.stage.f5cc718c'))
       return
     }
     setBatchCapturing(true)
@@ -891,7 +898,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
         return mediaUrl ? [createDirectorShotCapture(target, mediaUrl, index + 1)] : []
       })
       if (!captured.length) {
-        message.error('批量出图失败，请重试或先截取当前机位')
+        message.error(translate('components.studio.director.director.stage.1b07c362'))
         return
       }
       const next = appendDirectorShotCaptures(sceneRef.current, captured)
@@ -902,7 +909,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
         status: 'success',
         mediaKind: 'image',
         mediaUrl: next.previewImageUrl,
-        resultSummary: `已按 ${captured.length} 个机位出图`
+        resultSummary: translate('components.studio.director.director.stage.58ccac7e', { p0: (captured.length) ?? '' })
       })
       if (sendToCanvas) {
         addDirectorCaptures(nodeId, captured.map((item) => ({
@@ -910,13 +917,13 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
           title: resolveDirectorShotCanvasTitle(item.name)
         })))
         message.success(omitted
-          ? `已按 ${captured.length} 个机位出图并发送到画布，另有 ${omitted} 个可见机位超出上限未出图`
-          : `已按 ${captured.length} 个机位出图并发送到画布`)
+          ? translate('components.studio.director.director.stage.8e08f8d6', { p0: (captured.length) ?? '', p1: (omitted) ?? '' })
+          : translate('components.studio.director.director.stage.377b5903', { p0: (captured.length) ?? '' }))
         return
       }
       message.success(omitted
-        ? `已按 ${captured.length} 个机位出图，另有 ${omitted} 个可见机位超出上限未出图`
-        : `已按 ${captured.length} 个机位出图，可在截图面板发送到画布`)
+        ? translate('components.studio.director.director.stage.bca8b10e', { p0: (captured.length) ?? '', p1: (omitted) ?? '' })
+        : translate('components.studio.director.director.stage.36df832b', { p0: (captured.length) ?? '' }))
     } finally {
       setBatchCapturing(false)
     }
@@ -927,21 +934,21 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
       const origin = sceneRef.current
       const originalScope = useStudioUiStore.getState().scopeKey
       const parsed = await readThreePrevizProject(file, origin)
-      if (sceneRef.current !== origin || useStudioUiStore.getState().scopeKey !== originalScope) throw new Error('读取期间场景或画布已变化，未覆盖当前编辑')
+      if (sceneRef.current !== origin || useStudioUiStore.getState().scopeKey !== originalScope) throw new Error(translate('components.studio.director.director.stage.8be2f65d'))
       const imported = { ...parsed, id: sceneRef.current.id, updatedAt: new Date().toISOString() }
       changeScene(imported)
       selectObject(imported.objects[0]?.id ?? 'main-camera')
-      message.success('3D预演工程已导入，保存场景后会写入当前工作区')
+      message.success(translate('components.studio.director.director.stage.fa160c80'))
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '3D预演工程导入失败')
+      message.error(error instanceof Error ? error.message : translate('components.studio.director.director.stage.534f27db'))
     }
   }
   const exportProject = () => {
     try {
       downloadThreePrevizProject(sceneRef.current)
-      message.success('3D预演工程已下载')
+      message.success(translate('components.studio.director.director.stage.4e72cd13'))
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '3D预演工程导出失败')
+      message.error(error instanceof Error ? error.message : translate('components.studio.director.director.stage.05c6c482'))
     }
   }
   const openFinish = async () => {
@@ -962,10 +969,10 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
       const { hasReferenceImage } = openDirectorFinishComposer(nodeId, snapshot)
       closeDirector()
       message.success(hasReferenceImage
-        ? '已建立成片草稿，确认参考素材、模型和报价后生成'
-        : '已建立成片草稿，可补充美术参考图，再确认模型和报价')
+        ? translate('components.studio.director.director.stage.7877a031')
+        : translate('components.studio.director.director.stage.b966de7e'))
     } catch (error) {
-      message.warning(error instanceof Error ? error.message : '无法打开成片草稿')
+      message.warning(error instanceof Error ? error.message : translate('components.studio.director.director.stage.93efc1ac'))
     } finally {
       finishLock.current = false
       setOpeningFinish(false)
@@ -987,16 +994,16 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
       onSelect={selectAuthoredObject} capture={() => viewportRef.current?.captureCurrentView() ?? ''}
       getCameraSnapshot={snapshotAuthoredCamera} onPreviewCamera={previewAuthoredCamera}
       onOpenInspector={openSceneSettings} onImport={importModelingProject} onDeleteObject={id => deleteEntities([id])}>
-    {tools => <div className="director-stage" role="dialog" aria-modal="true" aria-label="3D预演">
+    {tools => <div className="director-stage" role="dialog" aria-modal="true" aria-label={translate('components.studio.director.director.stage.2c6bdb8a')}>
       <header className="director-topbar">
         <div className="director-topbar__identity">
-          <Button type="text" icon={<CloseOutlined />} loading={closing} onClick={() => void handleClose()} aria-label="保存并退出3D预演" />
-          <strong>3D预演</strong>
-          <Input value={scene.name} aria-label="导演场景名称" onChange={(event) => replaceScene({ ...scene, name: event.target.value })} />
+          <Button type="text" icon={<CloseOutlined />} loading={closing} onClick={() => void handleClose()} aria-label={translate('components.studio.director.director.stage.457468f1')} />
+          <strong>{translate('components.studio.director.director.stage.2c6bdb8a')}</strong>
+          <Input value={scene.name} aria-label={translate('components.studio.director.director.stage.a086dc3a')} onChange={(event) => replaceScene({ ...scene, name: event.target.value })} />
         </div>
         <Segmented
           value={viewMode}
-          options={[{ value: 'director', label: '导演视角' }, { value: 'camera', label: '机位视角', disabled: !hasCamera }]}
+          options={[{ value: 'director', label: translate('components.studio.director.director.stage.531750aa') }, { value: 'camera', label: translate('components.studio.director.director.stage.049c889d'), disabled: !hasCamera }]}
           onChange={(value) => {
             const nextMode = value as DirectorViewMode
             setModelingView(null)
@@ -1005,43 +1012,43 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
             }
             changeScene({ ...sceneRef.current, viewMode: nextMode })
           }}
-          aria-label="视角切换"
+          aria-label={translate('components.studio.director.director.stage.e33393f5')}
         />
         <div className="director-topbar__actions">
           <span className="director-save-status" role="status">
-            {closing ? '正在保存本机工程…' : canvasRuntime?.project && saving ? '正在保存到画布…' : savedCloudScene === scene || (canvasRuntime?.project && publishedScene.current === scene) ? '完整工程已保存到画布' : localStatus}
+            {closing ? translate('components.studio.director.director.stage.8fd4e7ca') : canvasRuntime?.project && saving ? translate('components.studio.director.director.stage.f179bbf8') : savedCloudScene === scene || (canvasRuntime?.project && publishedScene.current === scene) ? translate('components.studio.director.director.stage.b97f1108') : localStatus}
           </span>
-          <Tooltip title="撤销 Ctrl/⌘ + Z"><Button type="text" icon={<UndoOutlined />} disabled={!past.length} onClick={undo} aria-label="撤销" /></Tooltip>
-          <Tooltip title="重做 Ctrl/⌘ + Shift + Z"><Button type="text" icon={<RedoOutlined />} disabled={!future.length} onClick={redo} aria-label="重做" /></Tooltip>
-          <Button icon={<SaveOutlined />} aria-label="保存3D预演" data-previz-step="save" loading={saving} disabled={closing} onClick={() => void saveScene()}>保存</Button>
+          <Tooltip title={translate('components.studio.director.director.stage.c31d90b0')}><Button type="text" icon={<UndoOutlined />} disabled={!past.length} onClick={undo} aria-label={translate('components.studio.director.director.stage.041da4d4')} /></Tooltip>
+          <Tooltip title={translate('components.studio.director.director.stage.a3108801')}><Button type="text" icon={<RedoOutlined />} disabled={!future.length} onClick={redo} aria-label={translate('components.studio.director.director.stage.57d02f90')} /></Tooltip>
+          <Button icon={<SaveOutlined />} aria-label={translate('components.studio.director.director.stage.12489ba5')} data-previz-step="save" loading={saving} disabled={closing} onClick={() => void saveScene()}>{translate('components.studio.director.director.stage.5b4f366c')}</Button>
           <Dropdown
             menu={{
               items: [
                 {
                   key: 'import',
                   icon: <ImportOutlined />,
-                  label: '导入工程',
+                  label: translate('components.studio.director.director.stage.0594752a'),
                   onClick: () => projectInputRef.current?.click(),
                 },
-                { key: 'legacy', label: '旧工程与回收站', onClick: tools.openProjects },
-                { key: 'versions', label: '工程版本', onClick: tools.openHistory },
-                { key: 'formats', label: '导出图片、视频或模型', onClick: tools.openExport },
+                { key: 'legacy', label: translate('components.studio.director.director.stage.8327d4b0'), onClick: tools.openProjects },
+                { key: 'versions', label: translate('components.studio.director.director.stage.977fb684'), onClick: tools.openHistory },
+                { key: 'formats', label: translate('components.studio.director.director.stage.b25c6082'), onClick: tools.openExport },
                 {
                   key: 'export',
                   icon: <ExportOutlined />,
-                  label: '导出工程',
+                  label: translate('components.studio.director.director.stage.3734ca01'),
                   onClick: () => exportProject(),
                 },
               ],
             }}
             trigger={['click']}
           >
-            <Button type="text" icon={<EllipsisOutlined />} aria-label="更多工程操作" />
+            <Button type="text" icon={<EllipsisOutlined />} aria-label={translate('components.studio.director.director.stage.b4ca2e04')} />
           </Dropdown>
           <input ref={projectInputRef} type="file" accept="application/json,.json" hidden onChange={(event) => { void importProject(event.target.files?.[0]); event.target.value = '' }} />
         </div>
       </header>
-      {localError ? <div className="director-unified-error" role="alert"><span>{localError}</span><Button onClick={() => void saveLocalDocument().catch(() => undefined)}>重试保存</Button><Button onClick={exportProject}>导出完整工程</Button></div> : null}
+      {localError ? <div className="director-unified-error" role="alert"><span>{localError}</span><Button onClick={() => void saveLocalDocument().catch(() => undefined)}>{translate('components.studio.director.director.stage.9c65a408')}</Button><Button onClick={exportProject}>{translate('components.studio.director.director.stage.1d68a67f')}</Button></div> : null}
       {tools.status}
       <DirectorPrevizToolbar scene={scene} onChange={changeScene} recording={recording} openingFinish={openingFinish}
         tutorialReady={modelLinks.status === 'ready' && viewportStatus === 'ready'}
@@ -1109,7 +1116,7 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
             onTransformEnd={finishTransform}
             onReady={() => setViewportStatus('ready')}
             onError={(error) => {
-              setViewportError(error.message || '当前设备无法初始化 WebGL 三维视口')
+              setViewportError(error.message || translate('components.studio.director.director.stage.58ae7d9f'))
               setViewportStatus('error')
             }}
           /> : null}
@@ -1140,9 +1147,9 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
           {scene.viewportPrefs?.pathDrawMode && <DirectorPathDrawOverlay key={`${scene.viewportPrefs.pathDrawMode}:${scene.viewportPrefs.pathDrawPlane ?? 'xz'}:${selectedObjectId}:${scene.viewportPrefs.pathEditClipId ?? ''}`} scene={scene} targetId={selectedObjectId} viewport={viewportRef} onChange={changeScene} />}
           {modelingPath && <DirectorPathDrawOverlay key={modelingPath.id} scene={scene} targetId={modelingPath.id} viewport={viewportRef} onChange={changeScene}
             modeling={{ position: modelingPath.position, onCommit: commitModelingPath, onCancel: () => setModelingPath(null) }} />}
-          {viewMode === 'camera' && frameRatio ? <div className="director-camera-frame" style={{ aspectRatio: frameRatio }} aria-label={`${scene.aspectRatio ?? '16:9'} 机位画幅`}><span>{scene.aspectRatio ?? '16:9'}</span></div> : null}
+          {viewMode === 'camera' && frameRatio ? <div className="director-camera-frame" style={{ aspectRatio: frameRatio }} aria-label={translate('components.studio.director.director.stage.f44d3822', { p0: (scene.aspectRatio ?? '16:9') ?? '' })}><span>{scene.aspectRatio ?? '16:9'}</span></div> : null}
           <div className="director-view-compass" aria-hidden="true"><i /><i /><i /><i /></div>
-          <Button className="director-reset-view" size="small" onClick={() => viewportRef.current?.resetView()}>重置视角</Button>
+          <Button className="director-reset-view" size="small" onClick={() => viewportRef.current?.resetView()}>{translate('components.studio.director.director.stage.79ac3a68')}</Button>
           <DirectorBottomBar
             scene={scene}
             renderDock={tools.assistant}
@@ -1181,18 +1188,18 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
             onCaptureBusyChange={setRecording}
             getViewportCanvas={() => viewportRef.current?.getCanvas() ?? null}
             beginViewportRecording={(mode) => {
-              if (!viewportRef.current) throw new Error('三维视口尚未准备好')
+              if (!viewportRef.current) throw new Error(translate('components.studio.director.director.stage.689fd90c'))
               return viewportRef.current.beginVideoCapture(mode)
             }}
             renderViewportRecordingFrame={(time) => {
-              if (!viewportRef.current) throw new Error('录制视口尚未准备好')
+              if (!viewportRef.current) throw new Error(translate('components.studio.director.director.stage.0c1d9691'))
               return viewportRef.current.renderVideoCaptureFrame(time)
             }}
           />
         </div>
         <DirectorInspector
           authoringDetails={nativeSelection || shotProperties ? <div className="director-inspector__scroll director-modeling-controls">{tools.inspector}</div> : undefined}
-          authoringTitle={nativeSelection ? nativeSelection.name : shotProperties ? '分镜' : undefined}
+          authoringTitle={nativeSelection ? nativeSelection.name : shotProperties ? translate('components.studio.director.director.stage.47cee22c') : undefined}
           exposureControl={tools.exposure}
           viewport={viewportRef}
           scene={scene}
@@ -1232,9 +1239,9 @@ function DirectorStageContent({ nodeId, document }: { nodeId: string; document: 
       {modelLinks.status === 'loading' || (modelLinks.status === 'ready' && viewportStatus === 'loading') ? <DirectorStageLoading /> : null}
       {modelLinks.status === 'error' ? (
         <DirectorStageRuntimeError
-          title="场景模型读取失败"
-          retryLabel="重新读取模型"
-          reason={`${modelLinks.error}。当前场景编辑已保留。`}
+          title={translate('components.studio.director.director.stage.50f66c81')}
+          retryLabel={translate('components.studio.director.director.stage.42aa8937')}
+          reason={translate('components.studio.director.director.stage.62d150e3', { p0: (modelLinks.error) ?? '' })}
           onClose={() => void handleClose()}
           onRetry={() => {
             setViewportStatus('loading')

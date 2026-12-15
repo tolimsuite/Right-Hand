@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { SearchOutlined } from '@ant-design/icons'
 import { Button,Input,Modal } from 'antd'
 import { useEffect,useMemo,useRef,useState } from 'react'
@@ -49,6 +50,7 @@ export function AgentPickerModal({
   onOpenChange,
   onSelect
 }: Props) {
+  const translate = useTranslation()
   const showModelSection = Boolean(
     (Array.isArray(models) && models.length > 0) ||
     String(funcCode || '').trim() ||
@@ -213,14 +215,14 @@ export function AgentPickerModal({
       className="agent-picker-modal"
       wrapClassName="create-flow-modal agent-picker-wrap"
       onCancel={handleCancel}
-      title={<ModalTitleWatermark title="选择智能体" />}
+      title={<ModalTitleWatermark title={translate('components.steps.agent.picker.modal.218daf8d')} />}
     >
       <div className="picker-shell">
         <div className="picker-search">
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索智能体..."
+            placeholder={translate('components.steps.agent.picker.modal.f90f2f12')}
             allowClear
             size="large"
             className="picker-search-input"
@@ -229,10 +231,10 @@ export function AgentPickerModal({
         </div>
 
         <div className="picker-scroll">
-          <h3 className="picker-section-label">我的智能体</h3>
+          <h3 className="picker-section-label">{translate('components.steps.agent.picker.modal.8ff1370a')}</h3>
           {filtered.length === 0 ? (
             <div className="picker-empty">
-              <p>未找到相关智能体</p>
+              <p>{translate('components.steps.agent.picker.modal.4b90d5c3')}</p>
             </div>
           ) : (
             <div className="agent-grid agent-grid--agents">
@@ -275,11 +277,11 @@ export function AgentPickerModal({
 
           {showModelSection ? (
             <>
-              <h3 className="picker-section-label picker-section-label--models">可用模型</h3>
+              <h3 className="picker-section-label picker-section-label--models">{translate('components.steps.agent.picker.modal.045a1f9d')}</h3>
               {modelsLoading ? (
-                <div className="picker-models-loading">模型加载中…</div>
+                <div className="picker-models-loading">{translate('components.steps.agent.picker.modal.9001b6c3')}</div>
               ) : filteredModels.length === 0 ? (
-                <div className="picker-models-empty">暂无可用模型，将使用智能体默认模型</div>
+                <div className="picker-models-empty">{translate('components.steps.agent.picker.modal.1ff1f781')}</div>
               ) : (
                 <>
                   <div className="agent-grid agent-grid--models">
@@ -316,8 +318,7 @@ export function AgentPickerModal({
                   {selectedModelOption?.billing ? (
                     <div className="picker-model-billing-detail" aria-live="polite">
                       <span className="picker-model-billing-detail__label">
-                        {selectedModelOption.name} 价格
-                      </span>
+                        {translate('components.steps.agent.picker.modal.f5f79cd4', { p0: (selectedModelOption.name) ?? '' })}</span>
                       <ModelBillingRules billing={selectedModelOption.billing} maxRules={3} />
                     </div>
                   ) : null}
@@ -329,7 +330,7 @@ export function AgentPickerModal({
 
         <div className="picker-footer">
           <Button className="picker-btn-cancel" size="large" onClick={handleCancel}>
-            <div className="text-gradient">取消</div>
+            <div className="text-gradient">{translate('components.steps.agent.picker.modal.000894d0')}</div>
           </Button>
           <Button
             type="primary"
@@ -338,8 +339,7 @@ export function AgentPickerModal({
             disabled={!canConfirm}
             onClick={handleConfirm}
           >
-            确定
-          </Button>
+            {translate('components.steps.agent.picker.modal.276b46df')}</Button>
         </div>
       </div>
     </Modal>

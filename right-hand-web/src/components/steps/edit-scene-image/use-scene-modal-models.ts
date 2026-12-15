@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useRef } from 'react'
 import type { ModelOption } from '@/components/steps/model-select-dropdown'
@@ -60,9 +61,9 @@ const fallbackModelOptions: ModelOption[] = [
 const fallbackMultiViewModelOptions: ModelOption[] = [
   {
     id: 'wan2.7-image',
-    name: '万相 2.7',
+    name: 'components.steps.edit.scene.image.use.scene.modal.models.71937000',
     iconBg: 'var(--ant-blue-5)',
-    desc: '多机位形态生图',
+    desc: 'components.steps.edit.scene.image.use.scene.modal.models.218f200a',
     prices: []
   }
 ]
@@ -71,6 +72,15 @@ const mapSceneModalModelItem = (item: Parameters<typeof mapUserModelListItemToMo
   mapUserModelListItemToModelOption(item, { iconBg: 'var(--ant-green-5)' })
 
 export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalModelsApi {
+  const translate = useTranslation()
+  const localizeOption = (option: ModelOption): ModelOption => {
+    if (!option.name.startsWith('components.')) return option
+    return {
+      ...option,
+      name: translate(option.name),
+      ...(option.desc?.startsWith('components.') ? { desc: translate(option.desc) } : {})
+    }
+  }
   const modelLoadVersion = useRef(0)
   const dialogueSettings = useMirrored<SceneModalGenerationSettings>({
     model: '',
@@ -94,7 +104,7 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
     mapItem: mapSceneModalModelItem,
     onError: (e) => {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '加载对话作图模型失败，已使用默认模型')
+      message.warning(err?.msg || err?.message || translate('components.steps.edit.scene.image.use.scene.modal.models.0d176fc5'))
     }
   })
 
@@ -109,7 +119,7 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
     mapItem: (item) => mapUserModelListItemToModelOption(item, { iconBg: 'var(--ant-blue-5)' }),
     onError: (e) => {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '加载多机位模型失败，已使用默认模型')
+      message.warning(err?.msg || err?.message || translate('components.steps.edit.scene.image.use.scene.modal.models.066b6447'))
     }
   })
 
@@ -171,7 +181,7 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
       || JSON.stringify(buildAgentListScopeParams(ctx.store())) !== JSON.stringify(listScope)
       || ctx.resolveSceneModalAssetType() !== assetType) return
     if (modelResult.status === 'rejected') {
-      message.warning('模型列表加载失败，请重新打开弹窗或稍后重试')
+      message.warning(translate('components.steps.edit.scene.image.use.scene.modal.models.30415753'))
       return
     }
     const modelGroups = modelResult.value
@@ -249,10 +259,10 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
     const capped = dialogueCountSelectOptionsRaw.filter((o) => o.value >= 1 && o.value <= 4)
     if (capped.length) return capped
     return [
-      { value: 1, label: '1张' },
-      { value: 2, label: '2张' },
-      { value: 3, label: '3张' },
-      { value: 4, label: '4张' }
+      { value: 1, label: translate('components.steps.edit.scene.image.use.scene.modal.models.c4730794') },
+      { value: 2, label: translate('components.steps.edit.scene.image.use.scene.modal.models.70480096') },
+      { value: 3, label: translate('components.steps.edit.scene.image.use.scene.modal.models.a9f36f31') },
+      { value: 4, label: translate('components.steps.edit.scene.image.use.scene.modal.models.394b8267') }
     ]
   })()
 
@@ -268,7 +278,7 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
   }
 
   const multiViewSelectedModel = (): ModelOption =>
-    resolveSelectedModelOption(getMultiViewModelOptions(), multiViewSettings.get().model)
+    localizeOption(resolveSelectedModelOption(getMultiViewModelOptions(), multiViewSettings.get().model))
 
   return {
     dialogueSettings,
@@ -276,11 +286,11 @@ export function useSceneModalModels(ctx: EditSceneImageModalCtx): SceneModalMode
     multiViewSettings,
     dialogueModelDropdownExpanded,
     multiViewModelDropdownExpanded,
-    dialogueModelOptions,
-    multiViewModelOptions,
+    dialogueModelOptions: dialogueModelOptions.map(localizeOption),
+    multiViewModelOptions: multiViewModelOptions.map(localizeOption),
     upscaleModelPool,
     initImageModelOptions,
-    selectedDialogueModel,
+    selectedDialogueModel: () => localizeOption(selectedDialogueModel()),
     selectedDialogueRawModel,
     multiViewSelectedModel,
     updateDialogueDimensions: syncDialogueSettingsToModel,

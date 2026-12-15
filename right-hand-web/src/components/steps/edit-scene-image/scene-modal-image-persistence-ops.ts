@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { useCreationStore } from '@/stores/canvas/creation'
 import {
@@ -35,7 +36,7 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
       projectId: Number(useCreationStore.getState().currentProjectId) || undefined
     })
     if (!ok) {
-      message.error('设置主图失败')
+      message.error(translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.8e3570ce'))
       return false
     }
     return true
@@ -65,7 +66,7 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
       projectId: Number.isFinite(pid) && pid > 0 ? pid : undefined
     })
     if (!result.ok) {
-      message.error(result.reason || '取消主图失败')
+      message.error(result.reason || translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.113ad52b'))
       return false
     }
     return true
@@ -150,7 +151,7 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
 
     const resolvedFormId = Number.isFinite(maybeCurrentFormId) ? maybeCurrentFormId : existingFormId
     if (resolvedFormId == null) {
-      message.warning(`缺少形态ID，无法创建形态图（imageType=${ctx.props().imageType}, sceneIndex=${ctx.currentSceneIndex.get()}, currentImageIndex=${ctx.currentImageIndex.get()}）`)
+      message.warning(translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.5ea9a603', { p0: (ctx.props().imageType) ?? '', p1: (ctx.currentSceneIndex.get()) ?? '', p2: (ctx.currentImageIndex.get()) ?? '' }))
       return null
     }
 
@@ -174,7 +175,7 @@ export function createSceneModalImagePersistenceOps(ctx: EditSceneImageModalCtx)
       return { formId: resolvedFormId, imageId: Number(created?.id) }
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '同步个人资产形态失败')
+      message.warning(err?.msg || err?.message || translateGlobal('components.steps.edit.scene.image.scene.modal.image.persistence.ops.0a0beacf'))
       return null
     }
   }

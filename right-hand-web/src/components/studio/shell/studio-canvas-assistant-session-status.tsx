@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { useEffect } from 'react'
 import { Button, message } from 'antd'
 import type { AssistantErrorPresentation } from "@/utils/assistant/assistant-request-coordinator"
@@ -8,7 +9,7 @@ import { CanvasTooltip as StudioCanvasTooltip } from "@/components/canvas/chrome
 
 export function canvasAssistantCreationNotice(title: string): string {
   const head = title.trim().replace(/[。.!！?？]+$/u, '')
-  return head ? `${head}。本次创作准备未完成，输入与会话已保留。` : '本次创作准备未完成，输入与会话已保留。'
+  return head ? translateGlobal('components.studio.shell.studio.canvas.assistant.session.status.7a197504', { p0: (head) ?? '' }) : translateGlobal('components.studio.shell.studio.canvas.assistant.session.status.0c2a7210')
 }
 
 export function canvasAssistantSessionFeedback(input: {
@@ -30,9 +31,12 @@ export function canvasAssistantSessionFeedback(input: {
   return toast ? { toast } : { error, presentation, toast: null }
 }
 
-export function StudioCanvasAssistantSessionStatus({ pending, error, errorPresentation, toast, onRetry, retryLabel = '重试连接助手', retryHint = '重新读取工作区身份、能力与会话；未确认操作沿用原标识核实' }: {
+export function StudioCanvasAssistantSessionStatus({ pending, error, errorPresentation, toast, onRetry, retryLabel, retryHint }: {
   pending: boolean; error?: string | null; errorPresentation?: AssistantErrorPresentation | null; toast?: string | null; onRetry?: () => void; retryLabel?: string; retryHint?: string
 }) {
+  const translate = useTranslation()
+  const resolvedRetryLabel = retryLabel ?? translate('components.studio.shell.studio.canvas.assistant.session.status.dcb9d1c2')
+  const resolvedRetryHint = retryHint ?? translate('components.studio.shell.studio.canvas.assistant.session.status.a6951414')
   useEffect(() => {
     if (!toast) return
     void message.error(toast)
@@ -40,16 +44,16 @@ export function StudioCanvasAssistantSessionStatus({ pending, error, errorPresen
   if (toast || (!pending && !error)) return null
   if (!error) return <div className="canvas-assistant-session-status" role="status">
     <span className="canvas-assistant-session-status__dot" aria-hidden="true" />
-    <span className="canvas-assistant-status-shimmer">正在连接助手，可先写下想法</span>
+    <span className="canvas-assistant-status-shimmer">{translate('components.studio.shell.studio.canvas.assistant.session.status.5facb0e0')}</span>
   </div>
   const kind = errorPresentation?.kind || 'UNKNOWN'
   const connection = kind === 'CONNECTION'
-  const actionLabel = connection ? retryLabel : kind === 'ACCESS' ? '重新核对身份' : '重新同步助手'
-  const actionHint = connection ? retryHint : '重新读取助手状态；未确认操作仍按原标识核实'
-  const visibleLabel = connection ? retryLabel === '重新连接画布' ? '重新连接' : '重试连接' : kind === 'ACCESS' ? '核对身份' : '重新同步'
-  const description = kind === 'CREATION' ? '本次创作准备未完成，输入与会话已保留。' : kind === 'ACCESS' ? '请确认当前工作区身份和访问权限。' : ''
+  const actionLabel = connection ? resolvedRetryLabel : kind === 'ACCESS' ? translate('components.studio.shell.studio.canvas.assistant.session.status.efe50bb0') : translate('components.studio.shell.studio.canvas.assistant.session.status.1c6f76cc')
+  const actionHint = connection ? resolvedRetryHint : translate('components.studio.shell.studio.canvas.assistant.session.status.2e77c7eb')
+  const visibleLabel = connection ? retryLabel ?? translate('components.studio.shell.studio.canvas.assistant.session.status.29a37e32') : kind === 'ACCESS' ? translate('components.studio.shell.studio.canvas.assistant.session.status.41bd6dba') : translate('components.studio.shell.studio.canvas.assistant.session.status.e770b51f')
+  const description = kind === 'CREATION' ? translate('components.studio.shell.studio.canvas.assistant.session.status.0c2a7210') : kind === 'ACCESS' ? translate('components.studio.shell.studio.canvas.assistant.session.status.28c6ba42') : ''
   return <div className="assistant-inline-error canvas-assistant-session-status is-recovery" role="alert">
-    <span>{description ? `${error} ${description}` : error}</span>
+    <span>{description ? translate('components.studio.shell.studio.canvas.assistant.session.status.576b6f2b', { p0: error, p1: description }) : error}</span>
     {onRetry && kind !== 'CREATION' ? <StudioCanvasTooltip title={actionHint}><Button type="link" size="small" aria-label={actionLabel} onClick={onRetry}>{visibleLabel}</Button></StudioCanvasTooltip> : null}
   </div>
 }

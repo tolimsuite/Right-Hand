@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { CanvasSkillItem } from '@/utils/studio/canvas-skill-catalog'
 import { StudioCanvasSkillGlyph } from './studio-canvas-skill-picker'
 import './studio-canvas-skill-gallery-styles'
@@ -17,9 +18,10 @@ export function StudioCanvasSkillSlashMenu({
   onHover: (index: number) => void
   onSelect: (item: CanvasSkillItem) => void
 }) {
+  const translate = useTranslation()
   return (
-    <div className="canvas-skill-slash" role="listbox" aria-label="选择 Skill 命令">
-      <strong>{query ? `/${query}` : '常用 Skill'}</strong>
+    <div className="canvas-skill-slash" role="listbox" aria-label={translate('components.studio.shell.studio.canvas.skill.slash.menu.34dfcd2e')}>
+      <strong>{query ? `/${query}` : translate('components.studio.shell.studio.canvas.skill.slash.menu.4881a750')}</strong>
       {items.length ? items.map((item, index) => (
         <button
           key={item.code || 'general'}
@@ -35,7 +37,7 @@ export function StudioCanvasSkillSlashMenu({
           <span>{item.name}</span>
           {item.code ? <em>/{item.code}</em> : null}
         </button>
-      )) : <p>没有匹配的 Skill</p>}
+      )) : <p>{translate('components.studio.shell.studio.canvas.skill.slash.menu.ade192bf')}</p>}
     </div>
   )
 }

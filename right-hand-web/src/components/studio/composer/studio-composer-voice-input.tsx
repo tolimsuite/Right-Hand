@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { AudioOutlined, CloseOutlined } from '@ant-design/icons'
 import { CanvasTooltip as StudioCanvasTooltip } from "@/components/canvas/chrome/canvas-tooltip"
@@ -18,6 +19,7 @@ export function StudioComposerVoiceInput({
   leading?: ReactNode
   trailing?: ReactNode
 }) {
+  const translate = useTranslation()
   const trigger = useRef<HTMLButtonElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   const wasActive = useRef(false)
@@ -31,15 +33,15 @@ export function StudioComposerVoiceInput({
     return () => cancelAnimationFrame(frame)
   }, [active])
   if (!visible) return <>{leading}{trailing}</>
-  const status = state === 'requesting' ? '请允许麦克风权限' : state === 'connecting' ? '正在连接语音识别' : '聆听中…'
+  const status = state === 'requesting' ? translate('components.studio.composer.studio.composer.voice.input.719b36a0') : state === 'connecting' ? translate('components.studio.composer.studio.composer.voice.input.00eb3f88') : translate('components.studio.composer.studio.composer.voice.input.d39648c2')
   return (
     <div className={`studio-composer-voice${active ? ' is-active' : ''}`} onKeyDown={(event) => {
       if (active && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onStop() }
     }}>
       <div className="studio-composer-voice__normal" inert={active} aria-hidden={active}>
         {leading}
-        <StudioCanvasTooltip title={disabledReason || '语音输入'}>
-          <button ref={trigger} type="button" className="studio-composer-voice__trigger" aria-label="语音输入"
+        <StudioCanvasTooltip title={disabledReason || translate('components.studio.composer.studio.composer.voice.input.20fc99fb')}>
+          <button ref={trigger} type="button" className="studio-composer-voice__trigger" aria-label={translate('components.studio.composer.studio.composer.voice.input.20fc99fb')}
             disabled={Boolean(disabledReason)} onMouseDown={(event) => event.preventDefault()} onClick={onStart}>
             <AudioOutlined />
           </button>
@@ -56,8 +58,8 @@ export function StudioComposerVoiceInput({
           ))}
         </div>
         <span className="studio-composer-voice__sr" role="status">{active ? status : ''}</span>
-        <StudioCanvasTooltip title="结束语音输入，保留文字">
-          <button ref={close} type="button" className="studio-composer-voice__close" aria-label="结束语音输入" onClick={onStop}>
+        <StudioCanvasTooltip title={translate('components.studio.composer.studio.composer.voice.input.3e1e72ca')}>
+          <button ref={close} type="button" className="studio-composer-voice__close" aria-label={translate('components.studio.composer.studio.composer.voice.input.ba8ddafb')} onClick={onStop}>
             <CloseOutlined />
           </button>
         </StudioCanvasTooltip>

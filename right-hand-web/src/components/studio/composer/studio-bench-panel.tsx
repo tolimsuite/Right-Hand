@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CanvasPopover as StudioCanvasPopover } from "@/components/canvas/chrome/canvas-popover"
 import { useState } from 'react'
 import { Slider } from 'antd'
@@ -15,6 +16,19 @@ import type { CanvasNode as StudioCanvasNode, ImagePurpose as StudioImagePurpose
 import { StudioComposerChip } from './studio-composer-chip'
 import { useUiStore as useStudioUiStore } from "@/stores/canvas/ui"
 import { getComposerPopupContainer as getStudioComposerPopupContainer } from "@/utils/studio/composer-popup-container"
+import { STUDIO_SCENE_PROMPT_PATTERN } from '@/utils/studio/studio-compatibility'
+import {
+  STUDIO_BENCH_CAMERA_HEIGHT_OPTIONS,
+  STUDIO_BENCH_MOOD_OPTIONS,
+  STUDIO_BENCH_SHOT_SIZE_IDS,
+  STUDIO_BENCH_SHOT_SIZE_OPTIONS,
+  STUDIO_BENCH_TEXTURE_PRESET_IDS,
+  STUDIO_BENCH_TEXTURE_PRESET_OPTIONS,
+  normalizeStudioBenchCameraHeight,
+  normalizeStudioBenchMoods,
+  normalizeStudioBenchShotSize,
+  normalizeStudioBenchTexturePreset
+} from '@/utils/studio/studio-bench-options'
 
 type BenchTab = 'preset' | 'texture' | 'narrative'
 
@@ -27,12 +41,17 @@ export function StudioBenchPanel({
   onChange: (options: NonNullable<StudioNodeData['generationOptions']>, imagePurpose?: StudioImagePurpose) => void
   onDerive: (options: NonNullable<StudioNodeData['generationOptions']>, imagePurpose: StudioImagePurpose, label: string) => void
 }) {
+  const translate = useTranslation()
   const [tab, setTab] = useState<BenchTab>('preset')
   const studioMode = useStudioUiStore((state) => state.canvasMode)
   const value = node.data.generationOptions ?? {}
   const texture = value.texture ?? { sharpness: 50, contrast: 50, grain: 20 }
   const narrative = value.narrative ?? { moods: [] }
-  const sceneLike = node.data.imagePurpose === 'scene' || /场景|环境|空间/.test(node.data.prompt)
+  const texturePreset = normalizeStudioBenchTexturePreset(texture.preset)
+  const shotSize = normalizeStudioBenchShotSize(narrative.shotSize)
+  const cameraHeight = normalizeStudioBenchCameraHeight(narrative.cameraHeight)
+  const moods = normalizeStudioBenchMoods(narrative.moods)
+  const sceneLike = node.data.imagePurpose === 'scene' || STUDIO_SCENE_PROMPT_PATTERN.test(node.data.prompt)
   return (
     <StudioCanvasPopover
       trigger="click"
@@ -43,74 +62,77 @@ export function StudioBenchPanel({
       content={
         <div className="studio-bench-panel">
           <nav>
-            <button type="button" className={tab === 'preset' ? 'is-active' : ''} onClick={() => setTab('preset')}>生图设定</button>
-            <button type="button" className={tab === 'texture' ? 'is-active' : ''} onClick={() => setTab('texture')}>质感调节</button>
-            <button type="button" className={tab === 'narrative' ? 'is-active' : ''} onClick={() => setTab('narrative')}>分镜叙事</button>
+            <button type="button" className={tab === 'preset' ? 'is-active' : ''} onClick={() => setTab('preset')}>{translate('components.studio.composer.studio.bench.panel.ae1ccd32')}</button>
+            <button type="button" className={tab === 'texture' ? 'is-active' : ''} onClick={() => setTab('texture')}>{translate('components.studio.composer.studio.bench.panel.78e1d078')}</button>
+            <button type="button" className={tab === 'narrative' ? 'is-active' : ''} onClick={() => setTab('narrative')}>{translate('components.studio.composer.studio.bench.panel.481026b6')}</button>
           </nav>
           {tab === 'preset' && studioMode === 'flow' ? (
             <div className="studio-bench-panel__preset-groups">
-              <PresetGroup title="分镜叙事">
-                <PresetChoice icon={<VideoCameraOutlined />} label="调度故事板" description="生成带叙事轨迹的分镜组" onClick={() => onDerive({ ...value, benchPreset: 'multi_camera' }, 'storyboard', '调度故事板')} />
-                <PresetChoice icon={<AppstoreOutlined />} label="故事板" description="快速展开关键镜头" onClick={() => onDerive({ ...value, benchPreset: 'quad_grid' }, 'storyboard', '故事板')} />
+              <PresetGroup title={translate('components.studio.composer.studio.bench.panel.481026b6')}>
+                <PresetChoice icon={<VideoCameraOutlined />} label={translate('components.studio.composer.studio.bench.panel.7b5f0281')} description={translate('components.studio.composer.studio.bench.panel.328cdb0b')} onClick={() => onDerive({ ...value, benchPreset: 'multi_camera' }, 'storyboard', translate('components.studio.composer.studio.bench.panel.7b5f0281'))} />
+                <PresetChoice icon={<AppstoreOutlined />} label={translate('components.studio.composer.studio.bench.panel.e1a1d4c5')} description={translate('components.studio.composer.studio.bench.panel.02177adf')} onClick={() => onDerive({ ...value, benchPreset: 'quad_grid' }, 'storyboard', translate('components.studio.composer.studio.bench.panel.e1a1d4c5'))} />
               </PresetGroup>
-              <PresetGroup title="空间与机位">
-                <PresetChoice icon={<VideoCameraOutlined />} label="720° 全景" description="建立完整空间关系" onClick={() => onDerive({ ...value, narrative: { ...narrative, shotSize: '全景' } }, 'scene', '720° 全景')} />
-                <PresetChoice icon={<AppstoreOutlined />} label="多机位九宫格" description="一次展开多个观察角度" onClick={() => onDerive({ ...value, benchPreset: 'multi_camera' }, sceneLike ? 'scene' : 'storyboard', '多机位九宫格')} />
+              <PresetGroup title={translate('components.studio.composer.studio.bench.panel.f381bbc4')}>
+                <PresetChoice icon={<VideoCameraOutlined />} label={translate('components.studio.composer.studio.bench.panel.c3d2e55b')} description={translate('components.studio.composer.studio.bench.panel.b2e0f44f')} onClick={() => onDerive({ ...value, narrative: { ...narrative, shotSize: STUDIO_BENCH_SHOT_SIZE_IDS.wide } }, 'scene', translate('components.studio.composer.studio.bench.panel.c3d2e55b'))} />
+                <PresetChoice icon={<AppstoreOutlined />} label={translate('components.studio.composer.studio.bench.panel.b12c9b29')} description={translate('components.studio.composer.studio.bench.panel.812fb3ae')} onClick={() => onDerive({ ...value, benchPreset: 'multi_camera' }, sceneLike ? 'scene' : 'storyboard', translate('components.studio.composer.studio.bench.panel.b12c9b29'))} />
               </PresetGroup>
-              <PresetGroup title="质感调节">
-                <PresetChoice icon={<UserOutlined />} label="人像质感调节" description="强化肤质与人物光影" onClick={() => onDerive({ ...value, texture: { ...texture, preset: '人像质感' } }, 'character', '人像质感调节')} />
-                <PresetChoice icon={<SkinOutlined />} label="电影级光影校正" description="统一画面色调与层次" onClick={() => onDerive({ ...value, texture: { ...texture, preset: '电影光影' } }, node.data.imagePurpose ?? 'generic', '电影级光影校正')} />
+              <PresetGroup title={translate('components.studio.composer.studio.bench.panel.78e1d078')}>
+                <PresetChoice icon={<UserOutlined />} label={translate('components.studio.composer.studio.bench.panel.614d8262')} description={translate('components.studio.composer.studio.bench.panel.a760db52')} onClick={() => onDerive({ ...value, texture: { ...texture, preset: STUDIO_BENCH_TEXTURE_PRESET_IDS.portrait } }, 'character', translate('components.studio.composer.studio.bench.panel.614d8262'))} />
+                <PresetChoice icon={<SkinOutlined />} label={translate('components.studio.composer.studio.bench.panel.e17c83b8')} description={translate('components.studio.composer.studio.bench.panel.9e42a35c')} onClick={() => onDerive({ ...value, texture: { ...texture, preset: STUDIO_BENCH_TEXTURE_PRESET_IDS.cinematicLighting } }, node.data.imagePurpose ?? 'generic', translate('components.studio.composer.studio.bench.panel.e17c83b8'))} />
               </PresetGroup>
-              <PresetGroup title="设定图">
-                <PresetChoice icon={<UserOutlined />} label="角色三视图" description="正侧背完整角色设定" onClick={() => onDerive({ ...value, benchPreset: 'three_view' }, 'character', '角色三视图')} />
-                <PresetChoice icon={<PictureOutlined />} label="场景设定图" description="建立环境构图与氛围" onClick={() => onDerive({ ...value, benchPreset: 'quad_grid' }, 'scene', '场景设定图')} />
+              <PresetGroup title={translate('components.studio.composer.studio.bench.panel.1f375faa')}>
+                <PresetChoice icon={<UserOutlined />} label={translate('components.studio.composer.studio.bench.panel.8747c5e1')} description={translate('components.studio.composer.studio.bench.panel.34c9561c')} onClick={() => onDerive({ ...value, benchPreset: 'three_view' }, 'character', translate('components.studio.composer.studio.bench.panel.8747c5e1'))} />
+                <PresetChoice icon={<PictureOutlined />} label={translate('components.studio.composer.studio.bench.panel.0a53809c')} description={translate('components.studio.composer.studio.bench.panel.44c75f45')} onClick={() => onDerive({ ...value, benchPreset: 'quad_grid' }, 'scene', translate('components.studio.composer.studio.bench.panel.0a53809c'))} />
               </PresetGroup>
             </div>
           ) : tab === 'preset' ? (
             <div className="studio-bench-panel__preset-groups">
-              <PresetGroup title="基础设定">
-                <PresetChoice icon={<UserOutlined />} label="角色三视图" description="生成正面、侧面和背面设定" onClick={() => onChange({ ...value, benchPreset: 'three_view' }, 'character')} />
-                <PresetChoice icon={<VideoCameraOutlined />} label="多机位" description="从不同机位展开同一主体" onClick={() => onChange({ ...value, benchPreset: 'multi_camera' })} />
-                {sceneLike ? <PresetChoice icon={<AppstoreOutlined />} label="拆分四宫格" description="将场景拆成四个关键画面" onClick={() => onChange({ ...value, benchPreset: 'quad_grid' }, 'scene')} /> : null}
+              <PresetGroup title={translate('components.studio.composer.studio.bench.panel.a7d96273')}>
+                <PresetChoice icon={<UserOutlined />} label={translate('components.studio.composer.studio.bench.panel.8747c5e1')} description={translate('components.studio.composer.studio.bench.panel.bda7b3b0')} onClick={() => onChange({ ...value, benchPreset: 'three_view' }, 'character')} />
+                <PresetChoice icon={<VideoCameraOutlined />} label={translate('components.studio.composer.studio.bench.panel.681dbb1a')} description={translate('components.studio.composer.studio.bench.panel.46f37c9d')} onClick={() => onChange({ ...value, benchPreset: 'multi_camera' })} />
+                {sceneLike ? <PresetChoice icon={<AppstoreOutlined />} label={translate('components.studio.composer.studio.bench.panel.8de07fec')} description={translate('components.studio.composer.studio.bench.panel.a02dadfe')} onClick={() => onChange({ ...value, benchPreset: 'quad_grid' }, 'scene')} /> : null}
               </PresetGroup>
             </div>
           ) : null}
           {tab === 'texture' ? (
             <div className="studio-bench-panel__sliders">
               <div className="studio-bench-panel__choices">
-                {['胶片', '写实', '动漫质感'].map((preset) => <Choice key={preset} active={texture.preset === preset} label={preset} onClick={() => onChange({ ...value, texture: { ...texture, preset } })} />)}
+                {STUDIO_BENCH_TEXTURE_PRESET_OPTIONS.map((option) => <Choice key={option.id} active={texturePreset === option.id} label={translate(option.labelKey)} onClick={() => onChange({ ...value, texture: { ...texture, preset: option.id } })} />)}
               </div>
-              <label>清晰 <Slider value={texture.sharpness} onChange={(sharpness) => onChange({ ...value, texture: { ...texture, sharpness } })} /></label>
-              <label>对比 <Slider value={texture.contrast} onChange={(contrast) => onChange({ ...value, texture: { ...texture, contrast } })} /></label>
-              <label>颗粒 <Slider value={texture.grain} onChange={(grain) => onChange({ ...value, texture: { ...texture, grain } })} /></label>
+              <label>{translate('components.studio.composer.studio.bench.panel.6f845bae')}<Slider value={texture.sharpness} onChange={(sharpness) => onChange({ ...value, texture: { ...texture, sharpness } })} /></label>
+              <label>{translate('components.studio.composer.studio.bench.panel.c8006b29')}<Slider value={texture.contrast} onChange={(contrast) => onChange({ ...value, texture: { ...texture, contrast } })} /></label>
+              <label>{translate('components.studio.composer.studio.bench.panel.954c36a3')}<Slider value={texture.grain} onChange={(grain) => onChange({ ...value, texture: { ...texture, grain } })} /></label>
             </div>
           ) : null}
           {tab === 'narrative' ? (
             <div className="studio-bench-panel__narrative">
-              <div><span>景别</span>{['特写', '中景', '全景'].map((shotSize) => <Choice key={shotSize} active={narrative.shotSize === shotSize} label={shotSize} onClick={() => onChange({ ...value, narrative: { ...narrative, shotSize } })} />)}</div>
-              <div><span>机位</span>{['低机位', '平视', '俯拍'].map((cameraHeight) => <Choice key={cameraHeight} active={narrative.cameraHeight === cameraHeight} label={cameraHeight} onClick={() => onChange({ ...value, narrative: { ...narrative, cameraHeight } })} />)}</div>
-              <div><span>情绪</span>{['紧张', '温暖', '孤独'].map((mood) => <Choice key={mood} active={narrative.moods?.includes(mood)} label={mood} onClick={() => {
-                const moods = narrative.moods?.includes(mood) ? narrative.moods.filter((item) => item !== mood) : [...(narrative.moods ?? []), mood]
-                onChange({ ...value, narrative: { ...narrative, moods } })
+              <div><span>{translate('components.studio.composer.studio.bench.panel.d56da378')}</span>{STUDIO_BENCH_SHOT_SIZE_OPTIONS.map((option) => <Choice key={option.id} active={shotSize === option.id} label={translate(option.labelKey)} onClick={() => onChange({ ...value, narrative: { ...narrative, shotSize: option.id } })} />)}</div>
+              <div><span>{translate('components.studio.composer.studio.bench.panel.4845319e')}</span>{STUDIO_BENCH_CAMERA_HEIGHT_OPTIONS.map((option) => <Choice key={option.id} active={cameraHeight === option.id} label={translate(option.labelKey)} onClick={() => onChange({ ...value, narrative: { ...narrative, cameraHeight: option.id } })} />)}</div>
+              <div><span>{translate('components.studio.composer.studio.bench.panel.f45bf0b3')}</span>{STUDIO_BENCH_MOOD_OPTIONS.map((option) => <Choice key={option.id} active={moods.includes(option.id)} label={translate(option.labelKey)} onClick={() => {
+                const nextMoods = moods.includes(option.id) ? moods.filter((item) => item !== option.id) : [...moods, option.id]
+                onChange({ ...value, narrative: { ...narrative, moods: nextMoods } })
               }} />)}</div>
             </div>
           ) : null}
         </div>
       }
     >
-      <StudioComposerChip icon={<ExperimentOutlined />} label="影棚" />
+      <StudioComposerChip icon={<ExperimentOutlined />} label={translate('components.studio.composer.studio.bench.panel.bde193ad')} />
     </StudioCanvasPopover>
   )
 }
 
 function Choice({ active, label, onClick }: { active?: boolean; label: string; onClick: () => void }) {
+  useTranslation()
   return <button type="button" className={active ? 'is-active' : ''} onClick={onClick}>{label}</button>
 }
 
 function PresetGroup({ title, children }: { title: string; children: React.ReactNode }) {
+  useTranslation()
   return <section><h4>{title}</h4><div>{children}</div></section>
 }
 
 function PresetChoice({ icon, label, description, onClick }: { icon: React.ReactNode; label: string; description: string; onClick: () => void }) {
+  useTranslation()
   return <button type="button" onClick={onClick}><i>{icon}</i><span><strong>{label}</strong><small>{description}</small></span></button>
 }

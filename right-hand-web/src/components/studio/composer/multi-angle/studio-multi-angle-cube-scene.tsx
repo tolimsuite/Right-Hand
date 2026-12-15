@@ -126,7 +126,6 @@ export function StudioMultiAngleCubeScene({
               <span className="multi-angle-cube-face__placeholder" aria-hidden />
             )}
           </div>
-          undefined
           <div className="multi-angle-cube-face multi-angle-cube-face--back multi-angle-cube-face--image multi-angle-cube-face--mirror">
             {imageUrl ? (
               <img src={imageUrl} alt="" draggable={false} decoding="async" />

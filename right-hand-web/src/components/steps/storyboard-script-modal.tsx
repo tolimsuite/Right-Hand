@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Drawer, Input, Modal, Tag, message } from 'antd'
 import {
@@ -48,6 +49,8 @@ export function StoryboardScriptModal({
   onSave,
   onTitleChange
 }: Props) {
+  const translate = useTranslation()
+  const locale = useLocale()
   const [localTitle, setLocalTitle] = useState(panelTitle)
   const [localContent, setLocalContent] = useState(initialContent)
   const [showHistoryPanel, setShowHistoryPanel] = useState(false)
@@ -68,7 +71,7 @@ export function StoryboardScriptModal({
         referenceScope.current = { projectId: Number(row.projectId), episodeId: Number(row.episodeId ?? 0) }
         setScriptReferences(row.scriptImageReferences ?? [])
       },
-      () => { if (active) message.warning('参考图加载失败，请重新打开分镜脚本') }
+      () => { if (active) message.warning(translate('components.steps.storyboard.script.modal.08ccd151')) }
     )
     return () => {
       active = false
@@ -151,26 +154,26 @@ export function StoryboardScriptModal({
 
   const handleCopy = async () => {
     if (isHtmlContentEmpty(localContentRef.current)) {
-      message.warning('没有内容可复制')
+      message.warning(translate('components.steps.storyboard.script.modal.86b07cf5'))
       return
     }
     try {
       await navigator.clipboard.writeText(htmlToPlainText(localContentRef.current))
-      message.success('已复制到剪贴板')
+      message.success(translate('components.steps.storyboard.script.modal.00a405d6'))
     } catch {
-      message.error('复制失败')
+      message.error(translate('components.steps.storyboard.script.modal.d84a4a0c'))
     }
   }
 
   const handleClear = () => {
     if (isHtmlContentEmpty(localContentRef.current)) return
     Modal.confirm({
-      title: '确认清空',
-      content: '确定要清空全部分镜脚本内容吗？此操作不可撤销。',
+      title: translate('components.steps.storyboard.script.modal.7e8f756b'),
+      content: translate('components.steps.storyboard.script.modal.fbd05f2d'),
       onOk: () => {
         setLocalContent('')
         saveToHistory('')
-        message.success('已清空')
+        message.success(translate('components.steps.storyboard.script.modal.e31a8c94'))
       }
     })
   }
@@ -181,18 +184,18 @@ export function StoryboardScriptModal({
   const restoreVersion = (version: HistoryVersion) => {
     setLocalContent(version.content)
     saveToHistory(version.content)
-    message.success('已恢复此版本')
+    message.success(translate('components.steps.storyboard.script.modal.c05de1cc'))
     setShowHistoryPanel(false)
   }
 
   const deleteVersion = (id: string) => {
     setHistoryVersions((prev) => prev.filter((v) => v.id !== id))
     if (selectedHistoryId === id) setSelectedHistoryId(null)
-    message.success('已删除')
+    message.success(translate('components.steps.storyboard.script.modal.aa89f19c'))
   }
 
   const formatTime = (time: string) => {
-    return new Date(time).toLocaleString('zh-CN', {
+    return new Date(time).toLocaleString(locale, {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -203,19 +206,19 @@ export function StoryboardScriptModal({
 
   const getPreview = (content: string) => {
     const plain = htmlToPlainText(content)
-    if (!plain) return '空内容'
+    if (!plain) return translate('components.steps.storyboard.script.modal.f7d248c1')
     return plain.length > 100 ? plain.substring(0, 100) + '...' : plain
   }
 
   const handleImport = (content: string) => {
     setLocalContent(content)
     saveToHistory(content)
-    message.success('导入成功')
+    message.success(translate('components.steps.storyboard.script.modal.ff69099d'))
     setShowImportModal(false)
   }
 
   const handleSave = async () => {
-    const title = localTitle?.trim() || '未命名'
+    const title = localTitle?.trim() || translate('components.steps.storyboard.script.modal.e62776b1')
     setSaving(true)
     try {
       const saved = await onSave?.({ title, content: localContentRef.current, scriptImageReferences: scriptReferences })
@@ -246,70 +249,66 @@ export function StoryboardScriptModal({
       <div className="setting-modal-shell">
         <header className="setting-modal-header">
           <div className="modal-title-row">
-            <span className="modal-title-prefix">分镜脚本：</span>
+            <span className="modal-title-prefix">{translate('components.steps.storyboard.script.modal.51ac5518')}</span>
             <Input
               value={localTitle}
               onChange={(e) => setLocalTitle(e.target.value)}
               className="modal-title-input"
-              placeholder="未命名"
+              placeholder={translate('components.steps.storyboard.script.modal.e62776b1')}
             />
           </div>
-          <button type="button" className="setting-modal-close" aria-label="关闭" onClick={handleCancel}>
+          <button type="button" className="setting-modal-close" aria-label={translate('components.steps.storyboard.script.modal.5d549bfd')} onClick={handleCancel}>
             <CloseOutlined />
           </button>
         </header>
 
         <div className="setting-modal-body">
           <div className="modal-content">
-            undefined
             <div className="toolbar">
               <div className="toolbar-left">
                 <button
                   className="toolbar-btn"
                   type="button"
                   disabled={!canUndo}
-                  title="撤销"
+                  title={translate('components.steps.storyboard.script.modal.041da4d4')}
                   onClick={handleUndo}
                 >
                   <UndoOutlined />
-                  <span>撤销</span>
+                  <span>{translate('components.steps.storyboard.script.modal.041da4d4')}</span>
                 </button>
                 <button
                   className="toolbar-btn"
                   type="button"
                   disabled={!canRedo}
-                  title="重做"
+                  title={translate('components.steps.storyboard.script.modal.57d02f90')}
                   onClick={handleRedo}
                 >
                   <RedoOutlined />
-                  <span>重做</span>
+                  <span>{translate('components.steps.storyboard.script.modal.57d02f90')}</span>
                 </button>
-                <button className="toolbar-btn" type="button" title="复制" onClick={handleCopy}>
+                <button className="toolbar-btn" type="button" title={translate('components.steps.storyboard.script.modal.16fafb4f')} onClick={handleCopy}>
                   <CopyOutlined />
-                  <span>复制</span>
+                  <span>{translate('components.steps.storyboard.script.modal.16fafb4f')}</span>
                 </button>
-                <button className="toolbar-btn" type="button" title="清空" onClick={handleClear}>
+                <button className="toolbar-btn" type="button" title={translate('components.steps.storyboard.script.modal.289268fd')} onClick={handleClear}>
                   <DeleteOutlined />
-                  <span>清空</span>
+                  <span>{translate('components.steps.storyboard.script.modal.289268fd')}</span>
                 </button>
               </div>
               <div className="toolbar-right">
                 <Button icon={<FileAddOutlined />} onClick={() => setShowImportModal(true)}>
-                  导入文档
-                </Button>
+                  {translate('components.steps.storyboard.script.modal.9763634a')}</Button>
                 <Button icon={<HistoryOutlined />} onClick={() => setShowHistoryPanel(true)}>
-                  历史版本
-                </Button>
+                  {translate('components.steps.storyboard.script.modal.ffc1ec94')}</Button>
               </div>
             </div>
 
-            undefined
             <div className="editor-container">
               <RichTextEditor
                 value={localContent}
                 onChange={handleContentChange}
                 className="script-editor"
-                placeholder={'可直接输入分镜脚本内容，或点击右上角"导入文档"导入'}
+                placeholder={translate('components.steps.storyboard.script.modal.46474fd7')}
                 minHeight="0"
                 maxLength={10000}
               />
@@ -317,8 +316,7 @@ export function StoryboardScriptModal({
             {storyboardId && (
               <div className="toolbar">
                 <Button type="default" loading={importing} disabled={!scriptReferences} onClick={() => setShowReferencePicker(true)}>
-                  添加分镜参考图
-                </Button>
+                  {translate('components.steps.storyboard.script.modal.a05fd000')}</Button>
                 {scriptReferences?.map((reference, index) => (
                   <Tag key={reference.imageId ?? reference.sourceUrl} closable
                     onClose={() => setScriptReferences((items) => items?.filter((_, position) => position !== index))}>
@@ -329,19 +327,16 @@ export function StoryboardScriptModal({
             )}
           </div>
 
-          undefined
           <div className="modal-footer">
             <Button onClick={handleCancel}>
-              <div className="text-gradient">取消</div>
+              <div className="text-gradient">{translate('components.steps.storyboard.script.modal.000894d0')}</div>
             </Button>
             <Button type="primary" loading={saving} disabled={importing} onClick={handleSave}>
-              保存
-            </Button>
+              {translate('components.steps.storyboard.script.modal.5b4f366c')}</Button>
           </div>
         </div>
       </div>
 
-      undefined
       <Drawer
         open={showHistoryPanel}
         onClose={() => setShowHistoryPanel(false)}
@@ -354,14 +349,14 @@ export function StoryboardScriptModal({
         title={
           <div className="drawer-title">
             <HistoryOutlined />
-            <span>历史版本</span>
+            <span>{translate('components.steps.storyboard.script.modal.ffc1ec94')}</span>
           </div>
         }
       >
         {historyVersions.length === 0 ? (
           <div className="empty-history">
             <FileTextOutlined className="empty-icon" />
-            <p>暂无历史记录</p>
+            <p>{translate('components.steps.storyboard.script.modal.ad79e7f9')}</p>
           </div>
         ) : (
           <div className="history-list">
@@ -374,7 +369,7 @@ export function StoryboardScriptModal({
                 onClick={() => selectHistoryVersion(version)}
               >
                 <div className="history-header">
-                  <span className="history-title">版本 {historyVersions.length - index}</span>
+                  <span className="history-title">{translate('components.steps.storyboard.script.modal.9c54b4a5', { p0: (historyVersions.length - index) })}</span>
                   <span className="history-time">{formatTime(version.createdAt)}</span>
                 </div>
                 <div className="history-preview">{getPreview(version.content)}</div>
@@ -387,8 +382,7 @@ export function StoryboardScriptModal({
                       restoreVersion(version)
                     }}
                   >
-                    恢复此版本
-                  </Button>
+                    {translate('components.steps.storyboard.script.modal.a961402b')}</Button>
                   <Button
                     size="small"
                     type="link"
@@ -398,8 +392,7 @@ export function StoryboardScriptModal({
                       deleteVersion(version.id)
                     }}
                   >
-                    删除
-                  </Button>
+                    {translate('components.steps.storyboard.script.modal.274c0925')}</Button>
                 </div>
               </div>
             ))}
@@ -407,7 +400,6 @@ export function StoryboardScriptModal({
         )}
       </Drawer>
 
-      undefined
       <ImportScriptModal
         open={showImportModal}
         acceptAssetType="script"
@@ -435,7 +427,7 @@ export function StoryboardScriptModal({
               })
               if (result.failures.length) message.error(result.failures.join('；'))
             } catch (cause) {
-              if (referenceScope.current === scope) message.error(cause instanceof Error ? cause.message : '参考图导入失败')
+              if (referenceScope.current === scope) message.error(cause instanceof Error ? cause.message : translate('components.steps.storyboard.script.modal.79e3bb8e'))
             } finally {
               if (referenceScope.current === scope) setImporting(false)
             }

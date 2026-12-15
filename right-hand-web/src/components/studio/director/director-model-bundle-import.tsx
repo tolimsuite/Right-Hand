@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { digestSha256Hex } from "@/utils/sha256"
 import { useEffect, useRef, useState } from 'react'
 import { canvasQuoteIdentity } from '@/utils/canvas/canvas-quote'
@@ -26,6 +27,7 @@ export function DirectorModelBundleImport({
   sceneId: string
   onImport: (asset: DirectorModelAsset) => void
 }) {
+  const translate = useTranslation()
   const runtime = useCanvasProjectRuntime(),
     [open, setOpen] = useState(false),
     [files, setFiles] = useState<Array<{ path: string; file: File }>>([]),
@@ -82,13 +84,13 @@ export function DirectorModelBundleImport({
         files.some((f) => f.file.size > 64 * 1024 * 1024) ||
         files.reduce((s, f) => s + f.file.size, 0) > 256 * 1024 * 1024
       )
-        throw new Error('模型最多256份文件，单文件64MiB，整包256MiB')
+        throw new Error(translate('components.studio.director.director.model.bundle.import.c3491bd0'))
       const hashes = []
       for (const item of files) {
         const hash = await digestSha256Hex(await item.file.arrayBuffer())
         hashes.push([item.path, hash])
       }
-      if (!current()) throw new Error('画布已切换')
+      if (!current()) throw new Error(translate('components.studio.director.director.model.bundle.import.922b1598'))
       const fingerprint = JSON.stringify([workspaceId, rootPath, hashes]),
         operationId = canvasRetryLedger.getOrCreate(
           'model-bundle:' + workspaceId,
@@ -109,7 +111,7 @@ export function DirectorModelBundleImport({
       const root = resource.bundle.files.find(
         (f) => f.path === resource.bundle.rootPath,
       )
-      if (!root) throw new Error('模型根资源缺失')
+      if (!root) throw new Error(translate('components.studio.director.director.model.bundle.import.21c69a28'))
       onImport({
         id: studioId('director-model'),
         name: rootPath
@@ -131,7 +133,7 @@ export function DirectorModelBundleImport({
       setFiles([])
     } catch (e) {
       if (current())
-        setError(apiErrorMessage(e, '完整模型登记失败，请保留原文件重试'))
+        setError(apiErrorMessage(e, translate('components.studio.director.director.model.bundle.import.357404a5')))
     } finally {
       lock.current = false
       if (mounted.current) setBusy(false)
@@ -141,7 +143,7 @@ export function DirectorModelBundleImport({
   return (
     <>
       <StudioCanvasTooltip
-        title={!runtime.canEdit ? '当前画布没有编辑权限' : undefined}
+        title={!runtime.canEdit ? translate('components.studio.director.director.model.bundle.import.f5b76789') : undefined}
       >
         <Button
           onClick={() => {
@@ -151,12 +153,11 @@ export function DirectorModelBundleImport({
           }}
           disabled={!runtime.canEdit}
         >
-          导入完整模型与依赖
-        </Button>
+          {translate('components.studio.director.director.model.bundle.import.90bfdba2')}</Button>
       </StudioCanvasTooltip>
       <Modal
         open={open}
-        title="导入完整模型"
+        title={translate('components.studio.director.director.model.bundle.import.e81e8622')}
         centered
         className="director-recording-modal"
         onCancel={() => {
@@ -171,20 +172,16 @@ export function DirectorModelBundleImport({
             loading={busy}
             onClick={() => void submit()}
           >
-            登记并导入模型
-          </Button>
+            {translate('components.studio.director.director.model.bundle.import.2f0cf844')}</Button>
         }
       >
         <p>
-          支持GLB、GLTF、FBX、OBJ。请同时选择根模型、缓冲区、纹理和MTL文件，或选择完整文件夹。保留原文件字节和目录关系。
-        </p>
+          {translate('components.studio.director.director.model.bundle.import.7cdaeb91')}</p>
         <div style={{ display: 'flex', gap: 8 }}>
           <Button disabled={busy} onClick={() => input.current?.click()}>
-            选择文件
-          </Button>
+            {translate('components.studio.director.director.model.bundle.import.1d10fa39')}</Button>
           <Button disabled={busy} onClick={() => folder.current?.click()}>
-            选择文件夹
-          </Button>
+            {translate('components.studio.director.director.model.bundle.import.fea3a5dd')}</Button>
         </div>
         <input
           hidden
@@ -209,15 +206,15 @@ export function DirectorModelBundleImport({
             e.target.value = ''
           }}
         />
-        <p>已选择 {files.length} 份文件</p>
+        <p>{translate('components.studio.director.director.model.bundle.import.df760d68', { p0: (files.length) ?? '' })}</p>
         {roots.length > 0 && (
           <StudioCanvasDropdownPopover
             activeKey={rootPath}
             items={roots.map((f) => ({ key: f.path, label: f.path }))}
             onSelect={setRootPath}
-            ariaLabel="选择模型根文件"
+            ariaLabel={translate('components.studio.director.director.model.bundle.import.53d98848')}
             trigger={
-              <Button disabled={busy}>{rootPath || '选择根模型'}</Button>
+              <Button disabled={busy}>{rootPath || translate('components.studio.director.director.model.bundle.import.35346b2e')}</Button>
             }
           />
         )}

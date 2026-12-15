@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import type { ParamSettingsConfirmPayload } from '@/components/steps/storyboard-param-settings-modal'
 import { openImagePreviewModal } from '@/utils/open-image-preview-modal'
@@ -16,6 +17,7 @@ VideoModalReferencesApi
 import { createVideoModalReferenceCore } from './video-modal-reference-core'
 
 export function useVideoModalReferences(ctx: VideoModalCtx): void {
+  const translate = useTranslation()
   const { applyDefaultStoryboardReferenceImages, cleanStoryboardScriptTabLabel, collectReferenceImageUrls, currentPanelStoryboardImages, handleImportReference, handleMultiParamImportReference, inferMultiParamAssetType, mapMultiParamReferenceImportItem, normalizeImageToVideoReferenceItems, referenceImageGet, referenceStepTabName, resetStoryboardReferenceState, resolveBaseImageRecordId, resolveDefaultStoryboardReferenceImage, resolveSceneCoverImageUrl, setReferenceImage, storyboardScriptAssetGroups, syncResolvedPromptAssetsToImportReferences, validateImageToVideoReferenceImages } = createVideoModalReferenceCore(ctx)
   function appendMultiParamAssetImages(type: 'scene' | 'character' | 'prop' | 'other', list: any[]) {
     if (!list.length) return
@@ -37,7 +39,7 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
     ctx.applyImportedReferenceVideos(videos)
     if (!images.length) {
       if (videos.length || audios.length) {
-        message.success(`已导入 ${videos.length} 个参考视频、${audios.length} 条参考音频`)
+        message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.8c71278e', { p0: (videos.length) ?? '', p1: (audios.length) ?? '' }))
       }
       return
     }
@@ -52,7 +54,7 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
         ctx.getActiveStoryboardPanel()?.applyParamDraftAssets(type, assets)
       }
       message.success(
-        `已导入 ${list.length} 张参考图、${videos.length} 个参考视频、${audios.length} 条参考音频`
+        translate('components.steps.edit.storyboard.video.use.video.modal.references.a3da62d1', { p0: (list.length) ?? '', p1: (videos.length) ?? '', p2: (audios.length) ?? '' })
       )
       return
     }
@@ -60,7 +62,7 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
       appendMultiParamAssetImages(type, assets)
     }
     message.success(
-      `已导入 ${list.length} 张参考图、${videos.length} 个参考视频、${audios.length} 条参考音频`
+      translate('components.steps.edit.storyboard.video.use.video.modal.references.a3da62d1', { p0: (list.length) ?? '', p1: (videos.length) ?? '', p2: (audios.length) ?? '' })
     )
   }
 
@@ -99,24 +101,24 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
     const { images, audios } = splitReferenceConfirmItems(items)
     ctx.applyImportedReferenceAudios(audios)
     if (!images.length) {
-      if (audios.length) message.success(`已导入 ${audios.length} 条参考音频`)
+      if (audios.length) message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.8f989a4b', { p0: (audios.length) ?? '' }))
       return
     }
     const mapped = normalizeImageToVideoReferenceItems(images.map(mapReferenceImportItem))
     const panel = ctx.getActiveStoryboardPanel()
     if (panel?.isParamSettingsOpen?.()) {
       panel.applyParamDraftReferences(mapped)
-      message.success(audios.length ? '已导入参考图与参考音频' : '已导入参考图')
+      message.success(audios.length ? translate('components.steps.edit.storyboard.video.use.video.modal.references.754c4caf') : translate('components.steps.edit.storyboard.video.use.video.modal.references.a9053b4f'))
       return
     }
     ctx.referenceImages.set(mapped)
-    message.success(audios.length ? '已导入参考图与参考音频' : '已导入参考图')
+    message.success(audios.length ? translate('components.steps.edit.storyboard.video.use.video.modal.references.754c4caf') : translate('components.steps.edit.storyboard.video.use.video.modal.references.a9053b4f'))
   }
 
   function clearReferenceImage() {
     ctx.referenceImages.set([])
     ctx.nineGridEnabled.set(false)
-    message.success('已移除')
+    message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.bb53834d'))
   }
 
   function removeReferenceImageAt(index: number) {
@@ -160,19 +162,19 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
       ...item,
       url: item.url || item.thumbnail,
       thumbnail: item.thumbnail || item.url,
-      title: item.title || item.name || '参考图',
+      title: item.title || item.name || translate('components.steps.edit.storyboard.video.use.video.modal.references.044b17cd'),
       id: item.id || `img-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
     }))
     if (ctx.getActiveStoryboardPanel()?.isParamSettingsOpen?.()) {
       const type =
         ctx.materialLibraryCategoryKey.get() === 'misc' ? 'other' : ctx.materialLibraryCategoryKey.get()
       ctx.getActiveStoryboardPanel()?.applyParamDraftAssets(type as any, list)
-      message.success(`已添加 ${list.length} 项`)
+      message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', { p0: (list.length) ?? '' }))
       ctx.showMaterialFromLibraryModal.set(false)
       return
     }
     ctx.otherImages.set([...ctx.otherImages.get(), ...list])
-    message.success(`已添加 ${list.length} 项`)
+    message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', { p0: (list.length) ?? '' }))
     ctx.showMaterialFromLibraryModal.set(false)
   }
 
@@ -184,7 +186,7 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
     }))
     if (ctx.getActiveStoryboardPanel()?.isParamSettingsOpen?.()) {
       ctx.getActiveStoryboardPanel()?.applyParamDraftAssets(ctx.selectAssetModalType.get(), list)
-      message.success(`已添加 ${list.length} 项`)
+      message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', { p0: (list.length) ?? '' }))
       return
     }
     if (ctx.selectAssetModalType.get() === 'scene') {
@@ -196,7 +198,7 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
     } else {
       ctx.otherImages.set([...ctx.otherImages.get(), ...list])
     }
-    message.success(`已添加 ${list.length} 项`)
+    message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.caa7b355', { p0: (list.length) ?? '' }))
   }
 
   function removeOtherImage(index: number) {
@@ -208,7 +210,7 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
     if (!url) return
     openImagePreviewModal({
       url,
-      title: img?.title || img?.name || '预览'
+      title: img?.title || img?.name || translate('components.steps.edit.storyboard.video.use.video.modal.references.16a0a9b0')
     })
   }
 
@@ -255,7 +257,7 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
   function validateEdgeFrameImages(): boolean {
     const firstFields = buildEdgeFrameApiFields(ctx.firstFrameImage.get(), 'first')
     if (!firstFields.firstImageUrl && !firstFields.firstImageRecordId) {
-      message.warning('请选首帧')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.references.5cafb4d9'))
       return false
     }
     return true
@@ -277,7 +279,7 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
     ctx.applyImportedReferenceAudios(audios)
     const imageItem = images[0]
     if (!imageItem) {
-      if (audios.length) message.success(`已导入 ${audios.length} 条参考音频`)
+      if (audios.length) message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.8f989a4b', { p0: (audios.length) ?? '' }))
       return
     }
     const mapped = mapEdgeFrameImportItem(imageItem)
@@ -288,8 +290,8 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
     }
     message.success(
       audios.length
-        ? `已导入${ctx.edgeFramePickTarget.get() === 'first' ? '首帧' : '尾帧'}与参考音频`
-        : `已导入${ctx.edgeFramePickTarget.get() === 'first' ? '首帧' : '尾帧'}`
+        ? translate('components.steps.edit.storyboard.video.use.video.modal.references.a2226693', { p0: (ctx.edgeFramePickTarget.get() === 'first' ? translate('components.steps.edit.storyboard.video.use.video.modal.references.b562915a') : translate('components.steps.edit.storyboard.video.use.video.modal.references.f38a87a5')) ?? '' })
+        : translate('components.steps.edit.storyboard.video.use.video.modal.references.2db8413f', { p0: (ctx.edgeFramePickTarget.get() === 'first' ? translate('components.steps.edit.storyboard.video.use.video.modal.references.b562915a') : translate('components.steps.edit.storyboard.video.use.video.modal.references.f38a87a5')) ?? '' })
     )
   }
 
@@ -310,12 +312,12 @@ export function useVideoModalReferences(ctx: VideoModalCtx): void {
     const first = ctx.firstFrameImage.get()
     const last = ctx.lastFrameImage.get()
     if (!first && !last) {
-      message.warning('请先上传首帧或尾帧')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.references.15d1df51'))
       return
     }
     ctx.firstFrameImage.set(cloneEdgeFrameImage(last))
     ctx.lastFrameImage.set(cloneEdgeFrameImage(first))
-    message.success('已交换首尾帧')
+    message.success(translate('components.steps.edit.storyboard.video.use.video.modal.references.7c4a1a78'))
   }
 
   function showEdgeFrameSwap(): boolean {

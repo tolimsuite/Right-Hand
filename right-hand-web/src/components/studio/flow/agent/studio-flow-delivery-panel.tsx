@@ -1,10 +1,12 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCreationStore } from "@/stores/canvas/creation"
 import { useUiStore as useStudioUiStore } from "@/stores/canvas/ui"
 import { filterFlowCanvasVisibleNodes as filterStudioFlowCanvasVisibleNodes } from "@/utils/studio/flow-canvas-projection"
 
 export function StudioFlowDeliveryPanel() {
+  const translate = useTranslation()
   const nodes = useStudioUiStore((state) => state.nodes)
   const tasks = useStudioUiStore((state) => state.tasks)
   const currentExportStatus = useCreationStore((state) => state.currentExportStatus)
@@ -18,23 +20,23 @@ export function StudioFlowDeliveryPanel() {
   const success = visibleNodes.filter((node) => node.data.status === 'success')
   const failed = visibleNodes.filter((node) => node.data.status === 'failed')
   const exportStatusLabel = currentExportStatus === 2
-    ? '已导出完整视频'
+    ? translate('components.studio.flow.agent.studio.flow.delivery.panel.984e958b')
     : currentPendingVideoUrl
-      ? '有待审核新片'
+      ? translate('components.studio.flow.agent.studio.flow.delivery.panel.c99656bb')
       : currentFinalVideoUrl
-        ? '已有成片'
-        : '尚未导出'
+        ? translate('components.studio.flow.agent.studio.flow.delivery.panel.c5499b0a')
+        : translate('components.studio.flow.agent.studio.flow.delivery.panel.32d1b80c')
 
   return (
     <div className="studio-flow-delivery-panel">
       <section className="studio-delivery-summary">
-        <h3>交付摘要</h3>
-        <div><span>镜头</span><strong>{units.length}</strong></div>
-        <div><span>完成节点</span><strong>{success.length}</strong></div>
-        <div><span>失败记录</span><strong>{failed.length}</strong></div>
-        <div><span>任务总数</span><strong>{tasks.length}</strong></div>
+        <h3>{translate('components.studio.flow.agent.studio.flow.delivery.panel.58ad75ea')}</h3>
+        <div><span>{translate('components.studio.flow.agent.studio.flow.delivery.panel.292e280c')}</span><strong>{units.length}</strong></div>
+        <div><span>{translate('components.studio.flow.agent.studio.flow.delivery.panel.c50f39ba')}</span><strong>{success.length}</strong></div>
+        <div><span>{translate('components.studio.flow.agent.studio.flow.delivery.panel.3cee030e')}</span><strong>{failed.length}</strong></div>
+        <div><span>{translate('components.studio.flow.agent.studio.flow.delivery.panel.7e27844a')}</span><strong>{tasks.length}</strong></div>
         <div className="studio-delivery-summary__status">
-          <span>成片状态</span>
+          <span>{translate('components.studio.flow.agent.studio.flow.delivery.panel.dd7880b7')}</span>
           <strong>{exportStatusLabel}</strong>
         </div>
       </section>

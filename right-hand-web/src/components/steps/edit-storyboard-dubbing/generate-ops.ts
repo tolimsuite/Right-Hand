@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import {
 captureCreationLiveGenScope,
@@ -136,7 +137,7 @@ export function buildDubbingGenerateParams(
   const isCurrent = sceneIdx === S.currentSceneIndex.get()
   const dialogue = isCurrent ? S.draftDialogue.get().trim() : String(draft?.dialogue ?? '').trim()
   const voiceName = isCurrent ? S.draftVoiceName.get() : String(draft?.voiceName ?? '')
-  const emotion = isCurrent ? S.draftEmotion.get() : String(draft?.emotion ?? '中性')
+  const emotion = isCurrent ? S.draftEmotion.get() : String(draft?.emotion ?? translateGlobal('components.steps.edit.storyboard.dubbing.generate.ops.a18f2e95'))
   const emotionCode = String(S.emotionNameToCode.get().get(emotion) || '').trim()
   const lipSync = isCurrent ? S.draftLipSync.get() : Boolean(draft?.lipSync)
   const voiceLibraryId = isCurrent
@@ -189,7 +190,7 @@ export async function runDubbingGenerateForScene(
           storyboardId,
           dialogue: '',
           voiceName: '',
-          emotion: '中性',
+          emotion: translateGlobal('components.steps.edit.storyboard.dubbing.generate.ops.a18f2e95'),
           lipSync,
           sourceVideoUrl: opts?.resumeComposeJob?.sourceVideoUrl || getVideoUrl(ctx, sceneIdx) || ''
         } satisfies StoryboardDubbingGenerateParams)
@@ -329,7 +330,7 @@ export async function runDubbingGenerateForScene(
             return
           }
           if (!opts?.silentComplete) {
-            message.error(result.errorMessage || '配音生成失败，请重试')
+            message.error(result.errorMessage || translateGlobal('components.steps.edit.storyboard.dubbing.generate.ops.817d682d'))
           }
           if (sceneIdx === S.currentSceneIndex.get()) {
             S.selectedNavKeyByIndex.set({
@@ -347,7 +348,7 @@ export async function runDubbingGenerateForScene(
               ? `compose-${recordId}`
               : `dub-gen-${Date.now()}-${sceneIdx}`,
           url: result.videoUrl,
-          title: `文本朗读 | 配音 ${effectiveParams.voiceName} ${effectiveParams.emotion} ${formatDubTime()}`,
+          title: translateGlobal('components.steps.edit.storyboard.dubbing.generate.ops.541724d0', { p0: (effectiveParams.voiceName) ?? '', p1: (effectiveParams.emotion) ?? '', p2: (formatDubTime()) ?? '' }),
           dialogue: effectiveParams.dialogue,
           voiceName: effectiveParams.voiceName,
           emotion: effectiveParams.emotion
@@ -373,8 +374,8 @@ export async function runDubbingGenerateForScene(
           if (!opts?.silentComplete) {
             message.success(
               effectiveParams.lipSync
-                ? '对口型视频已生成，请点击「设置为音画同步结果」确认使用'
-                : '配音视频已生成，请点击「设置为音画同步结果」确认使用'
+                ? translateGlobal('components.steps.edit.storyboard.dubbing.generate.ops.c6e91653')
+                : translateGlobal('components.steps.edit.storyboard.dubbing.generate.ops.eb1ecbd0')
             )
           }
         }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { isStoryboardVideoTaskOngoing } from '@/hooks/use-storyboard-video-generate-task'
 import { userReferenceAudioDelete } from '@/utils/business-api'
@@ -26,6 +27,7 @@ import type { VideoModalCtx,VideoModalPromptApi } from './types'
 import { useVideoModalPromptEditorOps } from './use-video-modal-prompt-editor-ops'
 
 export function useVideoModalPrompt(ctx: VideoModalCtx): void {
+  const translate = useTranslation()
   const { applyMultiParamPromptFromApi, applyVideoParamSelectionsFromPlain, applyVideoPromptFromApi, aspectRatioEnumOptions, beginVideoPromptApply, cameraMovementOptions, edgeVideoPromptPlain, ensureDictLoaded, handleEdgeVideoPromptEditorChange, handleImageToVideoPromptEditorChange, handleMultiParamPromptEditorChange, imageToVideoPromptPlain, invalidateVideoPromptApply, isStoryboardVideoPromptGeneratingForScene, multiParamPromptParamGroups, multiParamPromptPlain, renderStoryboardVideoPromptApiTextToEditor, shootingTechniqueOptions, showGeneratingMultiParamPromptForScene, showGeneratingVideoPromptForScene, videoPromptParamGroups } = useVideoModalPromptEditorOps(ctx)
 
   async function fetchStoryboardImageToVideoPrompt(storyboardId: number): Promise<string> {
@@ -166,7 +168,7 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
         await userReferenceAudioDelete({ id: Number(target.referenceAudioId) })
       } catch (e: unknown) {
         const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || '删除参考音频失败')
+        message.error(err?.msg || err?.message || translate('components.steps.edit.storyboard.video.use.video.modal.prompt.87534da6'))
         return
       }
     }
@@ -208,7 +210,7 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
     if (ctx.isSavingVideoPrompt.get() || showGeneratingVideoPromptForScene()) return
     const storyboardId = ctx.currentStoryboardId()
     if (!storyboardId) {
-      message.warning('分镜ID缺失，无法保存提示词')
+      message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.99fc82ba'))
       return
     }
 
@@ -223,9 +225,9 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
     }
 
     ctx.isSavingVideoPrompt.set(true)
-    const hideLoading = message.loading('正在保存视频提示词...', 0)
+    const hideLoading = message.loading(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.a6d09e04'), 0)
     try {
-      message.success('提示词已就绪，点击「开始生成」时将自动保存并出片')
+      message.success(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.61386419'))
     } finally {
       hideLoading()
       ctx.isSavingVideoPrompt.set(false)
@@ -235,7 +237,7 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
   function copyCameraDesc() {
     if (ctx.cameraMovementDesc.get()) {
       navigator.clipboard.writeText(ctx.cameraMovementDesc.get())
-      message.success('已复制')
+      message.success(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.b975768e'))
     }
   }
 
@@ -243,7 +245,7 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
     const plain = imageToVideoPromptPlain()
     if (plain) {
       navigator.clipboard.writeText(plain)
-      message.success('已复制')
+      message.success(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.b975768e'))
     }
   }
 
@@ -251,7 +253,7 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
     const plain = multiParamPromptPlain()
     if (plain) {
       navigator.clipboard.writeText(plain)
-      message.success('已复制')
+      message.success(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.b975768e'))
     }
   }
 
@@ -259,7 +261,7 @@ export function useVideoModalPrompt(ctx: VideoModalCtx): void {
     const plain = edgeVideoPromptPlain()
     if (plain) {
       navigator.clipboard.writeText(plain)
-      message.success('已复制')
+      message.success(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.b975768e'))
     }
   }
 

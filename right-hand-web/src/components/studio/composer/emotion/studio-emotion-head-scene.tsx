@@ -1,10 +1,12 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { EMOTION_HEAD_MODEL_URL } from '@/assets/studio/emotion'
 import { useEffect, useRef, useState } from 'react'
 import { studioEmotionExpression } from '@/utils/studio/emotion-expression'
 
 export function StudioEmotionHeadScene({ affinity, arousal }: { affinity: number; arousal: number }) {
+  const translate = useTranslation()
   const host = useRef<HTMLDivElement>(null)
   const target = useRef({ affinity, arousal })
   const redraw = useRef<() => void>(() => {})
@@ -189,23 +191,22 @@ export function StudioEmotionHeadScene({ affinity, arousal }: { affinity: number
     }
   }, [attempt])
   return (
-    <div className="studio-emotion-head" role="group" aria-label="人物表情动态预览">
+    <div className="studio-emotion-head" role="group" aria-label={translate('components.studio.composer.emotion.studio.emotion.head.scene.f8f9984d')}>
       <div ref={host} className="studio-emotion-head__scene" />
       {status !== 'ready' && (
         <div className="studio-emotion-head__status" role="status">
           {status === 'loading' ? (
-            '正在加载表情预览…'
+            translate('components.studio.composer.emotion.studio.emotion.head.scene.b1e127ef')
           ) : (
             <>
-              <span>表情预览暂不可用</span>
+              <span>{translate('components.studio.composer.emotion.studio.emotion.head.scene.5d09e78a')}</span>
               <button type="button" onClick={() => setAttempt((v) => v + 1)}>
-                重新加载
-              </button>
+                {translate('components.studio.composer.emotion.studio.emotion.head.scene.ca03b1cf')}</button>
             </>
           )}
         </div>
       )}
-      <span>表情示意</span>
+      <span>{translate('components.studio.composer.emotion.studio.emotion.head.scene.2bd11a8f')}</span>
     </div>
   )
 }

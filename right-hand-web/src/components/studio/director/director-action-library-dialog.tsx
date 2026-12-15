@@ -1,4 +1,5 @@
 'use client'
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Input, Modal } from 'antd'
 import {
@@ -53,6 +54,7 @@ export function DirectorActionLibraryDialog({
   onClose: () => void
   onApplied: (id: string) => void
 }) {
+  const translate = useTranslation()
   return (
     <Modal
       open={open}
@@ -60,7 +62,7 @@ export function DirectorActionLibraryDialog({
       width={1040}
       title={
         <span>
-          动作库 <small className="director-motion-subtitle">身体表演 · 独立于走位轨迹</small>
+          {translate('components.studio.director.director.action.library.dialog.a90080bb')}<small className="director-motion-subtitle">{translate('components.studio.director.director.action.library.dialog.9bb11a42')}</small>
         </span>
       }
       className="create-flow-modal director-motion-modal"
@@ -80,6 +82,7 @@ function ActionLibrary({
   onChange,
   onApplied
 }: Omit<Parameters<typeof DirectorActionLibraryDialog>[0], 'open' | 'onClose'>) {
+  const translate = useTranslation()
   const [source, setSource] = useState<'official' | 'imported'>('official'),
     [category, setCategory] = useState<Category>('all'),
     [search, setSearch] = useState(''),
@@ -108,7 +111,7 @@ function ActionLibrary({
     asset = library.find((a) => a.id === selected)
   const official = DIRECTOR_ACTOR_ACTIONS.filter((a) => a.key !== 'pose'),
     action = official.find((a) => a.key === selected)
-  const label = asset?.name ?? action?.label ?? '站立呼吸',
+  const label = asset?.name ?? action?.label ?? translate('components.studio.director.director.action.library.dialog.f185cdeb'),
     duration = asset?.duration ?? 6
   const clip: DirectorActorActionClip = {
     id: 'preview',
@@ -135,20 +138,20 @@ function ActionLibrary({
       if (!alive.current) return
       const current = live.current
       if ((current.actionLibrary?.length ?? 0) >= 32)
-        throw new Error('项目动作库最多32条，请先清理不使用的动作')
+        throw new Error(translate('components.studio.director.director.action.library.dialog.52c22ab8'))
       const next = { ...current, actionLibrary: [...(current.actionLibrary ?? []), asset] }
       serializeDirectorProject(next)
       onChange(next)
       setSource('imported')
       choose(asset.id)
     } catch (e) {
-      if (alive.current) setError(e instanceof Error ? e.message : '动作导入失败')
+      if (alive.current) setError(e instanceof Error ? e.message : translate('components.studio.director.director.action.library.dialog.7d22fefe'))
     } finally {
       flight.current = false
       if (alive.current) setBusy(false)
     }
   }
-  const reason = !actor ? '请先在场景中添加人物' : actor.locked ? '请先解锁所选人物' : ''
+  const reason = !actor ? translate('components.studio.director.director.action.library.dialog.5cd6087a') : actor.locked ? translate('components.studio.director.director.action.library.dialog.7aa4f6be') : ''
   const add = () => {
     if (!actor || reason) return
     try {
@@ -178,19 +181,19 @@ function ActionLibrary({
               (category === 'all' || (groups[a.key] ?? 'daily') === category) &&
               [a.label, a.description].some((s) => s.includes(search.trim()))
           )
-          .map((a) => ({ id: a.key, name: a.label, detail: a.description, tag: '官方' }))
+          .map((a) => ({ id: a.key, name: a.label, detail: a.description, tag: translate('components.studio.director.director.action.library.dialog.793f2545') }))
       : library
           .filter((a) => a.name.includes(search.trim()))
           .map((a) => ({
             id: a.id,
             name: a.name,
-            detail: `${a.duration.toFixed(1)}秒 · ${a.frames.length}帧`,
+            detail: translate('components.studio.director.director.action.library.dialog.d5efa86f', { p0: (a.duration.toFixed(1)) ?? '', p1: (a.frames.length) ?? '' }),
             tag: a.source.toUpperCase()
           }))
   return (
     <div className="director-motion-library">
-      <section className="director-motion-browser" aria-label="动作列表">
-        <div className="director-motion-tabs" role="tablist" aria-label="动作来源">
+      <section className="director-motion-browser" aria-label={translate('components.studio.director.director.action.library.dialog.fb34ec79')}>
+        <div className="director-motion-tabs" role="tablist" aria-label={translate('components.studio.director.director.action.library.dialog.bd629cdd')}>
           {(['official', 'imported'] as const).map((s) => (
             <button
               type="button"
@@ -202,7 +205,7 @@ function ActionLibrary({
                 setSearch('')
               }}
             >
-              {s === 'official' ? '官方动作' : '项目导入'}
+              {s === 'official' ? translate('components.studio.director.director.action.library.dialog.b75e6345') : translate('components.studio.director.director.action.library.dialog.c4fb0b8f')}
               <span>{s === 'official' ? official.length : library.length}</span>
             </button>
           ))}
@@ -210,16 +213,16 @@ function ActionLibrary({
         <div className="director-motion-search">
           <Input
             prefix={<SearchOutlined />}
-            placeholder="搜索动作"
-            aria-label="搜索动作"
+            placeholder={translate('components.studio.director.director.action.library.dialog.e2eca474')}
+            aria-label={translate('components.studio.director.director.action.library.dialog.e2eca474')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             allowClear
           />
-          <StudioCanvasTooltip title="导入BVH或Studio动作文件">
+          <StudioCanvasTooltip title={translate('components.studio.director.director.action.library.dialog.50f15a13')}>
             <Button
               icon={<ImportOutlined />}
-              aria-label="导入动作"
+              aria-label={translate('components.studio.director.director.action.library.dialog.b4ffa165')}
               loading={busy}
               onClick={() => input.current?.click()}
             />
@@ -236,14 +239,14 @@ function ActionLibrary({
           />
         </div>
         {source === 'official' ? (
-          <div className="director-motion-categories" role="tablist" aria-label="动作分类">
+          <div className="director-motion-categories" role="tablist" aria-label={translate('components.studio.director.director.action.library.dialog.65d13407')}>
             {(
               [
-                { id: 'all', label: '全部' },
-                { id: 'move', label: '移动与姿势' },
-                { id: 'daily', label: '日常表演' },
-                { id: 'emotion', label: '情绪与互动' },
-                { id: 'sport', label: '运动与表演' }
+                { id: 'all', label: translate('components.studio.director.director.action.library.dialog.a163379e') },
+                { id: 'move', label: translate('components.studio.director.director.action.library.dialog.80c87bf1') },
+                { id: 'daily', label: translate('components.studio.director.director.action.library.dialog.4f182ba8') },
+                { id: 'emotion', label: translate('components.studio.director.director.action.library.dialog.fac807bf') },
+                { id: 'sport', label: translate('components.studio.director.director.action.library.dialog.9c39b9f2') }
               ] as const
             ).map((c) => (
               <button
@@ -269,41 +272,40 @@ function ActionLibrary({
             >
               <strong>{a.name}</strong>
               <small>{a.detail}</small>
-              <em>{selected === a.id ? "正在预览" : source === "official" ? "选择预览" : a.tag}</em>
+              <em>{selected === a.id ? translate('components.studio.director.director.action.library.dialog.55e7d7c4') : source === "official" ? translate('components.studio.director.director.action.library.dialog.b040e510') : a.tag}</em>
             </button>
           ))}
           {!list.length ? (
             <div className="director-motion-empty">
               <ImportOutlined />
-              <strong>{search ? '没有匹配的动作' : '建立自己的动作库'}</strong>
-              <p>导入动作后即可预览，并用于人物时间轴。</p>
-              <Button onClick={() => input.current?.click()}>导入动作</Button>
+              <strong>{search ? translate('components.studio.director.director.action.library.dialog.7a5745b1') : translate('components.studio.director.director.action.library.dialog.71fd02c1')}</strong>
+              <p>{translate('components.studio.director.director.action.library.dialog.1b859077')}</p>
+              <Button onClick={() => input.current?.click()}>{translate('components.studio.director.director.action.library.dialog.b4ffa165')}</Button>
             </div>
           ) : null}
         </div>
         <footer>
-          <p>支持BVH人形骨架与Studio动作JSON，最长60秒。BVH转换为白模关节表演，水平走位仍由轨迹控制。</p>
+          <p>{translate('components.studio.director.director.action.library.dialog.78fe80d0')}</p>
           <Button
             type="text"
             size="small"
             icon={<DownloadOutlined />}
             onClick={downloadDirectorActionTemplate}
           >
-            动作模板
-          </Button>
+            {translate('components.studio.director.director.action.library.dialog.13e3ffd3')}</Button>
         </footer>
       </section>
-      <section className="director-motion-player" aria-label="动作预览">
+      <section className="director-motion-player" aria-label={translate('components.studio.director.director.action.library.dialog.1c6f5bdd')}>
         <header>
-          <span>实时预览</span>
+          <span>{translate('components.studio.director.director.action.library.dialog.28f09a1a')}</span>
           <strong>{label}</strong>
           {asset ? (
-            <StudioCanvasTooltip title="从项目动作库移除；已添加的时间轴片段保留">
+            <StudioCanvasTooltip title={translate('components.studio.director.director.action.library.dialog.f10dca1e')}>
               <Button
                 type="text"
                 size="small"
                 icon={<DeleteOutlined />}
-                aria-label="移除导入动作"
+                aria-label={translate('components.studio.director.director.action.library.dialog.240de83a')}
                 onClick={() => {
                   onChange({ ...scene, actionLibrary: library.filter((a) => a.id !== asset.id) })
                   choose('walk')
@@ -312,12 +314,12 @@ function ActionLibrary({
               />
             </StudioCanvasTooltip>
           ) : (
-            <small>官方动作</small>
+            <small>{translate('components.studio.director.director.action.library.dialog.b75e6345')}</small>
           )}
         </header>
         <DirectorActionPreview clip={clip} />
         <div className="director-motion-speed">
-          <span>预览速度</span>
+          <span>{translate('components.studio.director.director.action.library.dialog.86b63431')}</span>
           {[0.5, 1, 1.5].map((s) => (
             <button type="button" key={s} aria-pressed={speed === s} onClick={() => setSpeed(s)}>
               {s}×
@@ -327,15 +329,15 @@ function ActionLibrary({
       </section>
       <footer className="director-motion-apply">
         <div className="director-motion-target">
-          <span>添加到人物</span>
+          <span>{translate('components.studio.director.director.action.library.dialog.c995e518')}</span>
           <StudioCanvasDropdownPopover
-            open={menu} onOpenChange={setMenu} ariaLabel="动作目标人物" placement="topLeft"
+            open={menu} onOpenChange={setMenu} ariaLabel={translate('components.studio.director.director.action.library.dialog.aacf0d19')} placement="topLeft"
             items={actors.map((a) => ({ key: a.id, label: a.name }))} onSelect={setTarget}
-            trigger={<StudioPanelSelectTrigger label={actor?.name ?? '请添加人物'} ariaLabel="动作目标人物" />}
+            trigger={<StudioPanelSelectTrigger label={actor?.name ?? translate('components.studio.director.director.action.library.dialog.4eaa22e3')} ariaLabel={translate('components.studio.director.director.action.library.dialog.aacf0d19')} />}
           />
         </div>
-        <StudioCanvasTooltip title={reason || `将「${label}」追加到游标或现有动作之后`}>
-          <Button type="primary" icon={<PlusOutlined />} disabled={Boolean(reason)} onClick={add}>添加到时间轴</Button>
+        <StudioCanvasTooltip title={reason || translate('components.studio.director.director.action.library.dialog.d1bc2e1c', { p0: (label) ?? '' })}>
+          <Button type="primary" icon={<PlusOutlined />} disabled={Boolean(reason)} onClick={add}>{translate('components.studio.director.director.action.library.dialog.99312f34')}</Button>
         </StudioCanvasTooltip>
       </footer>
       {error ? (

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   useEffect,
   useLayoutEffect,
@@ -103,6 +104,7 @@ function pointerTargetIsControl(target: EventTarget | null) {
 }
 
 export function StudioFreeAgentPanel({ exiting, children }: StudioFreeAgentPanelProps) {
+  const translate = useTranslation()
   const panelRef = useRef<HTMLElement>(null)
   const interactionRef = useRef<PointerInteraction | null>(null)
   const modeTransitionOriginRef = useRef<DOMRect | null>(null)
@@ -301,7 +303,7 @@ export function StudioFreeAgentPanel({ exiting, children }: StudioFreeAgentPanel
     ? {
         tabIndex: 0,
         role: 'group',
-        'aria-label': 'AI 助手浮窗标题栏，可拖动或使用方向键移动',
+        'aria-label': translate('components.studio.shell.studio.free.agent.panel.09335fc8'),
         onPointerDown: (event) => beginInteraction(event, 'move'),
         onPointerMove: updateInteraction,
         onPointerUp: finishInteraction,
@@ -311,11 +313,11 @@ export function StudioFreeAgentPanel({ exiting, children }: StudioFreeAgentPanel
     : undefined
 
   const headerActions = (
-    <StudioCanvasTooltip title={mode === 'docked' ? '切换为浮窗' : '停靠到右侧'} placement="bottomRight">
+    <StudioCanvasTooltip title={mode === 'docked' ? translate('components.studio.shell.studio.free.agent.panel.db904f12') : translate('components.studio.shell.studio.free.agent.panel.6ba3807f')} placement="bottomRight">
       <button
         type="button"
         className="studio-free-agent-panel__mode-toggle"
-        aria-label={mode === 'docked' ? '切换为浮窗' : '停靠到右侧'}
+        aria-label={mode === 'docked' ? translate('components.studio.shell.studio.free.agent.panel.db904f12') : translate('components.studio.shell.studio.free.agent.panel.6ba3807f')}
         onClick={switchMode}
       >
         {mode === 'docked' ? <ExpandAltOutlined /> : <PushpinOutlined />}
@@ -349,7 +351,7 @@ export function StudioFreeAgentPanel({ exiting, children }: StudioFreeAgentPanel
           className="studio-free-agent-panel__resize-handle is-left is-docked"
           role="separator"
           tabIndex={0}
-          aria-label="调整 AI 助手宽度"
+          aria-label={translate('components.studio.shell.studio.free.agent.panel.4a476949')}
           aria-orientation="vertical"
           aria-valuenow={Math.round(dockedWidth)}
           onPointerDown={(event) => beginInteraction(event, 'dock-resize')}
@@ -367,7 +369,7 @@ export function StudioFreeAgentPanel({ exiting, children }: StudioFreeAgentPanel
             className={`studio-free-agent-panel__resize-handle is-${edge}${corner ? ' is-corner' : ''}`}
             role="separator"
             tabIndex={0}
-            aria-label={corner ? '同时调整 AI 助手宽度和高度' : `调整 AI 助手${widthEdge ? '宽度' : '高度'}`}
+            aria-label={corner ? translate('components.studio.shell.studio.free.agent.panel.1483c788') : translate('components.studio.shell.studio.free.agent.panel.56d885bb', { p0: (widthEdge ? translate('components.studio.shell.studio.free.agent.panel.5c8c3c3d') : translate('components.studio.shell.studio.free.agent.panel.ace2af77')) ?? '' })}
             aria-orientation={corner ? undefined : widthEdge ? 'vertical' : 'horizontal'}
             aria-valuenow={Math.round(widthEdge ? floatingRect.width : floatingRect.height)}
             aria-valuetext={corner ? `${Math.round(floatingRect.width)} × ${Math.round(floatingRect.height)}` : undefined}

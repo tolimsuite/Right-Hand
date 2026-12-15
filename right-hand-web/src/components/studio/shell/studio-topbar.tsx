@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { StudioChromeSlot } from './studio-chrome-slot'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -28,6 +29,7 @@ export function StudioTopbar({
 }: {
   canvasRuntime?: CanvasProjectWorkspaceRuntime | null
 }) {
+  const translate = useTranslation()
   const router = useRouter()
   const title = useStudioUiStore((state) => state.title)
   const setTitle = useStudioUiStore((state) => state.setTitle)
@@ -37,7 +39,7 @@ export function StudioTopbar({
   const canvasProjectId = canvasRuntime?.project ? String(canvasRuntime.project.projectId) : ''
   const titleReadOnly = Boolean(canvasRuntime?.project && canvasRuntime.role !== 'OWNER')
   const trimmedTitle = title?.trim()
-  const titleMeasureText = trimmedTitle && trimmedTitle.length > 0 ? trimmedTitle : '作品名称'
+  const titleMeasureText = trimmedTitle && trimmedTitle.length > 0 ? trimmedTitle : translate('components.studio.shell.studio.topbar.4335111b')
 
   const syncTitleInputWidth = useCallback(() => {
     window.setTimeout(() => {
@@ -60,34 +62,34 @@ export function StudioTopbar({
     const runtime = canvasRuntime
     const project = runtime?.project
     if (!runtime || !project) {
-      message.warning('当前预览作品无法删除')
+      message.warning(translate('components.studio.shell.studio.topbar.cf4b567d'))
       return
     }
     if (runtime.role !== 'OWNER') {
-      message.warning('只有画布所有者可以删除项目')
+      message.warning(translate('components.studio.shell.studio.topbar.d007ebc6'))
       return
     }
     Modal.confirm({
-      title: '删除自由画布',
-      content: `确认删除《${project.projectName}》吗？可取消的排队任务会先停止，删除后无法恢复。`,
-      okText: '删除',
-      cancelText: '取消',
+      title: translate('components.studio.shell.studio.topbar.0f1b2235'),
+      content: translate('components.studio.shell.studio.topbar.5c49a2dc', { p0: (project.projectName) ?? '' }),
+      okText: translate('components.studio.shell.studio.topbar.274c0925'),
+      cancelText: translate('components.studio.shell.studio.topbar.000894d0'),
       okType: 'danger',
       className: 'create-flow-modal',
       async onOk() {
         try {
           const current = runtime.project
-          if (!current) throw new Error('画布项目已切换，请重新删除')
+          if (!current) throw new Error(translate('components.studio.shell.studio.topbar.4129f26a'))
           const result = await deleteCanvasProjectAfterCancellingQueuedTasks(
             String(current.projectId),
             String(current.workspace.workspaceId)
           )
           message.success(result.cancelledTaskCount > 0
-            ? `已停止 ${result.cancelledTaskCount} 个排队任务并删除项目`
-            : '删除成功')
+            ? translate('components.studio.shell.studio.topbar.d41cd170', { p0: (result.cancelledTaskCount) ?? '' })
+            : translate('components.studio.shell.studio.topbar.0f3020fb'))
           router.push('/works?tab=canvas&from=studio')
         } catch (error: unknown) {
-          message.error(apiErrorMessage(error, '删除自由画布失败'))
+          message.error(apiErrorMessage(error, translate('components.studio.shell.studio.topbar.703d9ddc')))
         }
       }
     })
@@ -99,20 +101,20 @@ export function StudioTopbar({
     items: [
       {
         key: 'home',
-        label: '返回主页',
+        label: translate('components.studio.shell.studio.topbar.4222b66c'),
         icon: <HomeOutlined />,
         onClick: () => router.push('/')
       },
       {
         key: 'works',
-        label: '我的作品',
+        label: translate('components.studio.shell.studio.topbar.8b38c7fb'),
         icon: <UnorderedListOutlined />,
         onClick: () => router.push('/works?tab=canvas&from=studio')
       },
       { type: 'divider' },
       {
         key: 'delete',
-        label: '删除作品',
+        label: translate('components.studio.shell.studio.topbar.e3d7770a'),
         icon: <DeleteOutlined />,
         danger: true,
         disabled: !canvasProjectId || canvasRuntime?.role !== 'OWNER',
@@ -129,7 +131,7 @@ export function StudioTopbar({
 
   const handleTitleBlur = async () => {
     if (titleReadOnly) return
-    const trimmed = (useStudioUiStore.getState().title || '').trim() || '未命名画布'
+    const trimmed = (useStudioUiStore.getState().title || '').trim() || translate('components.studio.shell.studio.topbar.f54f751b')
     setTitle(trimmed, !canvasRuntime?.project)
     const runtime = canvasRuntime
     const project = runtime?.project
@@ -143,7 +145,7 @@ export function StudioTopbar({
       canvasTitleSaveBaselineRef.current = updated.projectName
       await runtime.refreshProject()
     } catch (error: unknown) {
-      message.error(apiErrorMessage(error, '保存画布名称失败'))
+      message.error(apiErrorMessage(error, translate('components.studio.shell.studio.topbar.38682e9d')))
       setTitle(canvasTitleSaveBaselineRef.current || project.projectName, false)
     }
   }
@@ -153,8 +155,8 @@ export function StudioTopbar({
       <div className="studio-topbar__left">
         <div className="studio-topbar__project">
           <Dropdown menu={projectMenu} trigger={['click']} placement="bottomLeft" classNames={dropdownClassNames}>
-            <button type="button" className="studio-topbar__brand-trigger" aria-label="Right-Hand 作品菜单">
-              <RightHandMark className="studio-topbar__brand-logo" alt="Right-Hand" />
+            <button type="button" className="studio-topbar__brand-trigger" aria-label={translate('components.studio.shell.studio.topbar.595c9340')}>
+              <RightHandMark className="studio-topbar__brand-logo" alt={translate('app.title')} />
               <DownOutlined className="studio-topbar__project-chevron" aria-hidden />
             </button>
           </Dropdown>
@@ -166,11 +168,11 @@ export function StudioTopbar({
             <Input
               className="studio-title-input"
               value={title}
-              aria-label="Studio 作品名称"
+              aria-label={translate('components.studio.shell.studio.topbar.c873de32')}
               readOnly={titleReadOnly}
               maxLength={100}
-              title={titleReadOnly ? '当前画布为只读' : '点击修改作品名称'}
-              placeholder="作品名称"
+              title={titleReadOnly ? translate('components.studio.shell.studio.topbar.33023d36') : translate('components.studio.shell.studio.topbar.943ece3d')}
+              placeholder={translate('components.studio.shell.studio.topbar.4335111b')}
               onChange={(event) => handleTitleChange(event.target.value)}
               onBlur={() => void handleTitleBlur()}
             />

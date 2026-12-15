@@ -1,5 +1,7 @@
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorCamera, DirectorCapture, DirectorSceneData } from "@/types"
 import { createId as studioId } from "@/utils/studio/graph"
+import { DIRECTOR_LEGACY_SHOT_TITLE_SUFFIX_PATTERN } from '@/utils/studio/director-compatibility'
 import { listDirectorAuthoredCameras } from './director-camera-state'
 
 export const DIRECTOR_BATCH_SHOT_LIMIT = 12
@@ -36,13 +38,13 @@ export function resolveDirectorBatchShotTargets(
 }
 
 export function resolveDirectorShotCanvasTitle(captureName: string): string {
-  return `${captureName.replace(/ 构图 \d+$/, '')} 构图参考`
+  return translateGlobal('components.studio.director.director.batch.shots.5c96a75d', { p0: (captureName.replace(DIRECTOR_LEGACY_SHOT_TITLE_SUFFIX_PATTERN, '')) ?? '' })
 }
 
 export function createDirectorShotCapture(target: DirectorShotTarget, mediaUrl: string, index: number): DirectorCapture {
   return {
     id: studioId('capture'),
-    name: `${target.name} 构图 ${String(index).padStart(2, '0')}`,
+    name: translateGlobal('components.studio.director.director.batch.shots.43c9269b', { p0: (target.name) ?? '', p1: (String(index).padStart(2, '0')) ?? '' }),
     mediaUrl,
     camera: structuredClone(target.camera),
     createdAt: new Date().toISOString()

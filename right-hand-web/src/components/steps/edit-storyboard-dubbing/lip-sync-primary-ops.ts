@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message,Modal } from 'antd'
 import { useCreationStore } from '@/stores/canvas/creation'
 import type { DubbingPanel } from '@/types/creation'
@@ -103,23 +104,23 @@ export async function onStartDubbingPrepare(
     }
     S.pendingDubbingByIndex.set({ ...S.pendingDubbingByIndex.get(), [i]: true })
     S.pendingPayloadByIndex.set({ ...S.pendingPayloadByIndex.get(), [i]: payload })
-    message.info('可在右侧点击「设置分镜音画同步结果」确认提交')
+    message.info(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.0ab3a6ec'))
     return
   }
   const plain = htmlToPlainText(S.draftDialogue.get()).trim()
   if (!plain) {
-    message.warning('请输入配音台词')
+    message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.5361a3bb'))
     return
   }
   if (S.draftVoiceLibraryId.get() <= 0 && S.draftVoiceModelId.get() <= 0) {
-    message.warning('请选择音色')
+    message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.5c899183'))
     return
   }
   const vp = ctx.props().storyboardVideoPanels
   const vPanel = vp[i]
   const src = getPanelStoryboardVideoUrl(vPanel) || getVideoUrl(ctx, i)
   if (!src) {
-    message.warning('暂无分镜视频，请先在「视频生成」步骤生成或选定视频')
+    message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.06cb8088'))
     return
   }
   confirmDubbingGeneration(() => runDubbingGenerateForScene(ctx, i))
@@ -133,7 +134,7 @@ export async function confirmSetLipSync(ctx: DubbingModalCtx) {
 
   const payload = S.pendingPayloadByIndex.get()[i]
   if (!payload || payload.mode !== 'upload') {
-    message.warning('请使用文本朗读生成后，在卡片上点击「设置为音画同步结果」')
+    message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.1ab3f237'))
     return
   }
 
@@ -156,12 +157,12 @@ export async function confirmSetLipSync(ctx: DubbingModalCtx) {
       ...p,
       dubbingEmotion: S.draftEmotion.get(),
       dubbingLipSync: S.draftLipSync.get(),
-      dubbingVoiceName: S.draftVoiceName.get() || '无音色',
+      dubbingVoiceName: S.draftVoiceName.get() || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.65abf5eb'),
       dubbingVoiceAvatarUrl: S.draftVoiceAvatarUrl.get() || undefined,
       dubbingUploadedAudioUrl,
       status: 'done' as const,
       storyboardDubbingConfirmed: true as const,
-      dialogue: p.dialogue || `本地配音：${payload.localFile?.name || '音频'}`
+      dialogue: p.dialogue || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.01c0b593', { p0: (payload.localFile?.name || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.4ff8df03')) ?? '' })
     }
   })
   ctx.emitPanelsUpdate(next)
@@ -172,7 +173,7 @@ export async function confirmSetLipSync(ctx: DubbingModalCtx) {
   delete pp[i]
   S.pendingPayloadByIndex.set(pp)
   S.confirmedDubbingThisSession.set(new Set([...S.confirmedDubbingThisSession.get(), i]))
-  message.success('已记录本地配音')
+  message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.38fada60'))
 }
 
 export async function applyLipSyncFromPreview(ctx: DubbingModalCtx) {
@@ -194,12 +195,12 @@ export async function applyGeneratedLipSync(
 
   const storyboardId = resolveStoryboardIdForIndex(ctx, i)
   if (!storyboardId) {
-    if (!opts?.silent) message.warning('分镜信息异常，请刷新后重试')
+    if (!opts?.silent) message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.e4caf04a'))
     return
   }
 
   if (!String(item.url || '').trim()) {
-    if (!opts?.silent) message.warning('产物未完成')
+    if (!opts?.silent) message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.8d7d5165'))
     return
   }
 
@@ -227,7 +228,7 @@ export async function applyGeneratedLipSync(
         })
         return
       }
-      message.warning('未找到配音视频记录，请稍后重试')
+      message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.3ecd0e12'))
       return
     }
 
@@ -264,7 +265,7 @@ export async function applyGeneratedLipSync(
       ...S.selectedNavKeyByIndex.get(),
       [i]: still ? (hist.some((h) => h.id === nextKey) ? nextKey : keepKey) : nextKey
     })
-    if (!opts?.silent) message.success('确认成功')
+    if (!opts?.silent) message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.296cdfff'))
     notifyEpisodeTimelineRebuildRequested()
   }
 
@@ -290,7 +291,7 @@ export async function applyGeneratedLipSync(
     await run()
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    message.error(err?.msg || err?.message || '设置音画同步失败')
+    message.error(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.30c9890a'))
   } finally {
     S.isSettingFinalDubbing.set(false)
   }
@@ -306,7 +307,7 @@ export async function handleSetMainFromHistory(ctx: DubbingModalCtx, nav: Dubbin
 export function handleDeleteHistoryDubbing(ctx: DubbingModalCtx, nav: DubbingNavEntry) {
   const S = ctx.state
   if (!canDeleteHistoryDubbing(ctx, nav)) {
-    message.warning('当前记录无法删除')
+    message.warning(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.a128e644'))
     return
   }
   const sceneIdx = S.currentSceneIndex.get()
@@ -314,10 +315,10 @@ export function handleDeleteHistoryDubbing(ctx: DubbingModalCtx, nav: DubbingNav
   if (!item) return
 
   Modal.confirm({
-    title: '确认删除',
-    content: '确定要删除这条生成记录吗？删除后不可恢复。',
-    okText: '确定',
-    cancelText: '取消',
+    title: translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.4cb3632c'),
+    content: translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.9db465a8'),
+    okText: translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.276b46df'),
+    cancelText: translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.000894d0'),
     onOk: async () => {
       const recordId = resolveComposeRecordIdFromGenItem(ctx, item, sceneIdx)
       const storyboardId = resolveStoryboardIdForIndex(ctx, sceneIdx)
@@ -334,10 +335,10 @@ export function handleDeleteHistoryDubbing(ctx: DubbingModalCtx, nav: DubbingNav
           removeLocalDubbingHistoryItem(ctx, sceneIdx, item.id)
           await refreshServerVideoRecords(ctx, sceneIdx, { force: true })
           void ctx.refreshHeaderTabs(true)
-          message.success('删除成功')
+          message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.0f3020fb'))
         } catch (e: unknown) {
           const err = e as { msg?: string; message?: string }
-          message.error(err?.msg || err?.message || '删除失败')
+          message.error(err?.msg || err?.message || translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.808279a7'))
           throw e
         } finally {
           S.isDeletingDubbingRecord.set(false)
@@ -346,7 +347,7 @@ export function handleDeleteHistoryDubbing(ctx: DubbingModalCtx, nav: DubbingNav
       }
 
       removeLocalDubbingHistoryItem(ctx, sceneIdx, item.id)
-      message.success('已删除')
+      message.success(translateGlobal('components.steps.edit.storyboard.dubbing.lip.sync.primary.ops.aa89f19c'))
     }
   })
 }

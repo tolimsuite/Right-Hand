@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { createSceneModalImageInteractionOps } from './scene-modal-image-interaction-ops'
 import {
@@ -32,6 +33,7 @@ export interface SceneModalImageActionsApi {
 }
 
 export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneModalImageActionsApi {
+  const translate = useTranslation()
   const { handleAssetLibraryImport, handleDeleteImage, handleDialogueImportMultiple, handleDownloadImage, handleImageTitleBlur, handleModifyImage, handleOpenAssetLibrary, handlePreviewImage, handleReplaceImage, handleUploadLocalImage, isAddingSceneImage, isCancellingAdd, removeDialogueSourceImage, removeImage, startEditImageTitle } = createSceneModalImageInteractionOps(ctx)
 
   function applyMainImageSelection(
@@ -107,7 +109,7 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
 
           if (setOk) {
             applyMainImageSelection(imgIdx, { imageId: targetImageId, formId })
-            message.success('已设置为主图')
+            message.success(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.21675bb3'))
           }
         } finally {
           if (
@@ -130,7 +132,7 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
       }
     }
 
-    message.warning(`请先通过“本地上传图片”或“资源库导入”导入图片，再点击${ctx.addImageButtonLabel()}`)
+    message.warning(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.4722c8ac', { p0: (ctx.addImageButtonLabel()) ?? '' }))
   }
 
   const handleConfirmAddImage = async (index: number) => {
@@ -142,7 +144,7 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
     if (!ctx.pendingImage.current) {
       const img = ctx.localSceneImages.get()[index]
       if (!img || !img._pending) {
-        message.warning('没有待添加的图片')
+        message.warning(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.c1560a92'))
         return
       }
     }
@@ -186,13 +188,13 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
             imageType: ctx.props().imageType
           })
     if (!setOk) {
-      message.warning('设置展示图失败，请稍后重试')
+      message.warning(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.1107fbd3'))
       return
     }
     applyMainImageSelection(index, { imageId: resolvedImageId, formId })
     ctx.pendingImage.current = null
 
-    message.success('场景图已添加')
+    message.success(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.b250ad72'))
 
     } finally {
       if (ctx.addingSceneImageAtKey.get() === ctx.buildCanvasOverlayKey(sceneIdx, index)) {
@@ -213,7 +215,7 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
     }
 
     if (!img._isSet) {
-      message.info('该图片尚未设置为展示图')
+      message.info(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.5d04bed8'))
       return
     }
 
@@ -263,7 +265,7 @@ export function useSceneModalImageActions(ctx: EditSceneImageModalCtx): SceneMod
       }
     }, 0)
 
-    message.success(`已取消设置`)
+    message.success(translate('components.steps.edit.scene.image.use.scene.modal.image.actions.811f3d65'))
     } finally {
       if (ctx.cancellingAddAtKey.get() === overlayKey) {
         ctx.cancellingAddAtKey.set('')

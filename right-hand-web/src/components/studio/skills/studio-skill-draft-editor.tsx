@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useState } from 'react'
 import type { CanvasSkillDraft, CanvasSkillResource } from '@/types/canvas-skill-api'
 import type { UserModelListItem } from "@/types/business-api"
@@ -8,17 +9,23 @@ import { CanvasDropdownPopover as StudioCanvasDropdownPopover } from "@/componen
 import { CanvasTooltip as StudioCanvasTooltip } from "@/components/canvas/chrome/canvas-tooltip"
 import { skillReferencePathValid } from '@/utils/studio/canvas-skill-authoring'
 
-const fileLabels = {
+const FILE_KEYS = ['skillMarkdown', 'systemPrompt', 'settings'] as const
+type FileKey = (typeof FILE_KEYS)[number]
+const FILE_LABELS = {
   skillMarkdown: 'SKILL.md',
-  systemPrompt: 'system_prompt.md',
-  settings: '模型与契约'
-}
+  systemPrompt: 'system_prompt.md'
+} as const
+const SETTINGS_FILE_LABEL_KEY = 'components.studio.skills.studio.skill.draft.editor.0e2b1451'
 
-const inputModeLabels = new Map([
-  ['NONE', '无业务输入'],
-  ['FREE_FORM', '自由文本或附件'],
-  ['STRUCTURED', '结构化输入']
+const INPUT_MODE_LABEL_KEYS = new Map([
+  ['NONE', 'components.studio.skills.studio.skill.draft.editor.cbae959c'],
+  ['FREE_FORM', 'components.studio.skills.studio.skill.draft.editor.dd0b55a6'],
+  ['STRUCTURED', 'components.studio.skills.studio.skill.draft.editor.7e380646']
 ])
+
+function fileLabel(file: FileKey, translate: ReturnType<typeof useTranslation>): string {
+  return file === 'settings' ? translate(SETTINGS_FILE_LABEL_KEY) : FILE_LABELS[file]
+}
 
 function asContract(value: unknown): Record<string, unknown> | undefined {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
@@ -26,6 +33,7 @@ function asContract(value: unknown): Record<string, unknown> | undefined {
 }
 
 function ContractFields({ schema }: { schema: Record<string, unknown> }) {
+  const translate = useTranslation()
   const properties = asContract(schema.properties)
   const fields = Object.entries(properties ?? {})
   const items = asContract(schema.items)
@@ -37,15 +45,16 @@ function ContractFields({ schema }: { schema: Record<string, unknown> }) {
         const child = asContract(field) ?? {}
         return (
           <li key={name}>
-            <code>{name}</code> · {String(child.type ?? '按契约')}
-            {required.includes(name) ? ' · 必填' : ''}
+            {required.includes(name)
+              ? translate('components.studio.skills.studio.skill.draft.editor.8a77e391', { p0: name, p1: String(child.type ?? translate('components.studio.skills.studio.skill.draft.editor.573b1145')) })
+              : <><code>{name}</code> · {String(child.type ?? translate('components.studio.skills.studio.skill.draft.editor.573b1145'))}</>}
             {typeof child.description === 'string' ? <div>{child.description}</div> : null}
-            {Array.isArray(child.enum) ? <div>枚举 {JSON.stringify(child.enum)}</div> : null}
+            {Array.isArray(child.enum) ? <div>{translate('components.studio.skills.studio.skill.draft.editor.13b58744', { p0: (JSON.stringify(child.enum)) ?? '' })}</div> : null}
             <ContractFields schema={child} />
           </li>
         )
       })}
-      {items ? <li>数组元素 · {String(items.type ?? '按契约')}<ContractFields schema={items} /></li> : null}
+      {items ? <li>{translate('components.studio.skills.studio.skill.draft.editor.3c452ca8', { p0: (String(items.type ?? translate('components.studio.skills.studio.skill.draft.editor.573b1145'))) ?? '' })}<ContractFields schema={items} /></li> : null}
     </ul>
   )
 }
@@ -56,6 +65,7 @@ function DraftContract({ label, value, disabled, onChange }: {
   disabled: boolean
   onChange: (value: string) => void
 }) {
+  const translate = useTranslation()
   const [unlocked, setUnlocked] = useState(false)
   let schema: Record<string, unknown> | undefined
   try {
@@ -63,27 +73,26 @@ function DraftContract({ label, value, disabled, onChange }: {
   } catch {
   }
   const examples = Array.isArray(schema?.examples) ? schema.examples : []
-  const inputMode = inputModeLabels.get(String(schema?.['x-studio-input-mode'] ?? ''))
+  const inputModeKey = INPUT_MODE_LABEL_KEYS.get(String(schema?.['x-studio-input-mode'] ?? ''))
+  const inputMode = inputModeKey ? translate(inputModeKey) : undefined
   return (
-    <section className="studio-skill-contract" aria-label={label + '参数与样例'}>
-      <h4>{label}参数</h4>
-      {!schema ? <p role="alert">契约必须是有效的 JSON 对象。</p> : <>
+    <section className="studio-skill-contract" aria-label={translate('components.studio.skills.studio.skill.draft.editor.c784bf8d', { p0: label })}>
+      <h4>{translate('components.studio.skills.studio.skill.draft.editor.a31d2122', { p0: (label) ?? '' })}</h4>
+      {!schema ? <p role="alert">{translate('components.studio.skills.studio.skill.draft.editor.c694e3e1')}</p> : <>
         {inputMode ? <p>{inputMode}</p> : null}
-        {typeof schema.type === 'string' ? <p>类型 {schema.type}</p> : null}
+        {typeof schema.type === 'string' ? <p>{translate('components.studio.skills.studio.skill.draft.editor.80dc6031', { p0: (schema.type) ?? '' })}</p> : null}
         <ContractFields schema={schema} />
         {!inputMode && !Object.keys(schema).some((key) => !['examples', 'title', 'description'].includes(key))
-          ? <p>未声明结构化字段</p> : null}
+          ? <p>{translate('components.studio.skills.studio.skill.draft.editor.6efbca53')}</p> : null}
       </>}
-      <h4>{label}样例</h4>
+      <h4>{translate('components.studio.skills.studio.skill.draft.editor.6c509d45', { p0: (label) ?? '' })}</h4>
       {examples.length ? <ol>{examples.map((example, index) => (
         <li key={index}><pre>{JSON.stringify(example, null, 2)}</pre></li>
-      ))}</ol> : <p>暂无样例</p>}
+      ))}</ol> : <p>{translate('components.studio.skills.studio.skill.draft.editor.8a2ab0db')}</p>}
       <button type="button" disabled={disabled} aria-expanded={unlocked && !disabled}
         onClick={() => setUnlocked(!unlocked)}>
-        {unlocked && !disabled ? '锁定' : '解锁'}{label}参数与样例
-      </button>
-      {unlocked && !disabled ? <label>{label}契约与样例 JSON
-        <textarea spellCheck={false} value={value ?? ''} onChange={(event) => onChange(event.target.value)} />
+        {translate('components.studio.skills.studio.skill.draft.editor.98ebd967', { p0: (unlocked && !disabled ? translate('components.studio.skills.studio.skill.draft.editor.59f11a9e') : translate('components.studio.skills.studio.skill.draft.editor.ab67ace8')) ?? '', p1: (label) ?? '' })}</button>
+      {unlocked && !disabled ? <label>{translate('components.studio.skills.studio.skill.draft.editor.e6f0dff7', { p0: (label) ?? '' })}<textarea spellCheck={false} value={value ?? ''} onChange={(event) => onChange(event.target.value)} />
       </label> : null}
     </section>
   )
@@ -100,6 +109,7 @@ export function StudioSkillDraftEditor({
   disabled: boolean
   models: UserModelListItem[]
 }) {
+  const translate = useTranslation()
   const [file, setFile] = useState('skillMarkdown')
   const [path, setPath] = useState('')
   const [pathError, setPathError] = useState('')
@@ -115,15 +125,15 @@ export function StudioSkillDraftEditor({
   const addFile = () => {
     const filePath = path.trim()
     if (!skillReferencePathValid(filePath)) {
-      setPathError('使用 references/ 下的 .md 或 .txt 路径，不包含空目录或 ..')
+      setPathError(translate('components.studio.skills.studio.skill.draft.editor.386ceec6'))
       return
     }
     if (resources.some((item) => item.filePath === filePath)) {
-      setPathError('该路径已经存在')
+      setPathError(translate('components.studio.skills.studio.skill.draft.editor.0c57abaf'))
       return
     }
     if (resources.length >= 64) {
-      setPathError('最多 64 个参考文件')
+      setPathError(translate('components.studio.skills.studio.skill.draft.editor.379eb322'))
       return
     }
     let number = resources.length + 1
@@ -147,9 +157,11 @@ export function StudioSkillDraftEditor({
   }
   return (
     <div className="studio-skill-files">
-      <nav className="studio-skill-files__tree" aria-label="Skill 文件">
-        <small>主文件</small>
-        {Object.entries(fileLabels).map(([key, label]) => (
+      <nav className="studio-skill-files__tree" aria-label={translate('components.studio.skills.studio.skill.draft.editor.1a590825')}>
+        <small>{translate('components.studio.skills.studio.skill.draft.editor.1005ad5d')}</small>
+        {FILE_KEYS.map((key) => {
+          const label = fileLabel(key, translate)
+          return (
           <StudioCanvasTooltip key={key} title={label}>
             <button
               type="button"
@@ -160,8 +172,9 @@ export function StudioSkillDraftEditor({
               <span>{label}</span>
             </button>
           </StudioCanvasTooltip>
-        ))}
-        <small>参考文件 · {resources.length}</small>
+          )
+        })}
+        <small>{translate('components.studio.skills.studio.skill.draft.editor.543a41aa', { p0: (resources.length) ?? '' })}</small>
         {resources.map((item, i) => (
           <StudioCanvasTooltip key={item.resourceKey} title={item.filePath}>
             <button
@@ -175,8 +188,7 @@ export function StudioSkillDraftEditor({
           </StudioCanvasTooltip>
         ))}
         <label className="studio-skill-add-file">
-          新增参考文件
-          <input
+          {translate('components.studio.skills.studio.skill.draft.editor.a58b65f4')}<input
             disabled={disabled}
             value={path}
             onChange={(event) => {
@@ -187,17 +199,16 @@ export function StudioSkillDraftEditor({
           />
         </label>
         <button type="button" disabled={disabled || !path.trim()} onClick={addFile}>
-          添加文件
-        </button>
+          {translate('components.studio.skills.studio.skill.draft.editor.6f2a116c')}</button>
         {pathError ? <p role="alert">{pathError}</p> : null}
-        <small>studio-skill.json 在发布时自动生成</small>
+        <small>{translate('components.studio.skills.studio.skill.draft.editor.7302617a')}</small>
       </nav>
       <div className="studio-skill-files__content">
         <header>
           <strong>
             {resource
               ? resource.filePath
-              : fileLabels[file as keyof typeof fileLabels] || '请选择文件'}
+              : fileLabel(file as FileKey, translate) || translate('components.studio.skills.studio.skill.draft.editor.b4c9f1c1')}
           </strong>
           {resource ? (
             <button
@@ -208,18 +219,16 @@ export function StudioSkillDraftEditor({
                 setFile('skillMarkdown')
               }}
             >
-              移除此参考文件
-            </button>
+              {translate('components.studio.skills.studio.skill.draft.editor.5cbb62ef')}</button>
           ) : (
-            <span>草稿 · 修改后保存</span>
+            <span>{translate('components.studio.skills.studio.skill.draft.editor.fd5e79c6')}</span>
           )}
         </header>
         {file === 'settings' ? (
           <div className="studio-skill-settings">
             <label>
-              默认模型
-              <StudioCanvasDropdownPopover
-                ariaLabel="默认模型"
+              {translate('components.studio.skills.studio.skill.draft.editor.09b54b75')}<StudioCanvasDropdownPopover
+                ariaLabel={translate('components.studio.skills.studio.skill.draft.editor.09b54b75')}
                 open={modelOpen && !disabled}
                 onOpenChange={setModelOpen}
                 placement="bottomLeft"
@@ -233,7 +242,7 @@ export function StudioSkillDraftEditor({
                     ? [
                         {
                           key: draft.defaultModelCode,
-                          label: `${draft.defaultModelCode}（原配置，待校验）`
+                          label: translate('components.studio.skills.studio.skill.draft.editor.0119baad', { p0: (draft.defaultModelCode) ?? '' })
                         }
                       ]
                     : [])
@@ -249,17 +258,17 @@ export function StudioSkillDraftEditor({
                   })
                 }
                 trigger={
-                  <button type="button" aria-label="默认模型" disabled={disabled}>
+                  <button type="button" aria-label={translate('components.studio.skills.studio.skill.draft.editor.09b54b75')} disabled={disabled}>
                     {models.find((model) => model.modelCode === draft.defaultModelCode)
                       ?.modelName ||
                       draft.defaultModelCode ||
-                      '选择模型'}
+                      translate('components.studio.skills.studio.skill.draft.editor.47eb1006')}
                   </button>
                 }
               />
             </label>
             <fieldset disabled={disabled}>
-              <legend>可选模型</legend>
+              <legend>{translate('components.studio.skills.studio.skill.draft.editor.6746539b')}</legend>
               <div className="studio-skill-models">
                 {[
                   ...new Set([
@@ -288,7 +297,7 @@ export function StudioSkillDraftEditor({
               {(['maxOutputTokens', 'contextWindowTokens', 'safetyMarginTokens'] as const).map(
                 (key, i) => (
                   <label key={key}>
-                    {['输出上限', '上下文容量', '预留容量'][i]}
+                    {[translate('components.studio.skills.studio.skill.draft.editor.0496fe0c'), translate('components.studio.skills.studio.skill.draft.editor.7b1f0a4f'), translate('components.studio.skills.studio.skill.draft.editor.6f1bbd08')][i]}
                     <input
                       disabled={disabled}
                       type="number"
@@ -307,7 +316,7 @@ export function StudioSkillDraftEditor({
               ['modelConfigJson', 'definitionJson'] as const
             ).map((key, i) => (
               <label key={key}>
-                {['完整模型配置（保留扩展字段）', '执行定义'][i]}
+                {[translate('components.studio.skills.studio.skill.draft.editor.acec3ad9'), translate('components.studio.skills.studio.skill.draft.editor.dd38498d')][i]}
                 <textarea
                   disabled={disabled}
                   spellCheck={false}
@@ -316,17 +325,17 @@ export function StudioSkillDraftEditor({
                 />
               </label>
             ))}
-            <DraftContract key={`input:${draft.skillId}:${draft.draftId}`} label="输入"
+            <DraftContract key={`input:${draft.skillId}:${draft.draftId}`} label={translate('components.studio.skills.studio.skill.draft.editor.fbe8f4ca')}
               value={draft.inputSchemaJson} disabled={disabled} onChange={(inputSchemaJson) => patch({ inputSchemaJson })} />
-            <DraftContract key={`output:${draft.skillId}:${draft.draftId}`} label="输出"
+            <DraftContract key={`output:${draft.skillId}:${draft.draftId}`} label={translate('components.studio.skills.studio.skill.draft.editor.cc3e8b15')}
               value={draft.outputSchemaJson} disabled={disabled} onChange={(outputSchemaJson) => patch({ outputSchemaJson })} />
             <fieldset disabled={disabled}>
-              <legend>固定子 Skill 依赖</legend>
+              <legend>{translate('components.studio.skills.studio.skill.draft.editor.6abd532c')}</legend>
               {(draft.relations || []).map((relation, i) => (
                 <div className="studio-skill-dependency" key={i}>
                   {(['relationKey', 'childSkillId', 'childVersionId'] as const).map((key, j) => (
                     <label key={key}>
-                      {['依赖键', 'Skill ID', '固定版本 ID'][j]}
+                      {[translate('components.studio.skills.studio.skill.draft.editor.42f9e1bb'), translate('components.studio.skills.studio.skill.draft.editor.b9cebb01'), translate('components.studio.skills.studio.skill.draft.editor.78099892')][j]}
                       <input
                         value={relation[key]}
                         onChange={(event) =>
@@ -356,8 +365,7 @@ export function StudioSkillDraftEditor({
                         })
                       }
                     />
-                    必需
-                  </label>
+                    {translate('components.studio.skills.studio.skill.draft.editor.0071dcc9')}</label>
                   <button
                     type="button"
                     onClick={() =>
@@ -366,8 +374,7 @@ export function StudioSkillDraftEditor({
                       })
                     }
                   >
-                    移除依赖
-                  </button>
+                    {translate('components.studio.skills.studio.skill.draft.editor.b73d355c')}</button>
                 </div>
               ))}
               <button
@@ -387,25 +394,22 @@ export function StudioSkillDraftEditor({
                   })
                 }
               >
-                添加固定依赖
-              </button>
-              <small>仅引用有权读取的正式版本，公开时服务端再次校验可共享性。</small>
+                {translate('components.studio.skills.studio.skill.draft.editor.bdd5006c')}</button>
+              <small>{translate('components.studio.skills.studio.skill.draft.editor.7035a0a9')}</small>
             </fieldset>
           </div>
         ) : resource ? (
           <>
             <div className="studio-skill-resource-meta">
               <label>
-                资源键
-                <input
+                {translate('components.studio.skills.studio.skill.draft.editor.e63ff9fe')}<input
                   disabled={disabled}
                   value={resource.resourceKey}
                   onChange={(event) => patchResource({ resourceKey: event.target.value })}
                 />
               </label>
               <label>
-                读取规则（JSON）
-                <input
+                {translate('components.studio.skills.studio.skill.draft.editor.433fb32a')}<input
                   disabled={disabled}
                   value={resource.routeJson || '{}'}
                   onChange={(event) => patchResource({ routeJson: event.target.value })}
@@ -414,7 +418,7 @@ export function StudioSkillDraftEditor({
             </div>
             <textarea
               className="studio-skill-document"
-              aria-label={`编辑 ${resource.filePath}`}
+              aria-label={translate('components.studio.skills.studio.skill.draft.editor.d13fbd4b', { p0: (resource.filePath) ?? '' })}
               disabled={disabled}
               spellCheck={false}
               value={resource.content}
@@ -424,7 +428,7 @@ export function StudioSkillDraftEditor({
         ) : (
           <textarea
             className="studio-skill-document"
-            aria-label={`编辑 ${fileLabels[file as 'skillMarkdown' | 'systemPrompt']}`}
+            aria-label={translate('components.studio.skills.studio.skill.draft.editor.d13fbd4b', { p0: fileLabel(file as FileKey, translate) })}
             disabled={disabled}
             spellCheck={false}
             value={file === 'systemPrompt' ? draft.systemPrompt || '' : draft.skillMarkdown || ''}

@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation, type Locale } from '@/locales'
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Modal, Button, Tooltip, message } from 'antd'
 import { CloseOutlined } from '@ant-design/icons'
@@ -63,11 +64,11 @@ interface Props {
   onConfirm?: (payload: BatchGenerateAssetConfirmPayload) => void | Promise<void>
 }
 
-function formatDate(str: string) {
+function formatDate(str: string, locale: Locale) {
   if (!str) return '--'
   const d = new Date(str)
   if (Number.isNaN(d.getTime())) return '--'
-  return d.toLocaleDateString('zh-CN')
+  return d.toLocaleDateString(locale)
 }
 
 export function BatchGenerateAssetModal({
@@ -80,6 +81,8 @@ export function BatchGenerateAssetModal({
   onOpenChange,
   onConfirm
 }: Props) {
+  const translate = useTranslation()
+  const locale = useLocale()
   const isSettingCardMode = mode === 'setting-card'
   const needsGenerationConfig = mode === 'image' || mode === 'setting-card'
 
@@ -164,7 +167,7 @@ export function BatchGenerateAssetModal({
       setListSynced(true)
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '刷新资产列表失败')
+      message.warning(err?.msg || err?.message || translate('components.steps.batch.generate.asset.modal.fbd28b62'))
       setListSynced(true)
     } finally {
       setListLoading(false)
@@ -232,8 +235,8 @@ export function BatchGenerateAssetModal({
     if (!agent) {
       message.warning(
         propsRef.current.mode === 'setting-card'
-          ? '请先在「生成配置」中为「角色设定卡」配置智能体'
-          : '请先在「生成配置」中配置形态图智能体'
+          ? translate('components.steps.batch.generate.asset.modal.cf1cabec')
+          : translate('components.steps.batch.generate.asset.modal.6dcba9dd')
       )
       return null
     }
@@ -241,31 +244,31 @@ export function BatchGenerateAssetModal({
   }
 
   const modalTitle = (() => {
-    const typeLabel = type === 'scene' ? '场景' : type === 'character' ? '角色' : '道具'
-    if (mode === 'form') return `批量生成${typeLabel}形态`
-    if (mode === 'delete') return `批量删除${typeLabel}`
-    if (isSettingCardMode) return '批量生成设定卡'
-    if (type === 'scene') return '批量生成场景图'
-    if (type === 'character') return '批量生成角色图'
-    return '批量生成道具图'
+    const typeLabel = type === 'scene' ? translate('components.steps.batch.generate.asset.modal.9b3f6f21') : type === 'character' ? translate('components.steps.batch.generate.asset.modal.f07d3c17') : translate('components.steps.batch.generate.asset.modal.fc405cb4')
+    if (mode === 'form') return translate('components.steps.batch.generate.asset.modal.a1d38a33', { p0: (typeLabel) ?? '' })
+    if (mode === 'delete') return translate('components.steps.batch.generate.asset.modal.9b5c8c1a', { p0: (typeLabel) ?? '' })
+    if (isSettingCardMode) return translate('components.steps.batch.generate.asset.modal.b5183214')
+    if (type === 'scene') return translate('components.steps.batch.generate.asset.modal.dacfe538')
+    if (type === 'character') return translate('components.steps.batch.generate.asset.modal.0ecb561d')
+    return translate('components.steps.batch.generate.asset.modal.cc87bc08')
   })()
 
   const modalSubtitle = (() => {
-    const typeLabel = type === 'scene' ? '场景' : type === 'character' ? '角色' : '道具'
-    if (mode === 'form') return `请选择需要生成形态的${typeLabel}`
-    if (mode === 'delete') return `请选择需要删除的${typeLabel}，删除后不可恢复`
+    const typeLabel = type === 'scene' ? translate('components.steps.batch.generate.asset.modal.9b3f6f21') : type === 'character' ? translate('components.steps.batch.generate.asset.modal.f07d3c17') : translate('components.steps.batch.generate.asset.modal.fc405cb4')
+    if (mode === 'form') return translate('components.steps.batch.generate.asset.modal.09934145', { p0: (typeLabel) ?? '' })
+    if (mode === 'delete') return translate('components.steps.batch.generate.asset.modal.8d42e9e3', { p0: (typeLabel) ?? '' })
     if (isSettingCardMode) {
-      return '生成结果将更新到角色设定卡，历史记录可在生图历史中查看'
+      return translate('components.steps.batch.generate.asset.modal.f300822f')
     }
-    if (type === 'scene') return '生成结果将更新到场景图，历史记录可在生图历史中查看'
-    if (type === 'character') return '生成结果将更新到角色图，历史记录可在生图历史中查看'
-    return '生成结果将更新到道具图，历史记录可在生图历史中查看'
+    if (type === 'scene') return translate('components.steps.batch.generate.asset.modal.efbf435e')
+    if (type === 'character') return translate('components.steps.batch.generate.asset.modal.53e4e48e')
+    return translate('components.steps.batch.generate.asset.modal.ef490217')
   })()
 
   const defaultName = (() => {
-    if (type === 'scene') return '未命名场景'
-    if (type === 'character') return '未命名角色'
-    return '未命名道具'
+    if (type === 'scene') return translate('components.steps.batch.generate.asset.modal.f0eea59f')
+    if (type === 'character') return translate('components.steps.batch.generate.asset.modal.df64d6f7')
+    return translate('components.steps.batch.generate.asset.modal.21525456')
   })()
 
   const normalizedItems = useMemo(
@@ -283,18 +286,18 @@ export function BatchGenerateAssetModal({
               ? settingCardReady
               : Boolean(cover) || hasSetting
         const disabledTooltip =
-          it.disabledTooltip || (isSettingCardMode && !selectable ? '请先生成角色图' : '')
+          it.disabledTooltip || (isSettingCardMode && !selectable ? translate('components.steps.batch.generate.asset.modal.f3e651d5') : '')
         return {
           id: it.id ?? `${type}-${idx}`,
           name: it.name || '',
           cover,
-          date: formatDate(dateRaw),
+          date: formatDate(dateRaw, locale),
           selectable,
           disabledTooltip,
           billingIds: (it.billingIds || []).filter((id) => Number.isFinite(id) && id > 0)
         }
       }),
-    [isSettingCardMode, items, type]
+    [isSettingCardMode, items, locale, type, translate]
   )
 
   const displayItems = listSynced ? normalizedItems : []
@@ -471,7 +474,7 @@ export function BatchGenerateAssetModal({
           <button
             type="button"
             className="bgam-close"
-            aria-label="关闭"
+            aria-label={translate('components.steps.batch.generate.asset.modal.5d549bfd')}
             disabled={confirmLoading}
             onClick={handleCancel}
           >
@@ -492,23 +495,22 @@ export function BatchGenerateAssetModal({
               alt=""
             />
             <span className="bgam-select-all-text">
-              全选 ({selectedIds.length}/{selectableCount})
-            </span>
+              {translate('components.steps.batch.generate.asset.modal.1862e662', { p0: (selectedIds.length) ?? '', p1: (selectableCount) ?? '' })}</span>
           </button>
           {listLoading ? (
-            <span className="bgam-pending bgam-pending--muted">正在同步列表…</span>
+            <span className="bgam-pending bgam-pending--muted">{translate('components.steps.batch.generate.asset.modal.2e54d203')}</span>
           ) : (
             <span className="bgam-pending bgam-pending--muted">
               {mode === 'form' || mode === 'delete'
-                ? `可选择 (${selectableCount}/${displayItems.length})`
-                : `已有图片 (${withImageCount}/${displayItems.length})`}
+                ? translate('components.steps.batch.generate.asset.modal.d4608bfb', { p0: (selectableCount) ?? '', p1: (displayItems.length) ?? '' })
+                : translate('components.steps.batch.generate.asset.modal.0fe3594c', { p0: (withImageCount) ?? '', p1: (displayItems.length) ?? '' })}
             </span>
           )}
         </div>
 
         <div className="bgam-body">
           {listLoading ? (
-            <div className="bgam-list-loading">正在从服务器同步资产列表…</div>
+            <div className="bgam-list-loading">{translate('components.steps.batch.generate.asset.modal.b03b74bb')}</div>
           ) : (
             <div className="bgam-grid">
               {displayItems.map((item) =>
@@ -535,7 +537,7 @@ export function BatchGenerateAssetModal({
               className="billing-quote-hint--submit"
             />
             <Button className="bgam-btn-cancel" disabled={confirmLoading} onClick={handleCancel}>
-              <div className="text-gradient">取消</div>
+              <div className="text-gradient">{translate('components.steps.batch.generate.asset.modal.000894d0')}</div>
             </Button>
             <Button
               className={`bgam-btn-ok${mode === 'delete' ? ' bgam-btn-ok--danger' : ''}`}
@@ -545,7 +547,7 @@ export function BatchGenerateAssetModal({
               disabled={selectedIds.length === 0 || listLoading || confirmLoading}
               onClick={handleConfirm}
             >
-              {mode === 'delete' ? '确定' : '批量生成'}
+              {mode === 'delete' ? translate('components.steps.batch.generate.asset.modal.276b46df') : translate('components.steps.batch.generate.asset.modal.30a90c76')}
             </Button>
           </div>
         </footer>

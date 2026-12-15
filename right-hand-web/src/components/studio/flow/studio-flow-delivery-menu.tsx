@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { Button, Dropdown, Tooltip } from 'antd'
 import { ExportOutlined } from '@ant-design/icons'
 import { useStudioFlowPublishExportContext } from './studio-flow-publish-export-provider'
@@ -11,6 +12,7 @@ export function StudioFlowDeliveryMenu({
   compact?: boolean
   disabled?: boolean
 }) {
+  const translate = useTranslation()
   const publishExport = useStudioFlowPublishExportContext()
   if (!publishExport) return null
 
@@ -27,8 +29,8 @@ export function StudioFlowDeliveryMenu({
   } = publishExport
 
   const menu = (
-    <div className="studio-flow-delivery-menu" role="menu" aria-label="导出与发布">
-      <div className="studio-flow-delivery-menu__title">导出与发布</div>
+    <div className="studio-flow-delivery-menu" role="menu" aria-label={translate('components.studio.flow.studio.flow.delivery.menu.ab005a80')}>
+      <div className="studio-flow-delivery-menu__title">{translate('components.studio.flow.studio.flow.delivery.menu.ab005a80')}</div>
       <button
         type="button"
         className="studio-flow-delivery-menu__btn"
@@ -36,8 +38,7 @@ export function StudioFlowDeliveryMenu({
         disabled={previewExportBusy}
         onClick={() => void onExportFullVideo()}
       >
-        导出完整视频
-      </button>
+        {translate('components.studio.flow.studio.flow.delivery.menu.7b72bde2')}</button>
       <button
         type="button"
         className="studio-flow-delivery-menu__btn studio-flow-delivery-menu__btn--secondary"
@@ -45,8 +46,7 @@ export function StudioFlowDeliveryMenu({
         disabled={previewExportBusy}
         onClick={() => void onExportSegments()}
       >
-        导出分段素材
-      </button>
+        {translate('components.studio.flow.studio.flow.delivery.menu.c4b94fe5')}</button>
       {publishToCasePlazaDisabled ? (
         <Tooltip
           title={publishToCasePlazaTooltip}
@@ -56,8 +56,7 @@ export function StudioFlowDeliveryMenu({
         >
           <span className="studio-flow-delivery-menu__btn-wrap">
             <button type="button" className="studio-flow-delivery-menu__btn studio-flow-delivery-menu__btn--secondary" role="menuitem" disabled>
-              发布至案例广场
-            </button>
+              {translate('components.studio.flow.studio.flow.delivery.menu.9808817b')}</button>
           </span>
         </Tooltip>
       ) : (
@@ -68,8 +67,7 @@ export function StudioFlowDeliveryMenu({
           disabled={previewExportBusy}
           onClick={onPublishToCasePlaza}
         >
-          发布至案例广场
-        </button>
+          {translate('components.studio.flow.studio.flow.delivery.menu.9808817b')}</button>
       )}
     </div>
   )
@@ -92,7 +90,7 @@ export function StudioFlowDeliveryMenu({
         disabled={disabled || previewExportBusy}
         loading={previewExportBusy}
       >
-        {compact ? '交付' : '导出/发布'}
+        {compact ? translate('components.studio.flow.studio.flow.delivery.menu.25af97b6') : translate('components.studio.flow.studio.flow.delivery.menu.7618b0e0')}
       </Button>
     </Dropdown>
   )

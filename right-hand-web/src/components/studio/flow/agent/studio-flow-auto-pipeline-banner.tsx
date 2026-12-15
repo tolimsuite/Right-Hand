@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CloseOutlined, LoadingOutlined, PlayCircleOutlined } from '@ant-design/icons'
 import type { StudioFlowAutoPipelineState } from '@/hooks/studio/use-flow-auto-pipeline'
 import { studioFlowAutoPipelineStageTitle } from '@/utils/studio/flow-auto-pipeline-runner'
@@ -21,6 +22,7 @@ export function StudioFlowAutoPipelineBanner({
   onResume?: () => void
   onStart?: () => void
 }) {
+  const translate = useTranslation()
   if (
     !state.running
     && !state.awaitingConfirmation
@@ -33,18 +35,17 @@ export function StudioFlowAutoPipelineBanner({
     return (
       <article className="studio-flow-auto-pipeline is-awaiting-confirmation" role="status">
         <header>
-          <strong>Agent 已准备好全流程创作</strong>
-          <button type="button" className="studio-flow-auto-pipeline__icon-btn" aria-label="暂不开始" onClick={onDismiss}>
+          <strong>{translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.bc410c06')}</strong>
+          <button type="button" className="studio-flow-auto-pipeline__icon-btn" aria-label={translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.9e8fb9f6')} onClick={onDismiss}>
             <CloseOutlined />
           </button>
         </header>
-        <p>剧本已经带入画布。点击开始后，我会保留已有节点和生成结果，只补齐尚未完成的创作步骤。</p>
+        <p>{translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.7cc40475')}</p>
         {onStart ? (
           <div className="studio-flow-auto-pipeline__footer">
             <button type="button" className="studio-flow-auto-pipeline__resume" onClick={onStart}>
               <PlayCircleOutlined />
-              开始全流程自动创作
-            </button>
+              {translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.c2b783c1')}</button>
           </div>
         ) : null}
       </article>
@@ -58,26 +59,24 @@ export function StudioFlowAutoPipelineBanner({
     : ''
   const bodyMessage = progress?.message
     ?? state.errorMessage
-    ?? (state.running ? '正在推进创作流程…' : '')
+    ?? (state.running ? translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.f0337c1a') : '')
 
   if (state.dismissed && state.canResume && !state.running) {
     return (
       <div className="studio-flow-auto-pipeline studio-flow-auto-pipeline--compact" role="status">
         <div className="studio-flow-auto-pipeline__compact-copy">
-          <strong>自动创作可继续</strong>
-          <span>{resumeStage ? `从「${resumeStage}」接着跑` : '充值后可从中断处继续'}</span>
+          <strong>{translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.215efa17')}</strong>
+          <span>{resumeStage ? translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.b2b1dec9', { p0: (resumeStage) ?? '' }) : translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.4fdd530a')}</span>
         </div>
         <div className="studio-flow-auto-pipeline__compact-actions">
           {onExpand ? (
             <button type="button" className="studio-flow-auto-pipeline__text-btn" onClick={onExpand}>
-              详情
-            </button>
+              {translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.886bbc49')}</button>
           ) : null}
           {onResume ? (
             <button type="button" className="studio-flow-auto-pipeline__resume studio-flow-auto-pipeline__resume--compact" onClick={onResume}>
               <PlayCircleOutlined />
-              继续
-            </button>
+              {translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.372de698')}</button>
           ) : null}
         </div>
       </div>
@@ -95,13 +94,13 @@ export function StudioFlowAutoPipelineBanner({
     >
       <header>
         {state.running ? <LoadingOutlined spin /> : null}
-        <strong>{progress?.title ?? (state.canResume ? '自动创作已中断' : '自动创作')}</strong>
+        <strong>{progress?.title ?? (state.canResume ? translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.3fba53db') : translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.61da35fb'))}</strong>
         {!state.running ? (
-          <button type="button" className="studio-flow-auto-pipeline__icon-btn" aria-label="收起" title="收起后仍可从下方入口继续" onClick={onDismiss}>
+          <button type="button" className="studio-flow-auto-pipeline__icon-btn" aria-label={translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.ca6af83f')} title={translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.79269d75')} onClick={onDismiss}>
             <CloseOutlined />
           </button>
         ) : (
-          <button type="button" className="studio-flow-auto-pipeline__text-btn" onClick={onCancel}>取消</button>
+          <button type="button" className="studio-flow-auto-pipeline__text-btn" onClick={onCancel}>{translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.000894d0')}</button>
         )}
       </header>
       {bodyMessage ? (
@@ -110,7 +109,7 @@ export function StudioFlowAutoPipelineBanner({
         </p>
       ) : null}
       {resumeStage && state.canResume && !state.running ? (
-        <p className="studio-flow-auto-pipeline__meta">下一步：{resumeStage}</p>
+        <p className="studio-flow-auto-pipeline__meta">{translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.524bea38', { p0: (resumeStage) ?? '' })}</p>
       ) : null}
       {typeof progress?.percent === 'number' ? (
         <div className="studio-flow-auto-pipeline__bar" aria-hidden>
@@ -121,12 +120,10 @@ export function StudioFlowAutoPipelineBanner({
         <div className="studio-flow-auto-pipeline__footer">
           <button type="button" className="studio-flow-auto-pipeline__resume" onClick={onResume}>
             <PlayCircleOutlined />
-            从中断处继续
-          </button>
+            {translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.ab864a74')}</button>
           {onAbandon ? (
             <button type="button" className="studio-flow-auto-pipeline__text-btn" onClick={onAbandon}>
-              放弃续跑
-            </button>
+              {translate('components.studio.flow.agent.studio.flow.auto.pipeline.banner.df50c0e8')}</button>
           ) : null}
         </div>
       ) : null}

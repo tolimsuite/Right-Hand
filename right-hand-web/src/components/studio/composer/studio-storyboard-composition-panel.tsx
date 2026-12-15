@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import {
   AppstoreOutlined,
   CloseOutlined,
@@ -36,6 +37,7 @@ export function StudioStoryboardCompositionPanel({
   activeId?: string
   onSelect: (id: string) => void
 }) {
+  const translate = useTranslation()
   const groups = groupStudioStoryboardCompositionsByCategory()
   const left: StudioStoryboardCompositionCategory[] = ['narrative', 'texture']
   const right: StudioStoryboardCompositionCategory[] = ['space', 'setting']
@@ -44,7 +46,7 @@ export function StudioStoryboardCompositionPanel({
     <div
       className="studio-storyboard-composition-panel canvas-popover-scroll"
       role="menu"
-      aria-label="分镜构图功能"
+      aria-label={translate('components.studio.composer.studio.storyboard.composition.panel.5f2d98e4')}
     >
       <div className="studio-storyboard-composition-panel__col">
         {left.map((category) => (
@@ -83,6 +85,7 @@ function CategoryBlock({
   activeId?: string
   onSelect: (id: string) => void
 }) {
+  useTranslation()
   if (!items.length) return null
   return (
     <section className="studio-storyboard-composition-panel__section">
@@ -112,10 +115,11 @@ function CategoryBlock({
 }
 
 export function StudioStoryboardCompositionClearIcon({ onClick }: { onClick: () => void }) {
+  const translate = useTranslation()
   return (
     <CloseOutlined
       className="studio-storyboard-composition-tag__close"
-      aria-label="关闭分镜构图"
+      aria-label={translate('components.studio.composer.studio.storyboard.composition.panel.53b87c6c')}
       onClick={(event) => {
         event.stopPropagation()
         onClick()

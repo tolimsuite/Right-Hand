@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { ASSISTANT_HISTORY_MORE_KEY, assistantHistoryItems as studioAssistantHistoryItems } from "@/components/canvas/chrome/assistant-history-menu"
 
 import { StudioIconGlyph } from '@/components/studio/theme/studio-icon-glyph'
@@ -61,6 +62,7 @@ import { SKILL_CREATOR_CODE } from '@/utils/studio/canvas-skill-authoring'
 type ReferenceDraft = { binding: string; sessionId: string; ids: string[]; selectionIds: string[] }
 
 export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProps & { onClose: () => void; canvasProjectId?: string | null }) {
+  const translate = useTranslation()
   const runtime = useCanvasProjectRuntime()
   useCanvasAgentCollaborationDemand()
   const runtimeRef = useRef(runtime)
@@ -88,7 +90,7 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
     executionModeRevision.current += 1
     setExecutionPreference(value); setExecutionModePending(false); setExecutionModeError('')
   }, [])
-  const executionModeNotice = executionModePending ? '正在核实生成模式，请稍候' : executionModeError
+  const executionModeNotice = executionModePending ? translate('components.studio.shell.studio.canvas.assistant.panel.9f25ea4d') : executionModeError
   const [selectedSkillCode, setSelectedSkillCode] = useState('')
   const selectedSkillCodeRef = useRef('')
   const [selectedModels, setSelectedModels] = useState<AssistantModelSelection[]>([])
@@ -114,6 +116,7 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
   const [homeSessionId, setHomeSessionId] = useState('')
   const [homeReferenceIds, setHomeReferenceIds] = useState<string[] | null>(null)
   const [homeNotice, setHomeNotice] = useState('')
+  const [homeImporting, setHomeImporting] = useState(false)
   const homeBound = useRef(false)
   const [moduleCode, setModule] = useState<AssistantModule>(homeLaunch?.moduleCode || 'UNIVERSAL')
   const [mode, setMode] = useState<AssistantMode>(homeLaunch?.mode || 'CRAFT')
@@ -215,11 +218,11 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
   const refreshAuthoringAvailability = useCallback(async () => {
     const expectedIdentity = identity.identity
     const value = await createAssistantApi(canvasAssistantTransport).capabilities(true)
-    if (!mounted.current || catalogIdentity.current !== expectedIdentity) throw new Error('画布或工作区身份已变化，请重新进入后编制')
+    if (!mounted.current || catalogIdentity.current !== expectedIdentity) throw new Error(translate('components.studio.shell.studio.canvas.assistant.panel.e998b801'))
     setCatalog({ identity: expectedIdentity, value })
     if (!assistantCapabilitiesForModule(value, 'UNIVERSAL').planningAvailable) return false
     return Boolean(await canvasSkillCatalog.resolveCode(SKILL_CREATOR_CODE))
-  }, [identity.identity, canvasSkillCatalog.resolveCode])
+  }, [identity.identity, canvasSkillCatalog.resolveCode, translate])
 
   useEffect(() => {
     if (!workspaceId || !identity.actorId) return
@@ -249,16 +252,16 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
       && latestSnapshot.current?.sessionId === snapshot.sessionId && latestSnapshot.current?.activeRun?.runId === runId
     void createAssistantApi(canvasAssistantTransport).budgetDetail(runId).then(budget => {
       if (!current()) return
-      if (!['MANUAL', 'AUTO'].includes(budget.mode)) throw new Error('生成模式返回无效')
+      if (!['MANUAL', 'AUTO'].includes(budget.mode)) throw new Error(translate('components.studio.shell.studio.canvas.assistant.panel.85840a6f'))
       setExecutionPreference(budget.mode); setExecutionModePending(false)
     }).catch(cause => {
       if (!current()) return
       if (assistantErrorCode(cause) === 'RUN_BUDGET_NOT_FOUND') {
         setExecutionPreference(snapshot.activeRun?.executionPreference || 'MANUAL'); setExecutionModePending(false); return
       }
-      setExecutionModePending(false); setExecutionModeError('生成模式暂时无法核实，请点击模式按钮重新读取')
+      setExecutionModePending(false); setExecutionModeError(translate('components.studio.shell.studio.canvas.assistant.panel.fc7c9f0b'))
     })
-  }, [])
+  }, [translate])
   const onSnapshot = useCallback((snapshot: AssistantSessionSnapshot) => {
     const previous = latestSnapshot.current
     latestSnapshot.current = snapshot
@@ -273,7 +276,7 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
       for (const step of creatorSteps) observedAuthoring.current.add(identity.identity + ':' + snapshot.sessionId + ':' + step.stepId)
       while (observedAuthoring.current.size > 200) observedAuthoring.current.delete(observedAuthoring.current.values().next().value!)
       void reloadSkillsRef.current()
-      if (previous?.sessionId === snapshot.sessionId) void message.success('技能编制草稿已保存，可从头像菜单“我的 Skill”继续维护。')
+      if (previous?.sessionId === snapshot.sessionId) void message.success(translate('components.studio.shell.studio.canvas.assistant.panel.525e68f4'))
     }
     bindComposerDraft(snapshot.sessionId)
     setReferenceDraft(current => current.binding === referenceBinding && current.sessionId === snapshot.sessionId ? current
@@ -286,7 +289,7 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
     if (observedSignature.current === signature) return
     observedSignature.current = signature
     setProjectionSignature(signature)
-  }, [workspaceId, scopeKey, referenceBinding, identity.identity, bindComposerDraft, setReferenceDraft, selectSkillCode, selectModels, restoreExecutionMode])
+  }, [workspaceId, scopeKey, referenceBinding, identity.identity, bindComposerDraft, setReferenceDraft, selectSkillCode, selectModels, restoreExecutionMode, translate])
 
   const restoreHomeComposer = useCallback((snapshot: AssistantSessionSnapshot) => {
     if (!homeLaunch || homeBound.current || moduleCode !== homeLaunch.moduleCode || mode !== homeLaunch.mode
@@ -302,8 +305,8 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
     selectSkillCode(homeLaunch.selectedSkillCode)
     selectModels(homeLaunch.selectedModels)
     setHomeSessionId(snapshot.sessionId)
-    if (homeLaunch.phase !== 'pending') setHomeNotice('已恢复首页需求，请核对已导入素材及会话状态后发送。')
-  }, [homeLaunch, moduleCode, mode, selectExecutionPreference, selectSkillCode, selectModels])
+    if (homeLaunch.phase !== 'pending') setHomeNotice(translate('components.studio.shell.studio.canvas.assistant.panel.b424c5fd'))
+  }, [homeLaunch, moduleCode, mode, selectExecutionPreference, selectSkillCode, selectModels, translate])
 
   const prepareHomeLaunch = useEffectEvent(async () => {
     if (!homeLaunch || homeLaunch.phase !== 'pending' || !homeSessionId || !capabilities || !runtime?.canMutate
@@ -315,18 +318,25 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
       if (!advanceCanvasHomeAssistantLaunch(homeLaunch, 'preparing')) return
       if ((homeLaunch.selectedModels.length && !capabilities.modelSelectionOnDemand)
         || (homeLaunch.attachmentCount && !capabilities.contextKinds.includes('FREE_CANVAS'))) {
-        throw new Error('当前助手暂不支持首页选择的模型或素材，请核对后发送')
+        throw new Error(translate('components.studio.shell.studio.canvas.assistant.panel.23dfe71e'))
       }
-      if (homeLaunch.attachmentCount) setHomeNotice('正在导入首页素材…')
+      if (homeLaunch.attachmentCount) {
+        setHomeImporting(true)
+        setHomeNotice(translate('components.studio.shell.studio.canvas.assistant.panel.3d5f3a02'))
+      }
       const files = await readCanvasHomeAssistantFiles(homeLaunch)
       if (!isCurrent()) return
       const imported = files.length ? await attachments.current?.add(files) : []
       if (!isCurrent()) return
-      if (!imported || imported.length !== homeLaunch.attachmentCount) throw new Error('首页素材未全部保存，请核对画布上的素材后发送')
+      if (!imported || imported.length !== homeLaunch.attachmentCount) throw new Error(translate('components.studio.shell.studio.canvas.assistant.panel.ef125da8'))
       setHomeReferenceIds(imported)
       setHomeNotice('')
+      setHomeImporting(false)
     } catch (cause) {
-      if (isCurrent()) setHomeNotice(assistantErrorMessage(cause))
+      if (isCurrent()) {
+        setHomeImporting(false)
+        setHomeNotice(assistantErrorMessage(cause))
+      }
     }
   })
   const homeRuntimeReady = Boolean(runtime?.canMutate && capabilities && homeSessionId === referenceDraft.sessionId)
@@ -361,9 +371,9 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
     return () => { effectLocator.current = null }
   }, [getRuntime, scopeKey, identity.identity])
   const locateEffectTarget = useCallback((ref: AssistantTargetRef, isCurrent: () => boolean) => {
-    if (!effectLocator.current) return Promise.reject(new Error('画布定位尚未就绪'))
+    if (!effectLocator.current) return Promise.reject(new Error(translate('components.studio.shell.studio.canvas.assistant.panel.0e7cb19e')))
     return effectLocator.current(ref, isCurrent)
-  }, [])
+  }, [translate])
   const adoptionAdapter = useMemo<AssistantAdoptionAdapter>(() => ({
     supports: (target) => createCanvasAssistantAdoption(getRuntime, scopeKey, onAdoptionReceipt).supports(target),
     capabilityContext: () => createCanvasAssistantAdoption(getRuntime, scopeKey, onAdoptionReceipt).capabilityContext!(),
@@ -382,13 +392,15 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
   }, [dirtyRevision, scopeKey, refreshTick, canvasRefreshError, projectionSignature])
 
   const onCapabilities = useCallback((value: AssistantCapabilities) => setCatalog({ identity: identity.identity, value }), [identity.identity])
-  const disabledReason = runtime && !runtime.canEdit ? '当前账号没有画布编辑权限' : capabilities && (!capabilities.freeCanvasAvailable || !capabilities.modules.includes(moduleCode)) ? '当前画布服务尚未开放此助手' : undefined
+  const disabledReason = runtime && !runtime.canEdit ? translate('components.studio.shell.studio.canvas.assistant.panel.05ac7534') : capabilities && (!capabilities.freeCanvasAvailable || !capabilities.modules.includes(moduleCode)) ? translate('components.studio.shell.studio.canvas.assistant.panel.bbdaffe1') : undefined
   const sessionEnabled = Boolean(identity.actorId && workspaceId && (!homeLaunch || String(homeDraftProjectId) === homeLaunch.projectId))
-  const initializationError = error || (!workspaceId ? '请先打开已保存的项目画布' : undefined)
-  const homeImportNotice = homeSessionId === referenceDraft.sessionId && homeNotice === '正在导入首页素材…' ? homeNotice : ''
+  const initializationError = error || (!workspaceId ? translate('components.studio.shell.studio.canvas.assistant.panel.f2cfda5b') : undefined)
+  const homeImportNotice = homeSessionId === referenceDraft.sessionId && homeImporting
+    ? translate('components.studio.shell.studio.canvas.assistant.panel.3d5f3a02')
+    : ''
   if (legacySessionId) return <StudioCanvasConversationPanel {...props} initialSessionId={legacySessionId}
     onStartNew={() => { setLegacySessionId(''); setStartNewToken((value) => value + 1) }}
-    headerActions={<><StudioCanvasTooltip title="返回当前对话"><button type="button" aria-label="返回当前对话" onClick={() => { setStartNewToken(0); setLegacySessionId('') }}><ArrowLeftOutlined /></button></StudioCanvasTooltip>{props.headerActions}</>} />
+    headerActions={<><StudioCanvasTooltip title={translate('components.studio.shell.studio.canvas.assistant.panel.d5d30e35')}><button type="button" aria-label={translate('components.studio.shell.studio.canvas.assistant.panel.d5d30e35')} onClick={() => { setStartNewToken(0); setLegacySessionId('') }}><ArrowLeftOutlined /></button></StudioCanvasTooltip>{props.headerActions}</>} />
   return <div className="flex h-full min-h-0 min-w-0 flex-col text-[var(--studio-text)]">
     <div className="min-h-0 flex-1 overflow-hidden">
       <AssistantSessionPanel presentation="canvas"
@@ -418,7 +430,7 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
           skillPickerOpen={skillPickerOpen} onSkillPickerOpenChange={setSkillPickerOpen}
           onModuleChange={async (nextModule, nextMode) => {
             if (nextModule === moduleCode && (nextModule === 'UNIVERSAL' || nextMode === mode)) return
-            if (!await prepareSwitch()) { void message.error('问题草稿尚未保存，请先处理再切换助手'); return }
+            if (!await prepareSwitch()) { void message.error(translate('components.studio.shell.studio.canvas.assistant.panel.30bbe4a4')); return }
             setStartNewToken(0)
             latestSnapshot.current = null
             setSkillPickerOpen(false)
@@ -432,7 +444,7 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
             initializationError, requestError: view.error, requestPresentation: view.errorPresentation,
             disabledReason, catalogPresentation: catalog?.errorPresentation, identityFailed: Boolean(identity.error), workspaceReady: Boolean(workspaceId)
           })
-          return <><AgentConversationPanel className="canvas-agent-panel canvas-assistant-panel" title={view.displaySnapshot?.title || view.snapshot?.title || '新对话'}
+          return <><AgentConversationPanel className="canvas-agent-panel canvas-assistant-panel" title={view.displaySnapshot?.title || view.snapshot?.title || translate('components.studio.shell.studio.canvas.assistant.panel.15410133')}
           showBrandOrb={false} followContentResize headerProps={props.headerProps} updateToken={(view.displaySnapshot?.sessionId || view.snapshot?.sessionId || 'new') + ':' + view.updateToken}
           scopeKey={view.displaySnapshot?.sessionId || view.snapshot?.sessionId || 'new'} initialLoading={view.loading && !view.hasConversation}
           contextSlot={<><StudioCanvasAssistantSessionStatus pending={!sessionFeedback.toast && !initializationError && !disabledReason && !view.hasConversation && (!sessionEnabled || view.loading || !view.snapshot)}
@@ -443,24 +455,24 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
               onUniversal={() => { setModule('UNIVERSAL'); setStartNewToken(0); latestSnapshot.current = null; selectSkillCode('') }} onSelect={selectSkillCode} insertPrompt={view.insertComposerPrompt} />
           </>}
           headerActions={<div className="canvas-agent-header">
-            <StudioCanvasTooltip title="新对话"><button type="button" aria-label="新对话" disabled={view.picker.disabled} onClick={view.newSession}><StudioIconGlyph name="newChat" /></button></StudioCanvasTooltip>
+            <StudioCanvasTooltip title={translate('components.studio.shell.studio.canvas.assistant.panel.15410133')}><button type="button" aria-label={translate('components.studio.shell.studio.canvas.assistant.panel.15410133')} disabled={view.picker.disabled} onClick={view.newSession}><StudioIconGlyph name="newChat" /></button></StudioCanvasTooltip>
             <StudioCanvasDropdownPopover items={studioAssistantHistoryItems(view.picker, <StudioIconGlyph name="history" />, legacySessions.map((item) => ({ key: 'legacy:' + item.sessionId, label: item.title, icon: <StudioIconGlyph name="history" /> })))} activeKey={view.picker.value}
-              onSelect={async (key) => { if (key === ASSISTANT_HISTORY_MORE_KEY) { view.picker.onLoadMore?.(); return } if (key.startsWith('legacy:')) { if (await view.prepareSwitch()) setLegacySessionId(key.slice(7)); else void message.error('问题草稿尚未保存，请先处理再切换会话') } else view.picker.onChange(key) }} open={historyOpen} onOpenChange={setHistoryOpen} placement="bottomRight" ariaLabel="历史对话" getPopupContainer={getStudioComposerPopupContainer}
-              trigger={<StudioCanvasTooltip open={historyOpen ? false : undefined} title="历史对话"><button type="button" aria-label="历史对话" disabled={view.picker.disabled || (!view.picker.options.length && !view.picker.hasMore && !legacySessions.length)} aria-haspopup="menu" aria-expanded={historyOpen}><StudioIconGlyph name="history" /></button></StudioCanvasTooltip>} />
-            <StudioCanvasTooltip title="助手设置"><button type="button" aria-label="助手设置" aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={openSettings}><SettingOutlined /></button></StudioCanvasTooltip>
-            {props.headerActions}<StudioCanvasTooltip title="关闭对话"><button type="button" aria-label="关闭对话" onClick={props.onClose}><CloseOutlined /></button></StudioCanvasTooltip>
+              onSelect={async (key) => { if (key === ASSISTANT_HISTORY_MORE_KEY) { view.picker.onLoadMore?.(); return } if (key.startsWith('legacy:')) { if (await view.prepareSwitch()) setLegacySessionId(key.slice(7)); else void message.error(translate('components.studio.shell.studio.canvas.assistant.panel.bec3445b')) } else view.picker.onChange(key) }} open={historyOpen} onOpenChange={setHistoryOpen} placement="bottomRight" ariaLabel={translate('components.studio.shell.studio.canvas.assistant.panel.a85df328')} getPopupContainer={getStudioComposerPopupContainer}
+              trigger={<StudioCanvasTooltip open={historyOpen ? false : undefined} title={translate('components.studio.shell.studio.canvas.assistant.panel.a85df328')}><button type="button" aria-label={translate('components.studio.shell.studio.canvas.assistant.panel.a85df328')} disabled={view.picker.disabled || (!view.picker.options.length && !view.picker.hasMore && !legacySessions.length)} aria-haspopup="menu" aria-expanded={historyOpen}><StudioIconGlyph name="history" /></button></StudioCanvasTooltip>} />
+            <StudioCanvasTooltip title={translate('components.studio.shell.studio.canvas.assistant.panel.3845a2c1')}><button type="button" aria-label={translate('components.studio.shell.studio.canvas.assistant.panel.3845a2c1')} aria-haspopup="dialog" aria-expanded={settingsOpen} onClick={openSettings}><SettingOutlined /></button></StudioCanvasTooltip>
+            {props.headerActions}<StudioCanvasTooltip title={translate('components.studio.shell.studio.canvas.assistant.panel.408a1ea5')}><button type="button" aria-label={translate('components.studio.shell.studio.canvas.assistant.panel.408a1ea5')} onClick={props.onClose}><CloseOutlined /></button></StudioCanvasTooltip>
           </div>}
           emptySlot={!view.hasConversation && !view.loading ? <StudioCanvasAssistantStart moduleCode={moduleCode} mode={mode}
             onPrompt={view.insertComposerPrompt} onSkill={() => setSkillPickerOpen(true)}
             onUpload={() => moduleCode === 'SCREENWRITER' && mode === 'ADAPT' ? attachments.current?.openDocuments() : attachments.current?.openLocal()} onLibrary={() => attachments.current?.openLibrary()}
-            disabledReason={view.composerDisabled ? disabledReason || '正在同步会话，请稍候' : undefined}
-            attachmentDisabledReason={!runtime?.canMutate || !view.snapshot ? '画布尚未就绪，请连接后添加素材' : undefined}
-            skillDisabledReason={!capabilities ? '助手能力尚未加载' : undefined} /> : null}
+            disabledReason={view.composerDisabled ? disabledReason || translate('components.studio.shell.studio.canvas.assistant.panel.cd35f497') : undefined}
+            attachmentDisabledReason={!runtime?.canMutate || !view.snapshot ? translate('components.studio.shell.studio.canvas.assistant.panel.443fe6dd') : undefined}
+            skillDisabledReason={!capabilities ? translate('components.studio.shell.studio.canvas.assistant.panel.e795ccd3') : undefined} /> : null}
           composer={<StudioCanvasAssistantComposerSurface awakening={composerMotion.awakening}>{view.composer}</StudioCanvasAssistantComposerSurface>}>
             {view.thread}
             {view.snapshot?.activeRun?.pauseReason === 'BUDGET_EXCEEDED' ? <div className="canvas-assistant-feedback" role="status">
-              <p>生成额度、期限或授权范围需要调整。</p>
-              <Button type="link" onClick={openSettings}>调整生成预算</Button>
+              <p>{translate('components.studio.shell.studio.canvas.assistant.panel.d5afef76')}</p>
+              <Button type="link" onClick={openSettings}>{translate('components.studio.shell.studio.canvas.assistant.panel.7f1656c5')}</Button>
             </div> : null}
           </AgentConversationPanel>
           <StudioCanvasAssistantSettingsDialog open={settingsOpen} onClose={() => setSettingsScope(undefined)}
@@ -468,7 +480,7 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
             budgetKey={budgetKey} budget={canvasBudget} onSave={saveCanvasBudget} /></>
         }}
         renderDisabledHint={(control, reason) => reason ? <StudioCanvasTooltip title={reason}>{control}</StudioCanvasTooltip> : control}
-        prepareExistingContextRefresh={() => runtime ? prepareCanvasAssistantContextRefresh(runtime, scopeKey) : Promise.reject(new Error('画布尚未就绪'))}
+        prepareExistingContextRefresh={() => runtime ? prepareCanvasAssistantContextRefresh(runtime, scopeKey) : Promise.reject(new Error(translate('components.studio.shell.studio.canvas.assistant.panel.eb10309b')))}
         conversational hasDraftReferences={referenceIds.length > 0}
         renderMessageEditor={view => <StudioCanvasAssistantMessageEditor {...view} introDone={composerMotion.introDone} reducedMotion={composerMotion.reducedMotion} moduleCode={moduleCode} mode={mode} nodes={nodes}
           skillCommands={{ items: skillCatalog.items, favorites: skillCatalog.favorites,
@@ -477,7 +489,7 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
             onSelect: code => { setSkillPickerOpen(false); selectSkillCode(code) } }}
           modelCommands={{ enabled: moduleCode === 'UNIVERSAL' && capabilities?.modelSelectionOnDemand === true, locked: modelSelectionLocked,
             onSelect: model => selectModels([...selectedModelsRef.current.filter(item => item.modelType !== model.modelType), model]) }}
-          unavailable={node => node.data.flowBinding ? '流程节点不能在此引用' : node.data.canvasTransient || runtime?.isNodeBusy(node.id) ? '节点正在处理，请完成后引用' : undefined}
+          unavailable={node => node.data.flowBinding ? translate('components.studio.shell.studio.canvas.assistant.panel.2e9cc930') : node.data.canvasTransient || runtime?.isNodeBusy(node.id) ? translate('components.studio.shell.studio.canvas.assistant.panel.19441fe7') : undefined}
           onReference={id => {
             const current = useStudioUiStore.getState(), node = current.nodes.find(node => node.id === id)
             if (current.scopeKey !== scopeKey || !node || node.data.flowBinding || node.data.canvasTransient || runtime?.isNodeBusy(id)) return false
@@ -502,20 +514,20 @@ export function StudioCanvasAssistantPanel(props: StudioFreeAgentPanelRenderProp
           })
         }}
         resolveContext={referenceIds.length ? async () => {
-          if (!runtime) throw new Error('画布尚未就绪')
+          if (!runtime) throw new Error(translate('components.studio.shell.studio.canvas.assistant.panel.eb10309b'))
           const refs = await resolveCanvasAssistantContext(runtime, scopeKey, [...referenceIds], 'FIXED')
           refs.forEach(ref => resolvedReferenceDrafts.current.set(ref, referenceDraft))
           return refs
         } : undefined}
         captureQueuedContext={referenceIds.length ? () => {
-          if (!runtime) throw new Error('画布尚未就绪')
+          if (!runtime) throw new Error(translate('components.studio.shell.studio.canvas.assistant.panel.eb10309b'))
           const refs = captureCanvasAssistantContext(runtime, scopeKey, referenceIds)
           refs.forEach(ref => resolvedReferenceDrafts.current.set(ref, referenceDraft))
           return refs
         } : undefined}
         threadFeedback={<>{homeNotice && homeSessionId === referenceDraft.sessionId ? <p role="status" className="assistant-inline-loading">{homeNotice}</p> : null}
-          {canvasRefreshError ? <AssistantConfirmationSection presentation="canvas" label="画布同步未完成" role="alert"
-          actions={<Button type="primary" onClick={() => { appliedSignature.current = ''; setCanvasRefreshError(null); setRefreshTick(value => value + 1) }}>重新读取画布</Button>}>
+          {canvasRefreshError ? <AssistantConfirmationSection presentation="canvas" label={translate('components.studio.shell.studio.canvas.assistant.panel.6eec39dd')} role="alert"
+          actions={<Button type="primary" onClick={() => { appliedSignature.current = ''; setCanvasRefreshError(null); setRefreshTick(value => value + 1) }}>{translate('components.studio.shell.studio.canvas.assistant.panel.0a218555')}</Button>}>
           <p>{canvasRefreshError}</p>
         </AssistantConfirmationSection> : null}</>}
         contextSlot={({ disabled }) => <>

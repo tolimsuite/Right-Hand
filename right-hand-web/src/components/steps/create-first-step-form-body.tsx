@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { Tooltip } from 'antd'
 import GlobalSetting from '@/components/steps/global-setting'
@@ -140,6 +141,7 @@ export function CreateFirstStepFormBody({
   onCreationModeChange,
   onModelValueChange
 }: CreateFirstStepFormBodyProps) {
+  const translate = useTranslation()
   const propsRef = useRef({ open, projectType, flowEditMode, pageLayout, syncProjectTypeFromParent })
   propsRef.current = { open, projectType, flowEditMode, pageLayout, syncProjectTypeFromParent }
   const emitRef = useRef({
@@ -164,8 +166,8 @@ export function CreateFirstStepFormBody({
   const [projectTypeOptions, setProjectTypeOptions] = useState<
     Array<{ value: ProjectTypeValue; label: string }>
   >([
-    { value: 'series', label: '剧集' },
-    { value: 'movie', label: '电影' }
+    { value: 'series', label: translate('components.steps.create.first.step.form.body.c30babfa') },
+    { value: 'movie', label: translate('components.steps.create.first.step.form.body.904ce545') }
   ])
 
   const [scriptTypeOptions, setScriptTypeOptions] = useState<
@@ -262,8 +264,8 @@ export function CreateFirstStepFormBody({
 
     const projectTypes = groupOptions(groups, DICT_ENUM.ProjectTypeEnum)
       .map((o) => {
-        if (o.value === 'series') return { value: 'series' as const, label: '剧集' }
-        if (o.value === 'movie') return { value: 'movie' as const, label: '电影' }
+        if (o.value === 'series') return { value: 'series' as const, label: translate('components.steps.create.first.step.form.body.c30babfa') }
+        if (o.value === 'movie') return { value: 'movie' as const, label: translate('components.steps.create.first.step.form.body.904ce545') }
         return null
       })
       .filter(Boolean) as Array<{ value: ProjectTypeValue; label: string }>
@@ -446,7 +448,7 @@ export function CreateFirstStepFormBody({
       <div className="left-panel">
         <div className="head_box">
           <img src={unionLeftIcon} alt="" />
-          <h4 className="block-title">基本信息</h4>
+          <h4 className="block-title">{translate('components.steps.create.first.step.form.body.16236611')}</h4>
         </div>
         <div className="content_box">
           {contentConfigLocked && (
@@ -458,7 +460,7 @@ export function CreateFirstStepFormBody({
           )}
           {hideProjectType ? null : (
           <div className="field-group inline-options" data-onboarding="create-modal-type">
-            <label className="field-label">作品类型</label>
+            <label className="field-label">{translate('components.steps.create.first.step.form.body.053a20b6')}</label>
             <div className="chip-group">
               {projectTypeOptions.map((opt) => (
                 <button
@@ -476,14 +478,14 @@ export function CreateFirstStepFormBody({
           )}
 
           <div className="field-group" data-onboarding="create-modal-title">
-            <label className="field-label">作品名称</label>
+            <label className="field-label">{translate('components.steps.create.first.step.form.body.4335111b')}</label>
             <div className="name-input-wrap">
               <input
                 value={title}
                 type="text"
                 maxLength={25}
                 className="name-input"
-                placeholder="请输入作品名称"
+                placeholder={translate('components.steps.create.first.step.form.body.ce55220f')}
                 onChange={(e) => emitRef.current.onTitleChange(e.target.value)}
               />
               <span className="count-text">{title.length}/25</span>
@@ -491,7 +493,7 @@ export function CreateFirstStepFormBody({
           </div>
 
           <div className="field-group">
-            <label className="field-label">视频比例</label>
+            <label className="field-label">{translate('components.steps.create.first.step.form.body.eff962d3')}</label>
             <div className="ratio-grid">
               {ratioOptions.map((ratio) => (
                 <button
@@ -511,11 +513,11 @@ export function CreateFirstStepFormBody({
           </div>
 
           <div className="field-group inline-options">
-            <label className="field-label">剧本类型</label>
+            <label className="field-label">{translate('components.steps.create.first.step.form.body.b395f1ce')}</label>
             {!enumOptionsLoaded ? (
-              <p className="dict-placeholder">加载中…</p>
+              <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.f54539fd')}</p>
             ) : !scriptTypeOptions.length ? (
-              <p className="dict-placeholder">暂无数据</p>
+              <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.89d9ae34')}</p>
             ) : (
               <div className="chip-group">
                 {scriptTypeOptions.map((opt) =>
@@ -525,7 +527,7 @@ export function CreateFirstStepFormBody({
                       title={
                         contentConfigLocked
                           ? SERIES_PROJECT_CONFIG_STORYBOARD_LOCKED_HINT
-                          : '暂不支持'
+                          : translate('components.steps.create.first.step.form.body.a7effa24')
                       }
                     >
                       <span className="chip-tooltip-wrap">
@@ -554,11 +556,11 @@ export function CreateFirstStepFormBody({
           </div>
 
           <div className="field-group inline-options">
-            <label className="field-label">模型策略</label>
+            <label className="field-label">{translate('components.steps.create.first.step.form.body.5bb18c89')}</label>
             {!enumOptionsLoaded ? (
-              <p className="dict-placeholder">加载中…</p>
+              <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.f54539fd')}</p>
             ) : !modelStrategyOptions.length ? (
-              <p className="dict-placeholder">暂无数据</p>
+              <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.89d9ae34')}</p>
             ) : (
               <div className="chip-group">
                 {modelStrategyOptions.map((opt) => (
@@ -577,11 +579,11 @@ export function CreateFirstStepFormBody({
           </div>
 
           <div className="field-group inline-options">
-            <label className="field-label">创作模式</label>
+            <label className="field-label">{translate('components.steps.create.first.step.form.body.4b272055')}</label>
             {!enumOptionsLoaded ? (
-              <p className="dict-placeholder">加载中…</p>
+              <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.f54539fd')}</p>
             ) : !creationModeOptions.length ? (
-              <p className="dict-placeholder">暂无数据</p>
+              <p className="dict-placeholder">{translate('components.steps.create.first.step.form.body.89d9ae34')}</p>
             ) : (
               <div className="chip-group">
                 {creationModeOptions.map((opt) =>
@@ -591,7 +593,7 @@ export function CreateFirstStepFormBody({
                       title={
                         contentConfigLocked
                           ? SERIES_PROJECT_CONFIG_STORYBOARD_LOCKED_HINT
-                          : '解说漫暂不支持该创作模式'
+                          : translate('components.steps.create.first.step.form.body.fef22f3e')
                       }
                     >
                       <span className="chip-tooltip-wrap">
@@ -636,7 +638,7 @@ export function CreateFirstStepFormBody({
       <div className="right-panel">
         <div className="head_box">
           <img src={unionRightIcon} alt="" />
-          <h4 className="block-title">我的风格库</h4>
+          <h4 className="block-title">{translate('components.steps.create.first.step.form.body.19756d88')}</h4>
         </div>
         {contentReady && (
           <GlobalSetting
@@ -646,7 +648,7 @@ export function CreateFirstStepFormBody({
             styleLockHint={
               contentConfigLockReason === 'assets'
                 ? PROJECT_CONFIG_ASSETS_STYLE_LOCK_HINT
-                : '已有剧集生成分镜脚本，画面风格仅可查看。'
+                : translate('components.steps.create.first.step.form.body.f1c130f0')
             }
             styleThumbSizePx={107}
             description=""

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { StudioIconGlyph } from '@/components/studio/theme/studio-icon-glyph'
 
 import { useEffect, useRef, useState } from 'react'
@@ -49,6 +50,7 @@ function previewCover(item: CanvasSkillItem) {
 const skillGlyphUrl = assetUrl(lightningIconRaw)
 
 export function StudioCanvasSkillGlyph() {
+  useTranslation()
   return (
     <span className="canvas-skill-glyph" style={{ ['--canvas-skill-glyph' as string]: `url("${skillGlyphUrl}")` }} aria-hidden>
       <i />
@@ -74,6 +76,7 @@ export function StudioCanvasSkillPicker({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
+  const translate = useTranslation()
   const { items, groups, favorites, loading, error, reload, toggleFavorite } = catalog
   const [localOpen, setLocalOpen] = useState(false)
   const open = controlledOpen ?? localOpen
@@ -150,7 +153,7 @@ export function StudioCanvasSkillPicker({
       setImportOpen(false); setCreateOpen(false); setOpen(false)
       workspace.beginAuthoring(material)
     } catch (cause) {
-      message.error(cause instanceof Error ? cause.message : '读取编制材料失败')
+      message.error(cause instanceof Error ? cause.message : translate('components.studio.shell.studio.canvas.skill.picker.bfb130b3'))
     }
     finally { importFlight.current = false; setImporting(false); if (fileRef.current) fileRef.current.value = ''; if (folderRef.current) folderRef.current.value = '' }
   }
@@ -159,47 +162,46 @@ export function StudioCanvasSkillPicker({
     <StudioCanvasPopover surface="content" trigger="click" arrow={false} open={open && (!disabled || Boolean(catalog.search))} onOpenChange={(value) => { if (!disabled || catalog.search || !value) setOpen(value) }} placement="topLeft"
       getPopupContainer={getStudioComposerPopupContainer} destroyOnHidden
       classNames={{ root: 'canvas-skill-picker-popover' }}
-      content={<section className="canvas-skill-picker" role="dialog" aria-label="选择 Skill">
+      content={<section className="canvas-skill-picker" role="dialog" aria-label={translate('components.studio.shell.studio.canvas.skill.picker.80f52d33')}>
         <header className="canvas-skill-picker__header">
-          <div><strong>Skill</strong><small>探索与管理你的创作能力</small></div>
+          <div><strong>{translate('common.term.skill')}</strong><small>{translate('components.studio.shell.studio.canvas.skill.picker.1a1974ae')}</small></div>
           <div className="canvas-skill-picker__header-actions">
             <StudioCanvasPopover trigger={['hover', 'click']} arrow={false} placement="bottomRight" open={createOpen && open && !disabled} onOpenChange={changeCreateOpen}
               getPopupContainer={getStudioComposerPopupContainer}
               classNames={{ root: STUDIO_CANVAS_DROPDOWN_POPOVER_CLASS }} zIndex={1400} destroyOnHidden
-              content={<StudioCanvasDropdownMenu ariaLabel="创建 Skill" items={[
-                { key: 'create', label: '创建新的 Skill', description: '在对话中确认来源与创作方法', icon: <StudioIconGlyph name="skill" />, disabled: !workspace, disabledHint: '当前画布未开放技能编制入口' },
-                { key: 'import', label: '导入已有的 Skill', description: '读取材料，继续与编制助手完善', icon: <StudioIconGlyph name="upload" />, disabled: !workspace || importing, disabledHint: importing ? '正在读取编制材料，请稍候' : '当前画布未开放技能编制入口' }
+              content={<StudioCanvasDropdownMenu ariaLabel={translate('components.studio.shell.studio.canvas.skill.picker.bb40d347')} items={[
+                { key: 'create', label: translate('components.studio.shell.studio.canvas.skill.picker.6acede87'), description: translate('components.studio.shell.studio.canvas.skill.picker.5c75e42f'), icon: <StudioIconGlyph name="skill" />, disabled: !workspace, disabledHint: translate('components.studio.shell.studio.canvas.skill.picker.fbe86e41') },
+                { key: 'import', label: translate('components.studio.shell.studio.canvas.skill.picker.d315fbde'), description: translate('components.studio.shell.studio.canvas.skill.picker.c75415e0'), icon: <StudioIconGlyph name="upload" />, disabled: !workspace || importing, disabledHint: importing ? translate('components.studio.shell.studio.canvas.skill.picker.9ee9f120') : translate('components.studio.shell.studio.canvas.skill.picker.fbe86e41') }
               ]} onSelect={key => { setCreateOpen(false); setOpen(false); if (key === 'create') workspace?.beginAuthoring(); else setImportOpen(true) }} />}
-            ><button type="button" className="canvas-skill-picker__header-button" aria-haspopup="menu" aria-expanded={createOpen}><PlusOutlined /> 创建</button></StudioCanvasPopover>
-            <button type="button" className="canvas-skill-picker__header-button" onClick={() => { setOpen(false); setGalleryOpen(true) }}>技能库</button>
+            ><button type="button" className="canvas-skill-picker__header-button" aria-haspopup="menu" aria-expanded={createOpen}><PlusOutlined /> {translate('components.studio.shell.studio.canvas.skill.picker.66bad3de')}</button></StudioCanvasPopover>
+            <button type="button" className="canvas-skill-picker__header-button" onClick={() => { setOpen(false); setGalleryOpen(true) }}>{translate('components.studio.shell.studio.canvas.skill.picker.7797d7f2')}</button>
           </div>
         </header>
         <div className="canvas-skill-picker__filters">
-          <StudioSegmentedTabs className="canvas-skill-picker__tabs" ariaLabel="Skill 分类" value={tab} onChange={setTab}
-            options={[{ value: 'general', label: '通用' }, { value: 'favorites', label: '收藏' }, { value: 'mine', label: '我的' }]} />
-          <label className="canvas-skill-picker__search"><SearchOutlined /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="搜索 Skill" aria-label="搜索 Skill" /></label>
+          <StudioSegmentedTabs className="canvas-skill-picker__tabs" ariaLabel={translate('components.studio.shell.studio.canvas.skill.picker.f6c32c34')} value={tab} onChange={setTab}
+            options={[{ value: 'general', label: translate('components.studio.shell.studio.canvas.skill.picker.1177f25c') }, { value: 'favorites', label: translate('components.studio.shell.studio.canvas.skill.picker.9a07dcee') }, { value: 'mine', label: translate('components.studio.shell.studio.canvas.skill.picker.2808c7b1') }]} />
+          <label className="canvas-skill-picker__search"><SearchOutlined /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={translate('components.studio.shell.studio.canvas.skill.picker.bf9023e9')} aria-label={translate('components.studio.shell.studio.canvas.skill.picker.bf9023e9')} /></label>
         </div>
-        {selectedCode && !executionReady ? <p className="canvas-skill-picker__notice">此历史会话使用原有流程；Skill 可在新对话中使用。</p> : null}
-        <div className="canvas-skill-picker__list" role="list" aria-label="Skill 列表" aria-busy={loading || importing} onScroll={() => setHover(null)}>
-          {loading ? <p className="canvas-skill-picker__empty">正在加载 Skill…</p> : null}
-          {error ? <button type="button" className="canvas-skill-picker__retry" onClick={() => void reload()}>{error} · 点击重试</button> : null}
-          {!loading && !error && !filtered.length ? <p className="canvas-skill-picker__empty">{query ? '没有找到匹配的 Skill' : tab === 'favorites' ? '还没有收藏的 Skill' : '暂无 Skill'}</p> : null}
+        {selectedCode && !executionReady ? <p className="canvas-skill-picker__notice">{translate('components.studio.shell.studio.canvas.skill.picker.a62003e3')}</p> : null}
+        <div className="canvas-skill-picker__list" role="list" aria-label={translate('components.studio.shell.studio.canvas.skill.picker.814ede7b')} aria-busy={loading || importing} onScroll={() => setHover(null)}>
+          {loading ? <p className="canvas-skill-picker__empty">{translate('components.studio.shell.studio.canvas.skill.picker.f3df90f6')}</p> : null}
+          {error ? <button type="button" className="canvas-skill-picker__retry" onClick={() => void reload()}>{translate('components.studio.shell.studio.canvas.skill.picker.072111ee', { p0: (error) ?? '' })}</button> : null}
+          {!loading && !error && !filtered.length ? <p className="canvas-skill-picker__empty">{query ? translate('components.studio.shell.studio.canvas.skill.picker.cf5f0a38') : tab === 'favorites' ? translate('components.studio.shell.studio.canvas.skill.picker.08d0735b') : translate('components.studio.shell.studio.canvas.skill.picker.6277f25e')}</p> : null}
           {(catalog.search ? filtered : !loading && !error ? filtered : []).map((item) => <div key={item.code || 'general'} role="listitem" className={`canvas-skill-picker__row${selectedCode === item.code ? ' is-selected' : ''}`}
             onMouseEnter={(event) => { keepHover(); setHover({ item, ...previewPosition(event.currentTarget.getBoundingClientRect()) }) }}
             onMouseLeave={clearHoverSoon}>
             <button type="button" disabled={disabled || !item.available} aria-pressed={selectedCode === item.code} className="canvas-skill-picker__item" onClick={() => { onSelect(item.code); setOpen(false) }}>
               <StudioCanvasSkillGlyph />
-              <span className="canvas-skill-picker__copy"><span><strong>{item.name}</strong>{!item.available ? <em>不可用</em> : null}</span><small>{!item.available ? item.unavailableReason || '当前助手未开放此 Skill' : item.description || item.group}</small></span>
+              <span className="canvas-skill-picker__copy"><span><strong>{item.name}</strong>{!item.available ? <em>{translate('components.studio.shell.studio.canvas.skill.picker.169757c8')}</em> : null}</span><small>{!item.available ? item.unavailableReason || translate('components.studio.shell.studio.canvas.skill.picker.c4d176bf') : item.description || item.group}</small></span>
               {selectedCode === item.code ? <CheckOutlined className="canvas-skill-picker__check" /> : null}
             </button>
-            {item.code ? <StudioCanvasTooltip title={favorites.includes(item.code) ? '取消收藏' : '收藏 Skill'}><button type="button" className="canvas-skill-picker__star" aria-label={`${favorites.includes(item.code) ? '取消收藏' : '收藏'}${item.name}`} aria-pressed={favorites.includes(item.code)} onClick={() => toggleFavorite(item.code)}>{favorites.includes(item.code) ? <StarFilled /> : <StarOutlined />}</button></StudioCanvasTooltip> : null}
+            {item.code ? <StudioCanvasTooltip title={favorites.includes(item.code) ? translate('components.studio.shell.studio.canvas.skill.picker.25837d60') : translate('components.studio.shell.studio.canvas.skill.picker.25f5ede0')}><button type="button" className="canvas-skill-picker__star" aria-label={translate(favorites.includes(item.code) ? 'components.studio.shell.studio.canvas.skill.picker.0e403595' : 'components.studio.shell.studio.canvas.skill.picker.244855d9', { p0: item.name })} aria-pressed={favorites.includes(item.code)} onClick={() => toggleFavorite(item.code)}>{favorites.includes(item.code) ? <StarFilled /> : <StarOutlined />}</button></StudioCanvasTooltip> : null}
           </div>)}
         </div>
-        <footer className="canvas-skill-picker__footer">{filtered.length} 个 Skill · 收藏仅保存在当前浏览器
-          {catalog.hasMore ? <button type="button" disabled={loading} onClick={() => void catalog.loadMore?.()}>加载更多</button> : null}
+        <footer className="canvas-skill-picker__footer">{translate('components.studio.shell.studio.canvas.skill.picker.71e62da5', { p0: (filtered.length) ?? '' })}{catalog.hasMore ? <button type="button" disabled={loading} onClick={() => void catalog.loadMore?.()}>{translate('components.studio.shell.studio.canvas.skill.picker.105d64d7')}</button> : null}
         </footer>
       </section>}
-    ><StudioCanvasTooltip title={selectedCode ? `Skill · ${items.find((item) => item.code === selectedCode)?.name || selectedCode}` : 'Skill · 通用创作'} placement="top"><StudioComposerChip className={`canvas-agent-tool-select is-icon-only${selectedCode ? ' is-skill-selected' : ''}`} icon={<StudioIconGlyph name="skill" />} label="Skill" arrow={false} active={open && (!disabled || Boolean(catalog.search))} disabled={disabled && !catalog.search} aria-label={selectedCode ? `选择 Skill，当前为 ${items.find((item) => item.code === selectedCode)?.name || selectedCode}` : '选择 Skill，当前为通用创作'} aria-haspopup="dialog" aria-expanded={open} /></StudioCanvasTooltip></StudioCanvasPopover>
+    ><StudioCanvasTooltip title={selectedCode ? translate('components.studio.shell.studio.canvas.skill.picker.475e8654', { p0: translate('common.term.skill'), p1: items.find((item) => item.code === selectedCode)?.name || selectedCode }) : translate('components.studio.shell.studio.canvas.skill.picker.5e1ca8f3')} placement="top"><StudioComposerChip className={`canvas-agent-tool-select is-icon-only${selectedCode ? ' is-skill-selected' : ''}`} icon={<StudioIconGlyph name="skill" />} label={translate('common.term.skill')} arrow={false} active={open && (!disabled || Boolean(catalog.search))} disabled={disabled && !catalog.search} aria-label={selectedCode ? translate('components.studio.shell.studio.canvas.skill.picker.2a8de3e5', { p0: (items.find((item) => item.code === selectedCode)?.name || selectedCode) ?? '' }) : translate('components.studio.shell.studio.canvas.skill.picker.f9902941')} aria-haspopup="dialog" aria-expanded={open} /></StudioCanvasTooltip></StudioCanvasPopover>
     {preview && !createOpen ? createPortal(
       <aside className={`canvas-skill-preview${previewVisible ? ' is-shown' : ''}`} style={{ top: preview.top, left: preview.left }} role="note" aria-label={preview.item.name} onMouseEnter={keepHover} onMouseLeave={clearHoverSoon}>
         <span className="canvas-skill-preview__cover" style={preview.item.iconUrl ? undefined : previewCover(preview.item)}>
@@ -212,13 +214,13 @@ export function StudioCanvasSkillPicker({
       </aside>,
       document.body
     ) : null}
-    <Modal open={importOpen} onCancel={() => { if (!importing) setImportOpen(false) }} title="导入已有的 Skill" footer={null} width={520} centered destroyOnHidden className="create-flow-modal canvas-skill-import-modal" mask={{ closable: !importing }} closable={!importing} keyboard={!importing}>
-      <p>读取已有文本后，在智能体对话中确认与完善。文件不会直接创建或发布 Skill。</p>
+    <Modal open={importOpen} onCancel={() => { if (!importing) setImportOpen(false) }} title={translate('components.studio.shell.studio.canvas.skill.picker.d315fbde')} footer={null} width={520} centered destroyOnHidden className="create-flow-modal canvas-skill-import-modal" mask={{ closable: !importing }} closable={!importing} keyboard={!importing}>
+      <p>{translate('components.studio.shell.studio.canvas.skill.picker.792c6249')}</p>
       <div className="canvas-skill-picker__create-menu" aria-busy={importing}>
-        <button type="button" disabled={importing} onClick={() => fileRef.current?.click()}><StudioIconGlyph name="upload" /><span><strong>选择 Markdown 文件</strong><small>导入一份已有的方法或主文件</small></span></button>
-        <button type="button" disabled={importing} onClick={() => folderRef.current?.click()}><StudioIconGlyph name="library" /><span><strong>选择 Skill 包文件夹</strong><small>包含 SKILL.md，可带系统提示词和参考文件</small></span></button>
+        <button type="button" disabled={importing} onClick={() => fileRef.current?.click()}><StudioIconGlyph name="upload" /><span><strong>{translate('components.studio.shell.studio.canvas.skill.picker.576a63b2')}</strong><small>{translate('components.studio.shell.studio.canvas.skill.picker.e44a2276')}</small></span></button>
+        <button type="button" disabled={importing} onClick={() => folderRef.current?.click()}><StudioIconGlyph name="library" /><span><strong>{translate('components.studio.shell.studio.canvas.skill.picker.be5685a1')}</strong><small>{translate('components.studio.shell.studio.canvas.skill.picker.deff7b93')}</small></span></button>
       </div>
-      {importing ? <p role="status">正在读取编制材料…</p> : null}
+      {importing ? <p role="status">{translate('components.studio.shell.studio.canvas.skill.picker.48caf3e8')}</p> : null}
     </Modal>
     <input ref={fileRef} type="file" accept=".md,text/markdown,text/plain" hidden onChange={(event) => void importFiles(event.target.files)} />
     <input ref={folderRef} type="file" hidden {...{ webkitdirectory: '', directory: '' }} onChange={(event) => void importFiles(event.target.files)} />

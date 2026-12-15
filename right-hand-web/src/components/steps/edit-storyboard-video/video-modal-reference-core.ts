@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { resolveStoryboardPanelCoverImage } from '@/utils/storyboard-image-cover'
 import {
@@ -8,6 +9,12 @@ mergeReferenceImageItems,
 splitResolvedPromptAssetsToReferenceBuckets,
 type PromptAssetItem
 } from '@/utils/storyboard-prompt-asset-ref'
+import {
+  inferLegacyAssetTypeFromTitle,
+  stripLegacyStoryboardGenerating,
+  stripLegacyStoryboardScriptPrefix,
+  stripLegacyStoryboardVideoPrefix
+} from '@/utils/steps/legacy-zh'
 import type {
 ReferenceImageItem,
 VideoModalCtx
@@ -35,12 +42,10 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
 
   function cleanStoryboardScriptTabLabel(raw: string, fallbackIndex: number): string {
     const t = String(raw || '').trim()
-    const cleaned = t
-      .replace(/^分镜视频\d+[：:]\s*/i, '')
-      .replace(/[:：]\s*分镜生成中\s*$/u, '')
-      .replace(/\s*分镜生成中\s*$/u, '')
-      .trim()
-    return cleaned || `分镜脚本${fallbackIndex + 1}`
+    const cleaned = stripLegacyStoryboardGenerating(
+      stripLegacyStoryboardVideoPrefix(t)
+    ).trim()
+    return cleaned || translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.bd6083f2', { p0: (fallbackIndex + 1) })
   }
 
   function referenceStepTabName(): string {
@@ -68,12 +73,11 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
             ...img,
             id: img.id || `sb-ref-${idx}-${j}-${img.url || img.thumbnail || j}`
           }))
-        const shortName = cleanStoryboardScriptTabLabel(panel.title, idx).replace(
-          /^分镜脚本\d+[：:]\s*/i,
-          ''
+        const shortName = stripLegacyStoryboardScriptPrefix(
+          cleanStoryboardScriptTabLabel(panel.title, idx)
         )
         return {
-          label: `分镜脚本${idx + 1}: ${shortName || '未命名'}`,
+          label: translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.28b0016f', { p0: (idx + 1), p1: (shortName || translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.e62776b1')) ?? '' }),
           images
         }
       })
@@ -107,8 +111,8 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
       id: rawId != null && String(rawId).trim() ? String(rawId) : `storyboard-cover-${Date.now()}`,
       url,
       thumbnail: String(cover?.thumbnail || cover?.url || url),
-      title: cover?.title || cover?.name || '分镜图',
-      name: cover?.name || cover?.title || '分镜图',
+      title: cover?.title || cover?.name || translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.69249bbd'),
+      name: cover?.name || cover?.title || translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.69249bbd'),
       ...(cover?._fromServer ? { _fromServer: true, _serverRow: cover._serverRow } : {}),
       ...(cover?.isSelected != null ? { isSelected: cover.isSelected } : {})
     }
@@ -143,7 +147,7 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
 
   function validateImageToVideoReferenceImages(images: string[]): boolean {
     if (images.length > MAX_IMAGE_TO_VIDEO_REFERENCE_COUNT) {
-      message.warning('图生视频最多只能上传一张参考图片')
+      message.warning(translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.00e39c36'))
       return false
     }
     return true
@@ -153,7 +157,7 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
     items: T[]
   ): T[] {
     if (items.length <= MAX_IMAGE_TO_VIDEO_REFERENCE_COUNT) return items
-    message.warning('图生视频最多只能上传一张参考图片，已使用第一张')
+    message.warning(translateGlobal('components.steps.edit.storyboard.video.video.modal.reference.core.5cb5e738'))
     return items.slice(0, MAX_IMAGE_TO_VIDEO_REFERENCE_COUNT)
   }
 
@@ -212,10 +216,7 @@ export function createVideoModalReferenceCore(ctx: VideoModalCtx) {
     if (id.includes('proj-char') || id.includes('character')) return 'character'
     if (id.includes('proj-prop') || id.includes('prop')) return 'prop'
     const title = String(item?.title || item?.name || '')
-    if (/^场景\d*/.test(title)) return 'scene'
-    if (/^角色\d*/.test(title)) return 'character'
-    if (/^道具\d*/.test(title)) return 'prop'
-    return 'other'
+    return inferLegacyAssetTypeFromTitle(title)
   }
 
   return {

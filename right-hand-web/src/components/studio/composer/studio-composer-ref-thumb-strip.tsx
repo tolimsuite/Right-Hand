@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { CloseOutlined, ExclamationCircleFilled } from '@ant-design/icons'
 import { createPortal } from 'react-dom'
@@ -72,6 +73,7 @@ function Thumb({
   showRemove?: boolean
   showMention?: boolean
 }) {
+  const translate = useTranslation()
   const [hover, setHover] = useState(false)
   const [rect, setRect] = useState<DOMRect | null>(null)
   const hoverTimer = useRef<number | null>(null)
@@ -117,11 +119,11 @@ function Thumb({
         setRect(null)
       }}
     >
-      <StudioCanvasTooltip title={item.nodeId ? '双击可聚焦到对应节点' : item.title} placement="top">
+      <StudioCanvasTooltip title={item.nodeId ? translate('components.studio.composer.studio.composer.ref.thumb.strip.234d438e') : item.title} placement="top">
         <button
           type="button"
           className="studio-composer-thumbs__hit"
-          aria-label={item.invalidResourceId ? `第 ${item.index} 张参考图需要调整：${item.title}` : item.title}
+          aria-label={item.invalidResourceId ? translate('components.studio.composer.studio.composer.ref.thumb.strip.9d80f782', { p0: (item.index) ?? '', p1: (item.title) ?? '' }) : item.title}
           aria-invalid={item.invalidResourceId ? true : undefined}
           onClick={() => {
             if (!item.nodeId) {
@@ -146,7 +148,7 @@ function Thumb({
         <button
           type="button"
           className="studio-composer-thumbs__remove"
-          aria-label={`移除${item.title}`}
+          aria-label={translate('components.studio.composer.studio.composer.ref.thumb.strip.307d4e59', { p0: (item.title) ?? '' })}
           onClick={(event) => {
             event.stopPropagation()
             item.onRemove?.()
@@ -196,7 +198,7 @@ function Thumb({
                 height={previewSize.height}
               />
             )}
-            {item.nodeId ? <span className="studio-composer-thumbs__preview-hint">双击可聚焦到对应节点</span> : null}
+            {item.nodeId ? <span className="studio-composer-thumbs__preview-hint">{translate('components.studio.composer.studio.composer.ref.thumb.strip.234d438e')}</span> : null}
           </div>,
           document.body
         )
@@ -224,6 +226,7 @@ export function StudioComposerRefThumbStrip({
   upstream: StudioComposerThumbItem[]
   refs: StudioComposerThumbItem[]
 }) {
+  useTranslation()
   if (!upstream.length && !refs.length) return null
   return (
     <div className="studio-composer-thumbs">

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CheckOutlined, DownOutlined, RobotOutlined } from '@ant-design/icons'
 import { Popover, Tooltip } from 'antd'
 import { useEffect, useState } from 'react'
@@ -18,10 +19,11 @@ export function StoryScriptAgentModelPicker({
   disabled = false,
   onSelect
 }: StoryScriptAgentModelPickerProps) {
+  const translate = useTranslation()
   const [open, setOpen] = useState(false)
   const availableModels = models.filter((model) => String(model.modelCode || '').trim())
   const selectedModel = availableModels.find((model) => model.modelCode === selectedModelCode)
-  const selectedLabel = selectedModel?.modelName || selectedModel?.modelCode || selectedModelCode || '选择模型'
+  const selectedLabel = selectedModel?.modelName || selectedModel?.modelCode || selectedModelCode || translate('components.steps.story.script.agent.story.script.agent.model.picker.47eb1006')
 
   useEffect(() => {
     if (!open) return undefined
@@ -39,7 +41,7 @@ export function StoryScriptAgentModelPicker({
     <button
       type="button"
       className={`story-agent-model-picker__trigger${open ? ' is-open' : ''}`}
-      aria-label={`模型：${selectedLabel}`}
+      aria-label={translate('components.steps.story.script.agent.story.script.agent.model.picker.89e657a7', { p0: (selectedLabel) ?? '' })}
       aria-haspopup="listbox"
       aria-expanded={open}
       disabled={disabled || availableModels.length === 0}
@@ -67,8 +69,8 @@ export function StoryScriptAgentModelPicker({
         content: { padding: 0 }
       }}
       content={
-        <div className="story-agent-model-picker__panel" role="listbox" aria-label="选择模型">
-          <header>模型</header>
+        <div className="story-agent-model-picker__panel" role="listbox" aria-label={translate('components.steps.story.script.agent.story.script.agent.model.picker.47eb1006')}>
+          <header>{translate('components.steps.story.script.agent.story.script.agent.model.picker.17775bee')}</header>
           <div className="story-agent-model-picker__list">
             {availableModels.map((model) => {
               const active = model.modelCode === selectedModelCode
@@ -86,8 +88,6 @@ export function StoryScriptAgentModelPicker({
                   }}
                 >
                   <span className="story-agent-model-picker__logo">
-                    undefined
-                    undefined
                     {logoUrl ? <img src={logoUrl} alt="" /> : <RobotOutlined aria-hidden />}
                   </span>
                   <span className="story-agent-model-picker__meta">
@@ -102,7 +102,7 @@ export function StoryScriptAgentModelPicker({
         </div>
       }
     >
-      <Tooltip title={open ? undefined : `模型：${selectedLabel}`} placement="top">
+      <Tooltip title={open ? undefined : translate('components.steps.story.script.agent.story.script.agent.model.picker.89e657a7', { p0: (selectedLabel) ?? '' })} placement="top">
         {trigger}
       </Tooltip>
     </Popover>

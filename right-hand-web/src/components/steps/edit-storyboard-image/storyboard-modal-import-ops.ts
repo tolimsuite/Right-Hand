@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import {
 buildModalTaskOverlayKey,
@@ -62,13 +63,13 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
 
       const storyboardId = ctx.currentStoryboardId()
       if (!storyboardId) {
-        message.warning('分镜信息异常，请刷新后重试')
+        message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.e4caf04a'))
         return
       }
 
       const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
       if (!saveCtx) {
-        message.warning('缺少项目信息，请从「我的作品」打开作品后再操作')
+        message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.7465eb32'))
         return
       }
 
@@ -77,7 +78,7 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
       ctx.uploadingLocalImageAtKey.set(
         buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, imgIdx, 'local-upload'))
       )
-      const hideLoading = message.loading('正在上传图片...', 0)
+      const hideLoading = message.loading(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.3fa304a5'), 0)
       try {
         const url = await uploadImageToOssWithToast(file)
         if (!url) return
@@ -92,7 +93,7 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
 
         const recordId = Number(record?.id)
         if (!Number.isFinite(recordId) || recordId <= 0) {
-          throw new Error('上传落库失败：未返回记录ID')
+          throw new Error(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.353baf9c'))
         }
 
         ctx.pendingImage.current = null
@@ -101,10 +102,10 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
         await ctx.refreshSceneRecords(ctx.currentSceneIndex.get(), recordId, undefined, {
           force: true
         })
-        message.success('图片已上传，请点击「添加分镜图」设为主图')
+        message.success(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.6ae0d599'))
       } catch (err: unknown) {
         const ax = err as { msg?: string; message?: string }
-        message.error(ax?.msg || ax?.message || '分镜图上传失败，请重试')
+        message.error(ax?.msg || ax?.message || translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.aaeb748d'))
       } finally {
         hideLoading()
         if (
@@ -131,7 +132,7 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
   const handleAssetLibraryImport = (asset: any) => {
     const imageUrl = String(asset?.url || asset?.thumbnail || '').trim()
     if (!imageUrl) {
-      message.error('图片地址无效')
+      message.error(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.561c1817'))
       return
     }
     if (ctx.assetLibraryImportInFlight.current) return
@@ -145,17 +146,17 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
       ctx.uploadingLocalImageAtKey.set(
         buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, imgIdx, 'asset-import'))
       )
-      const hideLoading = message.loading('正在导入图片...', 0)
+      const hideLoading = message.loading(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.ef9b45b9'), 0)
       try {
         const storyboardId = ctx.currentStoryboardId()
         if (!storyboardId) {
-          message.warning('分镜信息异常，请刷新后重试')
+          message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.e4caf04a'))
           return
         }
 
         const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
         if (!saveCtx) {
-          message.warning('缺少项目信息，请从「我的作品」打开作品后再操作')
+          message.warning(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.7465eb32'))
           return
         }
 
@@ -168,7 +169,7 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
         if (existing) {
           ctx.pendingImage.current = null
           await ctx.refreshSceneRecords(sceneIdx, Number(existing.id), undefined, { force: true })
-          message.success('该图片已在生成记录中')
+          message.success(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.7849a85b'))
           return
         }
 
@@ -182,16 +183,16 @@ export function createStoryboardModalImportOps(ctx: EditStoryboardImageModalCtx)
 
         const recordId = Number(record?.id)
         if (!Number.isFinite(recordId) || recordId <= 0) {
-          throw new Error('导入落库失败：未返回记录ID')
+          throw new Error(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.71b4f075'))
         }
 
         ctx.pendingImage.current = null
         clearProjectStoryboardRecordCache(saveCtx)
         await ctx.refreshSceneRecords(sceneIdx, recordId, undefined, { force: true })
-        message.success('图片已导入，请点击「添加分镜图」设为主图')
+        message.success(translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.02288e4a'))
       } catch (err: unknown) {
         const ax = err as { msg?: string; message?: string }
-        message.error(ax?.msg || ax?.message || '资产库导入失败，请重试')
+        message.error(ax?.msg || ax?.message || translateGlobal('components.steps.edit.storyboard.image.storyboard.modal.import.ops.8beb92af'))
       } finally {
         hideLoading()
         ctx.assetLibraryImportInFlight.current = false

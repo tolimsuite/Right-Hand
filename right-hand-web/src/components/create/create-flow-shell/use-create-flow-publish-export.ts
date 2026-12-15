@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useTranslation } from '@/locales'
 import { message,Modal } from 'antd'
 import { useCallback,useEffect,useRef,useState } from 'react'
 import { downloadExportedFinalVideo } from '@/hooks/use-episode-video-export'
@@ -30,6 +31,7 @@ export interface CreateFlowPublishExportOptions {
 }
 
 export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptions) {
+  const translate = useTranslation()
   const currentFinalVideoUrl = useCreationStore((s) => s.currentFinalVideoUrl)
   const currentPendingVideoUrl = useCreationStore((s) => s.currentPendingVideoUrl)
   const currentExportStatus = useCreationStore((s) => s.currentExportStatus)
@@ -125,10 +127,10 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
     const confirmingStale = isFullVideoExportStale(exportState)
     return new Promise((resolve) => {
       Modal.confirm({
-        title: '提示',
-        content: '您确定将发布的新版内容会替换旧版内容吗？',
-        okText: '确定',
-        cancelText: '取消',
+        title: translate('components.create.create.flow.shell.use.create.flow.publish.export.480da088'),
+        content: translate('components.create.create.flow.shell.use.create.flow.publish.export.a85cf5a8'),
+        okText: translate('components.create.create.flow.shell.use.create.flow.publish.export.276b46df'),
+        cancelText: translate('components.create.create.flow.shell.use.create.flow.publish.export.000894d0'),
         centered: true,
         onOk: () => {
           if (confirmingStale) {
@@ -143,7 +145,7 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
       })
     })
 
-  }, [])
+  }, [translate])
 
   const previewExportBusy =
     previewExportBusyState.exporting ||
@@ -191,14 +193,14 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
     const hasEditor = Number.isFinite(editorId) && editorId > 0
     const hasProject = Number.isFinite(projectId) && projectId > 0
     if (!hasEditor && !hasProject) {
-      message.warning('暂无可保存的成片')
+      message.warning(translate('components.create.create.flow.shell.use.create.flow.publish.export.796fe8c2'))
       return
     }
     saveExportedLocalLoadingRef.current = true
     setSaveExportedLocalLoading(true)
     const messageKey = 'export'
     try {
-      message.loading({ content: '正在下载中...', key: messageKey, duration: 0 })
+      message.loading({ content: translate('components.create.create.flow.shell.use.create.flow.publish.export.409729c4'), key: messageKey, duration: 0 })
       await downloadExportedFinalVideo({
         episodeEditorId: hasEditor ? editorId : null,
         projectId: hasProject ? projectId : null,
@@ -206,17 +208,17 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
       })
       if (String(useCreationStore.getState().currentPendingVideoUrl || '').trim()) {
         message.warning({
-          content: '下载成功；新片需重新提交审核（线上仍展示旧版）',
+          content: translate('components.create.create.flow.shell.use.create.flow.publish.export.1cf372ce'),
           key: messageKey,
           duration: 4
         })
       } else {
-        message.success({ content: '下载成功', key: messageKey, duration: 2 })
+        message.success({ content: translate('components.create.create.flow.shell.use.create.flow.publish.export.643737d9'), key: messageKey, duration: 2 })
       }
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
       message.error({
-        content: err?.msg || err?.message || '成片下载失败',
+        content: err?.msg || err?.message || translate('components.create.create.flow.shell.use.create.flow.publish.export.2da7c8a3'),
         key: messageKey,
         duration: 4
       })
@@ -224,13 +226,13 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
       saveExportedLocalLoadingRef.current = false
       setSaveExportedLocalLoading(false)
     }
-  }, [])
+  }, [translate])
 
   const onExportFullVideo = useCallback(async () => {
     setExportMenuOpen(false)
     const bridge = previewExportBridgeRef.current
     if (!bridge) {
-      message.warning('预览页尚未就绪，请稍后再试')
+      message.warning(translate('components.create.create.flow.shell.use.create.flow.publish.export.dee05326'))
       return
     }
     const result = await bridge.exportFullVideo()
@@ -242,17 +244,17 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
         ? editorId
         : useCreationStore.getState().currentEpisodeEditorId
     await saveExportedVideoToLocal()
-  }, [saveExportedVideoToLocal])
+  }, [saveExportedVideoToLocal, translate])
 
   const onExportSegments = useCallback(async () => {
     setExportMenuOpen(false)
     const bridge = previewExportBridgeRef.current
     if (!bridge) {
-      message.warning('预览页尚未就绪，请稍后再试')
+      message.warning(translate('components.create.create.flow.shell.use.create.flow.publish.export.dee05326'))
       return
     }
     await bridge.exportSegments()
-  }, [])
+  }, [translate])
 
   const handlePreviewExportSuccess = useCallback(
     (_videoUrl: string) => {
@@ -270,7 +272,7 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
     const s = useCreationStore.getState()
     const projectId = Number(s.currentProjectId ?? optionsRef.current.getActiveProjectId())
     if (!Number.isFinite(projectId) || projectId <= 0) {
-      message.warning('缺少项目信息，无法发布')
+      message.warning(translate('components.create.create.flow.shell.use.create.flow.publish.export.a09edda9'))
       return
     }
     const blockReason = resolvePublishToCasePlazaBlockReason(getFullVideoExportState())
@@ -280,7 +282,7 @@ export function useCreateFlowPublishExport(options: CreateFlowPublishExportOptio
     }
     publishCasePlazaModalOpenRef.current = true
     setPublishCasePlazaModalOpen(true)
-  }, [])
+  }, [translate])
 
   const setPublishModalOpen = useCallback((open: boolean) => {
     publishCasePlazaModalOpenRef.current = open

@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n, useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { AppstoreOutlined, CloseOutlined } from '@ant-design/icons'
 import { message } from 'antd'
@@ -18,11 +19,7 @@ import { canvasGenerationCapability } from "@/utils/studio/canvas-generation-mod
 import { getComposerPopupContainer as getStudioComposerPopupContainer } from "@/utils/studio/composer-popup-container"
 import {
   compatibleCanvasRuntimeMembers,
-  studioRuntimeMemberTypeCopy,
-  studioRuntimeNodeKindLabel,
   studioRuntimeOutputKind,
-  studioRuntimeRunLabel,
-  studioRuntimeStatusCopy,
   type StudioRuntimeWorkspaceView
 } from '@/utils/studio/runtime-workspace'
 import { StudioComposerChip } from './studio-composer-chip'
@@ -32,14 +29,56 @@ import { useStudioSkillWorkspace } from '@/components/studio/skills/studio-skill
 
 const FINAL = new Set(['SUCCEEDED', 'FAILED', 'CANCELED'])
 
-function runError(run: CanvasRuntimeRun): string {
+type Translate = ReturnType<typeof useTranslation>
+
+const RUNTIME_NODE_KIND_LABEL_KEYS: Partial<Record<StudioCanvasNode['data']['kind'], string>> = {
+  text: 'components.studio.composer.studio.runtime.panel.8bf3cf59',
+  image: 'components.studio.composer.studio.runtime.panel.8fbee908',
+  video: 'components.studio.composer.studio.runtime.panel.65b3e815'
+}
+
+const RUNTIME_STATUS_LABEL_KEYS: Record<string, string> = {
+  CREATED: 'components.studio.composer.studio.runtime.panel.56e8794f',
+  RUNNING: 'components.studio.composer.studio.runtime.panel.c2f177c4',
+  WAITING_INPUT: 'components.studio.composer.studio.runtime.panel.e1c59eaa',
+  SUCCEEDED: 'components.studio.composer.studio.runtime.panel.5e7b376a',
+  FAILED: 'components.studio.composer.studio.runtime.panel.eb208cd0',
+  CANCELED: 'components.studio.composer.studio.runtime.panel.212e800b'
+}
+
+function runtimeNodeKindLabel(kind: StudioCanvasNode['data']['kind'], translate: Translate): string {
+  const key = RUNTIME_NODE_KIND_LABEL_KEYS[kind]
+  return key ? translate(key) : translate('components.studio.composer.studio.runtime.panel.41c2c9c0')
+}
+
+function runtimeStatusCopy(status: string, translate: Translate): string {
+  const key = RUNTIME_STATUS_LABEL_KEYS[status]
+  return key ? translate(key) : status
+}
+
+function runtimeMemberTypeCopy(type: string, translate: Translate): string {
+  if (type === 'SKILL') return translate('common.term.skill')
+  if (type === 'AGENT') return translate('components.studio.composer.studio.runtime.panel.aee8663e')
+  return type
+}
+
+function runtimeRunLabel(run: CanvasRuntimeRun, translate: Translate): string {
+  const title = run.memberCode || runtimeMemberTypeCopy(run.memberType ?? '', translate)
+    || translate('components.studio.composer.studio.runtime.panel.79630067')
+  const id = run.runId == null || String(run.runId).trim() === '' ? '' : String(run.runId)
+  return [title, runtimeStatusCopy(run.status, translate), id].filter(Boolean).join(' · ')
+}
+
+function runError(run: CanvasRuntimeRun, translate: Translate): string {
   const details = run.errorDetails
-  return [run.errorMessage, details?.reason, details?.field ? `字段：${details.field}` : '',
-    details?.allowedValues?.length ? `可选值：${details.allowedValues.join('、')}` : '']
-    .filter(Boolean).join('；') || '运行失败'
+  return [run.errorMessage, details?.reason, details?.field ? translate('components.studio.composer.studio.runtime.panel.f5b640b8', { p0: details.field }) : '',
+    details?.allowedValues?.length ? translate('components.studio.composer.studio.runtime.panel.073ceb70', { p0: details.allowedValues.join(translate('common.list.separator')) }) : '']
+    .filter(Boolean).join(translate('common.sentence.separator')) || translate('components.studio.composer.studio.runtime.panel.9f3e7d33')
 }
 
 export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; runtime: CanvasProjectWorkspaceRuntime }) {
+  const i18n = useI18n()
+  const translate = useTranslation()
   const skillWorkspace = useStudioSkillWorkspace()
   const workspaceId = String(runtime.project?.workspace.workspaceId || '')
   const [open, setOpen] = useState(false)
@@ -107,20 +146,20 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
             ...(model.capability?.defaultAspectRatio ? { aspectRatio: model.capability.defaultAspectRatio } : {}) } }
   const billing = useCanvasBillingQuote(billingRequest)
   const quotedCredits = studioCanvasQuoteCredits(billing.quote)
-  const quoteError = billing.error || (billing.quote?.matched === false ? '当前参数没有可用计费规则' : '')
-  const nodeLabel = studioRuntimeNodeKindLabel(node.data.kind)
+  const quoteError = billing.error || (billing.quote?.matched === false ? translate('components.studio.composer.studio.runtime.panel.33e56812') : '')
+  const nodeLabel = runtimeNodeKindLabel(node.data.kind, translate)
   const invokeDisabled = loading || !runtime.canEdit || !member || !model || runtime.isNodeBusy(node.id)
     || quotedCredits == null
   const invokeReason = loading
-    ? '正在提交运行'
+    ? translate('components.studio.composer.studio.runtime.panel.fe504bc6')
     : !runtime.canEdit
-      ? '当前账号只有查看权限'
+      ? translate('components.studio.composer.studio.runtime.panel.1ec4b019')
       : runtime.isNodeBusy(node.id)
-        ? '该节点正在生成中'
+        ? translate('components.studio.composer.studio.runtime.panel.0111368f')
         : !member
-          ? '请选择一个能力'
+          ? translate('components.studio.composer.studio.runtime.panel.f835b05c')
           : !model
-            ? '当前能力没有可用模型'
+            ? translate('components.studio.composer.studio.runtime.panel.1664c5ff')
             : ''
 
   useEffect(() => {
@@ -130,9 +169,9 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
       if (!active) return
       setGroups(result.data)
       if (!groupCode && result.data.length) setGroupCode(result.data[0].groupCode)
-    }).catch((error) => message.error(canvasErrorMessage(error, '能力目录加载失败')))
+    }).catch((error) => message.error(canvasErrorMessage(error, translate('components.studio.composer.studio.runtime.panel.12f570da'))))
     return () => { active = false }
-  }, [open, groupCode])
+  }, [open, groupCode, translate])
 
   useEffect(() => {
     if (!open || !groupCode) return
@@ -142,21 +181,21 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
       const compatible = compatibleCanvasRuntimeMembers(result.data, expectedKind)
       setMembers(compatible)
       setMemberCode((current) => compatible.some((item) => item.memberCode === current) ? current : compatible[0]?.memberCode || '')
-    }).catch((error) => message.error(canvasErrorMessage(error, '能力成员加载失败')))
+    }).catch((error) => message.error(canvasErrorMessage(error, translate('components.studio.composer.studio.runtime.panel.eb027e99'))))
     void canvasRuntimeModels({ groupCode, pageSize: 100 }).then((result) => {
       if (active) setGroupModelCount(result.total)
     }).catch(() => { if (active) setGroupModelCount(null) })
     return () => { active = false }
-  }, [open, groupCode, expectedKind])
+  }, [open, groupCode, expectedKind, translate])
 
   useEffect(() => {
     if (!open || !workspaceId) return
     let active = true
     void canvasRuntimeRunHistory({ workspaceId, nodeObjectId: node.id, pageSize: 20 })
       .then((result) => { if (active) setHistory(result.items) })
-      .catch((error) => { if (active) message.error(canvasErrorMessage(error, '运行历史加载失败')) })
+      .catch((error) => { if (active) message.error(canvasErrorMessage(error, translate('components.studio.composer.studio.runtime.panel.8b0b9378'))) })
     return () => { active = false }
-  }, [open, node.id, workspaceId, setHistory])
+  }, [open, node.id, workspaceId, setHistory, translate])
 
   useEffect(() => {
     if (!open || !workspaceId || !selectedRunId || !selectedRunStatus || FINAL.has(selectedRunStatus)) return
@@ -181,7 +220,7 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
           } catch (error) {
             if (active && !errorShown) {
               errorShown = true
-              message.error(canvasErrorMessage(error, '运行状态加载失败'))
+              message.error(canvasErrorMessage(error, translate('components.studio.composer.studio.runtime.panel.c653a604')))
             }
           }
         } while (active && trailing)
@@ -191,15 +230,15 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
     const unsubscribe = observeRun(selectedRunId, node.id, refresh)
     refresh()
     return () => { active = false; unsubscribe() }
-  }, [open, workspaceId, selectedRunId, selectedRunStatus, node.id, observeRun, setRun])
+  }, [open, workspaceId, selectedRunId, selectedRunStatus, node.id, observeRun, setRun, translate])
 
   const invoke = async () => {
     if (invokingRef.current || !member || !model) return
     invokingRef.current = true
     setLoading(true)
     try {
-      if (quotedCredits == null) throw new Error('请等待服务端报价后再运行')
-      if (!projection?.capabilityCode) throw new Error('该模型未返回可提交的能力编码，请刷新模型目录')
+      if (quotedCredits == null) throw new Error(translate('components.studio.composer.studio.runtime.panel.fc88a364'))
+      if (!projection?.capabilityCode) throw new Error(translate('components.studio.composer.studio.runtime.panel.82222ef9'))
       const result = await runtime.invokeMember(node.id, {
         memberType: member.memberType,
         memberCode: member.memberCode,
@@ -215,9 +254,9 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
       })
       setRun(result)
       prependHistory(result)
-      if (result.status === 'FAILED') message.error(runError(result))
+      if (result.status === 'FAILED') message.error(runError(result, translate))
     } catch (error) {
-      message.error(canvasErrorMessage(error, '能力运行失败'))
+      message.error(canvasErrorMessage(error, translate('components.studio.composer.studio.runtime.panel.6a534644')))
     } finally {
       invokingRef.current = false
       setLoading(false)
@@ -225,20 +264,20 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
   }
 
   const workspace = (
-    <div className="studio-runtime-workspace" role="dialog" aria-label="画布能力工作台" aria-busy={loading}>
+    <div className="studio-runtime-workspace" role="dialog" aria-label={translate('components.studio.composer.studio.runtime.panel.cc394141')} aria-busy={loading}>
       <header className="studio-runtime-workspace__header">
-        <div className="studio-runtime-workspace__tabs" role="tablist" aria-label="能力工作台视图">
-          <button type="button" role="tab" aria-label="打开能力运行" aria-selected={view === 'run'} className={view === 'run' ? 'is-active' : ''} onClick={() => setView('run')}>能力运行</button>
-          <button type="button" role="tab" aria-label="打开我的定义" aria-selected={view === 'library'} className={view === 'library' ? 'is-active' : ''} onClick={() => { if (skillWorkspace) { setOpen(false); skillWorkspace.openManager() } else setView('library') }}>我的定义</button>
+        <div className="studio-runtime-workspace__tabs" role="tablist" aria-label={translate('components.studio.composer.studio.runtime.panel.3da18b30')}>
+          <button type="button" role="tab" aria-label={translate('components.studio.composer.studio.runtime.panel.e7f21a8d')} aria-selected={view === 'run'} className={view === 'run' ? 'is-active' : ''} onClick={() => setView('run')}>{translate('components.studio.composer.studio.runtime.panel.121814bc')}</button>
+          <button type="button" role="tab" aria-label={translate('components.studio.composer.studio.runtime.panel.644b4dcd')} aria-selected={view === 'library'} className={view === 'library' ? 'is-active' : ''} onClick={() => { if (skillWorkspace) { setOpen(false); skillWorkspace.openManager() } else setView('library') }}>{translate('components.studio.composer.studio.runtime.panel.52d9e723')}</button>
         </div>
-        <p className="studio-runtime-workspace__binding">绑定 {nodeLabel}</p>
-        <button type="button" className="studio-runtime-workspace__close" aria-label="关闭能力工作台" onClick={() => setOpen(false)}>
+        <p className="studio-runtime-workspace__binding">{translate('components.studio.composer.studio.runtime.panel.3c56ec5e', { p0: (nodeLabel) ?? '' })}</p>
+        <button type="button" className="studio-runtime-workspace__close" aria-label={translate('components.studio.composer.studio.runtime.panel.1a20a6ba')} onClick={() => setOpen(false)}>
           <CloseOutlined />
         </button>
       </header>
       {view === 'library' && !skillWorkspace ? <StudioCreatorPanel /> : (
         <div className="studio-runtime-workspace__body">
-          <aside className="studio-runtime-workspace__rail" aria-label="能力分组">
+          <aside className="studio-runtime-workspace__rail" aria-label={translate('components.studio.composer.studio.runtime.panel.82864002')}>
             {groups.length ? groups.map((item) => (
               <button
                 key={item.groupCode}
@@ -249,12 +288,12 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
                 <strong>{item.name}</strong>
                 {item.description ? <small>{item.description}</small> : null}
               </button>
-            )) : <p className="studio-runtime-workspace__empty">暂无能力分组</p>}
+            )) : <p className="studio-runtime-workspace__empty">{translate('components.studio.composer.studio.runtime.panel.65a5460d')}</p>}
           </aside>
-          <section className="studio-runtime-workspace__catalog" aria-label="Agent / Skill">
+          <section className="studio-runtime-workspace__catalog" aria-label={translate('common.term.agent_skill')}>
             <header>
-              <strong>选择能力</strong>
-              <span>只显示能写入{nodeLabel}的成员</span>
+              <strong>{translate('components.studio.composer.studio.runtime.panel.e966cbf6')}</strong>
+              <span>{translate('components.studio.composer.studio.runtime.panel.2fb7d828', { p0: (nodeLabel) ?? '' })}</span>
             </header>
             <div className="studio-runtime-workspace__cards">
               {members.length ? members.map((item) => (
@@ -264,19 +303,19 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
                   className={`studio-runtime-workspace__card${memberCode === item.memberCode ? ' is-active' : ''}`}
                   onClick={() => { setMemberCode(item.memberCode); setRun(null) }}
                 >
-                  <span className="studio-runtime-workspace__card-kicker">{studioRuntimeMemberTypeCopy(item.memberType)}</span>
+                  <span className="studio-runtime-workspace__card-kicker">{runtimeMemberTypeCopy(item.memberType, translate)}</span>
                   <strong>{item.name}</strong>
                   <small>{item.description || item.memberCode}</small>
                 </button>
-              )) : <p className="studio-runtime-workspace__empty">该分组没有匹配当前节点的能力</p>}
+              )) : <p className="studio-runtime-workspace__empty">{translate('components.studio.composer.studio.runtime.panel.ffab65ad')}</p>}
             </div>
           </section>
-          <section className="studio-runtime-workspace__bench" aria-label="运行台">
+          <section className="studio-runtime-workspace__bench" aria-label={translate('components.studio.composer.studio.runtime.panel.56bbc7b6')}>
             <header>
-              <strong>{member?.name || '运行台'}</strong>
-              {groupModelCount !== null ? <span>本组 {groupModelCount} 个模型，当前能力只显示允许的型号</span> : <span>结果会写入当前节点历史</span>}
+              <strong>{member?.name || translate('components.studio.composer.studio.runtime.panel.56bbc7b6')}</strong>
+              {groupModelCount !== null ? <span>{translate('components.studio.composer.studio.runtime.panel.e5d246c5', { p0: (groupModelCount) ?? '' })}</span> : <span>{translate('components.studio.composer.studio.runtime.panel.18a5ec8c')}</span>}
             </header>
-            <div className="studio-runtime-workspace__models" role="list" aria-label="模型">
+            <div className="studio-runtime-workspace__models" role="list" aria-label={translate('components.studio.composer.studio.runtime.panel.17775bee')}>
               {(member?.models || []).map((item) => (
                 <button
                   key={item.modelCode}
@@ -286,21 +325,29 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
                   onClick={() => setModelSelection({ memberCode, modelCode: item.modelCode })}
                 >{item.modelName || item.modelCode}</button>
               ))}
-              {!member?.models.length ? <p className="studio-runtime-workspace__empty">请先选择能力</p> : null}
+              {!member?.models.length ? <p className="studio-runtime-workspace__empty">{translate('components.studio.composer.studio.runtime.panel.1b1a4572')}</p> : null}
             </div>
             <label className="studio-runtime-workspace__prompt">
-              输入内容
-              <textarea
+              {translate('components.studio.composer.studio.runtime.panel.58538800')}<textarea
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
                 rows={5}
                 maxLength={100000}
-                placeholder="输入本次运行的要求"
+                placeholder={translate('components.studio.composer.studio.runtime.panel.5d933f1c')}
               />
             </label>
             {member && model ? <p className="studio-runtime-workspace__quote" role="status">
               {quotedCredits != null && !quoteError
-                ? `${member.memberType === 'AGENT' ? '当前模型单次调用预估' : '本次模型调用预估'}：${billing.quote?.isFree ? '免费' : `${quotedCredits} 积分`}${member.memberType === 'AGENT' ? '；多步骤运行可能产生额外费用' : ''}` : '\u00a0'}
+                ? billing.quote?.isFree
+                  ? translate(member.memberType === 'AGENT'
+                    ? 'components.studio.composer.studio.runtime.panel.ecd04537'
+                    : 'components.studio.composer.studio.runtime.panel.106f6d90')
+                  : translate(member.memberType === 'AGENT'
+                    ? 'components.studio.composer.studio.runtime.panel.5e1b1520'
+                    : 'components.studio.composer.studio.runtime.panel.286a6668', {
+                    p0: i18n.formatNumber(quotedCredits)
+                  })
+                : '\u00a0'}
             </p> : null}
             <button
               type="button"
@@ -308,43 +355,43 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
               disabled={invokeDisabled}
               title={invokeReason || undefined}
               onClick={() => void invoke()}
-            >运行能力</button>
+            >{translate('components.studio.composer.studio.runtime.panel.e611b901')}</button>
             {run ? (
               <section className="studio-runtime-workspace__result" aria-live="polite">
                 <div className="studio-runtime-workspace__result-head">
-                  <strong>运行结果</strong>
-                  <span className={`studio-runtime-workspace__status is-${run.status.toLowerCase()}`}>{studioRuntimeStatusCopy(run.status)}</span>
+                  <strong>{translate('components.studio.composer.studio.runtime.panel.28102bf9')}</strong>
+                  <span className={`studio-runtime-workspace__status is-${run.status.toLowerCase()}`}>{runtimeStatusCopy(run.status, translate)}</span>
                 </div>
-                {run.status === 'FAILED' ? <p className="studio-runtime-workspace__error" role="alert">{runError(run)}</p> : null}
+                {run.status === 'FAILED' ? <p className="studio-runtime-workspace__error" role="alert">{runError(run, translate)}</p> : null}
                 {run.resultPreview?.textContent ? <pre>{run.resultPreview.textContent}</pre> : null}
-                {run.resultPreview?.resultUrl ? <a href={run.resultPreview.resultUrl} target="_blank" rel="noreferrer">查看结果</a> : null}
+                {run.resultPreview?.resultUrl ? <a href={run.resultPreview.resultUrl} target="_blank" rel="noreferrer">{translate('components.studio.composer.studio.runtime.panel.9412c923')}</a> : null}
                 {run.status === 'SUCCEEDED' && expectedKind === 'TEXT' ? (
                   <div className="studio-runtime-workspace__actions">
-                    <button type="button" onClick={() => void runtime.adoptRun(node.id, String(run.runId), 'REPLACE').then(() => message.success('已替换节点正文')).catch((error) => message.error(canvasErrorMessage(error, '采纳失败')))}>替换正文</button>
-                    <button type="button" onClick={() => void runtime.adoptRun(node.id, String(run.runId), 'APPEND').then(() => message.success('已追加到节点正文')).catch((error) => message.error(canvasErrorMessage(error, '采纳失败')))}>追加正文</button>
-                    <button type="button" onClick={() => void runtime.adoptRun(node.id, String(run.runId), 'CREATE_NODE').then(() => message.success('已创建文本节点')).catch((error) => message.error(canvasErrorMessage(error, '采纳失败')))}>新建文本节点</button>
+                    <button type="button" onClick={() => void runtime.adoptRun(node.id, String(run.runId), 'REPLACE').then(() => message.success(translate('components.studio.composer.studio.runtime.panel.5de7385f'))).catch((error) => message.error(canvasErrorMessage(error, translate('components.studio.composer.studio.runtime.panel.89fbcd64'))))}>{translate('components.studio.composer.studio.runtime.panel.7cfab174')}</button>
+                    <button type="button" onClick={() => void runtime.adoptRun(node.id, String(run.runId), 'APPEND').then(() => message.success(translate('components.studio.composer.studio.runtime.panel.851219ed'))).catch((error) => message.error(canvasErrorMessage(error, translate('components.studio.composer.studio.runtime.panel.89fbcd64'))))}>{translate('components.studio.composer.studio.runtime.panel.6e429416')}</button>
+                    <button type="button" onClick={() => void runtime.adoptRun(node.id, String(run.runId), 'CREATE_NODE').then(() => message.success(translate('components.studio.composer.studio.runtime.panel.47313d42'))).catch((error) => message.error(canvasErrorMessage(error, translate('components.studio.composer.studio.runtime.panel.89fbcd64'))))}>{translate('components.studio.composer.studio.runtime.panel.afc192b6')}</button>
                   </div>
                 ) : null}
                 {run.status === 'WAITING_INPUT' ? (
                   <div className="studio-runtime-workspace__reply">
-                    <input value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder="回复运行中的问题" aria-label="回复内容" />
-                    <button type="button" className="studio-runtime-workspace__primary" disabled={!answer.trim()} onClick={() => void canvasRuntimeRespond(run.runId, answer, canvasOperationId('runtime_answer')).then((next) => { setRun(next); setAnswer('') }).catch((error) => message.error(canvasErrorMessage(error, '回复失败')))}>回复</button>
+                    <input value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder={translate('components.studio.composer.studio.runtime.panel.ecd71c0e')} aria-label={translate('components.studio.composer.studio.runtime.panel.1c49bd36')} />
+                    <button type="button" className="studio-runtime-workspace__primary" disabled={!answer.trim()} onClick={() => void canvasRuntimeRespond(run.runId, answer, canvasOperationId('runtime_answer')).then((next) => { setRun(next); setAnswer('') }).catch((error) => message.error(canvasErrorMessage(error, translate('components.studio.composer.studio.runtime.panel.b1fc302a'))))}>{translate('components.studio.composer.studio.runtime.panel.3c1d6ce7')}</button>
                   </div>
                 ) : null}
                 {!FINAL.has(run.status) ? (
-                  <button type="button" className="studio-runtime-workspace__danger" onClick={() => void canvasRuntimeCancel(run.runId).then(setRun).catch((error) => message.error(canvasErrorMessage(error, '取消失败')))}>取消运行</button>
+                  <button type="button" className="studio-runtime-workspace__danger" onClick={() => void canvasRuntimeCancel(run.runId).then(setRun).catch((error) => message.error(canvasErrorMessage(error, translate('components.studio.composer.studio.runtime.panel.c7bb17b6'))))}>{translate('components.studio.composer.studio.runtime.panel.50d5cb72')}</button>
                 ) : null}
               </section>
             ) : null}
             {history.length ? (
               <section className="studio-runtime-workspace__history">
-                <strong>最近运行</strong>
+                <strong>{translate('components.studio.composer.studio.runtime.panel.a27abde4')}</strong>
                 {history.map((item) => (
                   <button
                     key={String(item.runId)}
                     type="button"
-                    onClick={() => void canvasRuntimeRunDetail(item.runId).then(setRun).catch((error) => message.error(canvasErrorMessage(error, '读取运行失败')))}
-                  >{studioRuntimeRunLabel(item)}</button>
+                    onClick={() => void canvasRuntimeRunDetail(item.runId).then(setRun).catch((error) => message.error(canvasErrorMessage(error, translate('components.studio.composer.studio.runtime.panel.b2e35408'))))}
+                  >{runtimeRunLabel(item, translate)}</button>
                 ))}
               </section>
             ) : null}
@@ -372,7 +419,7 @@ export function StudioRuntimePanel({ node, runtime }: { node: StudioCanvasNode; 
       styles={{ container: { padding: 0, background: 'transparent' }, content: { padding: 0 } }}
       content={workspace}
     >
-      <StudioComposerChip icon={<AppstoreOutlined />} label="能力" arrow active={open} />
+      <StudioComposerChip icon={<AppstoreOutlined />} label={translate('components.studio.composer.studio.runtime.panel.e7f38898')} arrow active={open} />
     </StudioCanvasPopover>
   )
 }

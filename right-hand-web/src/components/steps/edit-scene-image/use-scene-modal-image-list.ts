@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import {
 userAssetRpsFormImageList
 } from '@/utils/business-api'
@@ -69,7 +70,7 @@ export function mapFormImageRowToLocalImage(row: any, formIdFallback: number, or
     id,
     url,
     thumbnail: url,
-    title: String(row?.name || '').trim() || `形态图${orderIndex + 1}`,
+    title: String(row?.name || '').trim() || translateGlobal('components.steps.edit.scene.image.use.scene.modal.image.list.10a20fe6', { p0: (orderIndex + 1) }),
     source: 'server',
     importDate: String(row?.updateTime || row?.createTime || '') || '',
     angles: [],
@@ -84,6 +85,7 @@ export function mapFormImageRowToLocalImage(row: any, formIdFallback: number, or
 }
 
 export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalImageListApi {
+  const translate = useTranslation()
   const { buildVisibleImagesForParent, emitSceneTabUpdate, reserveSetRpsForm, reserveUnsetRpsForm, resolveImageIdFromFormImageList, syncImageToRpsApi, syncLocalSceneImagesFromSceneIndex } = createSceneModalImagePersistenceOps(ctx)
   function normalizeMainImageFlags(images: any[], focusImageId?: number | null) {
     if (!isSinglePrimaryImageEditor(ctx.props())) return images
@@ -112,7 +114,7 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
           id: img.id,
           url: img.url,
           thumbnail: img.thumbnail || img.url,
-          title: img.title || img.name || `场景图${i + 1}`,
+          title: img.title || img.name || translate('components.steps.edit.scene.image.use.scene.modal.image.list.697a70dd', { p0: (i + 1) }),
           source: img.source,
           importDate: img.importDate
         }))
@@ -153,7 +155,7 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
   const cancelAddDisabledTooltip = () => {
     if (!isCurrentImageCancelAddVisible()) return ''
     if (currentSceneMainImageCount() <= 1) {
-      return '当前只有一张主图，不可取消'
+      return translate('components.steps.edit.scene.image.use.scene.modal.image.list.1c05620f')
     }
     return ''
   }
@@ -366,7 +368,7 @@ export function useSceneModalImageList(ctx: EditSceneImageModalCtx): SceneModalI
           : `card-${Date.now()}`,
       url,
       thumbnail: url,
-      title: payload.title || '角色设定卡',
+      title: payload.title || translate('components.steps.edit.scene.image.use.scene.modal.image.list.255b6f67'),
       source: 'server',
       importDate: new Date().toISOString(),
       angles: [],

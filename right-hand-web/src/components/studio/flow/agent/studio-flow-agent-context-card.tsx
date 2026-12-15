@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { CloseOutlined, ThunderboltOutlined } from '@ant-design/icons'
 import { STUDIO_NODE_META } from '@/utils/studio/catalog'
 import type { CanvasNode as StudioCanvasNode } from "@/types"
@@ -24,12 +25,13 @@ export function StudioFlowAgentContextCard({
   onFocus: (nodeId: string) => void
   onRunBatch?: () => void
 }) {
+  const translate = useTranslation()
   if (!nodes.length) return null
 
   const batchIntent = batchSelection?.ok ? batchSelection.intent : null
 
   return (
-    <div className="studio-conversation-context" aria-label="对话引用节点">
+    <div className="studio-conversation-context" aria-label={translate('components.studio.flow.agent.studio.flow.agent.context.card.64d94859')}>
       <div className="studio-conversation-context__chips">
         {nodes.map((node) => (
           <span key={node.id} className="studio-conversation-context__chip">
@@ -42,12 +44,12 @@ export function StudioFlowAgentContextCard({
               <i className="studio-conversation-context__thumb studio-conversation-context__thumb--empty" />
             )}
             <button type="button" onClick={() => onFocus(node.id)}>
-              {STUDIO_NODE_META[node.data.kind].label} · {node.data.title || '未命名节点'}
+              {STUDIO_NODE_META[node.data.kind].label} · {node.data.title || translate('components.studio.flow.agent.studio.flow.agent.context.card.be96c6a3')}
             </button>
             <button
               type="button"
               className="studio-conversation-context__remove"
-              aria-label={`移除${node.data.title || '节点'}`}
+              aria-label={translate('components.studio.flow.agent.studio.flow.agent.context.card.307d4e59', { p0: (node.data.title || translate('components.studio.flow.agent.studio.flow.agent.context.card.89061bf1')) ?? '' })}
               onClick={() => onRemove(node.id)}
             >
               <CloseOutlined />
@@ -67,8 +69,7 @@ export function StudioFlowAgentContextCard({
           onClick={onRunBatch}
         >
           <ThunderboltOutlined />
-          开始{STUDIO_FLOW_BATCH_INTENT_LABELS[batchSelection.intent]}
-        </button>
+          {translate('components.studio.flow.agent.studio.flow.agent.context.card.38d476be', { p0: (STUDIO_FLOW_BATCH_INTENT_LABELS[batchSelection.intent]) ?? '' })}</button>
       ) : null}
     </div>
   )

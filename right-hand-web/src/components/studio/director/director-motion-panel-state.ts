@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorPathClip, DirectorSceneData, DirectorViewportPrefs } from "@/types"
 import { insertDirectorCameraClip } from '@/utils/studio/director-path-clip-ops'
 import { createDirectorPresetClip, type DirectorCameraMovePreset } from '@/utils/studio/director-path-presets'
@@ -14,9 +15,9 @@ export function addDirectorPresetToScene(
   duration: number,
   start: number,
 ): DirectorSceneData {
-  if (isDirectorCameraLocked(scene, cameraId)) throw new Error('请先解锁机位')
+  if (isDirectorCameraLocked(scene, cameraId)) throw new Error(translateGlobal('components.studio.director.director.motion.panel.state.338cbf00'))
   const camera = resolveDirectorCamera(scene, cameraId)
-  if (!camera) throw new Error('请先选中机位')
+  if (!camera) throw new Error(translateGlobal('components.studio.director.director.motion.panel.state.59a52c06'))
   const timeline = normalizeDirectorTimeline(scene.timeline)
   const clip = createDirectorPresetClip({ cameraId, camera, preset, duration, start })
   const pathClips = insertDirectorCameraClip(timeline.pathClips ?? [], clip, mode)
@@ -36,8 +37,8 @@ export function startDirectorCameraPathDrawing(
   cameraId: string,
   mode: DirectorPathDrawMode,
 ): DirectorSceneData {
-  if (!resolveDirectorCamera(scene, cameraId)) throw new Error('请先选中机位')
-  if (isDirectorCameraLocked(scene, cameraId)) throw new Error('请先解锁后再绘制轨道')
+  if (!resolveDirectorCamera(scene, cameraId)) throw new Error(translateGlobal('components.studio.director.director.motion.panel.state.59a52c06'))
+  if (isDirectorCameraLocked(scene, cameraId)) throw new Error(translateGlobal('components.studio.director.director.motion.panel.state.87ba3ce8'))
   return {
     ...scene,
     viewMode: 'director',
@@ -47,7 +48,7 @@ export function startDirectorCameraPathDrawing(
 
 export function updateDirectorCameraClip(scene: DirectorSceneData, clip: DirectorPathClip): DirectorSceneData {
   const timeline = normalizeDirectorTimeline(scene.timeline)
-  if (isDirectorCameraLocked(scene, clip.targetId)) throw new Error('请先解锁后再编辑轨道')
+  if (isDirectorCameraLocked(scene, clip.targetId)) throw new Error(translateGlobal('components.studio.director.director.motion.panel.state.9eeb258a'))
   return {
     ...scene,
     updatedAt: new Date().toISOString(),

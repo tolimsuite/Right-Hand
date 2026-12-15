@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { PREVIZ_HUMAN_HEIGHT_METERS } from "@/utils/previz/scene-units"
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -49,7 +50,7 @@ export class DirectorMannequinRuntimeCache {
   constructor(private readonly sourceLoader: DirectorMannequinSourceLoader = loadDirectorMannequinSource) {}
 
   async load(object: DirectorObject, selected: boolean): Promise<THREE.Group> {
-    if (this.disposed) throw new Error('人体模型加载器已释放')
+    if (this.disposed) throw new Error(translateGlobal('components.studio.director.director.mannequin.runtime.f5a569fa'))
     if (!this.source) {
       this.source = this.sourceLoader(DIRECTOR_MANNEQUIN_ASSET_URL)
       this.source.catch(() => {
@@ -57,7 +58,7 @@ export class DirectorMannequinRuntimeCache {
       })
     }
     const source = await this.source
-    if (this.disposed) throw new Error('人体模型加载器已释放')
+    if (this.disposed) throw new Error(translateGlobal('components.studio.director.director.mannequin.runtime.f5a569fa'))
     return createDirectorMannequinInstance(source, object, selected)
   }
 
@@ -219,7 +220,7 @@ async function loadDirectorMannequinSource(url: string): Promise<THREE.Object3D>
     const gltf = await new GLTFLoader().loadAsync(url)
     return gltf.scene
   } catch {
-    throw new Error('内置 UE 人体模型无法加载')
+    throw new Error(translateGlobal('components.studio.director.director.mannequin.runtime.c632f013'))
   }
 }
 

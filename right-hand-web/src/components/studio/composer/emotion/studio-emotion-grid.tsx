@@ -1,7 +1,8 @@
 'use client'
+import { useTranslation } from '@/locales'
 import { useRef, useState, type PointerEvent } from 'react'
 import { emotionDotVisual } from '@/utils/studio/emotion-grid-visual'
-import { emotionGridPoint, EMOTION_LABELS as STUDIO_EMOTION_LABELS } from "@/utils/studio/emotion-grid"
+import { emotionGridLabels, emotionGridPoint } from "@/utils/studio/emotion-grid"
 export function StudioEmotionGrid({
   affinity,
   arousal,
@@ -13,6 +14,8 @@ export function StudioEmotionGrid({
   onPreview: (point: { affinity: number; arousal: number } | null) => void
   onChange: (affinity: number, arousal: number) => void
 }) {
+  const translate = useTranslation()
+  const emotionLabels = emotionGridLabels()
   const pointer = useRef<number | null>(null)
   const [dragPoint, setDragPoint] = useState<{ affinity: number; arousal: number } | null>(null)
   const selected = emotionGridPoint(affinity, arousal)
@@ -36,14 +39,14 @@ export function StudioEmotionGrid({
 
   return (
     <div className="studio-emotion-grid-wrap">
-      <span className="studio-emotion-axis is-top">激动</span>
-      <span className="studio-emotion-axis is-bottom">平静</span>
-      <span className="studio-emotion-axis is-left">亲近</span>
-      <span className="studio-emotion-axis is-right">疏离</span>
+      <span className="studio-emotion-axis is-top">{translate('components.studio.composer.emotion.studio.emotion.grid.98131397')}</span>
+      <span className="studio-emotion-axis is-bottom">{translate('components.studio.composer.emotion.studio.emotion.grid.42f00e74')}</span>
+      <span className="studio-emotion-axis is-left">{translate('components.studio.composer.emotion.studio.emotion.grid.43cca62e')}</span>
+      <span className="studio-emotion-axis is-right">{translate('components.studio.composer.emotion.studio.emotion.grid.05941fc4')}</span>
       <div
         className={`studio-emotion-grid${dragPoint ? ' is-dragging' : ''}`}
         role="group"
-        aria-label="情绪坐标，方向键调整"
+        aria-label={translate('components.studio.composer.emotion.studio.emotion.grid.3c52542e')}
         onPointerDown={(e) => {
           if (e.button !== 0) return
           e.preventDefault()
@@ -78,7 +81,7 @@ export function StudioEmotionGrid({
             ?.focus()
         }}
       >
-        {STUDIO_EMOTION_LABELS.flatMap((row, y) =>
+        {emotionLabels.flatMap((row, y) =>
           row.map((label, x) => (
             <button
               type="button"

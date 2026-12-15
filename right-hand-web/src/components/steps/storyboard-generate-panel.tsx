@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useTranslation } from '@/locales'
 import { forwardRef, useImperativeHandle, useMemo, useRef, type CSSProperties } from 'react'
 import { Button, Input } from 'antd'
 import { BulbOutlined, CopyOutlined, DeleteOutlined } from '@ant-design/icons'
@@ -37,6 +38,7 @@ export const StoryboardGeneratePanel = forwardRef<
   StoryboardGeneratePanelHandle,
   StoryboardGeneratePanelProps
 >(function StoryboardGeneratePanel(rawProps, ref) {
+  const translate = useTranslation()
   const props: ResolvedStoryboardGeneratePanelProps = {
     ...rawProps,
     sceneFileName: rawProps.sceneFileName ?? '',
@@ -58,7 +60,7 @@ export const StoryboardGeneratePanel = forwardRef<
     referenceAudios: rawProps.referenceAudios ?? [],
     referenceVideos: rawProps.referenceVideos ?? [],
     imageToVideoReferenceImages: rawProps.imageToVideoReferenceImages ?? [],
-    referenceImportLabel: rawProps.referenceImportLabel ?? '导入参考图',
+    referenceImportLabel: rawProps.referenceImportLabel ?? translate('components.steps.storyboard.generate.panel.3a7b7e08'),
     promptMaxLength: rawProps.promptMaxLength ?? EDIT_ASSET_PROMPT_MAX_CHARS
   }
   const propsRef = useRef(props)
@@ -219,8 +221,7 @@ export const StoryboardGeneratePanel = forwardRef<
             disabled={props.savePromptLoading || props.generatePromptLoading}
             onClick={() => props.onSavePrompt?.()}
           >
-            保存提示词
-          </Button>
+            {translate('components.steps.storyboard.generate.panel.e8700223')}</Button>
         ) : null}
         <Button type="text" size="small" onClick={() => props.onCopyPrompt?.()}>
           <CopyOutlined />
@@ -237,12 +238,12 @@ export const StoryboardGeneratePanel = forwardRef<
       return (
         <>
           <div className="setting-field">
-            <div className="setting-title">镜头运动</div>
+            <div className="setting-title">{translate('components.steps.storyboard.generate.panel.978d39c4')}</div>
             <SettingSelectField
               modelValue={props.selectedCameraMovement ?? null}
               options={dictionary.cameraMovementOptions}
-              placeholder="请选择镜头运动"
-              panelTitle="选择镜头运动"
+              placeholder={translate('components.steps.storyboard.generate.panel.e816841e')}
+              panelTitle={translate('components.steps.storyboard.generate.panel.5fd6fb32')}
               open={props.activeVideoSettingKey === 'cameraMovement'}
               onOpenChange={(v: boolean) =>
                 props.onActiveVideoSettingKeyChange?.(v ? 'cameraMovement' : null)
@@ -252,7 +253,7 @@ export const StoryboardGeneratePanel = forwardRef<
             <div className="setting-textarea">
               <Input
                 value={props.cameraMovementDesc ?? ''}
-                placeholder="请输入镜头运动描述"
+                placeholder={translate('components.steps.storyboard.generate.panel.9b80c0cb')}
                 className="setting-input-with-actions"
                 onChange={(e) => props.onCameraMovementDescChange?.(e.target.value)}
                 suffix={
@@ -277,12 +278,12 @@ export const StoryboardGeneratePanel = forwardRef<
             </div>
           </div>
           <div className="setting-field">
-            <div className="setting-title">特殊拍摄手法</div>
+            <div className="setting-title">{translate('components.steps.storyboard.generate.panel.92c9b568')}</div>
             <SettingSelectField
               modelValue={props.selectedShootingTechnique ?? null}
               options={dictionary.shootingTechniqueOptions}
-              placeholder="请选择特殊拍摄手法"
-              panelTitle="选择特殊拍摄手法"
+              placeholder={translate('components.steps.storyboard.generate.panel.8d09e888')}
+              panelTitle={translate('components.steps.storyboard.generate.panel.f77e67b0')}
               open={props.activeVideoSettingKey === 'shootingTechnique'}
               onOpenChange={(v: boolean) =>
                 props.onActiveVideoSettingKeyChange?.(v ? 'shootingTechnique' : null)
@@ -296,12 +297,12 @@ export const StoryboardGeneratePanel = forwardRef<
     if (props.mode === 'imageToVideo') {
       return (
         <div className="setting-field">
-          <div className="setting-title">特殊拍摄手法</div>
+          <div className="setting-title">{translate('components.steps.storyboard.generate.panel.92c9b568')}</div>
           <SettingSelectField
             modelValue={props.selectedShootingTechnique ?? null}
             options={dictionary.shootingTechniqueOptions}
-            placeholder="请选择特殊拍摄手法"
-            panelTitle="选择特殊拍摄手法"
+            placeholder={translate('components.steps.storyboard.generate.panel.8d09e888')}
+            panelTitle={translate('components.steps.storyboard.generate.panel.f77e67b0')}
             open={props.activeVideoSettingKey === 'shootingTechnique'}
             onOpenChange={(v: boolean) =>
               props.onActiveVideoSettingKeyChange?.(v ? 'shootingTechnique' : null)
@@ -322,68 +323,68 @@ export const StoryboardGeneratePanel = forwardRef<
     }> = [
       {
         key: 'shotSize',
-        title: '景别',
+        title: translate('components.steps.storyboard.generate.panel.d56da378'),
         value: props.selectedShotSize,
         options: dictionary.shotSizeOptions,
-        placeholder: '请选择景别',
-        panelTitle: '选择景别',
+        placeholder: translate('components.steps.storyboard.generate.panel.87646b8d'),
+        panelTitle: translate('components.steps.storyboard.generate.panel.fb5e468f'),
         onChange: props.onSelectedShotSizeChange
       },
       {
         key: 'cameraAngle',
-        title: '拍摄角度',
+        title: translate('components.steps.storyboard.generate.panel.d8634fd3'),
         value: props.selectedCameraAngle,
         options: dictionary.cameraAngleOptions,
-        placeholder: '请选择拍摄角度',
-        panelTitle: '选择拍摄角度',
+        placeholder: translate('components.steps.storyboard.generate.panel.2b514581'),
+        panelTitle: translate('components.steps.storyboard.generate.panel.73b0025a'),
         onChange: props.onSelectedCameraAngleChange
       },
       {
         key: 'focalLength',
-        title: '镜头焦距',
+        title: translate('components.steps.storyboard.generate.panel.ebb2a33a'),
         value: props.selectedFocalLength,
         options: dictionary.focalLengthOptions,
-        placeholder: '请选择镜头焦距',
-        panelTitle: '选择镜头焦距',
+        placeholder: translate('components.steps.storyboard.generate.panel.2a307bf2'),
+        panelTitle: translate('components.steps.storyboard.generate.panel.fa72fa7f'),
         onChange: props.onSelectedFocalLengthChange
       },
       {
         key: 'colorTone',
-        title: '色彩倾向',
+        title: translate('components.steps.storyboard.generate.panel.2c75f617'),
         value: props.selectedColorTone,
         options: dictionary.colorToneOptions,
-        placeholder: '请选择色彩倾向',
-        panelTitle: '选择色彩倾向',
+        placeholder: translate('components.steps.storyboard.generate.panel.c34c371c'),
+        panelTitle: translate('components.steps.storyboard.generate.panel.ef5e4313'),
         onChange: props.onSelectedColorToneChange
       },
       {
         key: 'lighting',
-        title: '光线',
+        title: translate('components.steps.storyboard.generate.panel.06f095e9'),
         value: props.selectedLighting,
         options: dictionary.lightingOptions,
-        placeholder: '请选择光线',
-        panelTitle: '选择光线',
+        placeholder: translate('components.steps.storyboard.generate.panel.220b91db'),
+        panelTitle: translate('components.steps.storyboard.generate.panel.79b025e6'),
         onChange: props.onSelectedLightingChange
       },
       {
         key: 'technique',
-        title: '摄影技法',
+        title: translate('components.steps.storyboard.generate.panel.aa39191b'),
         value: props.selectedTechnique,
         options: dictionary.techniqueOptions,
-        placeholder: '请选择摄影技法',
-        panelTitle: '选择摄影技法',
+        placeholder: translate('components.steps.storyboard.generate.panel.56daf246'),
+        panelTitle: translate('components.steps.storyboard.generate.panel.30611e63'),
         onChange: props.onSelectedTechniqueChange
       }
     ]
     return (
       <>
         <div className="setting-field">
-          <div className="setting-title">构图</div>
+          <div className="setting-title">{translate('components.steps.storyboard.generate.panel.60b805c4')}</div>
           <SettingSelectField
             modelValue={props.selectedComposition ?? null}
             options={dictionary.compositionOptions}
-            placeholder="请选择构图"
-            panelTitle="选择构图"
+            placeholder={translate('components.steps.storyboard.generate.panel.62654206')}
+            panelTitle={translate('components.steps.storyboard.generate.panel.14a9f765')}
             open={props.activeSettingKey === 'composition'}
             onOpenChange={(v: boolean) => props.onActiveSettingKeyChange?.(v ? 'composition' : null)}
             onModelValueChange={(v) => props.onSelectedCompositionChange?.(v)}
@@ -392,7 +393,7 @@ export const StoryboardGeneratePanel = forwardRef<
             <RichTextEditor
               value={props.compositionDesc ?? ''}
               minHeight="52px"
-              placeholder="请输入构图描述"
+              placeholder={translate('components.steps.storyboard.generate.panel.730435af')}
               onChange={(v) => props.onCompositionDescChange?.(v)}
             />
             <div className="setting-actions">
@@ -472,7 +473,6 @@ export const StoryboardGeneratePanel = forwardRef<
               onPreviewAssetImage={props.onPreviewAssetImage}
               onRemoveOtherImage={props.onRemoveOtherImage}
             />
-            undefined
             {props.isSettingExpanded ? (
               <div className="storyboard-prompt storyboard-prompt-in-left-col">
                 <RichTextEditor
@@ -501,21 +501,19 @@ export const StoryboardGeneratePanel = forwardRef<
               onClick={() => props.onIsSettingExpandedChange?.(!props.isSettingExpanded)}
             >
               <div className="text-gradient">
-                <span>{props.isSettingExpanded ? '收起' : '展开'}</span>
+                <span>{props.isSettingExpanded ? translate('components.steps.storyboard.generate.panel.ca6af83f') : translate('components.steps.storyboard.generate.panel.33193a16')}</span>
               </div>
             </div>
           </div>
         </div>
       ) : null}
 
-      undefined
       {props.useParamSettingsModal ? (
         <div
           ref={promptCollapsedRef}
           className="storyboard-prompt storyboard-prompt-full storyboard-prompt-modal create-modal-prompt-shell"
         >
           {props.promptPrefix}
-          undefined
           {props.mode === 'storyboardVideo' ? (
             <GenerateSourceImagesStrip
               key="i2v-storyboard-video"
@@ -525,7 +523,7 @@ export const StoryboardGeneratePanel = forwardRef<
               images={storyboardVideoStripItems}
               showAdder={storyboardVideoReferenceList.length < 1}
               showAdderText
-              adderText="导入参考图"
+              adderText={translate('components.steps.storyboard.generate.panel.3a7b7e08')}
               onRemove={onStoryboardVideoStripRemove}
               onPreview={onStoryboardVideoReferenceThumbClick}
               onOpenAdder={() => props.onImportReference?.()}
@@ -579,7 +577,7 @@ export const StoryboardGeneratePanel = forwardRef<
                   onClick={() => setParamSettingsOpen(true)}
                 >
                   <BulbOutlined aria-hidden />
-                  <span>灵感空间</span>
+                  <span>{translate('components.steps.storyboard.generate.panel.83ca69d8')}</span>
                 </button>
               </div>
             ) : null}

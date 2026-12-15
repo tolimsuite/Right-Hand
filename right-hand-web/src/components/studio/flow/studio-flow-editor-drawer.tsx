@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Button, Drawer } from 'antd'
 import { useCreationStore } from "@/stores/canvas/creation"
@@ -23,14 +24,14 @@ import { ProjectGenConfigModal } from '@/components/steps/project-gen-config-mod
 import { useStudioFlowRuntime } from './studio-flow-runtime-provider'
 import './studio-flow-editor-styles'
 
-const STEP_TITLES: Record<CreationStep, string> = {
-  'global-setting': '项目配置',
-  'story-script': '剧本创作',
-  'scene-character': '素材准备',
-  'storyboard-script': '分镜设计',
-  'storyboard-video': '视频生成',
-  dubbing: '音画同步',
-  preview: '成品预览'
+const STEP_TITLE_KEYS: Record<CreationStep, string> = {
+  'global-setting': 'components.studio.flow.studio.flow.editor.drawer.2a17fedd',
+  'story-script': 'components.studio.flow.studio.flow.editor.drawer.5fac275a',
+  'scene-character': 'components.studio.flow.studio.flow.editor.drawer.a6159fec',
+  'storyboard-script': 'components.studio.flow.studio.flow.editor.drawer.77f62518',
+  'storyboard-video': 'components.studio.flow.studio.flow.editor.drawer.e8651a35',
+  dubbing: 'components.studio.flow.studio.flow.editor.drawer.c3eb66eb',
+  preview: 'components.studio.flow.studio.flow.editor.drawer.6cf91e95'
 }
 
 export type StudioFlowStepRenderer = (step: CreationStep) => ReactNode
@@ -40,6 +41,7 @@ export function StudioFlowEditorDrawer({
 }: {
   renderStep?: StudioFlowStepRenderer
 }) {
+  useTranslation()
   const runtime = useStudioFlowRuntime()
   const activeStep = runtime?.activeEditorStep ?? null
   if (!runtime) return null
@@ -52,6 +54,7 @@ export function StudioFlowEditorDrawer({
 }
 
 function StudioFlowEditorDrawerHost({ renderStep }: { renderStep?: StudioFlowStepRenderer }) {
+  const translate = useTranslation()
   const runtime = useStudioFlowRuntime()
   const activeStep = runtime?.activeEditorStep ?? null
   const currentProjectId = useCreationStore((state) => state.currentProjectId)
@@ -167,23 +170,21 @@ function StudioFlowEditorDrawerHost({ renderStep }: { renderStep?: StudioFlowSte
       loading={globalSetting.globalSettingConfirmLoading}
       onClick={() => void globalSettingContext.save()}
     >
-      保存项目配置
-    </Button>
+      {translate('components.studio.flow.studio.flow.editor.drawer.f8fabe89')}</Button>
   ) : activeStep === 'preview' && previewBridge ? (
     <Button
       type="primary"
       loading={previewBridge.exporting}
       onClick={() => void previewBridge.exportFullVideo()}
     >
-      导出完整视频
-    </Button>
+      {translate('components.studio.flow.studio.flow.editor.drawer.7b72bde2')}</Button>
   ) : null
 
   return (
     <>
       <Drawer
         open={runtime.editorOpen}
-        title={activeStep ? STEP_TITLES[activeStep] : ''}
+        title={activeStep ? translate(STEP_TITLE_KEYS[activeStep]) : ''}
         placement="right"
         width="min(1480px, calc(100vw - 72px))"
         className="studio-flow-editor-drawer"
@@ -235,5 +236,6 @@ function StepContent({
   step: CreationStep
   renderStep?: StudioFlowStepRenderer
 }) {
+  useTranslation()
   return <>{renderStep?.(step) ?? null}</>
 }

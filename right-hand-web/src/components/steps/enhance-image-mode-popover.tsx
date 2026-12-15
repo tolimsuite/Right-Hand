@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect,useRef,useState,type CSSProperties,type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useCreateEditorPortalStyle } from '@/components/share/viewport/create-editor-viewport'
@@ -26,15 +27,15 @@ const ALL_OPTIONS: Array<{
 }> = [
   {
     mode: 'redraw_ultra',
-    title: '重绘超清',
+    title: 'components.steps.enhance.image.mode.popover.893b5734',
     coins: 16,
-    desc: 'AI 补充细节与纹理，生成4K大片质感'
+    desc: 'components.steps.enhance.image.mode.popover.ada40744'
   },
   {
     mode: 'lossless_upscale',
-    title: '无损放大',
+    title: 'components.steps.enhance.image.mode.popover.367cf042',
     coins: 2,
-    desc: '忠于原图，放大至2倍尺寸，上限2K'
+    desc: 'components.steps.enhance.image.mode.popover.16f6dfb8'
   }
 ]
 
@@ -54,8 +55,13 @@ export function EnhanceImageModePopover({
   onSelect,
   children
 }: Props) {
+  const translate = useTranslation()
   const allowed = new Set(modes)
-  const visibleOptions = ALL_OPTIONS.filter((opt) => allowed.has(opt.mode))
+  const visibleOptions = ALL_OPTIONS.filter((opt) => allowed.has(opt.mode)).map((opt) => ({
+    ...opt,
+    title: translate(opt.title),
+    desc: translate(opt.desc)
+  }))
 
   const editorPortalStyle = useCreateEditorPortalStyle()
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -264,7 +270,7 @@ export function EnhanceImageModePopover({
               className={panelClass}
               style={panelStyle}
               role="menu"
-              aria-label="变清晰方式"
+              aria-label={translate('components.steps.enhance.image.mode.popover.3e003c1b')}
             >
               {visibleOptions.map((opt) => (
                 <button
@@ -289,10 +295,8 @@ export function EnhanceImageModePopover({
                     <div className="enhance-mode-title-row">
                       <span className="enhance-mode-title">{opt.title}</span>
                       <span className="enhance-mode-cost">
-                        （预估
-                        <img src={assetUrl(coinIcon)} alt="" className="enhance-mode-coin" />
-                        {opt.coins}/张）
-                      </span>
+                        {translate('components.steps.enhance.image.mode.popover.35cfca25')}<img src={assetUrl(coinIcon)} alt="" className="enhance-mode-coin" />
+                        {translate('components.steps.enhance.image.mode.popover.3ff59ade', { p0: (opt.coins) ?? '' })}</span>
                     </div>
                     <p className="enhance-mode-desc">{opt.desc}</p>
                   </div>

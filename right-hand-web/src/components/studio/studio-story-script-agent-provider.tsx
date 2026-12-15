@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import { useStoryScriptAgent } from "@/hooks/use-story-script-agent"
 import { useCreationStore } from "@/stores/canvas/creation"
@@ -16,6 +17,7 @@ export interface StudioStoryScriptAgentContextValue {
 const StudioStoryScriptAgentContext = createContext<StudioStoryScriptAgentContextValue | null>(null)
 
 export function StudioStoryScriptAgentProvider({ children }: { children: ReactNode }) {
+  const translate = useTranslation()
   const runtime = useStudioFlowRuntime()
   const globalSetting = useCreationStore((state) => state.formData.globalSetting)
   const workTitle = useCreationStore((state) => state.workTitle)
@@ -32,7 +34,7 @@ export function StudioStoryScriptAgentProvider({ children }: { children: ReactNo
   const agent = useStoryScriptAgent({
     projectId,
     episodeId,
-    projectTitle: workTitle || globalSetting.title || '未命名作品',
+    projectTitle: workTitle || globalSetting.title || translate('components.studio.studio.story.script.agent.provider.9a5f9082'),
     projectStyle,
     enabled: Boolean(runtime && !runtime.readOnly),
     catalogScope: 'all'

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useState } from 'react'
 import { CloseOutlined, DownOutlined, PlusOutlined, UpOutlined } from '@ant-design/icons'
 import { ShimmerImage } from '@/components/share/media/shimmer-image'
@@ -49,7 +50,7 @@ export function GenerateSourceImagesStrip({
   variant = 'scene',
   showAdder = false,
   showAdderText = true,
-  adderText = '导入参考图',
+  adderText: adderTextProp,
   emptyHint = '',
   enablePreview = false,
   useShimmer = true,
@@ -57,6 +58,8 @@ export function GenerateSourceImagesStrip({
   onPreview,
   onOpenAdder
 }: GenerateSourceImagesStripProps) {
+  const translate = useTranslation()
+  const adderText = adderTextProp ?? translate('components.steps.generate.source.images.strip.3a7b7e08')
   const [expanded, setExpanded] = useState(false)
   const { playingId, play } = useReferenceAudioPreview()
 
@@ -107,7 +110,7 @@ export function GenerateSourceImagesStrip({
   }
 
   function resolveAlt(img: GenerateSourceStripImage, idx: number) {
-    return img?.title || img?.name || `参考图${idx + 1}`
+    return img?.title || img?.name || translate('components.steps.generate.source.images.strip.d2e28ec1', { p0: (idx + 1) })
   }
 
   function resolveItemKey(img: GenerateSourceStripImage, idx: number) {
@@ -200,7 +203,6 @@ export function GenerateSourceImagesStrip({
 
   return (
     <div className={`generate-source-images-strip generate-source-images-strip--${variant}`}>
-      undefined
       <div className="generate-source-images-list">
         {pinnedEntries.map((entry) => renderThumb(entry))}
 
@@ -224,7 +226,7 @@ export function GenerateSourceImagesStrip({
             type="button"
             className="generate-source-collapse-toggle"
             aria-expanded={expanded}
-            aria-label={expanded ? '收起参考图列表' : '展开全部参考图'}
+            aria-label={expanded ? translate('components.steps.generate.source.images.strip.90380321') : translate('components.steps.generate.source.images.strip.faed6339')}
             onClick={() => setExpanded((v) => !v)}
           >
             {expanded ? <UpOutlined /> : <DownOutlined />}

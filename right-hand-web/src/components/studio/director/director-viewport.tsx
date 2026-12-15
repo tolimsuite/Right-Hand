@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { directorActorHeight } from "@/utils/studio/director-scene-units"
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
@@ -217,6 +218,7 @@ export const DirectorViewport = forwardRef<DirectorViewportHandle, DirectorViewp
     onReady,
     onError
   }, ref) {
+  const translate = useTranslation()
     const { message } = App.useApp()
     const hostRef = useRef<HTMLDivElement>(null)
     const readOnlyRef = useRef(readOnly)
@@ -357,7 +359,7 @@ export const DirectorViewport = forwardRef<DirectorViewportHandle, DirectorViewp
       getCanvas: () => runtimeRef.current?.renderer.domElement ?? null,
       beginVideoCapture: (recordingView) => {
         const runtime = runtimeRef.current
-        if (!runtime) throw new Error('三维视口尚未准备好')
+        if (!runtime) throw new Error(translate('components.studio.director.director.viewport.689fd90c'))
         const controlsEnabled = runtime.controls.enabled
         runtime.controls.enabled = false
         recordingViewRef.current = recordingView
@@ -372,7 +374,7 @@ export const DirectorViewport = forwardRef<DirectorViewportHandle, DirectorViewp
       },
       renderVideoCaptureFrame: async (time) => {
         const runtime = runtimeRef.current
-        if (!runtime || !recordingViewRef.current) throw new Error('录制视口尚未准备好')
+        if (!runtime || !recordingViewRef.current) throw new Error(translate('components.studio.director.director.viewport.0c1d9691'))
         useDirectorPlaybackStore.getState().setPlayhead(time)
         applyDirectorPlaybackTransforms({
           sceneData: sceneDataRef.current,
@@ -424,7 +426,7 @@ export const DirectorViewport = forwardRef<DirectorViewportHandle, DirectorViewp
       try {
         renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
       } catch (error: unknown) {
-        onErrorRef.current?.(error instanceof Error ? error : new Error('当前设备无法初始化 WebGL 三维视口'))
+        onErrorRef.current?.(error instanceof Error ? error : new Error(translate('components.studio.director.director.viewport.58ae7d9f')))
         return
       }
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
@@ -658,7 +660,7 @@ export const DirectorViewport = forwardRef<DirectorViewportHandle, DirectorViewp
               const delta = glbObjectTransformDelta(partDrag.root, partDrag.part, transformed)
               onObjectTransformRef.current(partDrag.id, { position: delta.positionOffset!, rotation: delta.rotationOffset!, scale: delta.scaleMultiplier! }, [], partDrag.part)
             }
-          } catch (error) { message.warning(error instanceof Error ? error.message : '模型部件无法变换') }
+          } catch (error) { message.warning(error instanceof Error ? error.message : translate('components.studio.director.director.viewport.bbbb3082')) }
           onTransformEndRef.current?.()
           return
         }
@@ -999,7 +1001,7 @@ export const DirectorViewport = forwardRef<DirectorViewportHandle, DirectorViewp
       window.addEventListener('blur', handleWindowBlur)
       const handleContextLost = (event: Event) => {
         event.preventDefault()
-        onErrorRef.current?.(new Error('WebGL 上下文已丢失，请重试加载导演台'))
+        onErrorRef.current?.(new Error(translate('components.studio.director.director.viewport.d6f5da9a')))
       }
       renderer.domElement.addEventListener('webglcontextlost', handleContextLost)
 
@@ -1134,8 +1136,8 @@ export const DirectorViewport = forwardRef<DirectorViewportHandle, DirectorViewp
             reportedModelErrorsRef.current.has('builtin-mannequin')
           ) return
           reportedModelErrorsRef.current.add('builtin-mannequin')
-          const reason = error instanceof Error ? error.message : '内置人体模型不可用'
-          message.warning(`${reason}，请刷新导演台后重试`)
+          const reason = error instanceof Error ? error.message : translate('components.studio.director.director.viewport.1ba621ca')
+          message.warning(translate('components.studio.director.director.viewport.714ce55f', { p0: (reason) ?? '' }))
         })
       }
       for (const object of sceneData.objects.filter((item) => item.visible !== false && item.kind !== 'scenery')) {
@@ -1211,9 +1213,9 @@ export const DirectorViewport = forwardRef<DirectorViewportHandle, DirectorViewp
             ) return
             if (!reportedModelErrorsRef.current.has(modelAsset.id)) {
               reportedModelErrorsRef.current.add(modelAsset.id)
-              const reason = error instanceof Error ? error.message : '模型资源不可用'
-              message.error(`${modelAsset.name} 加载失败：${reason}`)
-              onErrorRef.current?.(new Error(`${modelAsset.name} 加载失败：${reason}`))
+              const reason = error instanceof Error ? error.message : translate('components.studio.director.director.viewport.335daad4')
+              message.error(translate('components.studio.director.director.viewport.ce18e2cf', { p0: (modelAsset.name) ?? '', p1: (reason) ?? '' }))
+              onErrorRef.current?.(new Error(translate('components.studio.director.director.viewport.ce18e2cf', { p0: (modelAsset.name) ?? '', p1: (reason) ?? '' })))
             }
           })
         } else if (useBuiltInMannequin) {
@@ -1456,8 +1458,8 @@ export const DirectorViewport = forwardRef<DirectorViewportHandle, DirectorViewp
         applyDirectorPanoramaTexture(runtime.panoramaMaterial, null)
         runtime.render()
         message.error(isDirectorInlineMediaUrl(sourceUrl)
-          ? '全景图读取失败，请换一张图片重新上传'
-          : '远程全景图受跨域限制，无法贴进 3D 场景。请用左侧「上传全景图」再选一次这张图')
+          ? translate('components.studio.director.director.viewport.a8ca683c')
+          : translate('components.studio.director.director.viewport.746881e8'))
       }
       const loadUrl = resolveDirectorPanoramaLoadUrl(sourceUrl)
       void loadDirectorPanoramaBitmapTexture(loadUrl)
@@ -1469,7 +1471,7 @@ export const DirectorViewport = forwardRef<DirectorViewportHandle, DirectorViewp
       }
     }, [sceneData.panoramaUrl, message])
 
-    return <div ref={hostRef} className={`director-viewport director-viewport--${viewMode}${poseEditMode ? ' director-viewport--pose-edit' : ''}`} aria-label="导演台三维视口" />
+    return <div ref={hostRef} className={`director-viewport director-viewport--${viewMode}${poseEditMode ? ' director-viewport--pose-edit' : ''}`} aria-label={translate('components.studio.director.director.viewport.fe82f946')} />
   }
 )
 

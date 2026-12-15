@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import {
 matchesCreationLiveGenScope,
 type CreationLiveGenScopeCtx
@@ -60,10 +61,10 @@ export function createVideoModalSessionScopeOps(ctx: VideoModalCtx) {
   }
 
   function defaultVideoProgressTextForTaskKind(taskKind?: string): string {
-    if (taskKind === 'multi') return '多参视频生成中…'
-    if (taskKind === 'edge') return '首尾帧视频生成中…'
-    if (taskKind === 'grid') return '宫格视频生成中…'
-    return '图生视频生成中…'
+    if (taskKind === 'multi') return translateGlobal('components.steps.edit.storyboard.video.video.modal.session.scope.ops.cf16cea5')
+    if (taskKind === 'edge') return translateGlobal('components.steps.edit.storyboard.video.video.modal.session.scope.ops.cba5174a')
+    if (taskKind === 'grid') return translateGlobal('components.steps.edit.storyboard.video.video.modal.session.scope.ops.4bbc66a9')
+    return translateGlobal('components.steps.edit.storyboard.video.video.modal.session.scope.ops.a05f89f0')
   }
 
   function normalizeModalVideoGenTaskKind(raw: unknown): VideoTaskKind {

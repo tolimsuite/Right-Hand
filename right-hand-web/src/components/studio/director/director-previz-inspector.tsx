@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { directorActorHeight } from "@/utils/studio/director-scene-units"
 import { CanvasDropdownPopover as StudioCanvasDropdownPopover } from "@/components/canvas/chrome/canvas-dropdown-menu"
 import { CanvasTooltip as StudioCanvasTooltip } from "@/components/canvas/chrome/canvas-tooltip"
@@ -16,6 +17,8 @@ import type {
 import { directorAnchor } from "@/utils/studio/director-follow-constraints"
 import { applyDirectorTimelineAt, normalizeDirectorTimeline } from "@/utils/studio/director-timeline"
 import { createId as studioId } from "@/utils/studio/graph"
+import { DIRECTOR_ACTOR_BODY_PRESET_IDS } from '@/utils/studio/director-compatibility'
+import { DIRECTOR_ACTOR_BODY_PRESET_OPTIONS } from '@/utils/studio/director-label-keys'
 import { useDirectorPlaybackStore } from './director-playback-store'
 
 export function DirectorPrevizInspector({
@@ -29,6 +32,7 @@ export function DirectorPrevizInspector({
   onChange: (s: DirectorSceneData) => void
   variant?: 'auto' | 'actor-motion' | 'camera-follow'
 }) {
+  const translate = useTranslation()
   const { message } = App.useApp()
   const [target, setTarget] = useState<string>()
   const [legacyMotionOpen, setLegacyMotionOpen] = useState(false)
@@ -46,7 +50,7 @@ export function DirectorPrevizInspector({
   const addFollow = () => {
     const actor = actors.find((a) => a.id === target)
     if (!actor || !camera) {
-      message.warning('请选择人物作为跟踪目标')
+      message.warning(translate('components.studio.director.director.previz.inspector.84c0c560'))
       return
     }
     const timeline = normalizeDirectorTimeline(scene.timeline),
@@ -55,7 +59,7 @@ export function DirectorPrevizInspector({
     const paths = timeline.pathClips ?? []
     const existing = paths.find((c) => c.targetId === selectedId && c.start < end && c.end > start)
     if (existing && !(kind === 'follow_track' && existing.kind === 'path')) {
-      message.warning('该时段已有路径或跟拍，请先调整片段区间')
+      message.warning(translate('components.studio.director.director.previz.inspector.441edca6'))
       return
     }
     const evaluated = applyDirectorTimelineAt(scene, start).objects.find((o) => o.id === actor.id)!
@@ -97,6 +101,10 @@ export function DirectorPrevizInspector({
   const showActor = variant === 'actor-motion' || (variant === 'auto' && object?.kind === 'actor')
   const showCamera = variant === 'camera-follow' || (variant === 'auto' && Boolean(camera) && object?.kind !== 'actor')
   const showLight = variant === 'auto' && Boolean(scene.lights.find((l) => l.id === selectedId))
+  const bodyPresetOptions = DIRECTOR_ACTOR_BODY_PRESET_OPTIONS.map((option) => ({
+    value: option.value,
+    label: translate(option.labelKey)
+  }))
 
   if (showActor && object?.kind === 'actor') {
     const meta: DirectorActorMeta = object.actorMeta ?? {
@@ -131,19 +139,23 @@ export function DirectorPrevizInspector({
         c.waypoints.some((p) => new Vector3(...p.position).distanceTo(new Vector3(...c.waypoints[0].position)) > 0.5),
     )
     return (
-      <section className="director-control-section director-control-section--flat" aria-label="运动语义">
-        <div className="director-section-title"><strong>运动语义</strong></div>
+      <section className="director-control-section director-control-section--flat" aria-label={translate('components.studio.director.director.previz.inspector.8f22c5f1')}>
+        <div className="director-section-title"><strong>{translate('components.studio.director.director.previz.inspector.8f22c5f1')}</strong></div>
         <label className="director-field">
-          <span>体型</span>
+          <span>{translate('components.studio.director.director.previz.inspector.5860ddc7')}</span>
           <Select
-            aria-label="体型"
+            aria-label={translate('components.studio.director.director.previz.inspector.5860ddc7')}
             size="small"
             disabled={object.locked}
-            value={meta.bodyPreset ?? '标准角色'}
-            options={['标准角色', '纤细', '宽厚'].map((value) => ({ value, label: value }))}
+            value={bodyPresetOptions.some((option) => option.value === meta.bodyPreset) ? meta.bodyPreset : DIRECTOR_ACTOR_BODY_PRESET_IDS.standard}
+            options={bodyPresetOptions}
             onChange={(bodyPreset) => {
-              const oldWidth = meta.bodyPreset === '宽厚' ? 1.15 : meta.bodyPreset === '纤细' ? 0.9 : 1
-              const width = bodyPreset === '宽厚' ? 1.15 : bodyPreset === '纤细' ? 0.9 : 1
+              const oldWidth = meta.bodyPreset === DIRECTOR_ACTOR_BODY_PRESET_IDS.stout
+                ? 1.15
+                : meta.bodyPreset === DIRECTOR_ACTOR_BODY_PRESET_IDS.slim ? 0.9 : 1
+              const width = bodyPreset === DIRECTOR_ACTOR_BODY_PRESET_IDS.stout
+                ? 1.15
+                : bodyPreset === DIRECTOR_ACTOR_BODY_PRESET_IDS.slim ? 0.9 : 1
               onChange({
                 ...scene,
                 objects: scene.objects.map((o) =>
@@ -167,7 +179,7 @@ export function DirectorPrevizInspector({
           />
         </label>
         <label className="director-field">
-          <span>身高（米）</span>
+          <span>{translate('components.studio.director.director.previz.inspector.a3b05a7d')}</span>
           <InputNumber
             size="small"
             min={0.8}
@@ -179,20 +191,20 @@ export function DirectorPrevizInspector({
           />
         </label>
         <div className="director-field">
-          <span>无片段默认</span>
+          <span>{translate('components.studio.director.director.previz.inspector.5ff184de')}</span>
           <StudioCanvasDropdownPopover open={legacyMotionOpen && !object.locked && !scene.timeline?.actionClips?.some(clip => clip.actorId === object.id)}
-            onOpenChange={setLegacyMotionOpen} placement="topRight" autoAdjustOverflow ariaLabel="无动作片段时的默认动作"
-            activeKey={meta.locomotion} items={[{ key: 'idle', label: '站立' }, { key: 'walk', label: '行走' }, { key: 'run', label: '跑步' }]}
+            onOpenChange={setLegacyMotionOpen} placement="topRight" autoAdjustOverflow ariaLabel={translate('components.studio.director.director.previz.inspector.38220b97')}
+            activeKey={meta.locomotion} items={[{ key: 'idle', label: translate('components.studio.director.director.previz.inspector.62ef7b38') }, { key: 'walk', label: translate('components.studio.director.director.previz.inspector.8cbfa18c') }, { key: 'run', label: translate('components.studio.director.director.previz.inspector.52c24a5f') }]}
             onSelect={key => update({ locomotion: key as DirectorActorMeta['locomotion'] })}
-            trigger={<StudioCanvasTooltip title={object.locked ? '请先解锁人物' : scene.timeline?.actionClips?.some(clip => clip.actorId === object.id)
-              ? '已有分段动作，请切到“动作”页编辑' : '兼容旧轨迹的默认步态；分段表演请使用“动作”页'}>
-              <StudioPanelSelectTrigger className="director-legacy-motion" ariaLabel="无动作片段时的默认动作"
-                label={meta.locomotion === 'run' ? '跑步' : meta.locomotion === 'walk' ? '行走' : '站立'}
+            trigger={<StudioCanvasTooltip title={object.locked ? translate('components.studio.director.director.previz.inspector.1fd08d2f') : scene.timeline?.actionClips?.some(clip => clip.actorId === object.id)
+              ? translate('components.studio.director.director.previz.inspector.0b5d7975') : translate('components.studio.director.director.previz.inspector.2e9eeee7')}>
+              <StudioPanelSelectTrigger className="director-legacy-motion" ariaLabel={translate('components.studio.director.director.previz.inspector.38220b97')}
+                label={meta.locomotion === 'run' ? translate('components.studio.director.director.previz.inspector.52c24a5f') : meta.locomotion === 'walk' ? translate('components.studio.director.director.previz.inspector.8cbfa18c') : translate('components.studio.director.director.previz.inspector.62ef7b38')}
                 disabled={Boolean(object.locked || scene.timeline?.actionClips?.some(clip => clip.actorId === object.id))} />
             </StudioCanvasTooltip>} />
         </div>
         <label className="director-field">
-          <span>辨识色</span>
+          <span>{translate('components.studio.director.director.previz.inspector.cd83ac02')}</span>
           <ColorPicker
             size="small"
             disabled={object.locked}
@@ -201,7 +213,7 @@ export function DirectorPrevizInspector({
           />
         </label>
         {moving && meta.locomotion === 'idle' && !scene.timeline?.actionClips?.some(clip => clip.actorId === object.id) ? (
-          <p className="director-field__hint" role="status">走位轨迹只改变位置。请切到“动作”页添加行走、跑步或后续表演。</p>
+          <p className="director-field__hint" role="status">{translate('components.studio.director.director.previz.inspector.58c27666')}</p>
         ) : null}
       </section>
     )
@@ -210,11 +222,10 @@ export function DirectorPrevizInspector({
   const light = scene.lights.find((l) => l.id === selectedId)
   if (showLight && light) {
     return (
-      <section className="director-control-section director-control-section--flat" aria-label="灯光">
+      <section className="director-control-section director-control-section--flat" aria-label={translate('components.studio.director.director.previz.inspector.5a5972d6')}>
         <div className="director-section-title"><strong>{light.name}</strong></div>
         <label className="director-field">
-          启用
-          <Switch
+          {translate('components.studio.director.director.previz.inspector.45bb0e88')}<Switch
             size="small"
             checked={light.enabled}
             onChange={(enabled) =>
@@ -223,8 +234,7 @@ export function DirectorPrevizInspector({
           />
         </label>
         <label className="director-field">
-          强度
-          <InputNumber
+          {translate('components.studio.director.director.previz.inspector.968608b7')}<InputNumber
             size="small"
             min={0}
             max={20}
@@ -247,15 +257,15 @@ export function DirectorPrevizInspector({
   return (
     <section
       className={`director-control-section director-control-section--flat${cameraLocked ? ' is-locked' : ''}`}
-      aria-label="跟拍"
+      aria-label={translate('components.studio.director.director.previz.inspector.6f9831b6')}
     >
-      <div className="director-section-title"><strong>跟拍</strong></div>
+      <div className="director-section-title"><strong>{translate('components.studio.director.director.previz.inspector.6f9831b6')}</strong></div>
       <label className="director-field">
-        <span>跟拍人物</span>
+        <span>{translate('components.studio.director.director.previz.inspector.bbff5ff0')}</span>
         <Select
-          aria-label="跟拍目标人物"
+          aria-label={translate('components.studio.director.director.previz.inspector.289db10e')}
           size="small"
-          placeholder="选择跟拍人物"
+          placeholder={translate('components.studio.director.director.previz.inspector.5e04d117')}
           disabled={cameraLocked}
           value={target}
           onChange={setTarget}
@@ -263,37 +273,37 @@ export function DirectorPrevizInspector({
         />
       </label>
       <label className="director-field">
-        <span>跟拍方式</span>
+        <span>{translate('components.studio.director.director.previz.inspector.e0b53f14')}</span>
         <Select
-          aria-label="跟拍方式"
+          aria-label={translate('components.studio.director.director.previz.inspector.e0b53f14')}
           size="small"
           disabled={cameraLocked}
           value={kind}
           onChange={setKind}
           options={[
-            { value: 'follow_relative', label: '相对位置跟随' },
-            { value: 'follow_track', label: '轨迹跟拍' },
-            { value: 'follow_static', label: '定点跟拍' },
+            { value: 'follow_relative', label: translate('components.studio.director.director.previz.inspector.a486fd64') },
+            { value: 'follow_track', label: translate('components.studio.director.director.previz.inspector.20b7ee05') },
+            { value: 'follow_static', label: translate('components.studio.director.director.previz.inspector.53d49f16') },
           ]}
         />
       </label>
       <label className="director-field">
-        <span>跟拍锚点</span>
+        <span>{translate('components.studio.director.director.previz.inspector.d74e396f')}</span>
         <Select
-          aria-label="跟拍锚点"
+          aria-label={translate('components.studio.director.director.previz.inspector.d74e396f')}
           size="small"
           disabled={cameraLocked}
           value={anchor}
           onChange={setAnchor}
           options={[
-            { value: 'origin', label: '原点' },
-            { value: 'chest', label: '胸口' },
-            { value: 'head', label: '头部' },
+            { value: 'origin', label: translate('components.studio.director.director.previz.inspector.8ff65744') },
+            { value: 'chest', label: translate('components.studio.director.director.previz.inspector.58db9f61') },
+            { value: 'head', label: translate('components.studio.director.director.previz.inspector.f67d8774') },
           ]}
         />
       </label>
       <label className="director-field">
-        <span>持续看向</span>
+        <span>{translate('components.studio.director.director.previz.inspector.879d7682')}</span>
         <Switch
           size="small"
           checked={kind === 'follow_static' || continuous}
@@ -301,7 +311,7 @@ export function DirectorPrevizInspector({
           onChange={setContinuous}
         />
       </label>
-      <Button block size="small" type="primary" disabled={cameraLocked} onClick={addFollow}>添加跟拍片段</Button>
+      <Button block size="small" type="primary" disabled={cameraLocked} onClick={addFollow}>{translate('components.studio.director.director.previz.inspector.ab99a408')}</Button>
     </section>
   )
 }

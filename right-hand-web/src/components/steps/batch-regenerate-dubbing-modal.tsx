@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Modal, Tooltip, message } from 'antd'
 import { CloseOutlined } from '@ant-design/icons'
@@ -24,6 +25,7 @@ import {
 } from '@/utils/storyboard-dubbing-speaker'
 import { mapStoryboardListRowToPanel } from '@/utils/storyboard-panel-map'
 import { applyStoryboardScriptPanelsFromApi } from '@/hooks/use-create-flow-storyboard-sync'
+import { formatLegacyDubbingCardTitle } from '@/utils/steps/legacy-zh'
 import './batch-regenerate-dubbing-modal-styles'
 
 const dialogSelectNorIcon = assetUrl(dialogSelectNorRaw)
@@ -54,12 +56,14 @@ export function BatchRegenerateDubbingModal({
   scriptPanels = [],
   videoPanels = [],
   sceneCharacters: _sceneCharacters = [],
-  title = '批量生成分镜配音',
+  title: titleProp,
   preselectAll = false,
   overwrite = false,
   onOpenChange,
   onBatchGenerate
 }: BatchRegenerateDubbingModalProps) {
+  const translate = useTranslation()
+  const title = titleProp ?? translate('components.steps.batch.regenerate.dubbing.modal.86821076')
   const modalTitle = title
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set())
@@ -152,9 +156,9 @@ export function BatchRegenerateDubbingModal({
     needsNoDubbing: boolean
     hasDialogue: boolean
   }): string {
-    if (!item.hasSourceVideo) return '暂无分镜视频'
-    if (item.needsNoDubbing) return '无需配音'
-    if (!item.hasDialogue) return '无台词，暂不支持生成配音'
+    if (!item.hasSourceVideo) return translate('components.steps.batch.regenerate.dubbing.modal.8deabe79')
+    if (item.needsNoDubbing) return translate('components.steps.batch.regenerate.dubbing.modal.e613c77c')
+    if (!item.hasDialogue) return translate('components.steps.batch.regenerate.dubbing.modal.cebea2b8')
     return ''
   }
 
@@ -170,9 +174,11 @@ export function BatchRegenerateDubbingModal({
   }
 
   function formatCardTitle(title: string) {
-    const match = title.match(/^分镜配音\d*[：:]\s*(.+)$/)
-    if (match) return `分镜配音:${match[1]}`
-    return title.replace(/：/g, ':')
+    return formatLegacyDubbingCardTitle(
+      title,
+      translate,
+      'components.steps.batch.regenerate.dubbing.modal.33b051fa'
+    )
   }
 
   const cardList = effectivePanels.map((panel, i) => {
@@ -275,7 +281,7 @@ export function BatchRegenerateDubbingModal({
       )
       if (expectedGen !== modalOpenInitGenRef.current) return null
       if (!ctx) {
-        message.warning('缺少项目信息，请从「我的作品」打开作品后再操作')
+        message.warning(translate('components.steps.batch.regenerate.dubbing.modal.7465eb32'))
         return null
       }
       setBillingContext({ projectId: ctx.projectId, episodeId: ctx.episodeId })
@@ -307,7 +313,7 @@ export function BatchRegenerateDubbingModal({
     } catch (e: unknown) {
       if (expectedGen !== modalOpenInitGenRef.current) return null
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '获取分镜配音数据失败')
+      message.warning(err?.msg || err?.message || translate('components.steps.batch.regenerate.dubbing.modal.64989ddd'))
       return null
     } finally {
       if (expectedGen === modalOpenInitGenRef.current) setListLoading(false)
@@ -394,7 +400,7 @@ export function BatchRegenerateDubbingModal({
       <div className="brdm">
         <header className="brdm-header">
           <h2 className="brdm-title">{modalTitle}</h2>
-          <button type="button" className="brdm-close" aria-label="关闭" onClick={handleCancel}>
+          <button type="button" className="brdm-close" aria-label={translate('components.steps.batch.regenerate.dubbing.modal.5d549bfd')} onClick={handleCancel}>
             <CloseOutlined />
           </button>
         </header>
@@ -407,15 +413,14 @@ export function BatchRegenerateDubbingModal({
               alt=""
             />
             <span className="brdm-select-all-text">
-              全选 ({selectedIds.size}/{selectableCount})
-            </span>
+              {translate('components.steps.batch.regenerate.dubbing.modal.1862e662', { p0: (selectedIds.size) ?? '', p1: (selectableCount) ?? '' })}</span>
           </button>
-          <span className="brdm-pending">待处理 ({pendingCount})</span>
+          <span className="brdm-pending">{translate('components.steps.batch.regenerate.dubbing.modal.8a2e599e', { p0: (pendingCount) ?? '' })}</span>
         </div>
 
         <div className="brdm-body">
           {listLoading ? (
-            <div className="brdm-loading">加载分镜数据中…</div>
+            <div className="brdm-loading">{translate('components.steps.batch.regenerate.dubbing.modal.074dea18')}</div>
           ) : (
             <div className="brdm-grid">
               {cardList.map((item) => {
@@ -457,16 +462,15 @@ export function BatchRegenerateDubbingModal({
 
                     {item.needsNoDubbing ? (
                       <div className="brdm-card-field brdm-card-field--static brdm-card-field--no-dubbing">
-                        无需配音
-                      </div>
+                        {translate('components.steps.batch.regenerate.dubbing.modal.e613c77c')}</div>
                     ) : item.hasDialogue ? (
                       <>
                         <div className="brdm-card-field brdm-card-field--static">
-                          <span className="brdm-field-label">发言角色：</span>
+                          <span className="brdm-field-label">{translate('components.steps.batch.regenerate.dubbing.modal.a18faa38')}</span>
                           <span className="brdm-field-value">{item.speakerRole}</span>
                         </div>
                         <div className="brdm-card-field brdm-card-field--static">
-                          <span className="brdm-field-label">配音音色：</span>
+                          <span className="brdm-field-label">{translate('components.steps.batch.regenerate.dubbing.modal.043dc2e1')}</span>
                           <span className="brdm-field-value">
                             <span className="brdm-voice-placeholder" />
                             {item.voiceName}
@@ -476,9 +480,9 @@ export function BatchRegenerateDubbingModal({
                     ) : (
                       <>
                         <div className="brdm-card-field brdm-card-field--static">
-                          <span className="brdm-field-label">发言角色：暂无</span>
+                          <span className="brdm-field-label">{translate('components.steps.batch.regenerate.dubbing.modal.ebed2613')}</span>
                         </div>
-                        <p className="brdm-no-dialogue-tip">无台词，暂不支持生成配音</p>
+                        <p className="brdm-no-dialogue-tip">{translate('components.steps.batch.regenerate.dubbing.modal.cebea2b8')}</p>
                       </>
                     )}
                   </div>
@@ -526,8 +530,7 @@ export function BatchRegenerateDubbingModal({
             disabled={selectedIds.size === 0 || listLoading}
             onClick={handleBatchGenerate}
           >
-            批量生成
-          </Button>
+            {translate('components.steps.batch.regenerate.dubbing.modal.30a90c76')}</Button>
         </footer>
       </div>
     </Modal>

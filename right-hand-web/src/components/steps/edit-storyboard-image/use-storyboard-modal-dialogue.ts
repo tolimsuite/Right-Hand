@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { message } from 'antd'
 import {
 captureCreationLiveGenScope,
@@ -54,13 +55,15 @@ export interface StoryboardModalDialogueApi {
 export function useStoryboardModalDialogue(
   ctx: EditStoryboardImageModalCtx
 ): StoryboardModalDialogueApi {
+  const translate = useTranslation()
+  const locale = useLocale()
   const handleDialogueImage = (imageIndex: number) => {
     ctx.leftActiveTab.set('dialogue')
     ctx.currentImageIndex.set(imageIndex)
     const img = ctx.currentSceneImages()[imageIndex]
     if (img && img.url) {
       ctx.dialogueSourceImages.set([{ url: img.url, title: img.title || img.name }])
-      message.info('已切换到对话作图，当前图片已设为参考图')
+      message.info(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.17c87496'))
     }
   }
 
@@ -74,11 +77,11 @@ export function useStoryboardModalDialogue(
       })
       .filter(Boolean) as DialogueSourceImage[]
     if (!list.length) {
-      message.warning('未选择有效图片')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.86c5bb36'))
       return
     }
     ctx.dialogueSourceImages.set([list[0]])
-    message.success(list.length > 1 ? '已选用第一张作为参考图（仅支持 1 张）' : '已导入参考图')
+    message.success(list.length > 1 ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.4bdd9f6e') : translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.a9053b4f'))
   }
 
   function removeDialogueSourceImage(index: number) {
@@ -90,19 +93,19 @@ export function useStoryboardModalDialogue(
 
     const storyboardId = ctx.currentStoryboardId()
     if (!storyboardId) {
-      message.warning('分镜ID缺失，无法发起对话作图')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.ecfbc7ca'))
       return
     }
 
     const referenceImage = String(ctx.dialogueSourceImages.get()[0]?.url || '').trim()
     if (!referenceImage) {
-      message.warning('请先添加参考图')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.22761163'))
       return
     }
 
     const prompt = storyboardPromptHtmlToPlain(ctx.dialogueInstructionHtml.get() || '').trim()
     if (!prompt) {
-      message.warning('请输入修改要求')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.2cda0547'))
       return
     }
     const promptMaxLength = resolveModelPromptCharacterLimit(
@@ -111,13 +114,13 @@ export function useStoryboardModalDialogue(
       EDIT_ASSET_PROMPT_MAX_CHARS
     )
     if (prompt.length > promptMaxLength) {
-      message.warning(`提示词不能超过 ${promptMaxLength.toLocaleString('zh-CN')} 个字符`)
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.37ea26ad', { p0: promptMaxLength.toLocaleString(locale) }))
       return
     }
 
     const modelCode = String(ctx.dialogueSelectedModel()?.id || '').trim()
     if (!modelCode) {
-      message.warning('请先选择生图模型')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.54b28f63'))
       return
     }
 
@@ -176,7 +179,7 @@ export function useStoryboardModalDialogue(
       sceneIdx,
       imageIndex,
       'dialogue',
-      opts.progressSubmitText || '对话作图任务提交中...'
+      opts.progressSubmitText || translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.d54c2408')
     )
     persistModalImageGenSession(
       storyboardId,
@@ -199,9 +202,9 @@ export function useStoryboardModalDialogue(
     }) => {
       if (!matchesCreationLiveGenScope(taskScope)) return
       if (p.successCount != null && p.totalCount != null) {
-        ctx.upscaleProgressText.set(`已生成 ${p.successCount}/${p.totalCount} 张...`)
+        ctx.upscaleProgressText.set(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.307f3ac9', { p0: (p.successCount) ?? '', p1: (p.totalCount) ?? '' }))
       } else {
-        ctx.upscaleProgressText.set(p.message || p.stepTitle || '对话作图中...')
+        ctx.upscaleProgressText.set(p.message || p.stepTitle || translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.93784d5a'))
       }
       const task = ctx.getModalImageGenTask(storyboardId)
       if (task?.taskId) {
@@ -268,7 +271,7 @@ export function useStoryboardModalDialogue(
       if (!result.ok) {
         if (!opts.silentComplete) {
           message.error(
-            'errorMessage' in result ? result.errorMessage || '对话作图失败' : '对话作图失败'
+            'errorMessage' in result ? result.errorMessage || translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.0c5c29c4') : translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.0c5c29c4')
           )
         }
         return
@@ -276,8 +279,8 @@ export function useStoryboardModalDialogue(
 
       await ctx.refreshSceneRecordsAfterTask(storyboardId, result, beforeCount)
       if (!opts.silentComplete && matchesCreationLiveGenScope(taskScope)) {
-        const failMsg = result.failCount ? `，${result.failCount} 张失败` : ''
-        message.success(`对话作图完成，共生成 ${result.items.length} 张${failMsg}`)
+        const failMsg = result.failCount ? translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.3d17bc7b', { p0: (result.failCount) ?? '' }) : ''
+        message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.dialogue.63de9f0c', { p0: (result.items.length) ?? '', p1: (failMsg) ?? '' }))
       }
     } finally {
       activeDialogueFollowStoryboardIds.delete(storyboardId)

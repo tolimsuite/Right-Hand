@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef } from 'react'
 import { message } from 'antd'
 import { useModelList } from '@/hooks/use-model-list'
@@ -36,11 +37,11 @@ import type { EditStoryboardImageModalCtx } from './types'
 const fallbackModelOptions: ModelOption[] = [
   {
     id: 'dream-5.0-lite',
-    name: '即梦5.0lite',
+    name: 'components.steps.edit.storyboard.image.use.storyboard.modal.models.f228ef9a',
     iconBg: 'var(--ant-blue-5)',
-    tag: '性价比最高',
+    tag: 'components.steps.edit.storyboard.image.use.storyboard.modal.models.0a0e3f3d',
     tagType: 'cost-effective',
-    desc: '原生文字精准渲染、复杂逻辑推理',
+    desc: 'components.steps.edit.storyboard.image.use.storyboard.modal.models.24b59d2a',
     prices: [
       { resolution: '2k', cost: 4 },
       { resolution: '3k', cost: 4 }
@@ -48,9 +49,9 @@ const fallbackModelOptions: ModelOption[] = [
   },
   {
     id: 'dream-4.5',
-    name: '即梦4.5',
+    name: 'components.steps.edit.storyboard.image.use.storyboard.modal.models.cea89f65',
     iconBg: 'var(--ant-blue-5)',
-    desc: '原生文字精准渲染、复杂逻辑推理',
+    desc: 'components.steps.edit.storyboard.image.use.storyboard.modal.models.24b59d2a',
     prices: [
       { resolution: '2k', cost: 3 },
       { resolution: '4k', cost: 3 }
@@ -58,9 +59,9 @@ const fallbackModelOptions: ModelOption[] = [
   },
   {
     id: 'dream-4.0',
-    name: '即梦4.0',
+    name: 'components.steps.edit.storyboard.image.use.storyboard.modal.models.46cef354',
     iconBg: 'var(--ant-blue-5)',
-    desc: '兼顾清晰度与美感,日常出图优选',
+    desc: 'components.steps.edit.storyboard.image.use.storyboard.modal.models.18a7fc6f',
     prices: [
       { resolution: '2k', cost: 2 },
       { resolution: '4k', cost: 2 }
@@ -107,6 +108,16 @@ export interface StoryboardModalModelsApi {
 export function useStoryboardModalModels(
   ctx: EditStoryboardImageModalCtx
 ): StoryboardModalModelsApi {
+  const translate = useTranslation()
+  const localizeOption = (option: ModelOption): ModelOption => {
+    if (!option.name.startsWith('components.')) return option
+    return {
+      ...option,
+      name: translate(option.name),
+      ...(option.tag?.startsWith('components.') ? { tag: translate(option.tag) } : {}),
+      ...(option.desc?.startsWith('components.') ? { desc: translate(option.desc) } : {})
+    }
+  }
   const {
     modelList: modelOptions,
     setModelList: setModelOptions,
@@ -124,7 +135,7 @@ export function useStoryboardModalModels(
     mapItem: mapStoryboardModalModelItem,
     onError: (e) => {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '加载模型列表失败，已使用默认模型')
+      message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.models.1d1c14e9'))
     }
   })
 
@@ -178,7 +189,7 @@ export function useStoryboardModalModels(
     mapItem: mapStoryboardModalModelItem,
     onError: (e) => {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '加载对话作图模型失败，已使用默认模型')
+      message.warning(err?.msg || err?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.models.0d176fc5'))
     }
   })
 
@@ -216,10 +227,10 @@ export function useStoryboardModalModels(
     const capped = dialogueCountSelectOptionsRaw.filter((o) => o.value >= 1 && o.value <= 4)
     if (capped.length) return capped
     return [
-      { value: 1, label: '1张' },
-      { value: 2, label: '2张' },
-      { value: 3, label: '3张' },
-      { value: 4, label: '4张' }
+      { value: 1, label: translate('components.steps.edit.storyboard.image.use.storyboard.modal.models.c4730794') },
+      { value: 2, label: translate('components.steps.edit.storyboard.image.use.storyboard.modal.models.70480096') },
+      { value: 3, label: translate('components.steps.edit.storyboard.image.use.storyboard.modal.models.a9f36f31') },
+      { value: 4, label: translate('components.steps.edit.storyboard.image.use.storyboard.modal.models.394b8267') }
     ]
   })()
 
@@ -440,17 +451,22 @@ export function useStoryboardModalModels(
   void rawModelList
   void dialogueRawModelList
 
+  const localizedModelOptions = modelOptions.map(localizeOption)
+  const localizedDialogueModelOptions = dialogueModelOptions.map(localizeOption)
+  const localizedMultiViewModelOptions = multiViewModelOptions.map(localizeOption)
+  const localizedNineGridModelOptions = nineGridModelOptions.map(localizeOption)
+
   return {
-    modelOptions,
-    dialogueModelOptions,
-    multiViewModelOptions,
-    nineGridModelOptions,
-    selectedModel,
+    modelOptions: localizedModelOptions,
+    dialogueModelOptions: localizedDialogueModelOptions,
+    multiViewModelOptions: localizedMultiViewModelOptions,
+    nineGridModelOptions: localizedNineGridModelOptions,
+    selectedModel: () => localizeOption(selectedModel()),
     selectedRawModel,
-    dialogueSelectedModel,
+    dialogueSelectedModel: () => localizeOption(dialogueSelectedModel()),
     dialogueSelectedRawModel,
-    multiViewSelectedModel,
-    nineGridSelectedModel,
+    multiViewSelectedModel: () => localizeOption(multiViewSelectedModel()),
+    nineGridSelectedModel: () => localizeOption(nineGridSelectedModel()),
     aspectRatioSelectOptions,
     countSelectOptions,
     qualitySelectOptions,

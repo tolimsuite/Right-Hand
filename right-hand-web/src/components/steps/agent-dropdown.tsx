@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { flowPopoverDuration } from '@/utils/v10-motion'
 
 import {
@@ -33,6 +34,7 @@ function nextFrame(cb: () => void) {
 }
 
 export function AgentDropdown({ value, options, expanded, onToggle, onSelect, onMore }: Props) {
+  const translate = useTranslation()
   const [rendered, setRendered] = useState(false)
   const [transitionClass, setTransitionClass] = useState('')
   const renderedRef = useRef(false)
@@ -76,7 +78,6 @@ export function AgentDropdown({ value, options, expanded, onToggle, onSelect, on
 
   return (
     <div className="agent-dropdown">
-      undefined
       <div
         className={expanded ? 'selected-agent expanded' : 'selected-agent'}
         onClick={() => onToggle?.()}
@@ -96,14 +97,13 @@ export function AgentDropdown({ value, options, expanded, onToggle, onSelect, on
             <div className="agent-thumbnail placeholder">{value.name?.slice(0, 1) || '?'}</div>
           )}
           <div className="agent-info">
-            <div className="agent-name">{value.name || '请选择智能体'}</div>
+            <div className="agent-name">{value.name || translate('components.steps.agent.dropdown.bac9f814')}</div>
             {expanded && value.desc ? <div className="agent-desc">{value.desc}</div> : null}
           </div>
         </div>
         {expanded ? <UpOutlined className="expand-icon" /> : <DownOutlined className="expand-icon" />}
       </div>
 
-      undefined
       {rendered ? (
         <div className={transitionClass ? `options-list ${transitionClass}` : 'options-list'}>
           {options.map((option) => (
@@ -135,13 +135,12 @@ export function AgentDropdown({ value, options, expanded, onToggle, onSelect, on
             </div>
           ))}
 
-          undefined
           <div className="option-item more-option" onClick={() => onMore?.()}>
             <div className="more-icon">
               <MoreOutlined />
             </div>
             <div className="option-info">
-              <div className="option-name">选择更多模式</div>
+              <div className="option-name">{translate('components.steps.agent.dropdown.516bc3bb')}</div>
             </div>
             <RightOutlined className="arrow-icon" />
           </div>

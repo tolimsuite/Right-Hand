@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { ComponentType } from 'react'
 import { Button, Dropdown, Tooltip } from 'antd'
 import { DownOutlined } from '@ant-design/icons'
@@ -34,7 +35,7 @@ export function StoryboardToolbarOpsDropdown({
   items,
   loading = false,
   disabled = false,
-  ariaLabel = '批量操作',
+  ariaLabel: ariaLabelProp,
   onboardingItemKey,
   onboardingItemAnchor = '',
   buttonOnboardingAnchor = '',
@@ -43,6 +44,8 @@ export function StoryboardToolbarOpsDropdown({
   style: _style,
   ...buttonAttrs
 }: StoryboardToolbarOpsDropdownProps) {
+  const translate = useTranslation()
+  const ariaLabel = ariaLabelProp ?? translate('components.steps.storyboard.toolbar.ops.dropdown.fd0335d9')
   function itemOnboardingAnchor(item: StoryboardOpsMenuItem): string | undefined {
     if (item.onboardingAnchor) return item.onboardingAnchor
     if (onboardingItemKey && item.key === onboardingItemKey && onboardingItemAnchor) {
@@ -121,8 +124,7 @@ export function StoryboardToolbarOpsDropdown({
         disabled={disabled}
         {...(buttonAttrs as Record<string, unknown>)}
       >
-        批量操作
-        <DownOutlined
+        {translate('components.steps.storyboard.toolbar.ops.dropdown.fd0335d9')}<DownOutlined
           className={`storyboard-toolbar-ops-btn__arrow${open ? ' storyboard-toolbar-ops-btn__arrow--open' : ''}`}
         />
       </Button>

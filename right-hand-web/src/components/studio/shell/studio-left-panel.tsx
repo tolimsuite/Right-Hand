@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useMemo, useState } from 'react'
 import { Button, Collapse, Input, Modal, message } from 'antd'
 import {
@@ -35,6 +36,7 @@ export function StudioLeftPanel({ readOnly = false }: { readOnly?: boolean }) {
 }
 
 function StudioFreeLeftPanel({ onCollapse, exiting, readOnly }: { onCollapse: () => void; exiting: boolean; readOnly: boolean }) {
+  const translate = useTranslation()
   const panelRef = useStudioExitingPanelRef(exiting)
   return (
     <aside
@@ -43,7 +45,7 @@ function StudioFreeLeftPanel({ onCollapse, exiting, readOnly }: { onCollapse: ()
       data-guide="planning"
       aria-hidden={exiting}
       inert={exiting || readOnly}
-      aria-label="画布工具"
+      aria-label={translate('components.studio.shell.studio.left.panel.e71c4d73')}
     >
       <div className="studio-left-panel__content">
         <div className="studio-panel-scroll studio-start-panel">
@@ -53,9 +55,9 @@ function StudioFreeLeftPanel({ onCollapse, exiting, readOnly }: { onCollapse: ()
             size="small"
             className="studio-left-collapse"
             items={[
-              { key: 'tasks', label: <span><ClockCircleOutlined /> 任务</span>, children: <StudioTaskList limit={14} /> },
-              { key: 'skills', label: <span><ThunderboltOutlined /> Skill</span>, children: <SkillPanel /> },
-              { key: 'nodes', label: <span><ApartmentOutlined /> 节点</span>, children: <NodeListPanel /> }
+              { key: 'tasks', label: <span><ClockCircleOutlined /> {translate('components.studio.shell.studio.left.panel.f8ab5f1c')}</span>, children: <StudioTaskList limit={14} /> },
+              { key: 'skills', label: <span><ThunderboltOutlined /> {translate('common.term.skill')}</span>, children: <SkillPanel /> },
+              { key: 'nodes', label: <span><ApartmentOutlined /> {translate('components.studio.shell.studio.left.panel.89061bf1')}</span>, children: <NodeListPanel /> }
             ]}
           />
         </div>
@@ -65,14 +67,15 @@ function StudioFreeLeftPanel({ onCollapse, exiting, readOnly }: { onCollapse: ()
 }
 
 function AddNodePanel({ onCollapse, exiting }: { onCollapse: () => void; exiting: boolean }) {
+  const translate = useTranslation()
   const addUserNode = useStudioUiStore((state) => state.addUserNode)
 
   return (
     <section className="studio-panel-section studio-start-grid">
       <header className="studio-start-grid__heading">
-        <h3>添加节点</h3>
-        <StudioCanvasTooltip title="收起画布工具">
-          <Button size="small" type="text" icon={<DoubleLeftOutlined />} aria-label="收起画布工具" aria-expanded={!exiting} onClick={onCollapse} />
+        <h3>{translate('components.studio.shell.studio.left.panel.2548f3c2')}</h3>
+        <StudioCanvasTooltip title={translate('components.studio.shell.studio.left.panel.cf774c86')}>
+          <Button size="small" type="text" icon={<DoubleLeftOutlined />} aria-label={translate('components.studio.shell.studio.left.panel.cf774c86')} aria-expanded={!exiting} onClick={onCollapse} />
         </StudioCanvasTooltip>
       </header>
       <div>
@@ -87,9 +90,10 @@ function AddNodePanel({ onCollapse, exiting }: { onCollapse: () => void; exiting
 }
 
 function SkillPanel() {
+  const translate = useTranslation()
   const [query, setQuery] = useState('')
   const [saveOpen, setSaveOpen] = useState(false)
-  const [name, setName] = useState('我的镜头生产 Skill')
+  const [name, setName] = useState(translate('components.studio.shell.studio.left.panel.f2de0a8e'))
   const personalSkills = useStudioUiStore((state) => state.personalSkills)
   const savePersonalSkill = useStudioUiStore((state) => state.savePersonalSkill)
   const deletePersonalSkill = useStudioUiStore((state) => state.deletePersonalSkill)
@@ -100,10 +104,10 @@ function SkillPanel() {
 
   return (
     <div className="studio-embedded-panel">
-      <Input allowClear prefix={<SearchOutlined />} placeholder="搜索 Skill" value={query} onChange={(event) => setQuery(event.target.value)} />
+      <Input allowClear prefix={<SearchOutlined />} placeholder={translate('components.studio.shell.studio.left.panel.bf9023e9')} value={query} onChange={(event) => setQuery(event.target.value)} />
       <div className="studio-library-actions">
-        <Button icon={<SaveOutlined />} onClick={() => setSaveOpen(true)}>保存个人 Skill</Button>
-        <Button icon={<AppstoreOutlined />} onClick={() => message.info('Skill 广场使用 Mock 数据，复制后会形成独立副本')}>浏览广场</Button>
+        <Button icon={<SaveOutlined />} onClick={() => setSaveOpen(true)}>{translate('components.studio.shell.studio.left.panel.a44966fe')}</Button>
+        <Button icon={<AppstoreOutlined />} onClick={() => message.info(translate('components.studio.shell.studio.left.panel.1f1a3bb7'))}>{translate('components.studio.shell.studio.left.panel.3be369f1')}</Button>
       </div>
       <div className="studio-library-list">
         {items.map((skill) => (
@@ -112,12 +116,12 @@ function SkillPanel() {
       </div>
       <Modal
         open={saveOpen}
-        title="保存为个人 Skill"
-        okText="保存"
-        cancelText="取消"
+        title={translate('components.studio.shell.studio.left.panel.584c70fa')}
+        okText={translate('components.studio.shell.studio.left.panel.5b4f366c')}
+        cancelText={translate('components.studio.shell.studio.left.panel.000894d0')}
         className="create-flow-modal"
         onCancel={() => setSaveOpen(false)}
-        onOk={() => { savePersonalSkill(name, '基于当前成功管线保存的个人执行配方'); setSaveOpen(false); message.success('已保存到我的 Skill') }}
+        onOk={() => { savePersonalSkill(name, translate('components.studio.shell.studio.left.panel.8a5fc436')); setSaveOpen(false); message.success(translate('components.studio.shell.studio.left.panel.23f10d7b')) }}
       >
         <Input value={name} onChange={(event) => setName(event.target.value)} />
       </Modal>
@@ -126,18 +130,19 @@ function SkillPanel() {
 }
 
 function SkillCard({ skill, onRun, onDelete }: { skill: StudioSkill; onRun: () => void; onDelete?: () => void }) {
+  const translate = useTranslation()
   const share = async () => {
     const link = `${window.location.origin}/create/studio?skill=${encodeURIComponent(skill.id)}`
     await navigator.clipboard?.writeText(link)
-    message.success('分享链接已复制；接收方复制后得到独立副本')
+    message.success(translate('components.studio.shell.studio.left.panel.7d59236d'))
   }
   return (
     <article className="studio-library-card">
-      <header><strong>{skill.name}</strong><span>{skill.source === 'preset' ? '预置' : '我的'}</span></header>
+      <header><strong>{skill.name}</strong><span>{skill.source === 'preset' ? translate('components.studio.shell.studio.left.panel.b84f7965') : translate('components.studio.shell.studio.left.panel.2808c7b1')}</span></header>
       <p>{skill.description}</p>
       <div>
-        <Button size="small" type="primary" onClick={onRun}>本地编排</Button>
-        <Button size="small" icon={<ShareAltOutlined />} onClick={() => void share()}>分享</Button>
+        <Button size="small" type="primary" onClick={onRun}>{translate('components.studio.shell.studio.left.panel.00924080')}</Button>
+        <Button size="small" icon={<ShareAltOutlined />} onClick={() => void share()}>{translate('components.studio.shell.studio.left.panel.826db4f6')}</Button>
         {onDelete ? <Button size="small" danger icon={<DeleteOutlined />} onClick={onDelete} /> : null}
       </div>
     </article>
@@ -145,6 +150,7 @@ function SkillCard({ skill, onRun, onDelete }: { skill: StudioSkill; onRun: () =
 }
 
 function NodeListPanel() {
+  const translate = useTranslation()
   const [query, setQuery] = useState('')
   const nodes = useStudioUiStore((state) => state.nodes)
   const selectNodes = useStudioUiStore((state) => state.selectNodes)
@@ -156,7 +162,7 @@ function NodeListPanel() {
 
   return (
     <div className="studio-embedded-panel">
-      <Input allowClear prefix={<SearchOutlined />} placeholder={`搜索 ${nodes.length} 个节点`} value={query} onChange={(event) => setQuery(event.target.value)} />
+      <Input allowClear prefix={<SearchOutlined />} placeholder={translate('components.studio.shell.studio.left.panel.67adf5fe', { p0: (nodes.length) ?? '' })} value={query} onChange={(event) => setQuery(event.target.value)} />
       <div className="studio-node-list">
         {visible.map((node) => (
           <button key={node.id} type="button" className={node.id === activeNodeId ? 'is-active' : ''} onClick={() => selectNodes([node.id])}>
@@ -167,8 +173,8 @@ function NodeListPanel() {
             <StudioStatusBadge status={node.data.status} />
           </button>
         ))}
-        {!filtered.length ? <div className="studio-panel-empty">没有匹配节点</div> : null}
-        {filtered.length > visible.length ? <div className="studio-panel-empty">已显示前 {visible.length} 项，请搜索定位其余节点</div> : null}
+        {!filtered.length ? <div className="studio-panel-empty">{translate('components.studio.shell.studio.left.panel.e11f75e8')}</div> : null}
+        {filtered.length > visible.length ? <div className="studio-panel-empty">{translate('components.studio.shell.studio.left.panel.08994cec', { p0: (visible.length) ?? '' })}</div> : null}
       </div>
     </div>
   )

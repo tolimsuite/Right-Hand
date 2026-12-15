@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import type { CanvasNode as StudioCanvasNode } from "@/types"
 import { useStudioFlowRpsAssetActions } from '@/hooks/studio/use-flow-rps-asset-actions'
 import { useUiStore as useStudioUiStore } from "@/stores/canvas/ui"
@@ -10,6 +11,7 @@ import { resolveComposerGenSceneCode as resolveStudioComposerGenSceneCode } from
 import { StudioFlowComposerHeader } from './studio-flow-composer-shared'
 
 export function StudioFlowRpsAssetComposer({ node }: { node: StudioCanvasNode }) {
+  const translate = useTranslation()
   const updateNodeData = useStudioUiStore((state) => state.updateNodeData)
   const actions = useStudioFlowRpsAssetActions(node)
   const assetType = node.data.flowBinding?.assetType
@@ -17,10 +19,10 @@ export function StudioFlowRpsAssetComposer({ node }: { node: StudioCanvasNode })
 
   return (
     <div className="studio-flow-composer nodrag nowheel">
-      <StudioFlowComposerHeader node={node} subtitle={assetType ? `素材 · ${assetType}` : '素材'} />
+      <StudioFlowComposerHeader node={node} subtitle={assetType ? translate('components.studio.flow.composer.studio.flow.rps.asset.composer.4f18573e', { p0: (assetType) ?? '' }) : translate('components.studio.flow.composer.studio.flow.rps.asset.composer.87108ca8')} />
       <StudioComposerFrame
         node={node}
-        placeholder="描述素材外观、风格与构图"
+        placeholder={translate('components.studio.flow.composer.studio.flow.rps.asset.composer.829bd9b3')}
         submitDisabledReason={actions.submitDisabledReason}
         resolveBillingRequest={actions.resolveBillingRequest}
         onSubmit={actions.generate}

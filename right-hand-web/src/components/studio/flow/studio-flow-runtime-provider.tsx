@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Button, Result, Select, message } from 'antd'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -84,6 +85,7 @@ export function StudioFlowRuntimeProvider({
   readOnly?: boolean
   children: ReactNode
 }) {
+  const translate = useTranslation()
   const router = useRouter()
   const query = useSearchParams()
   const [phase, setPhase] = useState<RuntimePhase>('loading')
@@ -157,11 +159,11 @@ export function StudioFlowRuntimeProvider({
         tasks: snapshot.taskStateComplete
           ? preserveActiveStudioNodeTasks(state.tasks, mapStudioFlowUserTasks(snapshot.source.tasks))
           : state.tasks,
-        title: `Right-Hand Studio · ${snapshot.title}`
+        title: translate('components.studio.flow.studio.flow.runtime.provider.2c5e61cf', { p0: snapshot.title })
       }
     })
     return episodeForStore
-  }, [projectId])
+  }, [projectId, translate])
 
   const performRefresh = useCallback(async (options?: { taskIntent?: FlowUserTaskListIntent }) => {
     const generation = ++generationRef.current
@@ -232,7 +234,7 @@ export function StudioFlowRuntimeProvider({
       }
     } catch (error) {
       if (generation !== generationRef.current) return
-      const message = error instanceof Error ? error.message : '流程数据加载失败'
+      const message = error instanceof Error ? error.message : translate('components.studio.flow.studio.flow.runtime.provider.63bf1cd5')
       setErrors([message])
       if (!lastSuccessRef.current) {
         setReadyScopeKey(workspaceScopeKey)
@@ -241,7 +243,7 @@ export function StudioFlowRuntimeProvider({
     } finally {
       if (generation === generationRef.current) setRefreshing(false)
     }
-  }, [applySnapshot, episodeId, projectId, query, router, workspaceScopeKey])
+  }, [applySnapshot, episodeId, projectId, query, router, workspaceScopeKey, translate])
 
   const refresh = useCallback((options?: {
     taskIntent?: FlowUserTaskListIntent
@@ -322,12 +324,12 @@ export function StudioFlowRuntimeProvider({
       return
     }
     if (activeEditorStep === 'story-script' && !await flushDirtyEditors()) {
-      message.error('剧本自动保存失败或存在内容冲突，请处理后再关闭')
+      message.error(translate('components.studio.flow.studio.flow.runtime.provider.b55255b5'))
       return
     }
     setEditorOpen(false)
     await refresh({ taskIntent: 'read' })
-  }, [activeEditorStep, flushDirtyEditors, readOnly, refresh])
+  }, [activeEditorStep, flushDirtyEditors, readOnly, refresh, translate])
 
   const openEditor = useCallback((step: StudioFlowStep) => {
     if (step === 'global-setting') {
@@ -386,13 +388,14 @@ export function StudioFlowRuntimeProvider({
     )
   }
   if (phase === 'error') {
+    const errorText = errors.join(translate('common.sentence.separator'))
     return (
       <div className="studio-loading-screen">
         <Result
           status="error"
-          title="流程画布数据加载失败"
-          subTitle={errors.join('；')}
-          extra={<Button type="primary" onClick={() => void refresh({ bypassBurst: true })}>局部重试</Button>}
+          title={translate('components.studio.flow.studio.flow.runtime.provider.87b16cfc')}
+          subTitle={errorText}
+          extra={<Button type="primary" onClick={() => void refresh({ bypassBurst: true })}>{translate('components.studio.flow.studio.flow.runtime.provider.be4d3ffa')}</Button>}
         />
       </div>
     )
@@ -402,18 +405,18 @@ export function StudioFlowRuntimeProvider({
       <div className="studio-loading-screen studio-flow-episode-gate">
         <div className="studio-loading-screen__brand">AI·D <span>FLOW</span></div>
         <section className="studio-flow-episode-gate__panel" aria-labelledby="studio-flow-episode-title">
-          <h2 id="studio-flow-episode-title">选择要进入的剧集</h2>
-          <p>流程画布按具体剧集恢复剧本、素材、分镜、视频和配音。</p>
+          <h2 id="studio-flow-episode-title">{translate('components.studio.flow.studio.flow.runtime.provider.09f61cf8')}</h2>
+          <p>{translate('components.studio.flow.studio.flow.runtime.provider.ef4bd72f')}</p>
           {episodes.length ? (
             <div className="studio-flow-episode-gate__row">
               <Select
                 className="studio-flow-episode-gate__select"
                 value={selectedEpisodeId}
-                placeholder="请选择剧集"
+                placeholder={translate('components.studio.flow.studio.flow.runtime.provider.656c2132')}
                 onChange={(value) => setSelectedEpisodeId(value)}
                 options={episodes.map((episode) => ({
                   value: episode.id,
-                  label: `第 ${episode.episodeNo ?? '-'} 集 · ${episode.comicTitle || '未命名剧集'}`
+                  label: translate('components.studio.flow.studio.flow.runtime.provider.02cdd21d', { p0: (episode.episodeNo ?? '-') ?? '', p1: (episode.comicTitle || translate('components.studio.flow.studio.flow.runtime.provider.bc87b1e9')) ?? '' })
                 }))}
               />
               <Button
@@ -422,14 +425,13 @@ export function StudioFlowRuntimeProvider({
                 disabled={!selectedEpisodeId}
                 onClick={enterSelectedEpisode}
               >
-                进入流程画布
-              </Button>
+                {translate('components.studio.flow.studio.flow.runtime.provider.a8f73abd')}</Button>
             </div>
           ) : (
             <>
-              <p role="alert">当前作品还没有可用剧集，请先在剧集管理中创建剧集。</p>
+              <p role="alert">{translate('components.studio.flow.studio.flow.runtime.provider.e6462476')}</p>
               <div className="studio-flow-episode-gate__actions">
-                <Button onClick={openEpisodeManagement}>前往剧集管理</Button>
+                <Button onClick={openEpisodeManagement}>{translate('components.studio.flow.studio.flow.runtime.provider.22394cab')}</Button>
               </div>
             </>
           )}
@@ -437,14 +439,15 @@ export function StudioFlowRuntimeProvider({
       </div>
     )
   }
+  const errorText = errors.join(translate('common.sentence.separator'))
   return (
     <StudioFlowRuntimeContext.Provider value={value}>
       <StudioFlowPublishExportProvider pageReady={phase === 'ready'}>
         {children}
         {errors.length ? (
           <aside className="studio-flow-runtime-errors" role="alert" aria-live="polite">
-            <span>部分流程数据暂未刷新：{errors.join('；')}</span>
-            <Button size="small" onClick={() => void refresh({ taskIntent: 'mutate', bypassBurst: true })}>重试失败分区</Button>
+            <span>{translate('components.studio.flow.studio.flow.runtime.provider.1be609c9', { p0: errorText })}</span>
+            <Button size="small" onClick={() => void refresh({ taskIntent: 'mutate', bypassBurst: true })}>{translate('components.studio.flow.studio.flow.runtime.provider.198a957e')}</Button>
           </aside>
         ) : null}
         <StudioFlowModalHost />

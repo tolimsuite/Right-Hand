@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { LoadingOutlined, UploadOutlined } from '@ant-design/icons'
 import { message } from 'antd'
@@ -16,6 +17,7 @@ export function StudioComposerUploadButton({ node, replaceRef }: {
   node: StudioCanvasNode
   replaceRef?: Pick<StudioComposerRef, 'id' | 'assetId' | 'previewUrl'>
 }) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const disabledReason = canvasRuntime?.attachmentUploadDisabledReason ?? ''
   const inputRef = useRef<HTMLInputElement>(null)
@@ -47,13 +49,13 @@ export function StudioComposerUploadButton({ node, replaceRef }: {
         if (canvasRuntime && targetKind === 'text') {
           await canvasRuntime.importNodeText(targetId, file)
         } else {
-          if (file.size > 2 * 1024 * 1024) throw new Error('文本文件不能超过 2MB')
+          if (file.size > 2 * 1024 * 1024) throw new Error(translate('components.studio.composer.studio.composer.upload.button.07c6f74b'))
           const content = (await file.text()).trim()
-          if (!content) throw new Error('文件没有可导入的文本')
+          if (!content) throw new Error(translate('components.studio.composer.studio.composer.upload.button.e17e12ef'))
           const target = currentTarget()
           if (!target) return
           if (target.data.prompt !== node.data.prompt || target.data.documentContent !== node.data.documentContent) {
-            throw new Error('文本已修改，导入结果未覆盖当前内容，请重新导入')
+            throw new Error(translate('components.studio.composer.studio.composer.upload.button.145b930e'))
           }
           if (canvasRuntime) updateNodeData(targetId, { documentContent: content, mediaKind: 'text', status: 'success' })
           else {
@@ -72,7 +74,7 @@ export function StudioComposerUploadButton({ node, replaceRef }: {
       const previewUrl = canvasRuntime ? resource?.resourceUrl : (mediaKind === 'video'
         ? await uploadVideoToOssWithToast(file, reportProgress)
         : await uploadImageToOssWithToast(file, reportProgress))
-      if (!previewUrl) throw new Error('素材上传未返回有效地址，请重试')
+      if (!previewUrl) throw new Error(translate('components.studio.composer.studio.composer.upload.button.89fe8885'))
       const target = currentTarget()
       if (!target) return
       const base: Omit<StudioComposerRef, 'id'> = {
@@ -89,7 +91,7 @@ export function StudioComposerUploadButton({ node, replaceRef }: {
         const previous = refs.find(ref => ref.id === replaceRef.id)
         if (!previous || previous.nodeId || previous.assetId !== replaceRef.assetId
           || previous.previewUrl !== replaceRef.previewUrl) {
-          throw new Error('这张参考图已变化，请重新选择')
+          throw new Error(translate('components.studio.composer.studio.composer.upload.button.fb9a469b'))
         }
         updateNodeData(target.id, {
           composerRefs: refs.map(ref => ref === previous ? { ...ref, ...base } : ref),
@@ -109,10 +111,10 @@ export function StudioComposerUploadButton({ node, replaceRef }: {
       }
       if (canvasRuntime) {
         try { await canvasRuntime.saveNow() }
-        catch (error) { throw new Error(`素材已上传，画布保存失败：${apiErrorMessage(error, '请重试保存')}`) }
+        catch (error) { throw new Error(translate('components.studio.composer.studio.composer.upload.button.ad0c2fe6', { p0: (apiErrorMessage(error, translate('components.studio.composer.studio.composer.upload.button.d92b4e90'))) ?? '' })) }
       }
     } catch (error: unknown) {
-      if (currentTarget()) message.error((error as Error)?.message || '素材上传失败')
+      if (currentTarget()) message.error((error as Error)?.message || translate('components.studio.composer.studio.composer.upload.button.34e94dbe'))
     } finally {
       inFlight.current = false
       if (mounted.current) setProgress(null)
@@ -123,9 +125,9 @@ export function StudioComposerUploadButton({ node, replaceRef }: {
     <>
       {replaceRef ? <button type="button"
         disabled={progress !== null || Boolean(disabledReason)}
-        onClick={() => inputRef.current?.click()}>{progress == null ? '更换参考图' : '上传中…'}</button> :
-      <StudioCanvasTooltip title={disabledReason || (progress == null ? '上传素材' : `上传中 ${Math.round(progress)}%`)}>
-        <button type="button" className="studio-composer__upload" disabled={progress !== null || Boolean(disabledReason)} onClick={() => inputRef.current?.click()} aria-label="上传素材">
+        onClick={() => inputRef.current?.click()}>{progress == null ? translate('components.studio.composer.studio.composer.upload.button.e7328092') : translate('components.studio.composer.studio.composer.upload.button.76759768')}</button> :
+      <StudioCanvasTooltip title={disabledReason || (progress == null ? translate('components.studio.composer.studio.composer.upload.button.58b189f4') : translate('components.studio.composer.studio.composer.upload.button.bdc9a579', { p0: (Math.round(progress)) ?? '' }))}>
+        <button type="button" className="studio-composer__upload" disabled={progress !== null || Boolean(disabledReason)} onClick={() => inputRef.current?.click()} aria-label={translate('components.studio.composer.studio.composer.upload.button.58b189f4')}>
           {progress == null ? <StudioChromeIcon name="upload" fallback={<UploadOutlined />} /> : <LoadingOutlined spin />}
         </button>
       </StudioCanvasTooltip>}

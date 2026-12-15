@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useCreateEditorPortalStyle } from '@/components/share/viewport/create-editor-viewport'
@@ -114,6 +115,7 @@ export function UpscaleModelPopover({
   onSelect,
   children
 }: Props) {
+  const translate = useTranslation()
   const editorPortalStyle = useCreateEditorPortalStyle()
   const rootRef = useRef<HTMLDivElement | null>(null)
   const triggerRef = useRef<HTMLDivElement | null>(null)
@@ -396,10 +398,10 @@ export function UpscaleModelPopover({
               className={panelClass}
               style={panelStyle}
               role="menu"
-              aria-label="变清晰模型"
+              aria-label={translate('components.steps.upscale.model.popover.1fe26cce')}
             >
               {loading ? (
-                <div className="upscale-model-empty">加载中…</div>
+                <div className="upscale-model-empty">{translate('components.steps.upscale.model.popover.f54539fd')}</div>
               ) : modelOptions.length ? (
                 <div className="upscale-model-list">
                   {modelOptions.map((opt) => (
@@ -439,13 +441,12 @@ export function UpscaleModelPopover({
                   ))}
                 </div>
               ) : (
-                <div className="upscale-model-empty">暂无可用高清模型</div>
+                <div className="upscale-model-empty">{translate('components.steps.upscale.model.popover.8c11d505')}</div>
               )}
               {billingPreviewOption ? (
                 <div className="upscale-model-billing-preview" aria-live="polite">
                   <div className="upscale-model-billing-preview__name">
-                    {billingPreviewOption.name} 价格
-                  </div>
+                    {translate('components.steps.upscale.model.popover.f5f79cd4', { p0: (billingPreviewOption.name) ?? '' })}</div>
                   <ModelBillingRules billing={billingPreviewOption.billing} maxRules={2} />
                   <UpscaleOptionQuote target={billingTarget} option={billingPreviewOption} />
                 </div>

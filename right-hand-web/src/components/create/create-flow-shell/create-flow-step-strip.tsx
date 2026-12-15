@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useTranslation } from '@/locales'
 import { Tooltip } from 'antd'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { CreationStep } from '@/types/creation'
@@ -59,6 +60,7 @@ export function CreateFlowStepStrip({
   onPillClick,
   onPillIntent
 }: CreateFlowStepStripProps) {
+  const translate = useTranslation()
   const scrollRef = useRef<HTMLDivElement>(null)
 
   function pillLoading(stepKey: CreationStep): boolean {
@@ -117,7 +119,7 @@ export function CreateFlowStepStrip({
   }, [flowStepIndex, displaySteps.length])
 
   return (
-    <nav className="create-workflow" data-onboarding="create-step-bar" aria-label="创作流程">
+    <nav className="create-workflow" data-onboarding="create-step-bar" aria-label={translate('components.create.create.flow.shell.create.flow.step.strip.2b02072f')}>
       <div className="create-workflow__scroll flow-rail" ref={scrollRef}>
         <span className="flow-rail__thumb" aria-hidden="true" />
         {displaySteps.map((step) => {
@@ -132,14 +134,14 @@ export function CreateFlowStepStrip({
                 ? 'done'
                 : 'open'
           const statusText = loading
-            ? '生成中'
+            ? translate('components.create.create.flow.shell.create.flow.step.strip.11f883ff')
             : state === 'done'
-              ? '已完成'
+              ? translate('components.create.create.flow.shell.create.flow.step.strip.5e7b376a')
               : state === 'locked'
-                ? '完成上一步后解锁'
+                ? translate('components.create.create.flow.shell.create.flow.step.strip.607a2850')
                 : state === 'active'
-                  ? '当前步骤'
-                  : '可进入'
+                  ? translate('components.create.create.flow.shell.create.flow.step.strip.dd702721')
+                  : translate('components.create.create.flow.shell.create.flow.step.strip.00687107')
           const guideHere = Boolean(publishGuideTooltipOpen && isActive)
           const classes = [
             'flow-step',
@@ -151,7 +153,7 @@ export function CreateFlowStepStrip({
             <Tooltip
               key={step.key}
               open={guideHere ? true : undefined}
-              title={guideHere ? '请先完成作品' : `${step.description} · ${statusText}`}
+              title={guideHere ? translate('components.create.create.flow.shell.create.flow.step.strip.a4081873') : `${step.description} · ${statusText}`}
               placement="bottom"
               classNames={guideHere ? { root: 'publish-guide-tooltip' } : undefined}
             >

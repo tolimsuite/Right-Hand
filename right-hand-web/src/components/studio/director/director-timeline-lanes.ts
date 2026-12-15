@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorSceneData, DirectorTimeline } from "@/types"
 import { listDirectorAuthoredCameras } from './director-camera-state'
 
@@ -12,8 +13,8 @@ export function availableDirectorTimelineLanes(scene: DirectorSceneData): Direct
   return [
     ...listDirectorAuthoredCameras(scene).map((camera) => ({ id: `camera:${camera.id}`, kind: 'camera' as const, targetId: camera.id, label: camera.name })),
     ...scene.objects.map((object) => ({ id: `object:${object.id}`, kind: 'object' as const, targetId: object.id, label: object.name })),
-    ...scene.objects.filter((object) => object.kind === 'actor').map((object) => ({ id: `pose:${object.id}`, kind: 'pose' as const, targetId: object.id, label: `${object.name} · 姿态` })),
-    ...scene.objects.filter((object) => object.kind === 'actor').map((object) => ({ id: `action:${object.id}`, kind: 'action' as const, targetId: object.id, label: `${object.name} · 动作` })),
+    ...scene.objects.filter((object) => object.kind === 'actor').map((object) => ({ id: `pose:${object.id}`, kind: 'pose' as const, targetId: object.id, label: translateGlobal('components.studio.director.director.timeline.lanes.6da57151', { p0: (object.name) ?? '' }) })),
+    ...scene.objects.filter((object) => object.kind === 'actor').map((object) => ({ id: `action:${object.id}`, kind: 'action' as const, targetId: object.id, label: translateGlobal('components.studio.director.director.timeline.lanes.d446ab5a', { p0: (object.name) ?? '' }) })),
   ]
 }
 

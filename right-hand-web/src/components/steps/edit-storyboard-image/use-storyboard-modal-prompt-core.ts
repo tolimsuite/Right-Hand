@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useMemo,useRef } from 'react'
 import {
@@ -33,10 +34,12 @@ buildStoryboardPromptParamGroups,
 extractImagePromptParamSelectionsFromPlain
 } from '@/utils/storyboard-prompt-param-ref'
 import { resolveStoryScriptSaveContext } from '@/utils/story-script-save-context'
+import { replaceLegacyPromptImageTokens } from '@/utils/steps/legacy-zh'
 import type { EditStoryboardImageModalCtx } from './types'
 import { nextTick } from './use-mirrored'
 
 export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
+  const translate = useTranslation()
   const promptApplyGuardRef = useRef(createAsyncPromptApplyGuard())
   const promptScopeKey = (storyboardId = ctx.currentStoryboardId()) =>
     `storyboard-image:${String(storyboardId ?? '')}`
@@ -152,7 +155,7 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
       : { prompt: text, bindings: detail.imagePromptReferences }
     text = explicit.prompt
     const boundIndices = new Set(explicit.bindings.map((ref) => ref.index))
-    const legacyPrompt = text.replace(/@图片(\d+)\[[^\]]+\]/g, (token, index) =>
+    const legacyPrompt = replaceLegacyPromptImageTokens(text, (token, index) =>
       boundIndices.has(Number(index)) ? '' : token
     )
     const imageResolve = await resolveStoryboardImageAssetsFromPlain(legacyPrompt, saveCtx)
@@ -167,7 +170,7 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
         ...imageResolve.resolvedAssets
       ])
       if (imageResolve.unresolvedNames.length) {
-        message.warning(`部分参考图未匹配：${imageResolve.unresolvedNames.join('、')}`)
+        message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.core.a734fe9e', { p0: (imageResolve.unresolvedNames.join('、')) ?? '' }))
       }
 
       applyParamSelectionsFromPlain(text)
@@ -187,7 +190,7 @@ export function useStoryboardModalPromptCore(ctx: EditStoryboardImageModalCtx) {
 
   function storyboardBizErr(e: unknown): string {
     const x = e as { msg?: string; message?: string }
-    return x?.msg || x?.message || '操作失败'
+    return x?.msg || x?.message || translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.core.239244d4')
   }
 
   async function fetchStoryboardImagePrompt(storyboardId: number): Promise<string> {

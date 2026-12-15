@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { Popover, Tooltip } from 'antd'
 import type { UserTaskRow } from '@/types/business-api'
@@ -81,18 +82,18 @@ function isTrackedTaskType(ty: unknown): boolean {
 
 function taskTypeLabel(type?: string | null) {
   const n = normUserTaskType(type)
-  if (n === 'asset_extract') return '智能提取'
-  if (n === 'form_generate') return '形态生成'
-  if (n === 'form_generate_batch') return '形态生成（批量）'
-  if (n === 'form_image') return '形态图生成'
-  if (n === 'form_image_batch') return '形态图生成（批量）'
-  if (n === 'image_upscale') return '图片高清'
-  if (n === 'storyboard_script_batch') return '分镜脚本生成'
-  if (n === 'storyboard_image_prompt_batch') return '分镜图提示词生成'
-  if (n === 'storyboard_video_prompt_batch') return '分镜视频提示词生成'
-  if (n === 'storyboard_video_generate') return '分镜视频出片'
-  if (n === 'storyboard_audio_generate') return '批量分镜配音'
-  return type || '任务'
+  if (n === 'asset_extract') return translateGlobal('components.steps.global.generate.task.popover.cd9db761')
+  if (n === 'form_generate') return translateGlobal('components.steps.global.generate.task.popover.882c17bb')
+  if (n === 'form_generate_batch') return translateGlobal('components.steps.global.generate.task.popover.4cb83d70')
+  if (n === 'form_image') return translateGlobal('components.steps.global.generate.task.popover.499ea20a')
+  if (n === 'form_image_batch') return translateGlobal('components.steps.global.generate.task.popover.564a18c4')
+  if (n === 'image_upscale') return translateGlobal('components.steps.global.generate.task.popover.70b26cf9')
+  if (n === 'storyboard_script_batch') return translateGlobal('components.steps.global.generate.task.popover.731a39f7')
+  if (n === 'storyboard_image_prompt_batch') return translateGlobal('components.steps.global.generate.task.popover.b5ea1a01')
+  if (n === 'storyboard_video_prompt_batch') return translateGlobal('components.steps.global.generate.task.popover.06f5ee81')
+  if (n === 'storyboard_video_generate') return translateGlobal('components.steps.global.generate.task.popover.a2ca9b5e')
+  if (n === 'storyboard_audio_generate') return translateGlobal('components.steps.global.generate.task.popover.dbd6a278')
+  return type || translateGlobal('components.steps.global.generate.task.popover.f8ab5f1c')
 }
 
 function taskStatusUpper(task: UserTaskRow): string {
@@ -127,6 +128,7 @@ export function GlobalGenerateTaskPopover({
   onResume,
   resolveResumeBillingRequest
 }: GlobalGenerateTaskPopoverProps) {
+  const translate = useTranslation()
   const route = useRouteLike()
   const taskIdsWithLocalFollowPaused = useCreationStore((s) => s.taskIdsWithLocalFollowPaused)
   const isGeneratingStep3Visual = useCreationStore((s) => s.isGeneratingStep3Visual)
@@ -225,19 +227,19 @@ export function GlobalGenerateTaskPopover({
   })()
 
   const circleAriaLabel = (() => {
-    if (ongoingTaskList.length > 0) return `进行中任务 ${ongoingTaskList.length}`
-    if (partialTaskList.length > 0) return `部分成功任务 ${partialTaskList.length}`
-    if (cancelledTaskList.length > 0) return `已取消任务 ${cancelledTaskList.length}`
-    if (failedTaskList.length > 0) return `失败任务 ${failedTaskList.length}`
-    return '任务'
+    if (ongoingTaskList.length > 0) return translate('components.steps.global.generate.task.popover.6c38b867', { p0: (ongoingTaskList.length) ?? '' })
+    if (partialTaskList.length > 0) return translate('components.steps.global.generate.task.popover.c22f12af', { p0: (partialTaskList.length) ?? '' })
+    if (cancelledTaskList.length > 0) return translate('components.steps.global.generate.task.popover.640abe9c', { p0: (cancelledTaskList.length) ?? '' })
+    if (failedTaskList.length > 0) return translate('components.steps.global.generate.task.popover.13e1911a', { p0: (failedTaskList.length) ?? '' })
+    return translate('components.steps.global.generate.task.popover.f8ab5f1c')
   })()
 
   const circleTitle = (() => {
-    if (ongoingTaskList.length > 0) return '进行中任务'
-    if (partialTaskList.length > 0) return '部分成功任务（可续生）'
-    if (cancelledTaskList.length > 0) return '已取消任务（可重新生成）'
-    if (failedTaskList.length > 0) return '失败任务（点击查看）'
-    return '任务'
+    if (ongoingTaskList.length > 0) return translate('components.steps.global.generate.task.popover.356589f7')
+    if (partialTaskList.length > 0) return translate('components.steps.global.generate.task.popover.486be4ab')
+    if (cancelledTaskList.length > 0) return translate('components.steps.global.generate.task.popover.ddf4892d')
+    if (failedTaskList.length > 0) return translate('components.steps.global.generate.task.popover.fd8bc6be')
+    return translate('components.steps.global.generate.task.popover.f8ab5f1c')
   })()
 
   function isLocalFollowPaused(task: UserTaskRow): boolean {
@@ -260,7 +262,7 @@ export function GlobalGenerateTaskPopover({
   }
 
   function restartButtonTitle(task: UserTaskRow): string {
-    return isLocalFollowPaused(task) ? '继续跟进进度' : '重新开始生成'
+    return isLocalFollowPaused(task) ? translate('components.steps.global.generate.task.popover.1bda2fea') : translate('components.steps.global.generate.task.popover.20352422')
   }
 
   function clearAllTaskLists() {
@@ -482,32 +484,32 @@ export function GlobalGenerateTaskPopover({
   const panelContent = (
     <div ref={panelScrollRef} className="global-task-panel" onScroll={onPanelScroll}>
       <div className="global-task-panel__head">
-        <div className="global-task-panel__title">任务中心</div>
+        <div className="global-task-panel__title">{translate('components.steps.global.generate.task.popover.3d0de722')}</div>
       </div>
 
       {loading && !loadedTaskRows.length ? (
-        <div className="global-task-panel__loading">加载中…</div>
+        <div className="global-task-panel__loading">{translate('components.steps.global.generate.task.popover.f54539fd')}</div>
       ) : (
         <>
           {ongoingTaskList.length > 0 ? (
             <>
-              <div className="global-task-panel__subtitle">进行中</div>
+              <div className="global-task-panel__subtitle">{translate('components.steps.global.generate.task.popover.d50c1d7d')}</div>
               <div className="global-task-panel__list">
                 {ongoingTaskList.map((task) => (
                   <div key={`o-${task.id}`} className="global-task-panel__item">
                     <div className="global-task-panel__item-main">
                       <div className="global-task-panel__name">{taskTypeLabel(task.taskType)}</div>
-                      <div className="global-task-panel__model">模型：{task.modelCode || '-'}</div>
+                      <div className="global-task-panel__model">{translate('components.steps.global.generate.task.popover.89e657a7', { p0: (task.modelCode || '-') ?? '' })}</div>
                     </div>
                     <div className="global-task-panel__ops">
                       {showTaskStop(task) ? (
                         <button
                           type="button"
                           className="global-task-panel__icon-btn"
-                          title="停止生成"
+                          title={translate('components.steps.global.generate.task.popover.803bdf43')}
                           onClick={() => handleStop(task)}
                         >
-                          <TaskGlyph src={iconStop} label="停止生成" />
+                          <TaskGlyph src={iconStop} label={translate('components.steps.global.generate.task.popover.803bdf43')} />
                         </button>
                       ) : null}
                       {showTaskRestart(task) ? (
@@ -530,28 +532,27 @@ export function GlobalGenerateTaskPopover({
           {partialTaskList.length > 0 ? (
             <>
               <div className="global-task-panel__subtitle global-task-panel__subtitle--partial">
-                部分成功（可续生）
-              </div>
+                {translate('components.steps.global.generate.task.popover.f2f667f3')}</div>
               <div className="global-task-panel__list">
                 {partialTaskList.map((task) => (
                   <div key={`p-${task.id}`} className="global-task-panel__item">
                     <div className="global-task-panel__item-main">
                       <div className="global-task-panel__name">{taskTypeLabel(task.taskType)}</div>
-                      <div className="global-task-panel__model">模型：{task.modelCode || '-'}</div>
+                      <div className="global-task-panel__model">{translate('components.steps.global.generate.task.popover.89e657a7', { p0: (task.modelCode || '-') ?? '' })}</div>
                     </div>
                     <div className="global-task-panel__ops">
                       <BillingQuoteConfirm
                         resolveRequest={() => resolveResumeBillingRequest(task)}
                         onConfirm={() => handleResume(task)}
-                        title="确认续生失败项？"
-                        okText="续生"
+                        title={translate('components.steps.global.generate.task.popover.0ba46e2b')}
+                        okText={translate('components.steps.global.generate.task.popover.b089f1f0')}
                       >
                         <button
                           type="button"
                           className="global-task-panel__icon-btn global-task-panel__icon-btn--restart"
-                          title="续生失败项"
+                          title={translate('components.steps.global.generate.task.popover.5d829929')}
                         >
-                          <TaskGlyph src={iconStar} label="续生失败项" />
+                          <TaskGlyph src={iconStar} label={translate('components.steps.global.generate.task.popover.5d829929')} />
                         </button>
                       </BillingQuoteConfirm>
                     </div>
@@ -564,29 +565,28 @@ export function GlobalGenerateTaskPopover({
           {cancelledTaskList.length > 0 ? (
             <>
               <div className="global-task-panel__subtitle global-task-panel__subtitle--cancelled">
-                已取消（可重新生成）
-              </div>
+                {translate('components.steps.global.generate.task.popover.c2b10812')}</div>
               <div className="global-task-panel__list">
                 {cancelledTaskList.map((task) => (
                   <div key={`c-${task.id}`} className="global-task-panel__item">
                     <div className="global-task-panel__item-main">
                       <div className="global-task-panel__name">{taskTypeLabel(task.taskType)}</div>
-                      <div className="global-task-panel__model">模型：{task.modelCode || '-'}</div>
+                      <div className="global-task-panel__model">{translate('components.steps.global.generate.task.popover.89e657a7', { p0: (task.modelCode || '-') ?? '' })}</div>
                     </div>
                     <div className="global-task-panel__ops">
                       {showCancelledRegenerate(task) ? (
                         <BillingQuoteConfirm
                           resolveRequest={() => resolveResumeBillingRequest(task)}
                           onConfirm={() => handleResume(task)}
-                          title="确认重新生成该任务？"
-                          okText="重新生成"
+                          title={translate('components.steps.global.generate.task.popover.9e194fd9')}
+                          okText={translate('components.steps.global.generate.task.popover.68a267f5')}
                         >
                           <button
                             type="button"
                             className="global-task-panel__icon-btn global-task-panel__icon-btn--restart"
-                            title="重新生成"
+                            title={translate('components.steps.global.generate.task.popover.68a267f5')}
                           >
-                            <TaskGlyph src={iconStar} label="重新生成" />
+                            <TaskGlyph src={iconStar} label={translate('components.steps.global.generate.task.popover.68a267f5')} />
                           </button>
                         </BillingQuoteConfirm>
                       ) : null}
@@ -600,14 +600,13 @@ export function GlobalGenerateTaskPopover({
           {failedTaskList.length > 0 ? (
             <>
               <div className="global-task-panel__subtitle global-task-panel__subtitle--failed">
-                失败（可重试）
-              </div>
+                {translate('components.steps.global.generate.task.popover.2d00b89d')}</div>
               <div className="global-task-panel__list">
                 {failedTaskList.map((task) => (
                   <div key={`f-${task.id}`} className="global-task-panel__item">
                     <div className="global-task-panel__item-main">
                       <div className="global-task-panel__name">{taskTypeLabel(task.taskType)}</div>
-                      <div className="global-task-panel__model">模型：{task.modelCode || '-'}</div>
+                      <div className="global-task-panel__model">{translate('components.steps.global.generate.task.popover.89e657a7', { p0: (task.modelCode || '-') ?? '' })}</div>
                     </div>
                     <div className="global-task-panel__ops">
                       {showTaskRestart(task) ? (
@@ -615,7 +614,7 @@ export function GlobalGenerateTaskPopover({
                           <BillingQuoteConfirm
                             resolveRequest={() => resolveRestartBillingRequest(task)}
                             onConfirm={() => handleRestart(task)}
-                            title="确认重新生成失败场次？"
+                            title={translate('components.steps.global.generate.task.popover.8a3d9382')}
                           >
                             <button
                               type="button"
@@ -647,14 +646,14 @@ export function GlobalGenerateTaskPopover({
             loading={loadingMore}
             hasMore={tasksHasMore}
             hasItems={loadedTaskRows.length > 0}
-            endText="已加载全部任务"
+            endText={translate('components.steps.global.generate.task.popover.704a846f')}
           />
           {!loading &&
           !ongoingTaskList.length &&
           !partialTaskList.length &&
           !cancelledTaskList.length &&
           !failedTaskList.length ? (
-            <div className="global-task-panel__empty">暂无任务记录</div>
+            <div className="global-task-panel__empty">{translate('components.steps.global.generate.task.popover.0abfb14c')}</div>
           ) : null}
         </>
       )}

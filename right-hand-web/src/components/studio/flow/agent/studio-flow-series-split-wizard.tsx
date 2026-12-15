@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { useRef, useState } from 'react'
 import { Alert, Button, Input, Modal, message } from 'antd'
 import { CloudUploadOutlined } from '@ant-design/icons'
@@ -11,6 +12,7 @@ import {
   userScriptSplitConfirm,
   userScriptSplitPreview
 } from "@/utils/business-api"
+import { DEFAULT_SCRIPT_EPISODE_KEYWORD } from '@/utils/business/script'
 import { assertScriptPlainTextFile, validateScriptUploadFile } from '@/utils/script-file-upload'
 
 const MAX_SCRIPT_BYTES = 10 * 1024 * 1024
@@ -28,12 +30,14 @@ export function StudioFlowSeriesSplitWizard({
   onCompleted?: () => void
   markFlowEntered?: boolean
 }) {
+  const translate = useTranslation()
+  const locale = useLocale()
   const limits = useScriptLimits(open)
   const busy = useRef(false)
   const [validationError, setValidationError] = useState('')
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const [pendingFile, setPendingFile] = useState<File | null>(null)
-  const [episodeKeyword, setEpisodeKeyword] = useState('第一集')
+  const [episodeKeyword, setEpisodeKeyword] = useState(DEFAULT_SCRIPT_EPISODE_KEYWORD)
   const [scriptText, setScriptText] = useState('')
   const [previewData, setPreviewData] = useState<ScriptSplitPreviewVO | null>(null)
   const [parsing, setParsing] = useState(false)
@@ -42,7 +46,7 @@ export function StudioFlowSeriesSplitWizard({
   const reset = () => {
     setValidationError('')
     setPendingFile(null)
-    setEpisodeKeyword('第一集')
+    setEpisodeKeyword(DEFAULT_SCRIPT_EPISODE_KEYWORD)
     setScriptText('')
     setPreviewData(null)
     setParsing(false)
@@ -57,7 +61,7 @@ export function StudioFlowSeriesSplitWizard({
       return
     }
     if (file.size > MAX_SCRIPT_BYTES) {
-      message.warning('文件过大，请选择较小的 txt 文件')
+      message.warning(translate('components.studio.flow.agent.studio.flow.series.split.wizard.61bfcca3'))
       return
     }
     setValidationError('')
@@ -79,37 +83,41 @@ export function StudioFlowSeriesSplitWizard({
       try {
         text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
       } catch {
-        setValidationError('无法读取剧本，请将文件另存为 UTF-8 编码的 TXT。')
+        setValidationError(translate('components.studio.flow.agent.studio.flow.series.split.wizard.556b3734'))
         return
       }
       if (!text.trim()) {
-        message.error('未能从文档中解析出文字，请检查文件内容')
+        message.error(translate('components.studio.flow.agent.studio.flow.series.split.wizard.5569a7e8'))
         return
       }
       if (plainPureTextCharCount(text.replace(/<\/?br\s*\/?>/gi, '')) > limits.seriesMaxChars) {
-        setValidationError('整篇剧本超过 ' + limits.seriesMaxChars.toLocaleString('zh-CN') + ' 字，请删减后重试。')
+        setValidationError(translate('components.studio.flow.agent.studio.flow.series.split.wizard.37c91b74', {
+          p0: new Intl.NumberFormat(locale).format(limits.seriesMaxChars)
+        }))
         return
       }
-      const keyword = episodeKeyword.trim() || '第一集'
+      const keyword = episodeKeyword.trim() || DEFAULT_SCRIPT_EPISODE_KEYWORD
       const preview = await userScriptSplitPreview({
         projectId,
         scriptText: text,
         episodeKeyword: keyword
       })
       if (!preview.totalEpisodes || !preview.items.length) {
-        message.error('未识别分集词')
+        message.error(translate('components.studio.flow.agent.studio.flow.series.split.wizard.64358c59'))
         return
       }
       const oversized = preview.items.find((item) => (item.charCount ?? 0) > limits.episodeMaxChars)
       if (oversized) {
-        setValidationError('第 ' + oversized.episodeNo + ' 集超过单集字数上限，请删减后重试。')
+        setValidationError(translate('components.studio.flow.agent.studio.flow.series.split.wizard.2f3f1696', {
+          p0: oversized.episodeNo
+        }))
         return
       }
       setScriptText(text)
       setEpisodeKeyword(String(preview.episodeKeyword || keyword))
       setPreviewData(preview)
     } catch (error) {
-      setValidationError((error as { msg?: string; message?: string })?.msg || (error as Error)?.message || '分集预览失败，请稍后重试')
+      setValidationError((error as { msg?: string; message?: string })?.msg || (error as Error)?.message || translate('components.studio.flow.agent.studio.flow.series.split.wizard.192aeb74'))
     } finally {
       busy.current = false
       setParsing(false)
@@ -120,14 +128,14 @@ export function StudioFlowSeriesSplitWizard({
     if (!previewData || busy.current) return
     const text = scriptText
     if (!text.trim()) {
-      message.error('剧本文本丢失，请重新解析')
+      message.error(translate('components.studio.flow.agent.studio.flow.series.split.wizard.ce97be9e'))
       return
     }
     busy.current = true
     setValidationError('')
     setConfirming(true)
     try {
-      const keyword = episodeKeyword.trim() || '第一集'
+      const keyword = episodeKeyword.trim() || DEFAULT_SCRIPT_EPISODE_KEYWORD
       const result = await userScriptSplitConfirm({
         projectId,
         scriptText: text,
@@ -135,12 +143,14 @@ export function StudioFlowSeriesSplitWizard({
         firstEpisodeNo: previewData.firstEpisodeNo
       })
       if (markFlowEntered) useCreationStore.getState().setSeriesFlowEnteredStoryScript(true)
-      message.success('已创建 ' + result.totalEpisodes + ' 集，正文已保存到各集的剧本创作')
+      message.success(translate('components.studio.flow.agent.studio.flow.series.split.wizard.717c3c29', {
+        p0: result.totalEpisodes
+      }))
       onOpenChange(false)
       reset()
       onCompleted?.()
     } catch (error) {
-      setValidationError((error as { msg?: string; message?: string })?.msg || (error as Error)?.message || '分集确认失败，请稍后重试')
+      setValidationError((error as { msg?: string; message?: string })?.msg || (error as Error)?.message || translate('components.studio.flow.agent.studio.flow.series.split.wizard.0c11840a'))
     } finally {
       busy.current = false
       setConfirming(false)
@@ -150,10 +160,10 @@ export function StudioFlowSeriesSplitWizard({
   return (
     <Modal
       open={open}
-      title="上传剧本并拆集"
+      title={translate('components.studio.flow.agent.studio.flow.series.split.wizard.ec78ebec')}
       className="create-flow-modal"
-      okText={previewData ? '确认创建分集' : '预览拆分结果'}
-      cancelText="取消"
+      okText={previewData ? translate('components.studio.flow.agent.studio.flow.series.split.wizard.147013de') : translate('components.studio.flow.agent.studio.flow.series.split.wizard.589cc0b0')}
+      cancelText={translate('components.studio.flow.agent.studio.flow.series.split.wizard.000894d0')}
       confirmLoading={previewData ? confirming : parsing}
       okButtonProps={{ disabled: !pendingFile || !limits }}
       cancelButtonProps={{ disabled: parsing || confirming }}
@@ -165,8 +175,13 @@ export function StudioFlowSeriesSplitWizard({
       onOk={() => void (previewData ? onConfirmSplit() : onPreviewSplit())}
     >
       <div className="studio-flow-series-split">
-        <p>上传 UTF-8 TXT 剧本。标题前的前言会保留在第一集正文，已有剧集时从下一集追加。每集标题独占一行，例如「第一集：初遇」，下一行开始写正文。</p>
-        <p>{limits ? '整篇最多 ' + limits.seriesMaxChars.toLocaleString('zh-CN') + ' 字，单集最多 ' + limits.episodeMaxChars.toLocaleString('zh-CN') + ' 字。' : '正在获取剧本字数上限。若未显示，请关闭后重试。'}</p>
+        <p>{translate('components.studio.flow.agent.studio.flow.series.split.wizard.e26628ce')}</p>
+        <p>{limits
+          ? translate('components.studio.flow.agent.studio.flow.series.split.wizard.13869f57', {
+              p0: new Intl.NumberFormat(locale).format(limits.seriesMaxChars),
+              p1: new Intl.NumberFormat(locale).format(limits.episodeMaxChars)
+            })
+          : translate('components.studio.flow.agent.studio.flow.series.split.wizard.d097366e')}</p>
         <input
           ref={fileInputRef}
           type="file"
@@ -178,13 +193,13 @@ export function StudioFlowSeriesSplitWizard({
           }}
         />
         <Button disabled={parsing || confirming} icon={<CloudUploadOutlined />} onClick={() => fileInputRef.current?.click()}>
-          {pendingFile ? pendingFile.name : '选择剧本文件'}
+          {pendingFile ? pendingFile.name : translate('components.studio.flow.agent.studio.flow.series.split.wizard.e940b8b1')}
         </Button>
         <label className="studio-flow-series-split__field">
-          <span>分集关键词</span>
+          <span>{translate('components.studio.flow.agent.studio.flow.series.split.wizard.d5c6f590')}</span>
           <Input
             value={episodeKeyword}
-            placeholder="第一集"
+            placeholder={translate('components.studio.flow.agent.studio.flow.series.split.wizard.7152a790')}
             disabled={parsing || confirming}
             onChange={(event) => {
               setEpisodeKeyword(event.target.value)
@@ -198,8 +213,8 @@ export function StudioFlowSeriesSplitWizard({
           <ul className="studio-flow-series-split__preview" style={{ maxHeight: '38vh', overflowY: 'auto' }}>
             {previewData.items.map((item) => (
               <li key={item.episodeNo}>
-                <strong>第 {item.episodeNo} 集</strong>
-                <span>{item.title || '未命名'} · {item.charCount ?? 0} 字</span>
+                <strong>{translate('components.studio.flow.agent.studio.flow.series.split.wizard.4adb6daf', { p0: (item.episodeNo) ?? '' })}</strong>
+                <span>{translate('components.studio.flow.agent.studio.flow.series.split.wizard.04f51e05', { p0: (item.title || translate('components.studio.flow.agent.studio.flow.series.split.wizard.e62776b1')) ?? '', p1: (item.charCount ?? 0) ?? '' })}</span>
                 {item.description ? <p>{item.description}</p> : null}
               </li>
             ))}

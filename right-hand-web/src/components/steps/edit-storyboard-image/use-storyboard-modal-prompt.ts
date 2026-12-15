@@ -1,5 +1,7 @@
 'use client'
 
+import { useTranslation } from '@/locales'
+import { isLibraryMediaSource } from '@/utils/steps/media-source'
 import { message } from 'antd'
 import type { AsyncPromptApplyTicket } from '@/utils/async-prompt-apply-guard'
 import type { ParamSettingsConfirmPayload } from '@/components/steps/storyboard-param-settings-modal'
@@ -28,6 +30,7 @@ buildStoryboardPromptParamGroups
 } from '@/utils/storyboard-prompt-param-ref'
 import { pruneResolvedPromptAssetsForRemovedImage } from '@/utils/storyboard-prompt-asset-strip-sync'
 import { resolveStoryScriptSaveContext } from '@/utils/story-script-save-context'
+import { isLegacyCancelledTaskMessage } from '@/utils/steps/legacy-zh'
 import type { EditStoryboardImageModalCtx,SelectAssetModalType,SettingKey } from './types'
 import { useStoryboardModalPromptCore } from './use-storyboard-modal-prompt-core'
 
@@ -68,12 +71,13 @@ export interface StoryboardModalPromptApi {
 export function useStoryboardModalPrompt(
   ctx: EditStoryboardImageModalCtx
 ): StoryboardModalPromptApi {
+  const translate = useTranslation()
   const { applyParamSelectionsFromPlain, applyStoryboardPromptFromApi, beginStoryboardPromptApply, ensurePromptDictLoaded, fetchStoryboardImagePrompt, fetchStoryboardImagePromptAfterGenerate, handleStoryboardPromptEditorChange, loadCurrentStoryboardPrompt, resolveImagePromptSubmitFields, showGeneratingPromptForScene, storyboardBizErr, storyboardPromptAssets, storyboardPromptParamGroups, storyboardPromptPlainText } = useStoryboardModalPromptCore(ctx)
   const handleGeneratePrompt = async () => {
     if (showGeneratingPromptForScene()) return
     const storyboardId = ctx.currentStoryboardId()
     if (!storyboardId) {
-      message.warning('分镜ID缺失，无法生成提示词')
+      message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.2804f7b2'))
       return
     }
     const promptApplyTicket = beginStoryboardPromptApply(storyboardId)
@@ -83,13 +87,13 @@ export function useStoryboardModalPrompt(
       buildModalTaskOverlayKey(ctx.overlayKeyParts(sceneIdx, -1, 'prompt-gen'))
     )
     ctx.isGeneratingPrompt.set(true)
-    const hideLoading = message.loading('正在生成提示词...', 0)
+    const hideLoading = message.loading(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.cc147a33'), 0)
     let keepPendingUi = false
 
     try {
       const saveCtx = await resolveStoryScriptSaveContext(ctx.store(), ctx.route())
       if (!saveCtx) {
-        message.warning('缺少项目信息，请从「我的作品」打开作品后再操作')
+        message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.7465eb32'))
         return
       }
 
@@ -104,7 +108,7 @@ export function useStoryboardModalPrompt(
 
       const taskId = Number(submitted.taskId)
       if (!Number.isFinite(taskId) || taskId <= 0) {
-        message.error('提交失败：未返回任务ID')
+        message.error(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.d8affc76'))
         return
       }
 
@@ -118,7 +122,7 @@ export function useStoryboardModalPrompt(
           return
         }
         const errMsg = taskOutcome.errorMessage
-        if (errMsg.includes('取消')) {
+        if (isLegacyCancelledTaskMessage(errMsg)) {
           message.warning(errMsg)
         } else {
           message.error(errMsg)
@@ -129,10 +133,10 @@ export function useStoryboardModalPrompt(
         const partialWarning = taskOutcome.partialWarning
         message.warning(partialWarning)
         const shouldResume = await confirmTaskResumeWithBilling(taskId, {
-          title: '部分生成失败',
+          title: translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.071a7c0d'),
           content: partialWarning,
-          okText: '续生',
-          cancelText: '暂不续生'
+          okText: translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.b089f1f0'),
+          cancelText: translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.5fe2f31b')
         })
         if (shouldResume) {
           taskOutcome = await resumeStoryboardPromptGenerateTask(taskId, 'image')
@@ -152,16 +156,16 @@ export function useStoryboardModalPrompt(
 
       const prompt = await fetchStoryboardImagePromptAfterGenerate(storyboardId)
       if (!prompt) {
-        message.warning('生成完成，但未获取到提示词内容')
+        message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.c68a9b19'))
         return
       }
 
       const applied = await applyStoryboardPromptFromApi(prompt, promptApplyTicket)
       if (!applied) {
-        message.warning('检测到分镜切换或手动修改，已保留当前提示词')
+        message.warning(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.195dcbc9'))
         return
       }
-      message.success('提示词生成成功')
+      message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.c988760a'))
     } catch (e: unknown) {
       message.error(storyboardBizErr(e))
     } finally {
@@ -216,12 +220,12 @@ export function useStoryboardModalPrompt(
         const partialWarning =
           'partialWarning' in taskOutcome && taskOutcome.partialWarning
             ? taskOutcome.partialWarning
-            : '部分生成失败'
+            : translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.071a7c0d')
         const shouldResume = await confirmTaskResumeWithBilling(taskId, {
-          title: '部分生成失败',
+          title: translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.071a7c0d'),
           content: partialWarning,
-          okText: '续生',
-          cancelText: '暂不续生'
+          okText: translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.b089f1f0'),
+          cancelText: translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.5fe2f31b')
         })
         if (shouldResume) {
           taskOutcome = await resumeStoryboardPromptGenerateTask(taskId, 'image')
@@ -257,14 +261,14 @@ export function useStoryboardModalPrompt(
     const plain = storyboardPromptPlainText()
     if (plain) {
       navigator.clipboard.writeText(plain)
-      message.success('已复制')
+      message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.b975768e'))
     }
   }
 
   function copyCompositionDesc() {
     if (ctx.compositionDesc.get()) {
       navigator.clipboard.writeText(ctx.compositionDesc.get())
-      message.success('已复制')
+      message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.b975768e'))
     }
   }
 
@@ -318,7 +322,7 @@ export function useStoryboardModalPrompt(
       ...item,
       url: item.url || item.thumbnail,
       thumbnail: item.thumbnail || item.url,
-      title: item.title || item.name || '参考图',
+      title: item.title || item.name || translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.044b17cd'),
       id: item.id ? `lib-${item.id}` : `img-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
     }))
     if (ctx.storyboardGeneratePanelRef.current?.isParamSettingsOpen?.()) {
@@ -327,12 +331,12 @@ export function useStoryboardModalPrompt(
           ? 'other'
           : ctx.materialLibraryCategoryKey.get()
       ctx.storyboardGeneratePanelRef.current.applyParamDraftAssets(type as any, list)
-      message.success(`已添加 ${list.length} 项`)
+      message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', { p0: (list.length) ?? '' }))
       ctx.showMaterialFromLibraryModal.set(false)
       return
     }
     ctx.otherImages.set([...ctx.otherImages.get(), ...list])
-    message.success(`已添加 ${list.length} 项`)
+    message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', { p0: (list.length) ?? '' }))
     ctx.showMaterialFromLibraryModal.set(false)
   }
 
@@ -340,7 +344,7 @@ export function useStoryboardModalPrompt(
     if (!items?.length) return
     const list = items.map((item) => ({
       ...item,
-      id: item.source === '资产库导入' && item.id ? `lib-${item.id}`
+      id: isLibraryMediaSource(item.source) && item.id ? `lib-${item.id}`
         : item.id || `img-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
     }))
     if (ctx.storyboardGeneratePanelRef.current?.isParamSettingsOpen?.()) {
@@ -348,7 +352,7 @@ export function useStoryboardModalPrompt(
         ctx.selectAssetModalType.get(),
         list
       )
-      message.success(`已添加 ${list.length} 项`)
+      message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', { p0: (list.length) ?? '' }))
       return
     }
     if (ctx.selectAssetModalType.get() === 'scene') {
@@ -360,7 +364,7 @@ export function useStoryboardModalPrompt(
     } else {
       ctx.otherImages.set([...ctx.otherImages.get(), ...list])
     }
-    message.success(`已添加 ${list.length} 项`)
+    message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.caa7b355', { p0: (list.length) ?? '' }))
   }
 
   function previewAssetImage(img: any) {
@@ -368,7 +372,7 @@ export function useStoryboardModalPrompt(
     if (!url) return
     openImagePreviewModal({
       url,
-      title: img?.title || img?.name || '预览'
+      title: img?.title || img?.name || translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.16a0a9b0')
     })
   }
 
@@ -410,7 +414,7 @@ export function useStoryboardModalPrompt(
       ...(title.trim() ? { title } : {})
     })
     ctx.showStoryboardScriptModal.set(false)
-    message.success('分镜脚本已保存')
+    message.success(translate('components.steps.edit.storyboard.image.use.storyboard.modal.prompt.3841a861'))
   }
 
   function handleScriptTitleInImageModal(title: string) {

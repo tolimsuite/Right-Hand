@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { Modal } from 'antd'
 import dynamic from 'next/dynamic'
@@ -60,6 +61,7 @@ type SceneModalState = {
 }
 
 export function StudioFlowModalHost() {
+  const translate = useTranslation()
   const runtime = useStudioFlowRuntime()
   const stepIntent = useCreateFlowStepModalIntent()
   const panels = useCreationStore((state) => state.formData.storyboardScript.panels)
@@ -308,11 +310,11 @@ export function StudioFlowModalHost() {
 
       <Modal
         open={storyScriptOpen}
-        title="剧本高级编辑"
+        title={translate('components.studio.flow.composer.studio.flow.modal.host.ae5e95e7')}
         width="min(960px, calc(100vw - 48px))"
         className="create-flow-modal"
-        okText="保存"
-        cancelText="取消"
+        okText={translate('components.studio.flow.composer.studio.flow.modal.host.5b4f366c')}
+        cancelText={translate('components.studio.flow.composer.studio.flow.modal.host.000894d0')}
         onCancel={() => setStoryScriptOpen(false)}
         onOk={() => {
           useCreationStore.getState().updateFormData({

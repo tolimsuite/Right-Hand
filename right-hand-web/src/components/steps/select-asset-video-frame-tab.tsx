@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import { message } from 'antd'
 import { PlusOutlined } from '@ant-design/icons'
@@ -15,6 +16,7 @@ import {
 } from '@/utils/video-frame-local-store'
 import { videoFrameScopeKey } from '@/utils/video-frame-scope'
 import { CaptureVideoFrameModal } from './capture-video-frame-modal'
+import { MEDIA_SOURCE } from '@/utils/steps/media-source'
 import './select-asset-video-frame-tab-styles'
 
 const dialogSelectNorIcon = assetUrl(dialogSelectNorRaw)
@@ -27,7 +29,7 @@ export type VideoFrameAssetItem = {
   title: string
   name: string
   importDate: string
-  source: '视频帧'
+  source: typeof MEDIA_SOURCE.VIDEO_FRAME
   kind: 'image'
 }
 
@@ -48,6 +50,8 @@ export function SelectAssetVideoFrameTab({
   modalZIndex = 1200,
   onToggle
 }: SelectAssetVideoFrameTabProps) {
+  const translate = useTranslation()
+  const locale = useLocale()
   const [frames, setFrames] = useState<VideoFrameLocalItem[]>([])
   const [captureModalOpen, setCaptureModalOpen] = useState(false)
   const [captureProjectId, setCaptureProjectId] = useState(0)
@@ -69,7 +73,7 @@ export function SelectAssetVideoFrameTab({
       title: frame.name,
       name: frame.name,
       importDate: frame.createdAt,
-      source: '视频帧',
+      source: MEDIA_SOURCE.VIDEO_FRAME,
       kind: 'image'
     }
   }
@@ -84,7 +88,7 @@ export function SelectAssetVideoFrameTab({
 
   function openCaptureModal() {
     if (!Number.isFinite(Number(projectId)) || Number(projectId) <= 0) {
-      message.error('项目无效，无法截帧')
+      message.error(translate('components.steps.select.asset.video.frame.tab.7dce2767'))
       return
     }
     setCaptureProjectId(Number(projectId))
@@ -117,7 +121,7 @@ export function SelectAssetVideoFrameTab({
 
   function formatDate(value: string): string {
     if (!value) return ''
-    return new Date(value).toLocaleString('zh-CN', {
+    return new Date(value).toLocaleString(locale, {
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -147,7 +151,7 @@ export function SelectAssetVideoFrameTab({
         <div className="savft-grid">
           <button type="button" className="savft-add-card" onClick={openCaptureModal}>
             <PlusOutlined className="savft-add-card__icon" />
-            <span>新增视频帧</span>
+            <span>{translate('components.steps.select.asset.video.frame.tab.2a42d629')}</span>
           </button>
 
           {frames.map((frame) => (

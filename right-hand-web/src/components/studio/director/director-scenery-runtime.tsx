@@ -1,4 +1,5 @@
 'use client'
+import { useTranslation } from '@/locales'
 import { useEffect, useState, type RefObject } from 'react'
 import type { Group } from 'three'
 import { App } from 'antd'
@@ -21,11 +22,13 @@ export function DirectorSceneryRuntime({
   selectedId: string | null
   onError?: (error: Error) => void
 }) {
+  useTranslation()
   return <>{directorScenePackages(scene).map(pkg => <SceneryPackage key={pkg.mediaId} viewport={viewport} scene={scene} ready={ready} selectedId={selectedId} mediaId={pkg.mediaId} url={pkg.url} bundle={pkg.bundle} onError={onError} />)}</>
 }
 function SceneryPackage({ viewport, scene, ready, selectedId, mediaId, url, bundle, onError }: {
   viewport: RefObject<DirectorViewportHandle | null>; scene: DirectorSceneData; ready: boolean; selectedId: string | null; mediaId: string; url: string; bundle?: import("@/types/canvas-api").CanvasModelBundle; onError?: (error: Error) => void
 }) {
+  const translate = useTranslation()
   const { message } = App.useApp()
   const [loaded, setLoaded] = useState<{ url: string; root: Group }>()
   useEffect(() => {
@@ -39,7 +42,7 @@ function SceneryPackage({ viewport, scene, ready, selectedId, mediaId, url, bund
         else setLoaded({ url, root })
       })
       .catch((error) => {
-        if (!disposed) { message.error(error instanceof Error ? error.message : '场景包加载失败'); onError?.(error instanceof Error ? error : new Error('场景包加载失败')) }
+        if (!disposed) { message.error(error instanceof Error ? error.message : translate('components.studio.director.director.scenery.runtime.a925ad00')); onError?.(error instanceof Error ? error : new Error(translate('components.studio.director.director.scenery.runtime.a925ad00'))) }
       })
     return () => {
       disposed = true
@@ -52,7 +55,7 @@ function SceneryPackage({ viewport, scene, ready, selectedId, mediaId, url, bund
     const groups: ReturnType<typeof cloneDirectorScenery>[] = []
     for (const object of scene.objects.filter((o) => o.kind === 'scenery' && o.visible !== false && o.scenery?.scenePackageMediaId === mediaId)) {
       const part = findDirectorPart(loaded.root, object.scenery!.meshPath)
-      if (!part) { onError?.(new Error(`场景包缺少部件：${object.scenery!.meshPath}`)); continue }
+      if (!part) { onError?.(new Error(translate('components.studio.director.director.scenery.runtime.36dcb448', { p0: (object.scenery!.meshPath) ?? '' }))); continue }
       const group = cloneDirectorScenery(part, object, scene.viewportPrefs?.shading === 'xray')
       group.userData.directorScenery = true
       groups.push(group)

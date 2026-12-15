@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Modal, Spin, message } from 'antd'
 import { CloseOutlined, UploadOutlined, FolderOutlined } from '@ant-design/icons'
@@ -34,13 +35,14 @@ import {
 } from '@/utils/reference-video-capability'
 import { userReferenceAudioDelete } from '@/utils/business-api'
 import { useStackedModalZIndex } from '@/hooks/use-stacked-modal-z-index'
+import { MEDIA_SOURCE } from '@/utils/steps/media-source'
 import {
+  ASSET_TYPE_TITLE_KEYS,
   buildProjectAssetGroups,
   formatDate,
   isAudioPendingItem,
   rowKey,
-  TAB_OPTIONS_MAP,
-  TITLE_MAP,
+  TAB_OPTION_KEYS,
   type AssetImageType
 } from './asset-groups'
 import { uploadLocalReferenceAudios } from './reference-audio-upload'
@@ -81,7 +83,7 @@ function isStep3AssetType(type: AssetImageType): type is Step3SelectAssetType {
 export function SelectAssetImageModal({
   open,
   type,
-  stepTabName = '当前分镜',
+  stepTabName: stepTabNameProp,
   stepPanelImages = [],
   storyboardScriptGroups = [],
   enableVoiceTab = false,
@@ -94,6 +96,9 @@ export function SelectAssetImageModal({
   onOpenChange,
   onConfirm
 }: SelectAssetImageModalProps) {
+  const translate = useTranslation()
+  const locale = useLocale()
+  const stepTabName = stepTabNameProp ?? translate('components.steps.select.asset.image.select.asset.image.modal.bedbbbfb')
   const {
     playingId: pendingAudioPlayingId,
     play: playPendingAudio,
@@ -145,18 +150,26 @@ export function SelectAssetImageModal({
   const modalZIndex = useStackedModalZIndex(open)
   const assetLibraryZIndex = modalZIndex + 100
 
-  const modalTitle = enableReferenceVideo ? '导入参考素材' : TITLE_MAP[type] || '选择'
+  const titleKey = ASSET_TYPE_TITLE_KEYS[type]
+  const modalTitle = enableReferenceVideo
+    ? translate('components.steps.select.asset.image.select.asset.image.modal.085afdc5')
+    : titleKey
+      ? translate(titleKey)
+      : translate('components.steps.select.asset.image.select.asset.image.modal.fa28141c')
 
   const tabOptions = useMemo(() => {
-    const base = TAB_OPTIONS_MAP[type] || { current: '本作品资产', step: '当前分镜' }
-    const tabs: Record<string, string> = {
-      current: base.current,
-      step: stepTabName || base.step
+    const optionKeys = TAB_OPTION_KEYS[type] || {
+      current: 'components.steps.select.asset.image.select.asset.image.modal.581fc4ad',
+      step: 'components.steps.select.asset.image.select.asset.image.modal.bedbbbfb'
     }
-    if (showVoiceTab) tabs.voice = '音色'
-    if (showVideoFrameTab) tabs.videoFrame = '视频帧'
+    const tabs: Record<string, string> = {
+      current: translate(optionKeys.current),
+      step: stepTabName || translate(optionKeys.step)
+    }
+    if (showVoiceTab) tabs.voice = translate('components.steps.select.asset.image.select.asset.image.modal.5d1e31e7')
+    if (showVideoFrameTab) tabs.videoFrame = translate('components.steps.select.asset.image.select.asset.image.modal.caf5348c')
     return tabs
-  }, [type, stepTabName, showVoiceTab, showVideoFrameTab])
+  }, [type, stepTabName, showVoiceTab, showVideoFrameTab, translate])
 
   const projectAssetGroups = useMemo(
     () =>
@@ -172,7 +185,8 @@ export function SelectAssetImageModal({
           characterFormImages,
           propFormImages
         },
-        storyboardScriptGroups
+        storyboardScriptGroups,
+        translate
       ),
     [
       type,
@@ -184,7 +198,8 @@ export function SelectAssetImageModal({
       propForms,
       characterFormImages,
       propFormImages,
-      storyboardScriptGroups
+      storyboardScriptGroups,
+      translate
     ]
   )
 
@@ -296,12 +311,12 @@ export function SelectAssetImageModal({
 
   const emptyHint = (() => {
     if (activeTab === 'step') {
-      return '当前分镜暂无分镜图，请先在第四步生图或上传'
+      return translate('components.steps.select.asset.image.select.asset.image.modal.0e1048c9')
     }
     if (type === 'reference' || type === 'multiParamReference') {
-      return '暂无可选参考图，请先在第三步生成场景/角色/道具图，或在第四步上传分镜图'
+      return translate('components.steps.select.asset.image.select.asset.image.modal.a4026918')
     }
-    return '该分类下暂无图片'
+    return translate('components.steps.select.asset.image.select.asset.image.modal.26ae02e6')
   })()
 
   const [assetLibraryOpen, setAssetLibraryOpen] = useState(false)
@@ -380,7 +395,7 @@ export function SelectAssetImageModal({
         await userReferenceAudioDelete({ id: Number(item.referenceAudioId) })
       } catch (e: unknown) {
         const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || '删除参考音频失败')
+        message.error(err?.msg || err?.message || translate('components.steps.select.asset.image.select.asset.image.modal.87534da6'))
         return
       }
     }
@@ -395,14 +410,14 @@ export function SelectAssetImageModal({
     }
     if (item?.kind === 'video') {
       const url = String(item.url || item.thumbnail || '').trim()
-      if (url) openVideoPreviewModal({ url, title: item?.title || item?.name || '参考视频' })
+      if (url) openVideoPreviewModal({ url, title: item?.title || item?.name || translate('components.steps.select.asset.image.select.asset.image.modal.5035bce6') })
       return
     }
     const url = item?.url || item?.thumbnail
     if (!url) return
     openImagePreviewModal({
       url,
-      title: item?.title || item?.name || '预览'
+      title: item?.title || item?.name || translate('components.steps.select.asset.image.select.asset.image.modal.16a0a9b0')
     })
   }
 
@@ -419,16 +434,16 @@ export function SelectAssetImageModal({
       next: { durationMs: media.durationMs, audioFormat: 'mp3' }
     })
     if (!check.ok) {
-      message.warning('message' in check ? check.message : '参考音频不符合要求')
+      message.warning('message' in check ? check.message : translate('components.steps.select.asset.image.select.asset.image.modal.328e287c'))
       return
     }
     const k = rowKey(media)
     if (selectedListRef.current.some((s) => rowKey(s) === k)) {
-      message.info('该音色已在已导入素材中')
+      message.info(translate('components.steps.select.asset.image.select.asset.image.modal.6b4463f5'))
       return
     }
     setSelectedList((prev) => [...prev, media])
-    message.success(`已选择音色：${voice.name}`)
+    message.success(translate('components.steps.select.asset.image.select.asset.image.modal.db0293a4', { p0: (voice.name) ?? '' }))
   }
 
   function handleSelectLocalFile() {
@@ -474,12 +489,12 @@ export function SelectAssetImageModal({
             if (videos.length) setSelectedList((prev) => [...prev, ...videos])
           } catch (error: unknown) {
             const cause = error as { msg?: string; message?: string }
-            message.error(cause?.msg || cause?.message || '参考视频导入失败')
+            message.error(cause?.msg || cause?.message || translate('components.steps.select.asset.image.select.asset.image.modal.83794bce'))
             return
           }
         }
         if (!imageFiles.length) {
-          if (videoFiles.length) message.success(`已添加 ${videoFiles.length} 个参考视频`)
+          if (videoFiles.length) message.success(translate('components.steps.select.asset.image.select.asset.image.modal.a224e00a', { p0: (videoFiles.length) ?? '' }))
           return
         }
         const { uploadImagesToOssWithToast } = await import('@/utils/oss-upload')
@@ -490,7 +505,7 @@ export function SelectAssetImageModal({
           const url = urls[i]!
           const file = imageFiles[i]!
           const name =
-            file.name.replace(/\.[^/.]+$/, '') || `图片${selectedListRef.current.length + 1}`
+            file.name.replace(/\.[^/.]+$/, '') || translate('components.steps.select.asset.image.select.asset.image.modal.50be2922', { p0: (selectedListRef.current.length + 1) })
           setSelectedList((prev) => [
             ...prev,
             {
@@ -500,15 +515,15 @@ export function SelectAssetImageModal({
               title: name,
               importDate: now,
               name,
-              source: '本地上传',
+              source: MEDIA_SOURCE.UPLOAD,
               kind: 'image'
             }
           ])
         }
         message.success(
           videoFiles.length
-            ? `已添加 ${urls.length} 张图片和 ${videoFiles.length} 个参考视频`
-            : `已添加 ${urls.length} 张图片`
+            ? translate('components.steps.select.asset.image.select.asset.image.modal.ddcb9f92', { p0: (urls.length) ?? '', p1: (videoFiles.length) ?? '' })
+            : translate('components.steps.select.asset.image.select.asset.image.modal.2085e8ee', { p0: (urls.length) ?? '' })
         )
       })()
     }
@@ -536,7 +551,7 @@ export function SelectAssetImageModal({
           if (videos.length) setSelectedList((prev) => [...prev, ...videos])
         } catch (error: unknown) {
           const cause = error as { msg?: string; message?: string }
-          message.error(cause?.msg || cause?.message || '参考视频导入失败')
+          message.error(cause?.msg || cause?.message || translate('components.steps.select.asset.image.select.asset.image.modal.83794bce'))
           return false
         }
       }
@@ -554,11 +569,11 @@ export function SelectAssetImageModal({
             title: asset.name || asset.title,
             name: asset.name,
             importDate: asset.updatedAt || new Date().toISOString(),
-            source: '资源库导入'
+            source: MEDIA_SOURCE.RESOURCE_LIBRARY
           }
         ])
       })
-      message.success(`已添加 ${items.length} 项`)
+      message.success(translate('components.steps.select.asset.image.select.asset.image.modal.caa7b355', { p0: (items.length) ?? '' }))
     }
     setAssetLibraryOpen(false)
   }
@@ -570,7 +585,7 @@ export function SelectAssetImageModal({
 
   function handleConfirm() {
     if (selectedListRef.current.length === 0) {
-      message.warning('请至少选择一项')
+      message.warning(translate('components.steps.select.asset.image.select.asset.image.modal.8c83cba7'))
       return
     }
     stopPendingAudio()
@@ -594,14 +609,13 @@ export function SelectAssetImageModal({
         <header className="saim-header">
           <h2 className="saim-title">{modalTitle}</h2>
           <div className="saim-header-actions">
-            <button type="button" className="saim-icon-btn" aria-label="关闭" onClick={handleCancel}>
+            <button type="button" className="saim-icon-btn" aria-label={translate('components.steps.select.asset.image.select.asset.image.modal.5d549bfd')} onClick={handleCancel}>
               <CloseOutlined />
             </button>
           </div>
         </header>
         <div className="content_box">
-          undefined
-          <div className="saim-header-tabs" role="tablist" aria-label="资产来源">
+          <div className="saim-header-tabs" role="tablist" aria-label={translate('components.steps.select.asset.image.select.asset.image.modal.db14a559')}>
             <div className="config-tabs config-tabs--three saim-config-tabs">
               {Object.entries(tabOptions).map(([key, tab]) => (
                 <button
@@ -618,7 +632,6 @@ export function SelectAssetImageModal({
             </div>
           </div>
 
-          undefined
           {activeTab === 'voice' ? (
             <div className="saim-body-shell saim-body-shell--voice">
               <SelectAssetVoiceTab
@@ -641,7 +654,7 @@ export function SelectAssetImageModal({
           ) : (
             <div className="saim-body-shell">
               <div className="saim-content-row">
-                <aside className="saim-sidebar" aria-label="资产分类">
+                <aside className="saim-sidebar" aria-label={translate('components.steps.select.asset.image.select.asset.image.modal.059f5c40')}>
                   <div className="saim-sidebar-scroll">
                     {categoryOptions.map((cat, idx) => (
                       <button
@@ -662,7 +675,7 @@ export function SelectAssetImageModal({
                     {assetLoading ? (
                       <div className="saim-empty">
                         <Spin size="large" />
-                        <p className="saim-empty__text">正在加载本作品资产…</p>
+                        <p className="saim-empty__text">{translate('components.steps.select.asset.image.select.asset.image.modal.5e5c4ae7')}</p>
                       </div>
                     ) : displayList.length === 0 ? (
                       <div className="saim-empty">
@@ -715,7 +728,7 @@ export function SelectAssetImageModal({
                               />
                             </div>
                             <div className="saim-card__meta">
-                              {formatDate(item.importDate || item.updatedAt)}
+                              {formatDate(item.importDate || item.updatedAt, locale)}
                             </div>
                           </div>
                         ))}
@@ -738,15 +751,13 @@ export function SelectAssetImageModal({
           <div className="saim-footer__row">
             <div className="saim-footer__left">
               <Button className="saim-btn-tool" icon={<UploadOutlined />} onClick={handleSelectLocalFile}>
-                选择本地文件
-              </Button>
+                {translate('components.steps.select.asset.image.select.asset.image.modal.14afd08c')}</Button>
               <Button className="saim-btn-tool" icon={<FolderOutlined />} onClick={handleOpenAssetLibrary}>
-                资产库导入
-              </Button>
+                {translate('components.steps.select.asset.image.select.asset.image.modal.6fe326de')}</Button>
             </div>
             <div className="saim-footer__right">
               <Button className="saim-btn-cancel" onClick={handleCancel}>
-                <div className="text-gradient">取消</div>
+                <div className="text-gradient">{translate('components.steps.select.asset.image.select.asset.image.modal.000894d0')}</div>
               </Button>
               <Button
                 type="primary"
@@ -754,14 +765,12 @@ export function SelectAssetImageModal({
                 disabled={selectedList.length === 0}
                 onClick={handleConfirm}
               >
-                确定
-              </Button>
+                {translate('components.steps.select.asset.image.select.asset.image.modal.276b46df')}</Button>
             </div>
           </div>
         </footer>
       </div>
 
-      undefined
       <ImportScriptModal
         open={assetLibraryOpen}
         onOpenChange={setAssetLibraryOpen}

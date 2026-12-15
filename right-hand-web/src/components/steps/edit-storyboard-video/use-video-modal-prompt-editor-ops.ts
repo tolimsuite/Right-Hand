@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useRef } from 'react'
 import {
@@ -47,6 +48,7 @@ function nextTickAsync(): Promise<void> {
 
 
 export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
+  const translate = useTranslation()
   type PromptChannel = 'imageToVideo' | 'multiParam'
   const promptApplyGuardsRef = useRef({
     imageToVideo: createAsyncPromptApplyGuard(),
@@ -259,10 +261,10 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
     try {
       applyVideoParamSelectionsFromPlain(text)
       if (unresolvedAudio) {
-        message.warning('参考音频不可用，请重新选择')
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.81676e6f'))
       }
       if (unresolvedNames.length) {
-        message.warning(`部分参考图未匹配：${unresolvedNames.join('、')}`)
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.a734fe9e', { p0: (unresolvedNames.join('、')) ?? '' }))
       }
 
       ctx.resolvedVideoPromptAssets.set(resolvedAssets)
@@ -342,10 +344,10 @@ export function useVideoModalPromptEditorOps(ctx: VideoModalCtx) {
     ctx.videoPromptProgrammaticSyncDepth.set(ctx.videoPromptProgrammaticSyncDepth.get() + 1)
     try {
       if (unresolvedAudio) {
-        message.warning('参考音频不可用，请重新选择')
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.81676e6f'))
       }
       if (unresolvedNames.length) {
-        message.warning(`部分参考图未匹配：${unresolvedNames.join('、')}`)
+        message.warning(translate('components.steps.edit.storyboard.video.use.video.modal.prompt.editor.ops.a734fe9e', { p0: (unresolvedNames.join('、')) ?? '' }))
       }
 
       ctx.resolvedMultiParamPromptAssets.set(resolvedAssets)

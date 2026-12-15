@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
@@ -43,6 +44,7 @@ function clampScale(v: number) {
 }
 
 export function TouchEditModal({ open, imageUrl, onOpenChange }: Props) {
+  const translate = useTranslation()
   const viewportRef = useRef<HTMLDivElement | null>(null)
   const imageRef = useRef<HTMLImageElement | null>(null)
   const [instructionText, setInstructionText] = useState('')
@@ -355,7 +357,7 @@ export function TouchEditModal({ open, imageUrl, onOpenChange }: Props) {
           res?.objectName ||
           res?.data?.name ||
           res?.data?.label ||
-          `区域${nextOrder}`
+          translate('components.steps.touch.edit.modal.736db38f', { p0: (nextOrder) ?? '' })
       )
       const idx = marksRef.current.findIndex((m) => m.id === id)
       if (idx >= 0) {
@@ -365,11 +367,11 @@ export function TouchEditModal({ open, imageUrl, onOpenChange }: Props) {
     } catch (e: unknown) {
       const idx = marksRef.current.findIndex((m) => m.id === id)
       if (idx >= 0) {
-        marksRef.current[idx] = { ...marksRef.current[idx]!, loading: false, name: `区域${nextOrder}` }
+        marksRef.current[idx] = { ...marksRef.current[idx]!, loading: false, name: translate('components.steps.touch.edit.modal.736db38f', { p0: (nextOrder) ?? '' }) }
         syncMarks()
       }
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '识别失败，已使用默认名称')
+      message.warning(err?.msg || err?.message || translate('components.steps.touch.edit.modal.1793c862'))
     }
   }
 
@@ -416,8 +418,7 @@ export function TouchEditModal({ open, imageUrl, onOpenChange }: Props) {
 
               {showHoverTooltip && hoverPos ? (
                 <div className="touch-edit__tip" style={overlayStyle(hoverPos.x, hoverPos.y)}>
-                  点击区域进行编辑
-                </div>
+                  {translate('components.steps.touch.edit.modal.b7c6901b')}</div>
               ) : null}
             </div>
             <img
@@ -477,11 +478,11 @@ export function TouchEditModal({ open, imageUrl, onOpenChange }: Props) {
                 value={instructionText}
                 onChange={(e) => setInstructionText(e.target.value)}
                 className="touch-edit__input"
-                placeholder="拖动框并修改您的指令内容，如：将画面中男子的头发改成白色"
+                placeholder={translate('components.steps.touch.edit.modal.28df22bd')}
               />
             </div>
             <button type="button" className="touch-edit__submit-btn">
-              <span>开始生成</span>
+              <span>{translate('components.steps.touch.edit.modal.9faa4329')}</span>
             </button>
           </aside>
         </div>

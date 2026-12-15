@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useTranslation } from '@/locales'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { DownOutlined, FileTextOutlined, PictureOutlined, SoundOutlined, VideoCameraOutlined } from '@ant-design/icons'
 import type { CanvasNode as StudioCanvasNode } from "@/types"
 import { CanvasPopover as StudioCanvasPopover } from "@/components/canvas/chrome/canvas-popover"
@@ -27,10 +28,10 @@ export type CanvasAssistantSkillCommands = {
 type ReferenceGroup = 'nodes' | 'models' | 'skills'
 const COLLAPSE_THRESHOLD = 6
 
-const PROMPTS = {
-  UNIVERSAL: ['聊聊你的创意，我来帮你梳理', '输入 @，带上画布里的素材一起创作', '选择 Skill，探索下一步创作方向'],
-  CRAFT: ['从一句话开始，构思你的原创故事', '一起设计人物、冲突与故事世界', '写下故事想法，展开第一幕'],
-  ADAPT: ['粘贴原文，聊聊你想改编的方向', '输入 @，引用需要编辑的画布文本', '一起润色对白、节奏与故事结构']
+const PROMPT_KEYS = {
+  UNIVERSAL: ['components.studio.shell.studio.canvas.assistant.message.editor.4e506545', 'components.studio.shell.studio.canvas.assistant.message.editor.e3552b84', 'components.studio.shell.studio.canvas.assistant.message.editor.e4ef8510'],
+  CRAFT: ['components.studio.shell.studio.canvas.assistant.message.editor.45135358', 'components.studio.shell.studio.canvas.assistant.message.editor.75a131e8', 'components.studio.shell.studio.canvas.assistant.message.editor.27086a70'],
+  ADAPT: ['components.studio.shell.studio.canvas.assistant.message.editor.1116ff1b', 'components.studio.shell.studio.canvas.assistant.message.editor.986e5a01', 'components.studio.shell.studio.canvas.assistant.message.editor.412810fb']
 } as const
 
 export function StudioCanvasAssistantMessageEditor({ id, value, disabled, active = false, idle = false, placeholder, onChange, onSubmit, nodes, onReference, unavailable, introDone = true, reducedMotion = true, moduleCode = 'UNIVERSAL', mode = 'CRAFT', skillCommands, modelCommands }: {
@@ -40,6 +41,7 @@ export function StudioCanvasAssistantMessageEditor({ id, value, disabled, active
   skillCommands?: CanvasAssistantSkillCommands
   modelCommands?: { enabled: boolean; locked: boolean; onSelect: (model: AssistantModelSelection) => void }
 }) {
+  const translate = useTranslation()
   const input = useRef<HTMLTextAreaElement>(null), menu = useRef<HTMLDivElement>(null)
   const menuId = useId(), dismissed = useRef<{ value: string; caret: number } | null>(null)
   const [command, setCommand] = useState<InlineCommand | null>(null)
@@ -48,7 +50,11 @@ export function StudioCanvasAssistantMessageEditor({ id, value, disabled, active
   const [expanded, setExpanded] = useState<Partial<Record<ReferenceGroup, boolean>>>({})
   const [skillScope, setSkillScope] = useState<'OFFICIAL' | 'OWNED'>('OFFICIAL')
   const typewriterActive = shouldPlayCanvasAgentTypewriter({ introDone, value, focused, enabled: idle && !disabled && !active, reducedMotion })
-  const typewriterText = useCanvasAgentTypewriter(typewriterActive, PROMPTS[moduleCode === 'UNIVERSAL' ? 'UNIVERSAL' : mode])
+  const prompts = useMemo(
+    () => PROMPT_KEYS[moduleCode === 'UNIVERSAL' ? 'UNIVERSAL' : mode].map((key) => translate(key)),
+    [moduleCode, mode, translate]
+  )
+  const typewriterText = useCanvasAgentTypewriter(typewriterActive, prompts)
   const detectCommand = (text: string, caret: number): InlineCommand | null => {
     const mention = detectStudioMention(text, caret)
     if (mention) return { ...mention, kind: 'node', source: text }
@@ -92,7 +98,7 @@ export function StudioCanvasAssistantMessageEditor({ id, value, disabled, active
     .map(node => {
       const reason = unavailable(node)
       const image = node.data.kind === 'image' && typeof node.data.mediaUrl === 'string' && /^https?:\/\//.test(node.data.mediaUrl) ? node.data.mediaUrl : undefined
-      return { key: `node:${node.id}`, label: String(node.data.title || node.data.label || '未命名节点'), disabled: Boolean(reason), disabledHint: reason,
+      return { key: `node:${node.id}`, label: String(node.data.title || node.data.label || translate('components.studio.shell.studio.canvas.assistant.message.editor.be96c6a3')), disabled: Boolean(reason), disabledHint: reason,
         icon: image ? (
           <img src={image} alt="" loading="lazy" referrerPolicy="no-referrer" />
         ) : node.data.kind === 'image' ? <PictureOutlined /> : node.data.kind === 'video' ? <VideoCameraOutlined /> : ['voice', 'audio', 'music'].includes(node.data.kind || '') ? <SoundOutlined /> : <FileTextOutlined /> }
@@ -102,7 +108,7 @@ export function StudioCanvasAssistantMessageEditor({ id, value, disabled, active
     && (!query || `${item.name} ${item.code} ${item.description}`.toLocaleLowerCase().includes(query))) : []
   const skillChoices: StudioCanvasDropdownItem[] = skillItems.map(item => ({
     key: `skill:${item.code}`, label: item.name, icon: <StudioIconGlyph name="skill" />,
-    disabled: skillCommands?.locked, disabledHint: '本轮已开始，结束后可选择下一轮 Skill'
+    disabled: skillCommands?.locked, disabledHint: translate('components.studio.shell.studio.canvas.assistant.message.editor.f17ddfa3')
   }))
   const modelSelections = [
     ...imageModels.data.map(model => ({ modelType: 'image' as const, modelCode: model.modelCode, modelName: model.modelName, providerName: model.providerName || undefined })),
@@ -110,14 +116,17 @@ export function StudioCanvasAssistantMessageEditor({ id, value, disabled, active
   ]
   const modelChoices: StudioCanvasDropdownItem[] = modelSelections.filter(model => !query || `${model.modelName} ${model.modelCode} ${model.providerName || ''}`.toLocaleLowerCase().includes(query)).map(model => ({
     key: `model:${model.modelType}:${model.modelCode}`, label: model.modelName,
-    description: `${model.modelType === 'image' ? '图片' : '视频'} · ${model.providerName || model.modelCode}`,
+    description: translate('components.studio.shell.studio.canvas.assistant.message.editor.475e8654', {
+      p0: model.modelType === 'image' ? translate('components.studio.shell.studio.canvas.assistant.message.editor.1f7ddfb7') : translate('components.studio.shell.studio.canvas.assistant.message.editor.f0387568'),
+      p1: model.providerName || model.modelCode
+    }),
     icon: model.modelType === 'image' ? <PictureOutlined /> : <VideoCameraOutlined />,
-    disabled: modelCommands?.locked, disabledHint: '本轮模型已固定，结束后可选择下一轮模型'
+    disabled: modelCommands?.locked, disabledHint: translate('components.studio.shell.studio.canvas.assistant.message.editor.b95b2266')
   }))
   const groups: { key: ReferenceGroup; label: string; items: StudioCanvasDropdownItem[]; empty: string; loading?: boolean }[] = [
-    { key: 'nodes', label: '节点', items, empty: '没有匹配的节点' },
-    { key: 'models', label: '模型', items: modelChoices, loading: imageModels.loading || videoModels.loading, empty: !modelCommands?.enabled ? '当前助手未开放模型选择' : imageModels.loading || videoModels.loading ? '正在读取模型…' : '没有匹配的可用模型' },
-    { key: 'skills', label: 'skill', items: skillChoices, loading: skillCommands?.loading, empty: moduleCode !== 'UNIVERSAL' ? '请切换全能助手选择 Skill' : skillCommands?.loading ? '正在读取 Skill…' : '没有匹配的 Skill' }
+    { key: 'nodes', label: translate('components.studio.shell.studio.canvas.assistant.message.editor.89061bf1'), items, empty: translate('components.studio.shell.studio.canvas.assistant.message.editor.58c3036f') },
+    { key: 'models', label: translate('components.studio.shell.studio.canvas.assistant.message.editor.17775bee'), items: modelChoices, loading: imageModels.loading || videoModels.loading, empty: !modelCommands?.enabled ? translate('components.studio.shell.studio.canvas.assistant.message.editor.7f2a54f1') : imageModels.loading || videoModels.loading ? translate('components.studio.shell.studio.canvas.assistant.message.editor.38c69365') : translate('components.studio.shell.studio.canvas.assistant.message.editor.87770d8b') },
+    { key: 'skills', label: translate('common.term.skill'), items: skillChoices, loading: skillCommands?.loading, empty: moduleCode !== 'UNIVERSAL' ? translate('components.studio.shell.studio.canvas.assistant.message.editor.2896e760') : skillCommands?.loading ? translate('components.studio.shell.studio.canvas.assistant.message.editor.73a5b33b') : translate('components.studio.shell.studio.canvas.assistant.message.editor.ade192bf') }
   ]
   const groupOpen = (group: typeof groups[number]) => expanded[group.key] ?? (Boolean(query) || !group.loading && group.items.length <= COLLAPSE_THRESHOLD)
   const choices = popupCommand?.kind === 'skill' ? skillChoices : groups.flatMap(group => groupOpen(group) ? group.items : [])
@@ -160,23 +169,23 @@ export function StudioCanvasAssistantMessageEditor({ id, value, disabled, active
         const current = buttons.indexOf(document.activeElement as HTMLButtonElement)
         buttons[event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (current + (event.key === 'ArrowUp' ? -1 : 1) + buttons.length) % buttons.length]?.focus()
       }} onMouseDown={event => event.preventDefault()}>
-        {popupCommand?.kind === 'skill' ? <><div className="canvas-assistant-mention-picker__heading"><span>Skill</span><small>{query ? `/${query}` : '输入名称搜索'}</small></div>
-          <StudioCanvasDropdownMenu items={skillChoices} activeKey={activeChoice?.key} onSelect={select} ariaLabel="选择 Skill 命令" />
-          {!skillChoices.length ? <p role="status">{skillCommands?.loading ? '正在读取 Skill…' : '没有匹配的 Skill'}</p> : null}
+        {popupCommand?.kind === 'skill' ? <><div className="canvas-assistant-mention-picker__heading"><span>{translate('common.term.skill')}</span><small>{query ? `/${query}` : translate('components.studio.shell.studio.canvas.assistant.message.editor.41153851')}</small></div>
+          <StudioCanvasDropdownMenu items={skillChoices} activeKey={activeChoice?.key} onSelect={select} ariaLabel={translate('components.studio.shell.studio.canvas.assistant.message.editor.34dfcd2e')} />
+          {!skillChoices.length ? <p role="status">{skillCommands?.loading ? translate('components.studio.shell.studio.canvas.assistant.message.editor.73a5b33b') : translate('components.studio.shell.studio.canvas.assistant.message.editor.ade192bf')}</p> : null}
         </> : groups.map(group => <section key={group.key}>
           <button type="button" className="canvas-assistant-reference-heading" aria-expanded={groupOpen(group)} aria-controls={`${menuId}-${group.key}`}
             onClick={() => { setExpanded(previous => ({ ...previous, [group.key]: !groupOpen(group) })); setActiveIndex(0) }}>
             <span>{group.label}<small>{group.loading ? '…' : group.items.length}</small></span><DownOutlined className={groupOpen(group) ? 'is-expanded' : ''} />
           </button>
           <StudioCanvasCollapse id={`${menuId}-${group.key}`} open={groupOpen(group)}>
-            {group.items.length ? <StudioCanvasDropdownMenu items={group.items} activeKey={activeChoice?.key} onSelect={select} ariaLabel={`选择${group.label}`} /> : <p role="status">{group.empty}</p>}
-            {group.key === 'models' && (imageModels.error || videoModels.error) ? <button type="button" className="canvas-assistant-skill-command__retry" onClick={() => { imageModels.reload(); videoModels.reload() }}>模型读取失败，重新读取</button> : null}
+            {group.items.length ? <StudioCanvasDropdownMenu items={group.items} activeKey={activeChoice?.key} onSelect={select} ariaLabel={translate('components.studio.shell.studio.canvas.assistant.message.editor.5dec48f9', { p0: (group.label) ?? '' })} /> : <p role="status">{group.empty}</p>}
+            {group.key === 'models' && (imageModels.error || videoModels.error) ? <button type="button" className="canvas-assistant-skill-command__retry" onClick={() => { imageModels.reload(); videoModels.reload() }}>{translate('components.studio.shell.studio.canvas.assistant.message.editor.0449f4fb')}</button> : null}
           </StudioCanvasCollapse>
         </section>)}
         {moduleCode === 'UNIVERSAL' ? <div className="canvas-assistant-reference-skills">
-          <div role="group" aria-label="Skill 来源">{(['OFFICIAL', 'OWNED'] as const).map(scope => <button key={scope} type="button" aria-pressed={skillScope === scope} onClick={() => { setSkillScope(scope); setExpanded(previous => ({ ...previous, skills: true })); setActiveIndex(0) }}>{scope === 'OFFICIAL' ? '官方 Skill' : '我的 Skill'}</button>)}</div>
-          {skillCommands?.hasMore ? <button type="button" disabled={skillCommands.loading} onClick={() => { setExpanded(previous => ({ ...previous, skills: true })); void skillCommands.loadMore() }}>{skillCommands.loading ? '正在读取…' : '加载更多 Skill'}</button> : null}
-          {skillCommands?.error ? <StudioCanvasTooltip title={skillCommands.error}><button type="button" onClick={() => { void skillCommands.reload() }}>重新读取 Skill</button></StudioCanvasTooltip> : null}
+          <div role="group" aria-label={translate('components.studio.shell.studio.canvas.assistant.message.editor.a760b1b8')}>{(['OFFICIAL', 'OWNED'] as const).map(scope => <button key={scope} type="button" aria-pressed={skillScope === scope} onClick={() => { setSkillScope(scope); setExpanded(previous => ({ ...previous, skills: true })); setActiveIndex(0) }}>{scope === 'OFFICIAL' ? translate('components.studio.shell.studio.canvas.assistant.message.editor.b25d58ff') : translate('components.studio.shell.studio.canvas.assistant.message.editor.30eb2844')}</button>)}</div>
+          {skillCommands?.hasMore ? <button type="button" disabled={skillCommands.loading} onClick={() => { setExpanded(previous => ({ ...previous, skills: true })); void skillCommands.loadMore() }}>{skillCommands.loading ? translate('components.studio.shell.studio.canvas.assistant.message.editor.0b2de7b9') : translate('components.studio.shell.studio.canvas.assistant.message.editor.38e2d066')}</button> : null}
+          {skillCommands?.error ? <StudioCanvasTooltip title={skillCommands.error}><button type="button" onClick={() => { void skillCommands.reload() }}>{translate('components.studio.shell.studio.canvas.assistant.message.editor.751cbe85')}</button></StudioCanvasTooltip> : null}
         </div> : null}
       </div>}>
       <span className="canvas-assistant-mention-anchor" aria-hidden />

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Input, Modal, message } from 'antd'
 import { SearchOutlined, VideoCameraOutlined } from '@ant-design/icons'
@@ -13,23 +14,25 @@ import { useStudioCameraLibrary } from './studio-camera-library-context'
 import { useStudioComposerPresentation } from './studio-composer-presentation-context'
 import { StudioSegmentedTabs } from './studio-segmented-tabs'
 
-const cameraTabs: readonly { value: StudioCameraMarkKind; label: string }[] = [
-  { value: 'technique', label: '拍摄手法' },
-  { value: 'motion', label: '运镜广场' },
-  { value: 'shot_size', label: '景别' },
-  { value: 'camera_angle', label: '拍摄角度' }
+const cameraTabs: readonly { value: StudioCameraMarkKind; labelKey: string }[] = [
+  { value: 'technique', labelKey: 'components.studio.composer.studio.camera.move.panel.a41f10b4' },
+  { value: 'motion', labelKey: 'components.studio.composer.studio.camera.move.panel.e9a090a9' },
+  { value: 'shot_size', labelKey: 'components.studio.composer.studio.camera.move.panel.d56da378' },
+  { value: 'camera_angle', labelKey: 'components.studio.composer.studio.camera.move.panel.d8634fd3' }
 ]
 
 function CameraOptionPreview({ item }: { item: SettingSelectOption }) {
+  const translate = useTranslation()
   const rawUrl = String(item.image ?? '').trim()
   const placeholder = (text: string) => (
     <i><StudioChromeIcon name="cameraShot" size="1em" fallback={<VideoCameraOutlined />} /><small>{text}</small></i>
   )
-  return <StudioDictionaryPreview key={rawUrl} url={rawUrl} label={`${item.value}预览`}
-    fallback={placeholder('暂无预览')} errorFallback={placeholder('预览加载失败')} />
+  return <StudioDictionaryPreview key={rawUrl} url={rawUrl} label={translate('components.studio.composer.studio.camera.move.panel.9fcebed8', { p0: (item.value) ?? '' })}
+    fallback={placeholder(translate('components.studio.composer.studio.camera.move.panel.f058848c'))} errorFallback={placeholder(translate('components.studio.composer.studio.camera.move.panel.25df5557'))} />
 }
 
 export function StudioCameraMovePanel({ imageOnly = false }: { imageOnly?: boolean }) {
+  const translate = useTranslation()
   const defaultTab = imageOnly ? 'shot_size' : 'motion'
   const panelId = useId()
   const presentation = useStudioComposerPresentation()
@@ -41,6 +44,7 @@ export function StudioCameraMovePanel({ imageOnly = false }: { imageOnly?: boole
   const [activeKey, setActiveKey] = useState<string | null>(null)
   const seenRequest = useRef(0)
   const { ensureLoaded, cameraMovementOptions, shootingTechniqueOptions, shotSizeOptions, cameraAngleOptions } = usePromptDictionary()
+  const tabOptions = cameraTabs.map(item => ({ value: item.value, label: translate(item.labelKey) }))
 
   useEffect(() => { void ensureLoaded() }, [ensureLoaded])
 
@@ -73,7 +77,7 @@ export function StudioCameraMovePanel({ imageOnly = false }: { imageOnly?: boole
 
   const pick = (item: SettingSelectOption) => {
     if (!item.description?.trim()) {
-      message.warning('该词条尚未配置中文提示词，请在后台补齐后使用')
+      message.warning(translate('components.studio.composer.studio.camera.move.panel.7619d814'))
       return
     }
     const mark = { kind: tab, optionKey: item.key, label: item.value, ...(item.description ? { description: item.description } : {}) }
@@ -86,7 +90,7 @@ export function StudioCameraMovePanel({ imageOnly = false }: { imageOnly?: boole
     <>
       <StudioComposerChip
         icon={<StudioChromeIcon name={imageOnly ? 'cameraShot' : 'cameraMove'} fallback={<VideoCameraOutlined />} />}
-        label={imageOnly ? "镜头" : "运镜"}
+        label={imageOnly ? translate('components.studio.composer.studio.camera.move.panel.292e280c') : translate('components.studio.composer.studio.camera.move.panel.6e0af0ad')}
         active={open}
         onClick={() => {
           setTab(defaultTab)
@@ -101,13 +105,13 @@ export function StudioCameraMovePanel({ imageOnly = false }: { imageOnly?: boole
         open={open}
         title={(
           <div className="studio-camera-library__heading">
-            <StudioSegmentedTabs options={imageOnly ? cameraTabs.slice(2) : cameraTabs}
-              value={tab} onChange={chooseTab} ariaLabel="镜头分类" panelId={panelId} />
+            <StudioSegmentedTabs options={imageOnly ? tabOptions.slice(2) : tabOptions}
+              value={tab} onChange={chooseTab} ariaLabel={translate('components.studio.composer.studio.camera.move.panel.cafabe08')} panelId={panelId} />
             <Input
               allowClear
               prefix={<SearchOutlined />}
-              placeholder="搜索词条名称"
-              aria-label="搜索镜头词条"
+              placeholder={translate('components.studio.composer.studio.camera.move.panel.fc53966b')}
+              aria-label={translate('components.studio.composer.studio.camera.move.panel.63815644')}
               value={query}
               onChange={(event) => setQuery(event.target.value)}
             />
@@ -132,7 +136,7 @@ export function StudioCameraMovePanel({ imageOnly = false }: { imageOnly?: boole
               <span className="studio-camera-library__media"><CameraOptionPreview item={item} /></span>
               <span>{item.value}</span>
             </button>
-          )) : <p>{query.trim() ? '没有匹配的结果' : '暂无数据'}</p>}
+          )) : <p>{query.trim() ? translate('components.studio.composer.studio.camera.move.panel.355ae11b') : translate('components.studio.composer.studio.camera.move.panel.89d9ae34')}</p>}
         </div>
       </Modal>
     </>

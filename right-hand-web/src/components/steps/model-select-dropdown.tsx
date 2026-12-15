@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { flowPopoverDuration } from '@/utils/v10-motion'
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
@@ -36,6 +37,7 @@ function nextFrame(cb: () => void) {
 }
 
 export function ModelSelectDropdown({ value: suppliedValue, options, expanded, onToggle, onSelect, onClose }: Props) {
+  const translate = useTranslation()
   const value = resolveSelectedModelOption(options, suppliedValue.id, suppliedValue)
   const hasSelectedModel = Boolean(String(value.id || '').trim())
 
@@ -227,7 +229,6 @@ export function ModelSelectDropdown({ value: suppliedValue, options, expanded, o
 
   return (
     <div ref={rootRef} className="model-select-dropdown">
-      undefined
       <div ref={triggerRef} className={triggerClass} onClick={() => onToggle?.()}>
         <div className="model-preview">
           {hasSelectedModel ? (
@@ -247,7 +248,7 @@ export function ModelSelectDropdown({ value: suppliedValue, options, expanded, o
           <div className="model-info">
             <div className="model-name-row">
               <div className={hasSelectedModel ? 'model-name' : 'model-name is-placeholder'}>
-                {value.name || '请选择模型'}
+                {value.name || translate('components.steps.model.select.dropdown.5fbcbf3f')}
               </div>
               {shouldShowModelFreeBadge(value) ? <ModelFreeBadge /> : null}
             </div>
@@ -260,7 +261,6 @@ export function ModelSelectDropdown({ value: suppliedValue, options, expanded, o
         )}
       </div>
 
-      undefined
       {rendered && typeof document !== 'undefined'
         ? createPortal(
             <div ref={optionsListRef} className={panelClass} style={optionsListStyle}>
@@ -305,15 +305,14 @@ export function ModelSelectDropdown({ value: suppliedValue, options, expanded, o
                         {option.supportsAudio ? (
                           <span
                             className="option-capability option-capability--audio"
-                            title="支持音画同步"
+                            title={translate('components.steps.model.select.dropdown.7fe82045')}
                           >
                             <span className="option-capability__waves" aria-hidden="true">
                               <i />
                               <i />
                               <i />
                             </span>
-                            音画同步
-                          </span>
+                            {translate('components.steps.model.select.dropdown.c3eb66eb')}</span>
                         ) : null}
                       </div>
                     ) : null}
@@ -321,8 +320,7 @@ export function ModelSelectDropdown({ value: suppliedValue, options, expanded, o
                       <div className="option-prices">
                         {option.prices.map((price, index) => (
                           <span key={index} className="price-item">
-                            {price.resolution} {price.cost}/张
-                          </span>
+                            {translate('components.steps.model.select.dropdown.404d47ae', { p0: (price.resolution) ?? '', p1: (price.cost) ?? '' })}</span>
                         ))}
                       </div>
                     ) : null}

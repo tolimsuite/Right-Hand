@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import audioIconRaw from '@/assets/img/icon/music-nor.svg'
 import { CloseOutlined } from '@ant-design/icons'
 import iconStartRaw from '@/assets/img/icon/icon_start.svg'
@@ -24,10 +25,11 @@ export function PendingImportList({
   onPreview,
   onRemove
 }: PendingImportListProps) {
+  const translate = useTranslation()
   if (selectedList.length === 0) return null
   return (
     <div className="saim-pending-wrap">
-      <div className="saim-pending-title">已导入素材（{selectedList.length}）</div>
+      <div className="saim-pending-title">{translate('components.steps.select.asset.image.pending.import.list.f02d5243', { p0: (selectedList.length) ?? '' })}</div>
       <div className="saim-pending-list">
         {selectedList.map((item, index) => (
           <div
@@ -40,9 +42,9 @@ export function PendingImportList({
               title={
                 isAudioPendingItem(item)
                   ? isPendingAudioPlaying(item)
-                    ? '暂停试听'
-                    : '试听'
-                  : item.title || item.name || '预览'
+                    ? translate('components.steps.select.asset.image.pending.import.list.2f6b4333')
+                    : translate('components.steps.select.asset.image.pending.import.list.247eebf1')
+                  : item.title || item.name || translate('components.steps.select.asset.image.pending.import.list.16a0a9b0')
               }
               onClick={() => onPreview(item)}
             >
@@ -99,17 +101,17 @@ export function PendingImportList({
                 title={item.title || item.name}
                 onClick={() => onPreview(item)}
               >
-                {item.title || item.name || `音频${index + 1}`}
+                {item.title || item.name || translate('components.steps.select.asset.image.pending.import.list.9499869f', { p0: (index + 1) })}
               </button>
             ) : (
               <span className="saim-pending-name" title={item.title || item.name}>
-                {item.title || item.name || (isVideoPendingItem(item) ? `视频${index + 1}` : `图片${index + 1}`)}
+                {item.title || item.name || (isVideoPendingItem(item) ? translate('components.steps.select.asset.image.pending.import.list.1ad08bf2', { p0: (index + 1) }) : translate('components.steps.select.asset.image.pending.import.list.50be2922', { p0: (index + 1) }))}
               </span>
             )}
             <button
               type="button"
               className="saim-pending-remove"
-              aria-label="删除"
+              aria-label={translate('components.steps.select.asset.image.pending.import.list.274c0925')}
               onClick={() => onRemove(item)}
             >
               <CloseOutlined />

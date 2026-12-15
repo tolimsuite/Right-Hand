@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useLocale, useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, DragEvent as ReactDragEvent } from 'react'
 import { message } from 'antd'
@@ -12,6 +13,7 @@ import {
   userScriptSplitConfirm,
   userScriptSplitPreview
 } from '@/utils/business-api'
+import { DEFAULT_SCRIPT_EPISODE_KEYWORD } from '@/utils/business/script'
 import type { ScriptSplitConfirmVO, ScriptSplitPreviewVO } from '@/types/business-api'
 import { assertScriptPlainTextFile, validateScriptUploadFile } from '@/utils/script-file-upload'
 import { noDataIconUrl as emptyImageIconRaw } from '@/utils/empty-image-icon'
@@ -36,7 +38,7 @@ async function readFileAsText(file: File): Promise<string> {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
   } catch {
-    throw new Error('无法读取剧本，请将文件另存为 UTF-8 编码的 TXT。')
+    throw new Error(translateGlobal('components.create.series.script.import.556b3734'))
   }
 }
 
@@ -48,6 +50,8 @@ interface SeriesScriptImportProps {
 }
 
 export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange }: SeriesScriptImportProps) {
+  const translate = useTranslation()
+  const locale = useLocale()
   const operationRef = useRef(0)
   const busyRef = useRef(false)
   const mountedRef = useRef(false)
@@ -67,7 +71,7 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
   const [isDragging, setIsDragging] = useState(false)
   const [parsing, setParsing] = useState(false)
   const [confirming, setConfirming] = useState(false)
-  const [episodeKeyword, setEpisodeKeyword] = useState('第一集')
+  const [episodeKeyword, setEpisodeKeyword] = useState('')
   const [scriptText, setScriptText] = useState('')
   const [previewData, setPreviewData] = useState<ScriptSplitPreviewVO | null>(null)
   const dragDepthRef = useRef(0)
@@ -93,7 +97,7 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
       return
     }
     if (file.size > MAX_SCRIPT_BYTES) {
-      message.warning('文件过大，请选择较小的 txt 文件')
+      message.warning(translate('components.create.series.script.import.61bfcca3'))
       return
     }
     setPendingFile(file)
@@ -153,13 +157,13 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
     const file = pendingFile
     if (!file || busyRef.current) return
     if (!limits) {
-      message.warning('尚未取得剧本字数限制，请刷新页面后重试')
+      message.warning(translate('components.create.series.script.import.c2877391'))
       return
     }
     busyRef.current = true
     const operation = ++operationRef.current
     const isCurrent = () => mountedRef.current && operationRef.current === operation
-    const keyword = episodeKeyword.trim() || '第一集'
+    const keyword = episodeKeyword.trim() || DEFAULT_SCRIPT_EPISODE_KEYWORD
     setParsing(true)
     try {
       const formatError = validateScriptUploadFile(file)
@@ -171,7 +175,7 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
         await assertScriptPlainTextFile(file)
       } catch (e: unknown) {
         const err = e as { message?: string }
-        if (isCurrent()) message.error(err?.message || '内容非文本')
+        if (isCurrent()) message.error(err?.message || translate('components.create.series.script.import.2dc1aa8f'))
         return
       }
 
@@ -179,19 +183,23 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
       const detail = await fetchUserProjectDetailOnce(projectId)
       if (!isCurrent()) return
       if (detail.projectType !== 'series') {
-        message.warning('仅剧集项目支持整篇分集导入')
+        message.warning(translate('components.create.series.script.import.75d3b313'))
         return
       }
 
       const text = await readFileAsText(file)
       if (!isCurrent()) return
       if (!text.trim()) {
-        message.error('未能从文档中解析出文字，请检查文件内容')
+        message.error(translate('components.create.series.script.import.5569a7e8'))
         return
       }
 
       if (plainPureTextCharCount(text.replace(/<\/?br\s*\/?>/gi, '')) > limits.seriesMaxChars) {
-        message.error('整篇剧本超过 ' + limits.seriesMaxChars.toLocaleString('zh-CN') + ' 字，请删减后重试')
+        message.error(
+          translate('components.create.series.script.import.series_limit_exceeded', {
+            p0: new Intl.NumberFormat(locale).format(limits.seriesMaxChars)
+          })
+        )
         return
       }
       const preview = await userScriptSplitPreview({
@@ -201,13 +209,17 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
       })
       if (!isCurrent()) return
       if (!preview.totalEpisodes || !preview.items.length) {
-        message.error('未识别分集词')
+        message.error(translate('components.create.series.script.import.64358c59'))
         return
       }
 
       const oversized = preview.items.find((item) => (item.charCount ?? 0) > limits.episodeMaxChars)
       if (oversized) {
-        message.error('第 ' + oversized.episodeNo + ' 集超过单集字数上限')
+        message.error(
+          translate('components.create.series.script.import.episode_limit_exceeded', {
+            p0: oversized.episodeNo
+          })
+        )
         return
       }
       setScriptText(text)
@@ -215,7 +227,7 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
       setPreviewData(preview)
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      if (isCurrent()) message.error(err?.msg || err?.message || '分集预览失败，请稍后重试')
+      if (isCurrent()) message.error(err?.msg || err?.message || translate('components.create.series.script.import.192aeb74'))
     } finally {
       if (isCurrent()) {
         busyRef.current = false
@@ -228,7 +240,7 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
     if (!previewData || busyRef.current) return
     const text = scriptText
     if (!text.trim()) {
-      message.error('剧本文本丢失，请重新解析')
+      message.error(translate('components.create.series.script.import.ce97be9e'))
       return
     }
 
@@ -237,7 +249,7 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
     const isCurrent = () => mountedRef.current && operationRef.current === operation
     setConfirming(true)
     try {
-      const keyword = episodeKeyword.trim() || '第一集'
+      const keyword = episodeKeyword.trim() || DEFAULT_SCRIPT_EPISODE_KEYWORD
       const result = await userScriptSplitConfirm({
         projectId,
         scriptText: text,
@@ -269,11 +281,11 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
 
       if (!isCurrent()) return
       useCreationStore.getState().setSeriesFlowEnteredStoryScript(true)
-      message.success(`已创建 ${result.totalEpisodes} 集`)
+      message.success(translate('components.create.series.script.import.184c58ed', { p0: (result.totalEpisodes) ?? '' }))
       onImported(result)
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      if (isCurrent()) message.error(err?.msg || err?.message || '分集入库失败，请稍后重试')
+      if (isCurrent()) message.error(err?.msg || err?.message || translate('components.create.series.script.import.35448cae'))
     } finally {
       if (isCurrent()) {
         busyRef.current = false
@@ -290,14 +302,18 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
       onDragLeave={onDragLeave}
       onDrop={onDrop}
     >
-      undefined
       {!hasFile && !previewData ? (
         <div className="series-script-upload__panel" data-onboarding="series-upload-area">
           <div className="series-script-upload__icon" aria-hidden="true">
             <img src={emptyImageIconUrl} alt="" className="empty-image-icon empty-image-icon--xl" />
           </div>
           <p className="series-script-upload__hint">
-            {limits ? 'UTF-8 TXT，整篇最多 ' + limits.seriesMaxChars.toLocaleString('zh-CN') + ' 字，单集最多 ' + limits.episodeMaxChars.toLocaleString('zh-CN') + ' 字。' : '正在获取剧本字数上限，请稍候。'}
+            {limits
+              ? translate('components.create.series.script.import.limits_hint', {
+                  p0: new Intl.NumberFormat(locale).format(limits.seriesMaxChars),
+                  p1: new Intl.NumberFormat(locale).format(limits.episodeMaxChars)
+                })
+              : translate('components.create.series.script.import.2d3b90d2')}
           </p>
           <input
             ref={fileInputRef}
@@ -308,18 +324,17 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
           />
           <button type="button" className="series-script-upload__btn" disabled={confirming} onClick={openPicker}>
             <CloudUploadOutlined className="series-script-upload__btn-ico" />
-            <span className="series-script-upload__btn-text">{confirming ? '正在更新剧集…' : '上传剧本'}</span>
+            <span className="series-script-upload__btn-text">{confirming ? translate('components.create.series.script.import.e88b8409') : translate('components.create.series.script.import.9a35a98d')}</span>
           </button>
           {onSkip ? <button type="button" className="series-script-upload__skip" disabled={confirming} onClick={onSkip}>
-            暂不上传，直接进入剧集列表
-          </button> : null}
+            {translate('components.create.series.script.import.98d9898e')}</button> : null}
         </div>
       ) : !previewData ? (
         <div className="series-script-upload__done">
           <header className="series-script-upload__intro">
-            <span className="series-script-upload__step">第 1 步 / 共 2 步</span>
-            <h2>识别剧集</h2>
-            <p>按剧本中的集数标题拆分章节，确认预览后再导入。</p>
+            <span className="series-script-upload__step">{translate('components.create.series.script.import.90d7fa0f')}</span>
+            <h2>{translate('components.create.series.script.import.95f28725')}</h2>
+            <p>{translate('components.create.series.script.import.72af0015')}</p>
           </header>
           <div className="series-script-upload__file-card">
             <div className="series-script-upload__word-badge" aria-hidden="true">
@@ -332,7 +347,7 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
             <button
               type="button"
               className="series-script-upload__close"
-              aria-label="移除文件"
+              aria-label={translate('components.create.series.script.import.26a28332')}
               disabled={parsing || confirming}
               onClick={removeFile}
             >
@@ -341,18 +356,18 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
           </div>
 
           <label className="series-script-upload__keyword">
-            <span className="series-script-upload__keyword-label">分集词样例</span>
+            <span className="series-script-upload__keyword-label">{translate('components.create.series.script.import.4a458493')}</span>
             <input
               disabled={parsing || confirming}
               value={episodeKeyword}
               onChange={(e) => setEpisodeKeyword(e.target.value)}
               type="text"
               className="series-script-upload__keyword-input"
-              placeholder="默认：第一集"
+              placeholder={translate('components.create.series.script.import.8178c815')}
               aria-describedby="series-script-keyword-hint"
               maxLength={50}
             />
-            <span id="series-script-keyword-hint" className="series-script-upload__guide">填写剧本里的标题示例，例如「第一集」或「第 1 话」。</span>
+            <span id="series-script-keyword-hint" className="series-script-upload__guide">{translate('components.create.series.script.import.1c485a73')}</span>
           </label>
 
           <button
@@ -364,21 +379,20 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
           >
             {parsing ? <LoadingOutlined spin aria-hidden="true" /> : <ApartmentOutlined aria-hidden="true" />}
             {parsing ? (
-              <span className="series-script-upload__parse-loading">解析中…</span>
+              <span className="series-script-upload__parse-loading">{translate('components.create.series.script.import.6592398c')}</span>
             ) : (
-              <span>解析剧本</span>
+              <span>{translate('components.create.series.script.import.5be86bb2')}</span>
             )}
           </button>
         </div>
       ) : (
         <div className="series-script-upload__preview">
           <div className="series-script-upload__preview-head">
-            <span className="series-script-upload__step">第 2 步 / 共 2 步</span>
-            <h2 className="series-script-upload__preview-title">分集预览</h2>
+            <span className="series-script-upload__step">{translate('components.create.series.script.import.0cbbc807')}</span>
+            <h2 className="series-script-upload__preview-title">{translate('components.create.series.script.import.caff6075')}</h2>
             <p className="series-script-upload__preview-meta">
-              共 {previewData.totalEpisodes} 集
-              {previewData.totalCharCount != null ? <> · {previewData.totalCharCount} 字</> : null}
-              {previewData.episodeKeyword ? <> · 分集词「{previewData.episodeKeyword}」</> : null}
+              {translate('components.create.series.script.import.567eb1a0', { p0: (previewData.totalEpisodes) ?? '' })}{previewData.totalCharCount != null ? <> {translate('components.create.series.script.import.6c254638', { p0: (previewData.totalCharCount) ?? '' })}</> : null}
+              {previewData.episodeKeyword ? <> {translate('components.create.series.script.import.d4466b2a', { p0: (previewData.episodeKeyword) ?? '' })}</> : null}
             </p>
           </div>
 
@@ -386,11 +400,10 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
             {previewData.items.map((item) => (
               <li key={item.episodeNo} className="series-script-upload__preview-item">
                 <div className="series-script-upload__preview-item-title">
-                  第{item.episodeNo}集 · {item.title}
-                </div>
+                  {translate('components.create.series.script.import.145b09e2', { p0: (item.episodeNo) ?? '', p1: (item.title) ?? '' })}</div>
                 <div className="series-script-upload__preview-item-desc">
-                  {item.description || '暂无描述'}
-                  {item.charCount != null ? <span>（{item.charCount} 字）</span> : null}
+                  {item.description || translate('components.create.series.script.import.d85f0c79')}
+                  {item.charCount != null ? <span>{translate('components.create.series.script.import.22ee3481', { p0: (item.charCount) ?? '' })}</span> : null}
                 </div>
               </li>
             ))}
@@ -403,8 +416,7 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
               disabled={confirming}
               onClick={backToFile}
             >
-              重新选择
-            </button>
+              {translate('components.create.series.script.import.d687b754')}</button>
             <button
               type="button"
               className="series-script-upload__parse"
@@ -412,9 +424,9 @@ export function SeriesScriptImport({ projectId, onImported, onSkip, onBusyChange
               onClick={() => void onConfirmSplit()}
             >
               {confirming ? (
-                <span className="series-script-upload__parse-loading">入库中…</span>
+                <span className="series-script-upload__parse-loading">{translate('components.create.series.script.import.9f0cff5f')}</span>
               ) : (
-                <span>确认分集并入库</span>
+                <span>{translate('components.create.series.script.import.542659bb')}</span>
               )}
             </button>
           </div>

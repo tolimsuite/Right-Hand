@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import RichTextEditor from '@/components/share/editor/rich-text-editor'
 import type { ModelOption } from '@/types/model-agent-options'
 import type { SelectOption } from '@/utils/model-capability'
@@ -61,6 +62,7 @@ export function DialogueDrawPanel({
   onCountChange,
   onQualityChange
 }: DialogueDrawPanelProps) {
+  const translate = useTranslation()
   return (
     <div className="dialogue-draw-panel create-modal-tab-panel" data-source-type={sourceType}>
       <div className="create-modal-tab-chrome dialogue-draw-panel__chrome">
@@ -68,8 +70,8 @@ export function DialogueDrawPanel({
           images={sourceImages}
           showAdder={sourceImages.length < maxSourceCount}
           showAdderText={!sourceImages.length}
-          adderText="导入参考图"
-          emptyHint={maxSourceCount === 1 && !sourceImages.length ? '仅支持 1 张参考图' : ''}
+          adderText={translate('components.steps.dialogue.draw.panel.3a7b7e08')}
+          emptyHint={maxSourceCount === 1 && !sourceImages.length ? translate('components.steps.dialogue.draw.panel.2f8cd674') : ''}
           onRemove={(index) => onRemoveSourceImage(index)}
           onOpenAdder={() => onOpenSourcePicker()}
         />
@@ -79,7 +81,7 @@ export function DialogueDrawPanel({
         <RichTextEditor
           value={instructionHtml}
           className="dialogue-instruction"
-          placeholder="请输入修改要求，例如：把画面改成夕阳氛围、人物表情更开心、增加气氛光效等"
+          placeholder={translate('components.steps.dialogue.draw.panel.e978f311')}
           maxLength={promptMaxLength}
           showCount
           onChange={(value: string) => onInstructionHtmlChange(value)}
