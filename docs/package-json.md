@@ -119,6 +119,7 @@ TipTap 与 Quill 同时存在是 fork 兼容结果，不代表新代码应继续
 | `@umijs/lint` | `4.7.46` |
 | `vitest` | `4.0.18` |
 | `jsdom` | `^26.1.0` |
+| `tailwindcss` | `^4` |
 | `postcss-pxtorem` | `^6.1.0` |
 
 ## 4. Umi 迁移适配
