@@ -2,7 +2,7 @@ import type {StoryboardPanel} from '@/types/creation'
 import type {StoryboardGenerateScriptRequest} from '@/types/business-api'
 import type {RouteLikeLocation} from '@/types/route-like'
 import {resolveStoryboardGenConfigLlmFields, STORYBOARD_GEN_CONFIG_SCENE_CODES} from '@/utils/project-gen-config'
-import {DEFAULT_SHOT_DENSITY} from '@/utils/storyboard-shot-density'
+import {shotDensityRequestMode} from '@/utils/storyboard-shot-density'
 import {hasPersistedStoryboards} from '@/utils/storyboard-script-batch-track'
 import {resolveStoryScriptSaveContext} from '@/utils/story-script-save-context'
 
@@ -41,7 +41,7 @@ export async function buildStoryboardScriptSubmitBody(
         String(settings.agentId || '').trim(),
         String(settings.modelCode || '').trim()
     )
-    const mode = String(settings.shotDensity || DEFAULT_SHOT_DENSITY).trim()
+    const mode = shotDensityRequestMode(settings.shotDensity)
     const overwrite =
         options.overwrite ??
         (selective ? true : hasPersistedStoryboards(options.currentPanels ?? []))

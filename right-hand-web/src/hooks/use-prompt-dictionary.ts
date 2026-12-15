@@ -6,7 +6,12 @@ import {create} from 'zustand'
 import type {EnumDictGroup, OfficialPromptItem} from '@/types/business-api'
 import {userDictEnumList, userPromptOfficialCategoryList, userPromptOfficialItemList} from '@/utils/business-api'
 import {resolveProjectStyleReference} from '@/utils/build-project-video-style-fields'
-import {DEFAULT_SHOT_DENSITY, SHOT_DENSITY} from '@/utils/storyboard-shot-density'
+import {
+    DEFAULT_SHOT_DENSITY,
+    normalizeShotDensityValue,
+    SHOT_DENSITY,
+    SHOT_DENSITY_LOCALE_KEYS
+} from '@/utils/storyboard-shot-density'
 import {
     legacyLabelForKey,
     NONE,
@@ -67,18 +72,18 @@ export const DICT_ENUM = {
 export const FALLBACK_SHOT_DENSITY_ENUM_OPTIONS = [
     {
         value: SHOT_DENSITY.concise,
-        labelKey: 'components.supporting.shot_density.concise',
-        descriptionKey: 'components.supporting.shot_density.concise_description'
+        labelKey: SHOT_DENSITY_LOCALE_KEYS.concise.label,
+        descriptionKey: SHOT_DENSITY_LOCALE_KEYS.concise.description
     },
     {
         value: SHOT_DENSITY.standard,
-        labelKey: 'components.supporting.shot_density.standard',
-        descriptionKey: 'components.supporting.shot_density.standard_description'
+        labelKey: SHOT_DENSITY_LOCALE_KEYS.standard.label,
+        descriptionKey: SHOT_DENSITY_LOCALE_KEYS.standard.description
     },
     {
         value: SHOT_DENSITY.detailed,
-        labelKey: 'components.supporting.shot_density.detailed',
-        descriptionKey: 'components.supporting.shot_density.detailed_description'
+        labelKey: SHOT_DENSITY_LOCALE_KEYS.detailed.label,
+        descriptionKey: SHOT_DENSITY_LOCALE_KEYS.detailed.description
     }
 ]
 
@@ -93,12 +98,6 @@ export const ENUM_TYPE_CANDIDATES = [
     DICT_ENUM.AudioSourceEnum
 ] as const
 
-const LEGACY_SHOT_DENSITY_TO_MODE: Record<string, string> = {
-    concise: SHOT_DENSITY.concise,
-    standard: SHOT_DENSITY.standard,
-    detailed: SHOT_DENSITY.detailed
-}
-
 export function resolveShotDensityValue(
     current: string | undefined,
     options: { value: string; label?: string }[]
@@ -109,8 +108,13 @@ export function resolveShotDensityValue(
         : (values[0] ?? DEFAULT_SHOT_DENSITY)
     if (!current) return fallback
     if (values.includes(current)) return current
-    const migrated = LEGACY_SHOT_DENSITY_TO_MODE[current]
-    if (migrated && values.includes(migrated)) return migrated
+    const normalized = normalizeShotDensityValue(current)
+    if (normalized) {
+        const matched = options.find(
+            (option) => option.value === normalized || normalizeShotDensityValue(option.value) === normalized
+        )
+        if (matched) return matched.value
+    }
     return fallback
 }
 
@@ -128,13 +132,19 @@ export function buildShotDensityEnumOptions(
         }))
     }
     return items.map((item) => {
-        const known = FALLBACK_SHOT_DENSITY_ENUM_OPTIONS.find(
-            (option) => option.value === item.value
-        )
+        const density = normalizeShotDensityValue(item.value) ?? normalizeShotDensityValue(item.desc)
+        if (density) {
+            const keys = SHOT_DENSITY_LOCALE_KEYS[density]
+            return {
+                value: density,
+                label: translate(keys.label),
+                description: translate(keys.description)
+            }
+        }
         return {
             value: item.value,
-            label: known ? translate(known.labelKey) : item.desc || item.value,
-            description: known ? translate(known.descriptionKey) : ''
+            label: item.desc || item.value,
+            description: ''
         }
     })
 }
