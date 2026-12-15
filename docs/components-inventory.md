@@ -1,6 +1,6 @@
 # Right-Hand `components` 组件明细
 
-状态：规划基线。本文按目标目录列出组件、职责、参考来源与优先级；目标路径是建议布局，第一份实现落地时必须同步记录到 `AGENTS.md`。前端采用 `@umijs/max@4.7.46`，源码根为 `src/`；文中所有 `components/*`、`hooks/*`、`stores/*`、`utils/*`、`types/*`、`styles/*` 目标路径均指 `src/` 下对应目录。
+状态：规划基线。本文按目标目录列出组件、职责、参考来源与优先级；目标路径是建议布局，第一份实现落地时必须同步记录到 `AGENTS.md`。前端采用 `@umijs/max@4.7.46`，源码根为 `src/`；文中所有 `components/*`、`hooks/*`、`stores/*`、`utils/*`、`types/*`、`styles/*` 目标路径均指 `src/` 下对应目录。当前应用只挂载自由画布；流程编排组件保留在源码中，不作为当前产品入口。
 
 配套文档：[canvas-agent-flow-components.md](canvas-agent-flow-components.md)、[hooks-and-dependencies.md](hooks-and-dependencies.md)、[package-json.md](package-json.md)、[studio-canvas-files.md](studio-canvas-files.md)。
 
@@ -43,13 +43,13 @@ Umi Max 的运行时入口是 `src/app.tsx`，应用布局是 `src/layouts/index
 | 目标组件 | 目标路径 | 职责 | 参考 | 方式/优先级 |
 | --- | --- | --- | --- | --- |
 | `StudioWorkspace` | `components/studio/StudioWorkspace.tsx` | 页面级装配：主题、Chrome、画布、面板、Provider、只读顶栏、任务恢复 | `aid-studio` `studio/StudioWorkspace.tsx` | 采用/P0 |
-| `StudioModeGate` | `components/studio/StudioModeGate.tsx` | `free` / `flow` 模式门禁；先开放自由画布 | `aid-studio` `studio/StudioModeGate.tsx` | 采用/P0 |
+| `StudioModeGate` | `components/studio/StudioModeGate.tsx` | `free` / `flow` 模式门禁；当前应用只进入自由画布，流程模式不注册入口 | `aid-studio` `studio/StudioModeGate.tsx` | 采用/P0 |
 | `CanvasProjectRuntimeContext` | `components/studio/free/CanvasProjectRuntimeContext.tsx` | 项目加载、保存、revision、个人视口、协作边界 | `aid-studio` `studio/free/CanvasProjectRuntimeContext.tsx` | 改造/P0 |
-| `StudioTopbar` | `components/studio/shell/StudioTopbar.tsx` | 项目标题、保存状态、发布；当前不提供账户入口 | `aid-studio` `studio/shell/StudioTopbar.tsx` | 采用/P0 |
+| `StudioTopbar` | `components/studio/shell/StudioTopbar.tsx` | 项目标题、保存状态、发布与本地积分；不提供登录、注册或账户入口 | `aid-studio` `studio/shell/StudioTopbar.tsx` | 采用/P0 |
 | `StudioLeftPanel` | `components/studio/shell/StudioLeftPanel.tsx` | 项目/节点/资产导航 | `aid-studio` `studio/shell/StudioLeftPanel.tsx` | 采用/P0 |
 | `StudioRightPanel` | `components/studio/shell/StudioRightPanel.tsx` | Agent、属性、任务面板插槽 | `aid-studio` `studio/shell/StudioRightPanel.tsx` | 采用/P0 |
 | `StudioChromeSlot` | `components/studio/shell/StudioChromeSlot.tsx` | 工具条等 Chrome 的 Portal 挂载槽 | `aid-studio` `studio/shell/StudioChromeSlot.tsx` | 采用/P0 |
-| `StudioFirstVisitGuide` | `components/studio/StudioFirstVisitGuide.tsx` | 首次使用引导；基于 Ant Design Tour 重写，不引入 `driver.js` | `aid-studio` `studio/StudioFirstVisitGuide.tsx` | 改造/P2 |
+| `StudioFirstVisitGuide` | `components/studio/StudioFirstVisitGuide.tsx` | 首次使用引导；当前按 fork 保留 `driver.js` 路径 | `aid-studio` `studio/StudioFirstVisitGuide.tsx` | 采用/P2 |
 | `StudioWorkspaceModalProvider` | `components/studio/shell/StudioWorkspaceModalProvider.tsx` | 工作区级模态宿主 | `aid-studio` `studio/shell/StudioWorkspaceModalProvider.tsx` | 采用/P0 |
 
 ### 2.2 画布引擎与节点外壳
@@ -245,13 +245,13 @@ Umi Max 的运行时入口是 `src/app.tsx`，应用布局是 `src/layouts/index
 
 | 步骤 | 目标页面/组件 | 参考 |
 | --- | --- | --- |
-| `global-setting` | `src/pages/create/global-setting` + `steps/GlobalSetting` | `aid-studio` 同名页面 |
-| `story-script` | `src/pages/create/story-script` + `steps/StoryScript` | `aid-studio` 同名页面 |
-| `scene-character` | `src/pages/create/scene-character` + `steps/SceneCharacterProp` | `aid-studio` 同名页面 |
-| `storyboard-script` | `src/pages/create/storyboard-script` + `steps/StoryboardScript` | `aid-studio` 同名页面 |
-| `storyboard-video` | `src/pages/create/storyboard-video` + `steps/StoryboardVideo` | `aid-studio` 同名页面 |
-| `dubbing` | `src/pages/create/dubbing` + `steps/Dubbing` | `aid-studio` 同名页面 |
-| `preview` | `src/pages/create/preview` + `steps/VideoPreview` | `aid-studio` 同名页面 |
+| `global-setting` | `src/modules/create/global-setting` + `steps/GlobalSetting` | `aid-studio` 同名页面 |
+| `story-script` | `src/modules/create/story-script` + `steps/StoryScript` | `aid-studio` 同名页面 |
+| `scene-character` | `src/modules/create/scene-character` + `steps/SceneCharacterProp` | `aid-studio` 同名页面 |
+| `storyboard-script` | `src/modules/create/storyboard-script` + `steps/StoryboardScript` | `aid-studio` 同名页面 |
+| `storyboard-video` | `src/modules/create/storyboard-video` + `steps/StoryboardVideo` | `aid-studio` 同名页面 |
+| `dubbing` | `src/modules/create/dubbing` + `steps/Dubbing` | `aid-studio` 同名页面 |
+| `preview` | `src/modules/create/preview` + `steps/VideoPreview` | `aid-studio` 同名页面 |
 
 ## 6. 任务与资产组件
 

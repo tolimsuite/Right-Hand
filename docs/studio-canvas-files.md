@@ -2,7 +2,7 @@
 
 状态：规划基线。本文描述目标 `src/components/studio/canvas/` 的文件职责、参考来源和上线优先级。目标文件名沿用 `aid-studio` 的 Studio canvas 命名，便于逐文件对照。
 
-Umi Max 约定：源码根为 `src/`，页面在 `src/pages`，运行时入口为 `src/app.tsx`，应用布局为 `src/layouts/index.tsx`，Umi 配置在 `config/config.ts`。本文中未写前缀的 `components/*`、`hooks/*`、`stores/*`、`utils/*`、`types/*` 路径均指 `src/` 下对应目录；`src/.umi/` 是生成物，不手改、不提交。
+Umi Max 约定：源码根为 `src/`，页面在 `src/modules`，路由表在 `config/routes.ts`，运行时入口为 `src/app.tsx`，应用布局为 `src/layouts/index.tsx`，Umi 配置在 `config/config.ts`。本文中未写前缀的 `components/*`、`hooks/*`、`stores/*`、`utils/*`、`types/*` 路径均指 `src/` 下对应目录；`src/.umi/` 是生成物，不手改、不提交。
 
 配套文档：[canvas-agent-flow-components.md](canvas-agent-flow-components.md)、[components-inventory.md](components-inventory.md)、[hooks-and-dependencies.md](hooks-and-dependencies.md)、[package-json.md](package-json.md)。
 

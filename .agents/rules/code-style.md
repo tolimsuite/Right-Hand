@@ -17,6 +17,8 @@ These rules apply to all source code in the repository, whatever the language or
 
 - Use intention-revealing names. Prefer a rename over a comment that explains a poor name.
 - Use English for identifiers, comments, and commit messages.
+- Use kebab-case for frontend source, style, and test filenames. Keep framework-reserved
+  filenames and generated `.umi*` files unchanged.
 - Name files, types, and functions after what they represent or do, not after the layer that
   contains them.
 - Do not prefix type or file names with the product name.

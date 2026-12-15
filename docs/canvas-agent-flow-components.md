@@ -1,6 +1,6 @@
 # Right-Hand：画布 / Agent / 流程编排组件清单
 
-状态：规划基线。Right-Hand 目前没有源代码、构建工具、测试或已提交契约。本文描述目标组件选择与边界，不代表已经实现。前端框架基线为 `@umijs/max@4.7.46`，源码根为 `src/`；文中未特别标注的 `components/*`、`hooks/*`、`stores/*`、`utils/*`、`types/*` 均指 `src/` 下对应目录。
+状态：规划基线。Right-Hand 目前没有源代码、构建工具、测试或已提交契约。本文描述目标组件选择与边界，不代表已经实现。前端框架基线为 `@umijs/max@4.7.46`，源码根为 `src/`；文中未特别标注的 `components/*`、`hooks/*`、`stores/*`、`utils/*`、`types/*` 均指 `src/` 下对应目录。当前应用只挂载自由画布；流程编排组件保留在源码中，不作为当前产品入口。
 
 配套文档：[components-inventory.md](components-inventory.md)、[hooks-and-dependencies.md](hooks-and-dependencies.md)、[package-json.md](package-json.md)、[studio-canvas-files.md](studio-canvas-files.md)。
 
@@ -20,7 +20,7 @@
 
 | 边界 | 决策 |
 | --- | --- |
-| 前端框架 | 使用 `@umijs/max@4.7.46` 的约定式路由与运行时。页面在 `src/pages`，运行时入口为 `src/app.tsx`，应用布局为 `src/layouts/index.tsx`；不单独声明 `umi` |
+| 前端框架 | 使用 `@umijs/max@4.7.46` 的显式配置路由与运行时。页面在 `src/modules`，路由表为 `config/routes.ts`，运行时入口为 `src/app.tsx`，应用布局为 `src/layouts/index.tsx`；不单独声明 `umi` |
 | 画布引擎 | 只使用一个 `@xyflow/react` 画布实例。不得引入 LeaferJS、tldraw、Excalidraw、Pixi 画布或第二套流程图画布 |
 | 图事实 | 只保留一个权威画布图。React Flow 节点和边是持久化图的投影，不是第二份事实来源 |
 | 命令路径 | 用户与 Agent 的画布修改都走命名操作、`baseRevision`、对象版本和幂等 `CanvasMutationBatch`；Agent 不得直写 store 或数据库 |
@@ -40,7 +40,7 @@
 | 画布 | `components/studio/`、`components/studio/canvas/` | `StudioWorkspace`、`StudioCanvas`、`StudioNodeCard`、`StudioGroupCard`、`StudioEnergyEdge` | P0 |
 | 节点生成 | `components/studio/composer/`、`components/studio/canvas/` | `StudioNodeAgentDock`、各 Composer、图片/视频/音频预览 | P0 |
 | Agent | `components/assistant/`、`components/common/agent-conversation/`、`components/studio/shell/` | `AssistantSessionPanel`、`StudioCanvasAssistantPanel`、`AgentConversationPanel` | P0 |
-| 流程 | `components/studio/flow/`、`components/create/`、`src/pages/create/` | `StudioFlowRuntimeProvider`、`StudioFlowComposerRouter`、`CreateFlowShell` | P1 |
+| 流程 | `components/studio/flow/`、`components/create/`、`src/modules/create/` | `StudioFlowRuntimeProvider`、`StudioFlowComposerRouter`、`CreateFlowShell` | P1 |
 | 任务/资产 | `components/task/`、`components/assets/` | `TaskCenter`、`TaskDetailModal`、`AssetLibrary`、`AssetPicker` | P0/P1 |
 | 模型运营 | `components/admin/` | `ModelCatalog` 面向用户；`ChannelAdmin`、`ProtocolCatalog` 属于 P2 独立管理端，不进入当前匿名前端 | P0/P2 |
 
@@ -180,7 +180,7 @@ AssistantSessionRuntime
 | --- | --- | --- |
 | 自由画布 | `StudioCanvas` + `StudioNodeAgentDock` | 任意节点、任意连线，不写步骤流程 |
 | 流程画布 | 同一 `StudioCanvas` + `flowBinding` | 节点绑定到七步流程与服务端实体 |
-| 路由式创作流程 | `CreateFlowShell` + `src/pages/create/*` | 经典步骤路由，可被 `StudioFlowEditorDrawer` 复用 |
+| 路由式创作流程 | `CreateFlowShell` + `src/modules/create/*` | 经典步骤路由，可被 `StudioFlowEditorDrawer` 复用 |
 
 ### 5.2 运行时与外壳
 
@@ -241,7 +241,7 @@ StudioWorkspace
 ├─ StudioFlowRuntimeProvider
 │  ├─ StudioFlowComposerRouter
 │  ├─ StudioFlowPipelinePanel
-│  └─ StudioFlowEditorDrawer → src/pages/create/*
+│  └─ StudioFlowEditorDrawer → src/modules/create/*
 ├─ StudioTopbar / StudioLeftPanel / StudioRightPanel
 │  └─ StudioCanvasAssistantPanel
 ├─ StudioCanvas

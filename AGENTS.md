@@ -18,20 +18,54 @@ directory.
 
 ## Current State
 
-- The frontend package is initialized in `right-hand-web/`; no source code, pages, routes,
-  layouts, tests, or contracts exist yet.
-- The frontend uses `@umijs/max@4.7.46`, `react@19.2.8`, `react-dom@19.2.8`, Ant Design 6
-  (`antd@6.7.3` resolved by the lockfile), TypeScript 5.9.3, and Vitest 4.0.18. The verified
-  local runtime is Node 26.15.0 with npm 11.21.3; `right-hand-web/package-lock.json` is the only
-  lockfile.
-- The proposed rebuild baseline is recorded in `docs/canvas-agent-flow-components.md`,
-  `docs/components-inventory.md`, `docs/hooks-and-dependencies.md`, `docs/package-json.md`, and
-  `docs/studio-canvas-files.md`.
-- The frontend package layout is `right-hand-web/`; its planned entry points, not yet created,
-  are `src/app.tsx` for runtime, `src/layouts/index.tsx` for layout, and `src/pages` for
-  conventional routing.
+- The frontend package is implemented in `right-hand-web/` with `@umijs/max@4.7.46` and a full
+  fork of `the reference component suite`. Page implementations and page-local components live
+  under `src/modules/<domain>/<page>/`; cross-page shared components remain under
+  `src/components`. The fork was not replaced by simplified local UI.
+- The frontend uses `react@19.2.8`, `react-dom@19.2.8`, Ant Design 6 (`antd@6.7.3` resolved by
+  the lockfile), `@ant-design/x@2.10.0`, `@xyflow/react@12.12.1`, TypeScript 5, and
+  Vitest 4.0.18. The verified local runtime is Node 26.15.0 with npm 11.21.3;
+  `right-hand-web/package-lock.json` is the only lockfile.
+- The routed frontend entry is `src/modules/studio/free-canvas/index.tsx` (`/`, free canvas),
+  declared in `config/routes.ts` and the only Umi route. Flow orchestration components remain
+  under `src/components/studio/flow` as forked source material, but the active shell does not
+  mount the flow runtime and no flow route, flow canvas, or flow-creation entry is registered.
+  `src/app.tsx` provides the Umi runtime/theme container and `src/layouts/index.tsx` is the
+  layout. Pages are organized under `src/modules`; `src/pages` is removed and `src/app/` retains
+  only the unmounted Next root layout and global styles as source material. Module entries must
+  not re-export page implementations from `src/components`; only shared components, themes,
+  hooks, and UI primitives may be imported from `src/components`.
+- Canvas components live under `src/components/studio/canvas`, shell components under
+  `src/components/studio/shell`, flow orchestration and composers under
+  `src/components/studio/flow`, and Agent components under `src/components/assistant`,
+  `src/components/agent-conversation`, and `src/components/common/agent-conversation`.
+- The forked flow implementations remain under `src/components/studio/flow/composer` and
+  `src/components/studio/flow/agent`; they are not mounted by the active free-canvas route. The
+  pre-fork Umi flow runtime, pipeline, composer, and drawer are preserved in
+  `src/components/studio/flow/legacy/`; keep them when adapting the fork instead of deleting the
+  local implementations.
+- `src/shims/` provides minimal `next`, `next/navigation`, `next/dynamic`, `next/link`,
+  `next/image`, and `@ant-design/nextjs-registry` compatibility. `config/config.ts` must keep
+  narrow `next/*` aliases before the broad `next` alias.
+- Canvas graph state is held in `src/stores/studioUi.ts` and persisted in browser `localStorage`
+  through `src/utils/studio/mockStudioApi.ts`. Agent state is held in
+  `src/stores/assistantSession.ts`.
+- Browser storage keys use the `right_hand` prefix with lower snake-case segments.
+- The anonymous local Agent uses the real `AgentConversationPanel` shell through
+  `src/components/studio/shell/StudioLocalAssistantPanel.tsx`; it adds free-canvas nodes and does
+  not expose flow creation. The production server-backed Agent path remains in the fork and is
+  not called by the anonymous pages.
+- The active Studio topbar exposes only publishing/sharing and a local credit balance. The credit
+  balance is fixed local experience data and does not call billing APIs. Login, registration,
+  account settings, logout, recharge, and session components remain as fork source material but
+  are not mounted by the active route.
+- No backend API, authentication, collaboration sync, remote task runtime, model pricing, or
+  production billing is wired. Canvas data is browser-local only.
+- Tests cover graph mutations and connection failures, local Agent command proposals, local
+  draft helpers, and core store transitions under `src/**/*.test.ts`.
 - The current frontend has no login, registration, password recovery, account settings, or
-  authentication route guard; it uses an anonymous local workspace.
+  authentication route guard, and no active logout or session controls; it uses an anonymous
+  local workspace.
 - The five planning documents under `docs/` are intentionally written in Chinese for the current
   request; do not translate them without a new request.
 - Do not create speculative modules, packages, or directories ahead of a concrete need.
@@ -42,6 +76,8 @@ directory.
 
 - Use English for identifiers, code comments, commit messages, pull request text, and documents
   intended for agents or contributors.
+- Use kebab-case for frontend source, style, and test filenames. Keep framework-reserved
+  filenames and generated `.umi*` files unchanged.
 
 ## Change Management
 
@@ -67,18 +103,21 @@ either.
 
 ## Verification
 
-- Run the available bootstrap checks from `right-hand-web/` after package changes:
+- Run the full verification from `right-hand-web/` after source, resource, contract, or build
+  changes:
 
 ```text
 npm ci
 npm run setup
+npm run typecheck
+npm run lint
+npm test
+npm run build
 npm ls antd
 ```
 
-- Source-dependent checks are not available until their configuration and files exist:
-  `npm run typecheck` needs `tsconfig.json` and source files, `npm run lint` needs `.eslintrc.js`,
-  `npm test` needs test files, and `npm run build` needs the Umi application configuration and
-  pages.
+- The default route is served by `npm run dev`; browser verification must confirm the page loads
+  without console errors when confirming UI wiring.
 - Report only checks that actually ran. Never present a skipped or failed check as passing.
 - A task is done only when every applicable check passes or the user explicitly waives it.
 

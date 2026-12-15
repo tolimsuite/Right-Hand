@@ -336,7 +336,7 @@ components/*
 ## 12. 迁移注意
 
 1. `StudioCanvas.tsx`、`stores/studioUi.ts`、`useCanvasProjectWorkspace.ts` 都是大文件，不能整文件照搬；先拆出投影、命令、持久化、协作和渲染边界。
-2. `aid-studio` 使用文件路由；Right-Hand 改为 Umi Max：页面放 `src/pages`，运行时入口为 `src/app.tsx`，应用布局为 `src/layouts/index.tsx`。在 `config/config.ts` 与 `tsconfig.json` 中把 `@/*` 指向 `src/*`，不要沿用 `app/` 页面目录。
+2. `aid-studio` 使用文件路由；Right-Hand 改为 Umi Max：页面放 `src/modules`，路由表放 `config/routes.ts`，运行时入口为 `src/app.tsx`，应用布局为 `src/layouts/index.tsx`。在 `config/config.ts` 与 `tsconfig.json` 中把 `@/*` 指向 `src/*`，不要沿用 `app/` 页面目录。
 3. `hooks/assistant` 与 `hooks/studio` 是原 Vue composable 的平移，粒度细；迁移时按领域整体搬，避免只搬一半。
 4. SSE 与任务恢复集中在 hooks；后端未就绪时先做 typed mock，不改变契约。
 5. `stores/creation` 不能直接作为全局单例；Right-Hand 按项目/分集 scope 隔离。
