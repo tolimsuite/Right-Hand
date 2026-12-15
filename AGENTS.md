@@ -18,6 +18,75 @@ directory.
 
 ## Current State
 
+- A rebuilt component-only frontend lives under the tracked `right-hand-web/` directory. It
+  contains canvas components under `src/components/canvas/`, shared UI components migrated from
+  the archived frontend's `src/components/common/` under `src/components/share/`, creation-step
+  components under `src/components/steps/`, and the archived `create`, `previz`, `assistant`,
+  `atoms`, and `case` groups under `src/components/<group>/`. The archived `studio` group is now
+  under `src/components/studio/` (`composer/`, `director/`, `shell/`, `flow/`, `theme/`,
+  `skills/`, `free/`, and top-level workspace files), and the archived layout components are under
+  `src/components/layout/`. The missing canvas project collection/panel and publication components
+  were added under `src/components/canvas/`. All of these are reusable UI components, not pages, and
+  must not be migrated into `src/modules/` or given routes. The shared UI is grouped into
+  `agent-conversation/`, `billing/`, `composer-send/`, `editor/`, `feedback/`, `liquid-orb/`,
+  `media/`, `panels/`, `picker/`, `publication/`, and `viewport/`. Build configuration exists, but
+  no page modules or placeholder routes are registered. Store state is migrated under
+  `src/stores/` (`canvas/` with studio
+  naming removed, plus `assistant-session.ts` and `app.ts`); the archived onboarding store is
+  intentionally not migrated. Archival `hooks/` are migrated into `src/hooks/` following the
+  archived grouping:
+  root hooks directly under `src/hooks/`, and `assistant/`, `studio/`, `previz/`,
+  `create-flow-extract-agents/` (formerly `createFlowExtractAgents/`), and
+  `create-flow-route-steps/` (formerly `createFlowRouteSteps/`). Archival `types/` are flat under
+  `src/types/` (for example `route-like.ts`, `flow.ts`, `canvas-skill-api.ts`, `assistant.ts`,
+  `case-plaza.ts`, `notification.ts`, with the former `types/studio.ts` as
+  `types/index.ts` and the former `types/index.ts` as `types/creation.ts`). Archival `utils/`
+  are migrated into `src/utils/` following the archived grouping: root utilities directly under
+  `src/utils/`, the general canvas utilities under `src/utils/canvas/`, and `assistant/`,
+  `business/`, `previz/`, `quill/`, `compute/`, `studio/`, and `test-support/` (formerly
+  `testSupport/`) subdirectories. Migration tests were copied with the files. Canvas authentication
+  and creation persistence keys are centralized in `src/stores/canvas/storage-keys.ts`.
+  The archived onboarding content/store and production recharge modal/consumption drawer are
+  intentionally not migrated. Reusable shell and modal primitives needed by retained components
+  live under `src/components/app/`, `src/components/home/`, `src/components/layout/`, and
+  `src/components/modal-title-watermark.tsx`. Flow components accept injected step renderers and
+  no longer import page modules. TypeScript uses the root `right-hand-web/tsconfig.json`, which
+  extends the generated Umi config with `@/*`, `~/*`, `~/composables/*`, `next/*`, and Umi path
+  aliases. ESLint uses `right-hand-web/.eslintrc.js` with ESLint 8.57.1, and ignores only the
+  generated MediaPipe vision bundle under `src/assets/studio/emotion/vision/`. UI styling uses one
+  shared `antd-style` instance exported from
+  `src/styles/antd-style.ts`, with design tokens exposed through `--ant-*` and `--right-hand-*`
+  variables. Legacy global class and DOM contracts are owned by `createGlobalStyle` modules under
+  `src/styles/`; they register with `src/styles/global-style-registry.tsx`, which renders every
+  registered style once from the root `GlobalStyleHost`. New component-local styles should use
+  `createStyles` or `createStaticStyles` instead of adding global modules. No project-owned Less,
+  CSS, SCSS, Sass, or Stylus source files remain under `src/`; the only stylesheet import is the
+  third-party `quill/dist/quill.snow.css` dynamically loaded by the rich-text editor mount. Home
+  and Studio themes use pure TypeScript token configurations wrapped by the shared `ThemeProvider`
+  and `StyleProvider`, without reading computed CSS variables at runtime. Local studio-prefixed
+  names are removed from canvas, share,
+  steps, create, previz, assistant, atoms, and case, while the studio and layout groups intentionally
+  retain studio file and component names. Cross-group contracts were aligned during the studio
+  migration: old canvas class names map to the current canvas classes, `.studio-workspace*` became
+  `.canvas-workspace*`, `data-studio-free-theme*` became `data-canvas-free-theme*`,
+  `data-studio-guide` became `data-guide`, and share classes such as
+  `studio-publication-badge`, `studio-canvas-liquid-orb`, and `studio-chat-message` use their
+  migrated share names. Remaining studio references are mostly file/component names, imports of
+  still-unmigrated configuration, and backend tool codes `studio.previz.*`. Brand artwork colors in
+  `src/components/atoms/right-hand-mark-styles.tsx` keep literal fallbacks but are overridable
+  through the `--right-hand-*` tokens.
+  Runtime media is stored under `src/assets/`: `src/assets/studio/` contains the audio reference
+  cover, emotion preview model, face detector, and MediaPipe vision runtime; `src/assets/director/`
+  contains the mannequin and 10 built-in prop models. Resources are imported through Umi asset
+  modules or explicit `new URL` URL sets rather than copied to `public/`; the MediaPipe loader
+  script is emitted as an asset by the `emotion-vision-runtime` rule in `config/config.ts`.
+- Legacy global styles and fonts are migrated into `src/styles/` by domain (`fonts/`, `tokens/`,
+  `base/`, `themes/`, `case/`, `steps/`, `create-flow/`, `feedback/`, and `viewport/`).
+  `src/styles/application-styles.tsx` imports style modules in cascade order, and
+  `src/styles/global-styles.tsx` provides the root height and margin reset; both are side-effect
+  imports from `src/app.tsx`. `themes/surface/` replaces the former `v10/` directory while retaining
+  the existing `v10` CSS selectors and variables. Font-family names remain unchanged for
+  compatibility, while font files use kebab-case and are emitted from `src/styles/fonts/`.
 - The previous frontend package was moved from `right-hand-web/` to `backup/`; `backup/` is
   git-ignored and retained only as local reference, not as the tracked project.
 - The notes below describe that archived frontend under `backup/` (formerly
@@ -25,70 +94,46 @@ directory.
   fork of `the reference component suite`. Page implementations and page-local components live
   under `src/modules/<domain>/<page>/`; cross-page shared components remain under
   `src/components`. The fork was not replaced by simplified local UI.
-- The frontend uses `react@19.2.8`, `react-dom@19.2.8`, Ant Design 6 (`antd@6.7.3` resolved by
-  the lockfile), `@ant-design/x@2.10.0`, `@xyflow/react@12.12.1`, TypeScript 5, and
-  Vitest 4.0.18. The verified local runtime is Node 26.15.0 with npm 11.21.3;
+- The frontend uses `react@19.3.1`, `react-dom@19.3.1`, Ant Design 6 (`antd@6.7.4` resolved by
+  the lockfile), `antd-style@4.1.0`, `@ant-design/x@2.10.0`, `@xyflow/react@13.1.0`, TypeScript
+  5.9.3, ESLint 8.57.1, and Vitest 5.1.2. The verified local runtime is Node 26.15.0 with npm
+  11.21.3;
   `right-hand-web/package-lock.json` is the only lockfile.
-- The routed frontend entries are `src/modules/home/gallery/index.tsx` (`/`, aid-studio home
-  gallery) inside the nested Umi layout `src/layouts/home-new/index.tsx` (home shell + `Outlet`),
-  and `src/modules/studio/free-canvas/index.tsx` (`/studio`, free canvas), declared in
-  `config/routes.ts` together with the home group routes `/works`, `/assets`, `/invite`, `/about`,
-  `/faq`, `/billing`, `/toolbox/image`, `/toolbox/video`, `/skills`, and `/tasks`. The home page mounts the forked aid-studio home shell, sidebar,
-  composer, case plaza, and action cards. The home sidebar follows the open-ai-canvas (影策)
-  workspace navigation-rail layout: a 224px expanded rail that collapses to 64px, with main items
-  "创作" (`/`), "资产" (`/assets`), and "无限画布" (`/studio`), a "资源与工具" group for
-  "图片生成" (`/toolbox/image`), "视频生成" (`/toolbox/video`), "技能" (`/skills`), and
-  "创作历史" (`/tasks`), plus local conversation and canvas lists fed from
-  `src/utils/home-sidebar-history.ts` (these four tool routes currently render
-  `src/modules/home/workspace-placeholder/index.tsx`). The `/assets` route mounts a migrated
-  open-ai-canvas (影策) asset library: the page lives in `src/modules/home/assets/` (cards, form
-  modal, batch upload modal, rename modal, archive drawer, panels, density/format/selection
-  helpers) with shared shells in `src/components/assets/` and
-  `src/components/asset-media-preview.tsx`; assets and folders are stored in browser
-  `localStorage` under `right_hand:local_assets:v1` via `src/utils/studio/local-asset-library.ts`
-  (including legacy-shape normalization). Tailwind utility styles are available through the
-  `tailwind.css` import in `src/app.tsx`. The footer holds credits and the user
-  profile, and collapse state is stored in `right_hand:home_sidebar_collapsed:v1`. Its free-canvas composer prompt and "无限画布" action
-  write `right_hand:local_studio_prompt:v1` and navigate to `/studio`, where the prompt is consumed
-  once into a text node. Because no backend is wired, public home data returns local stubs:
-  `authPublicConfig` uses `LOCAL_AUTH_PUBLIC_CONFIG` from `src/utils/local-public-api.ts`, and the
-  discovery list, project video list, and canvas publication channel return empty or disabled local
-  results. Flow orchestration components remain under `src/components/studio/flow` as forked
-  source material; the active routes do not mount the flow runtime and no flow route or flow
-  canvas is registered, while the home composer's flow-creation actions remain backend-dependent
-  and are not wired locally. `src/app.tsx` provides the Umi runtime/theme container and
-  `src/layouts/index.tsx` is the root layout. Pages are organized under `src/modules`; `src/pages` is removed and `src/app/` retains
-  only the unmounted Next root layout and global styles as source material. Module entries must
-  not re-export page implementations from `src/components`; only shared components, themes,
-  hooks, and UI primitives may be imported from `src/components`.
-- Canvas components live under `src/components/studio/canvas`, shell components under
-  `src/components/studio/shell`, flow orchestration and composers under
-  `src/components/studio/flow`, and Agent components under `src/components/assistant`,
-  `src/components/agent-conversation`, and `src/components/common/agent-conversation`.
+- No page modules or routes are currently registered. `src/modules/` is removed, `config/config.ts`
+  registers an empty route list, and no placeholder page is mounted. Migrated components, stores,
+  hooks, types, utilities, and styles remain reusable source material until real pages are
+  implemented. `src/app.tsx` provides the Umi runtime/theme container. Module entries must not
+  re-export page implementations from `src/components`; only shared components, themes, hooks, and
+  UI primitives may be imported from `src/components`.
+- Canvas components live under `src/components/canvas`, Studio shell and composer components under
+  `src/components/studio`, flow orchestration and composers under `src/components/studio/flow`,
+  and Agent components under `src/components/assistant`,
+  `src/components/share/agent-conversation`, and `src/components/studio/flow/agent`.
 - The forked flow implementations remain under `src/components/studio/flow/composer` and
-  `src/components/studio/flow/agent`; they are not mounted by the active free-canvas route. The
+  `src/components/studio/flow/agent`; they are not mounted by any route. The
   pre-fork Umi flow runtime, pipeline, composer, and drawer are preserved in
   `src/components/studio/flow/legacy/`; keep them when adapting the fork instead of deleting the
   local implementations.
 - `src/shims/` provides minimal `next`, `next/navigation`, `next/dynamic`, `next/link`,
   `next/image`, and `@ant-design/nextjs-registry` compatibility. `config/config.ts` must keep
   narrow `next/*` aliases before the broad `next` alias.
-- Canvas graph state is held in `src/stores/studio-ui.ts` and persisted in browser `localStorage`
-  through `src/utils/studio/mock-studio-api.ts`. Agent state is held in
+- Canvas graph state is held in `src/stores/canvas/ui.ts` and persisted in browser `localStorage`
+  through `src/utils/studio/mock-api.ts`. The archived Agent session store is migrated at
   `src/stores/assistant-session.ts`.
 - Browser storage keys use the `right_hand` prefix with lower snake-case segments.
 - The anonymous local Agent uses the real `AgentConversationPanel` shell through
   `src/components/studio/shell/StudioLocalAssistantPanel.tsx`; it adds free-canvas nodes and does
   not expose flow creation. The production server-backed Agent path remains in the fork and is
-  not called by the anonymous pages.
-- The active Studio topbar exposes only publishing/sharing and a local credit balance. The credit
-  balance is fixed local experience data and does not call billing APIs. Login, registration,
-  account settings, logout, recharge, and session components remain as fork source material but
-  are not mounted by the active route.
+  not called by the anonymous local component shell.
+- Retained Studio topbar components expose only publishing/sharing and a local credit balance. The
+  credit balance is fixed local experience data and does not call billing APIs. Login,
+  registration, account settings, logout, recharge, and session components remain as source
+  material only in `backup/` and are not imported or mounted.
 - No backend API, authentication, collaboration sync, remote task runtime, model pricing, or
   production billing is wired. Canvas data is browser-local only.
 - Tests cover graph mutations and connection failures, local Agent command proposals, local
-  draft helpers, local studio prompt handoff, and core store transitions under `src/**/*.test.ts`.
+  draft helpers, local studio prompt handoff, and core store transitions under
+  `src/**/*.test.ts` and `src/**/*.test.tsx`.
 - The current frontend has no login, registration, password recovery, account settings, or
   authentication route guard, and no active logout or session controls; it uses an anonymous
   local workspace.
@@ -140,8 +185,9 @@ npm run build
 npm ls antd
 ```
 
-- The default route is served by `npm run dev`; browser verification must confirm the page loads
-  without console errors when confirming UI wiring.
+- The component-only frontend currently registers no default page route. Once a page route is
+  introduced, `npm run dev` must be used to confirm that the page loads without console errors
+  when verifying UI wiring.
 - Report only checks that actually ran. Never present a skipped or failed check as passing.
 - A task is done only when every applicable check passes or the user explicitly waives it.
 
