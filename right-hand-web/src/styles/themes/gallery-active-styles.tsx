@@ -1,5 +1,5 @@
-import { createGlobalStyle } from '@/styles/antd-style'
-import { registerGlobalStyle } from '@/styles/global-style-registry'
+import {createGlobalStyle} from '@/styles/antd-style'
+import {registerGlobalStyle} from '@/styles/global-style-registry'
 
 const OwnStyles = createGlobalStyle`
 .assets-library-figma .works-lib-type-tabs__btn.is-active {

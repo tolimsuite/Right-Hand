@@ -1,5 +1,5 @@
-import { createGlobalStyle } from '@/styles/antd-style'
-import { registerGlobalStyle } from '@/styles/global-style-registry'
+import {createGlobalStyle} from '@/styles/antd-style'
+import {registerGlobalStyle} from '@/styles/global-style-registry'
 
 const OwnStyles = createGlobalStyle`
 :is(.account-settings-drawer, html[data-ui-surface='v10'], html[data-ui-surface='home'] :is(:where(#app-portal-root), .ant-modal-root, .ant-drawer, .ant-dropdown, .ant-select-dropdown, .ant-popover, .ant-tooltip, .ant-message, .ant-notification, .user-menu-card, .user-menu-dropdown, .setting-select-panel)) :is(.ant-modal-container, .ant-modal-content, .ant-modal-header, .ant-drawer-content, .ant-drawer-section, .ant-drawer-header, .ant-drawer-body) {

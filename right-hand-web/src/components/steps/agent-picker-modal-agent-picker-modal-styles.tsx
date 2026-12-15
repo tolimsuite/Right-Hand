@@ -1,5 +1,5 @@
-import { createGlobalStyle } from '@/styles/antd-style'
-import { registerGlobalStyle } from '@/styles/global-style-registry'
+import {createGlobalStyle} from '@/styles/antd-style'
+import {registerGlobalStyle} from '@/styles/global-style-registry'
 
 const OwnStyles = createGlobalStyle`
 html.app-shell-create .ant-modal-wrap.agent-picker-wrap .ant-modal,

@@ -1,5 +1,5 @@
-import { createGlobalStyle } from '@/styles/antd-style'
-import { registerGlobalStyle } from '@/styles/global-style-registry'
+import {createGlobalStyle} from '@/styles/antd-style'
+import {registerGlobalStyle} from '@/styles/global-style-registry'
 
 const OwnStyles = createGlobalStyle`
 @media (min-width: 1601px), (min-height: 901px) {

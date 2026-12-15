@@ -1,11 +1,11 @@
 export interface CasePlazaNavigationItem {
-  id: number | string
-  sourceKind: 'discovery' | 'project' | 'canvas'
-  href?: string
+    id: number | string
+    sourceKind: 'discovery' | 'project' | 'canvas'
+    href?: string
 }
 
 export function resolveCasePlazaDetailPath(item: CasePlazaNavigationItem): string {
-  if (item.href) return item.href
-  if (item.sourceKind === 'canvas') return `/canvas/work?${new URLSearchParams({ publicationId: String(item.id) })}`
-  return item.sourceKind === 'discovery' ? `/discovery?id=${item.id}` : `/case?id=${item.id}`
+    if (item.href) return item.href
+    if (item.sourceKind === 'canvas') return `/canvas/work?${new URLSearchParams({publicationId: String(item.id)})}`
+    return item.sourceKind === 'discovery' ? `/discovery?id=${item.id}` : `/case?id=${item.id}`
 }

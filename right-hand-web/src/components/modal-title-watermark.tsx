@@ -1,9 +1,9 @@
 'use client'
 
-import { createStaticStyles, cx } from '@/styles/antd-style'
+import {createStaticStyles, cx} from '@/styles/antd-style'
 
-const styles = createStaticStyles(({ css }) => ({
-  root: css`
+const styles = createStaticStyles(({css}) => ({
+    root: css`
     position: relative;
     display: flex;
     align-items: center;
@@ -50,19 +50,19 @@ const styles = createStaticStyles(({ css }) => ({
 }))
 
 export interface ModalTitleWatermarkProps {
-  title: string
-  watermark?: string
+    title: string
+    watermark?: string
 }
 
-export function ModalTitleWatermark({ title, watermark = 'CHOICE' }: ModalTitleWatermarkProps) {
-  return (
-    <div className={cx('modal-title-watermark', styles.root)}>
+export function ModalTitleWatermark({title, watermark = 'CHOICE'}: ModalTitleWatermarkProps) {
+    return (
+        <div className={cx('modal-title-watermark', styles.root)}>
       <span className="modal-title-watermark__bg" aria-hidden="true">
         {watermark}
       </span>
-      <span className="modal-title-watermark__text">{title}</span>
-    </div>
-  )
+            <span className="modal-title-watermark__text">{title}</span>
+        </div>
+    )
 }
 
 export default ModalTitleWatermark

@@ -1,110 +1,102 @@
 import type {
-  ApiEnvelope,
-  PublicDiscoveryDetailRequest,
-  PublicDiscoveryItem,
-  PublicDiscoveryPageRequest,
-  UserDiscoveryDeleteRequest,
-  UserDiscoveryDetailRequest,
-  UserDiscoveryItem,
-  UserDiscoveryMyPageRequest,
-  UserDiscoveryResubmitRequest,
-  UserDiscoverySubmitResult,
-  UserDiscoverySubmitRequest
+    ApiEnvelope,
+    PublicDiscoveryDetailRequest,
+    PublicDiscoveryItem,
+    PublicDiscoveryPageRequest,
+    UserDiscoveryDeleteRequest,
+    UserDiscoveryDetailRequest,
+    UserDiscoveryItem,
+    UserDiscoveryMyPageRequest,
+    UserDiscoveryResubmitRequest,
+    UserDiscoverySubmitRequest,
+    UserDiscoverySubmitResult
 } from '@/types/business-api'
-import { request } from '@/utils/api'
-import {
-  parseDiscoveryPageAjaxResult,
-  type DiscoveryPageAjaxResult
-} from '@/utils/discovery-page-contract'
-import {
-  runListDedupe,
-  stableRequestKey,
-  unwrap,
-  type ListBurstSlot
-} from '@/utils/business/shared'
+import {request} from '@/utils/api'
+import {type DiscoveryPageAjaxResult, parseDiscoveryPageAjaxResult} from '@/utils/discovery-page-contract'
+import {type ListBurstSlot, runListDedupe, stableRequestKey, unwrap} from '@/utils/business/shared'
 
 interface DiscoveryPageData<Item> {
-  total: number
-  data: Item[]
+    total: number
+    data: Item[]
 }
 
 const userPageInflight = new Map<string, Promise<DiscoveryPageData<UserDiscoveryItem>>>()
-const userPageBurst: ListBurstSlot<DiscoveryPageData<UserDiscoveryItem>> = { current: null }
+const userPageBurst: ListBurstSlot<DiscoveryPageData<UserDiscoveryItem>> = {current: null}
 
 async function invalidateUserDiscoveryPageCache(): Promise<void> {
-  const staleRequests = Array.from(userPageInflight.values())
-  if (staleRequests.length > 0) await Promise.allSettled(staleRequests)
-  userPageBurst.current = null
+    const staleRequests = Array.from(userPageInflight.values())
+    if (staleRequests.length > 0) await Promise.allSettled(staleRequests)
+    userPageBurst.current = null
 }
 
 export async function publicDiscoveryPage(
-  body: PublicDiscoveryPageRequest
+    body: PublicDiscoveryPageRequest
 ): Promise<DiscoveryPageData<PublicDiscoveryItem>> {
-  void body
-  return { total: 0, data: [] }
+    void body
+    return {total: 0, data: []}
 }
 
 const publicDetailInflight = new Map<number, Promise<PublicDiscoveryItem>>()
 
 export async function publicDiscoveryDetail(
-  body: PublicDiscoveryDetailRequest
+    body: PublicDiscoveryDetailRequest
 ): Promise<PublicDiscoveryItem> {
-  const existing = publicDetailInflight.get(body.id)
-  if (existing) return existing
-  const pending = request
-    .post<ApiEnvelope<PublicDiscoveryItem>>('/api/public/discovery/detail', body)
-    .then(unwrap)
-    .finally(() => publicDetailInflight.delete(body.id))
-  publicDetailInflight.set(body.id, pending)
-  return pending
+    const existing = publicDetailInflight.get(body.id)
+    if (existing) return existing
+    const pending = request
+        .post<ApiEnvelope<PublicDiscoveryItem>>('/api/public/discovery/detail', body)
+        .then(unwrap)
+        .finally(() => publicDetailInflight.delete(body.id))
+    publicDetailInflight.set(body.id, pending)
+    return pending
 }
 
 export async function userDiscoverySubmit(
-  body: UserDiscoverySubmitRequest
+    body: UserDiscoverySubmitRequest
 ): Promise<UserDiscoverySubmitResult> {
-  const res = await request.post<ApiEnvelope<UserDiscoverySubmitResult>>(
-    '/api/user/discovery/submit',
-    body
-  )
-  const data = unwrap(res)
-  await invalidateUserDiscoveryPageCache()
-  return data
+    const res = await request.post<ApiEnvelope<UserDiscoverySubmitResult>>(
+        '/api/user/discovery/submit',
+        body
+    )
+    const data = unwrap(res)
+    await invalidateUserDiscoveryPageCache()
+    return data
 }
 
 export async function userDiscoveryMyPage(
-  body: UserDiscoveryMyPageRequest
+    body: UserDiscoveryMyPageRequest
 ): Promise<DiscoveryPageData<UserDiscoveryItem>> {
-  const key = stableRequestKey(body)
-  return runListDedupe(key, userPageInflight, userPageBurst, async () => {
-    const res = await request.post<DiscoveryPageAjaxResult<UserDiscoveryItem>>(
-      '/api/user/discovery/my/page',
-      body
-    )
-    return parseDiscoveryPageAjaxResult(res)
-  })
+    const key = stableRequestKey(body)
+    return runListDedupe(key, userPageInflight, userPageBurst, async () => {
+        const res = await request.post<DiscoveryPageAjaxResult<UserDiscoveryItem>>(
+            '/api/user/discovery/my/page',
+            body
+        )
+        return parseDiscoveryPageAjaxResult(res)
+    })
 }
 
 const userDetailInflight = new Map<number, Promise<UserDiscoveryItem>>()
 
 export async function userDiscoveryDetail(
-  body: UserDiscoveryDetailRequest
+    body: UserDiscoveryDetailRequest
 ): Promise<UserDiscoveryItem> {
-  const existing = userDetailInflight.get(body.id)
-  if (existing) return existing
-  const pending = request
-    .post<ApiEnvelope<UserDiscoveryItem>>('/api/user/discovery/my/detail', body)
-    .then(unwrap)
-    .finally(() => userDetailInflight.delete(body.id))
-  userDetailInflight.set(body.id, pending)
-  return pending
+    const existing = userDetailInflight.get(body.id)
+    if (existing) return existing
+    const pending = request
+        .post<ApiEnvelope<UserDiscoveryItem>>('/api/user/discovery/my/detail', body)
+        .then(unwrap)
+        .finally(() => userDetailInflight.delete(body.id))
+    userDetailInflight.set(body.id, pending)
+    return pending
 }
 
 export async function userDiscoveryResubmit(body: UserDiscoveryResubmitRequest): Promise<void> {
-  await request.post<ApiEnvelope>('/api/user/discovery/resubmit', body)
-  await invalidateUserDiscoveryPageCache()
+    await request.post<ApiEnvelope>('/api/user/discovery/resubmit', body)
+    await invalidateUserDiscoveryPageCache()
 }
 
 export async function userDiscoveryDelete(body: UserDiscoveryDeleteRequest): Promise<void> {
-  await request.post<ApiEnvelope>('/api/user/discovery/delete', body)
-  await invalidateUserDiscoveryPageCache()
+    await request.post<ApiEnvelope>('/api/user/discovery/delete', body)
+    await invalidateUserDiscoveryPageCache()
 }

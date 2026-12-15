@@ -1,5 +1,5 @@
-import { createGlobalStyle } from '@/styles/antd-style'
-import { registerGlobalStyle } from '@/styles/global-style-registry'
+import {createGlobalStyle} from '@/styles/antd-style'
+import {registerGlobalStyle} from '@/styles/global-style-registry'
 
 const OwnStyles = createGlobalStyle`
 .edit-storyboard-image-modal .card-image-top-actions .card-action-btn:hover {

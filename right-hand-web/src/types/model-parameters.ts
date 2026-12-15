@@ -1,37 +1,37 @@
 export interface ModelParameter {
-  name: string
-  label: string
-  type: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array'
-  widget?: string
-  description?: string
-  unit?: string
-  required?: boolean
-  defaultValue?: unknown
-  minimum?: number
-  maximum?: number
-  step?: number
-  choices?: unknown[]
-  properties?: ModelParameter[]
-  items?: ModelParameter
-  materialRole?: string
-  formats?: string[]
-  minDurationSeconds?: number
-  maxDurationSeconds?: number
-  maxTotalDurationSeconds?: number
-  maxFileSizeMb?: number
+    name: string
+    label: string
+    type: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array'
+    widget?: string
+    description?: string
+    unit?: string
+    required?: boolean
+    defaultValue?: unknown
+    minimum?: number
+    maximum?: number
+    step?: number
+    choices?: unknown[]
+    properties?: ModelParameter[]
+    items?: ModelParameter
+    materialRole?: string
+    formats?: string[]
+    minDurationSeconds?: number
+    maxDurationSeconds?: number
+    maxTotalDurationSeconds?: number
+    maxFileSizeMb?: number
 }
 
 export interface ModelParameterCondition {
-  match?: 'all' | 'any'
-  conditions?: ModelParameterCondition[]
-  field?: string
-  operator?: string
-  value?: unknown
+    match?: 'all' | 'any'
+    conditions?: ModelParameterCondition[]
+    field?: string
+    operator?: string
+    value?: unknown
 }
 
 export interface ModelParameterRule {
-  label?: string
-  match: 'all' | 'any'
-  conditions: ModelParameterCondition[]
-  actions: Array<{ field: string; operator: string; value?: unknown; valueField?: string }>
+    label?: string
+    match: 'all' | 'any'
+    conditions: ModelParameterCondition[]
+    actions: Array<{ field: string; operator: string; value?: unknown; valueField?: string }>
 }

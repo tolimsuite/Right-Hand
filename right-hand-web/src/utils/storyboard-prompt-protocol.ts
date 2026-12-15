@@ -1,0 +1,4 @@
+export const PROMPT_IMAGE_PLACEHOLDER_PREFIX = '@图片'
+export const PROMPT_AUDIO_PLACEHOLDER_PREFIX = '@音频'
+export const PROMPT_VIDEO_PLACEHOLDER_PREFIX = '@视频'
+export const PROMPT_AUDIO_NAME_PREFIX = '音频-'

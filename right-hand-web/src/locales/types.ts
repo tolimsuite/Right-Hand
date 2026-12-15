@@ -6,9 +6,9 @@ export type Messages = Record<string, string>
 export type MissingKeyHandler = (key: string, locale: Locale) => string
 
 export interface I18nOptions {
-  defaultLocale: Locale
-  fallbackLocale: Locale
-  initialLocale?: Locale
-  messages: Record<Locale, Messages>
-  missingKey?: MissingKeyHandler
+    defaultLocale: Locale
+    fallbackLocale: Locale
+    initialLocale?: Locale
+    messages: Record<Locale, Messages>
+    missingKey?: MissingKeyHandler
 }

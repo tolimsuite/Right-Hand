@@ -1,36 +1,43 @@
-import type { CanvasPublicationSubmit, CanvasResource } from '@/types/canvas-api'
-import { durableCanvasResource } from './canvas-publication-draft'
+import type {CanvasPublicationSubmit, CanvasResource} from '@/types/canvas-api'
+import {durableCanvasResource} from './canvas-publication-draft'
 
 export interface CanvasPublicationPendingSubmission {
-  request: CanvasPublicationSubmit
-  video: CanvasResource
-  cover: CanvasResource
+    request: CanvasPublicationSubmit
+    video: CanvasResource
+    cover: CanvasResource
 }
 
 const memory = new Map<string, CanvasPublicationPendingSubmission>()
 const keyFor = (ownerId: string, projectId: string) => `right_hand:canvas:publication:${ownerId}:${projectId}`
 
 export const canvasPublicationSubmission = {
-  read(ownerId: string, projectId: string): CanvasPublicationPendingSubmission | null {
-    const key = keyFor(ownerId, projectId)
-    try {
-      const raw = sessionStorage.getItem(key)
-      if (raw) {
-        const value = JSON.parse(raw) as CanvasPublicationPendingSubmission
-        if (value.request?.projectId === projectId && value.request.operationId && value.video?.resourceId && value.cover?.resourceId) return value
-      }
-    } catch {   }
-    return memory.get(key) || null
-  },
-  write(ownerId: string, value: CanvasPublicationPendingSubmission) {
-    value = { ...value, video: durableCanvasResource(value.video), cover: durableCanvasResource(value.cover) }
-    const key = keyFor(ownerId, value.request.projectId)
-    memory.set(key, value)
-    try { sessionStorage.setItem(key, JSON.stringify(value)) } catch {   }
-  },
-  clear(ownerId: string, projectId: string) {
-    const key = keyFor(ownerId, projectId)
-    memory.delete(key)
-    try { sessionStorage.removeItem(key) } catch {   }
-  }
+    read(ownerId: string, projectId: string): CanvasPublicationPendingSubmission | null {
+        const key = keyFor(ownerId, projectId)
+        try {
+            const raw = sessionStorage.getItem(key)
+            if (raw) {
+                const value = JSON.parse(raw) as CanvasPublicationPendingSubmission
+                if (value.request?.projectId === projectId && value.request.operationId && value.video?.resourceId && value.cover?.resourceId) return value
+            }
+        } catch {
+        }
+        return memory.get(key) || null
+    },
+    write(ownerId: string, value: CanvasPublicationPendingSubmission) {
+        value = {...value, video: durableCanvasResource(value.video), cover: durableCanvasResource(value.cover)}
+        const key = keyFor(ownerId, value.request.projectId)
+        memory.set(key, value)
+        try {
+            sessionStorage.setItem(key, JSON.stringify(value))
+        } catch {
+        }
+    },
+    clear(ownerId: string, projectId: string) {
+        const key = keyFor(ownerId, projectId)
+        memory.delete(key)
+        try {
+            sessionStorage.removeItem(key)
+        } catch {
+        }
+    }
 }

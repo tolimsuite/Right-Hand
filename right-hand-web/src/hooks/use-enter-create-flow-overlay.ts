@@ -1,25 +1,25 @@
 'use client'
 
-import { create } from 'zustand'
+import {create} from 'zustand'
 
 const useEnterCreateFlowOverlayStore = create<{ pending: boolean }>(() => ({
-  pending: false
+    pending: false
 }))
 
 export function beginEnterCreateFlowOverlay() {
-  useEnterCreateFlowOverlayStore.setState({ pending: true })
+    useEnterCreateFlowOverlayStore.setState({pending: true})
 }
 
 export function endEnterCreateFlowOverlay() {
-  useEnterCreateFlowOverlayStore.setState({ pending: false })
+    useEnterCreateFlowOverlayStore.setState({pending: false})
 }
 
 export function useEnterCreateFlowOverlay() {
-  const pending = useEnterCreateFlowOverlayStore((s) => s.pending)
+    const pending = useEnterCreateFlowOverlayStore((s) => s.pending)
 
-  return {
-    enterCreateFlowOverlayPending: pending,
-    beginEnterCreateFlowOverlay,
-    endEnterCreateFlowOverlay
-  }
+    return {
+        enterCreateFlowOverlayPending: pending,
+        beginEnterCreateFlowOverlay,
+        endEnterCreateFlowOverlay
+    }
 }

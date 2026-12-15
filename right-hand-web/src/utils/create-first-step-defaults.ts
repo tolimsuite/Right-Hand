@@ -1,8 +1,8 @@
 export const CREATE_FIRST_STEP_DEFAULTS = {
-  projectType: 'series' as const,
-  scriptType: 'plot' as const,
-  modelStrategy: 'economy' as const,
-  creationMode: 'pro' as const
+    projectType: 'series' as const,
+    scriptType: 'plot' as const,
+    modelStrategy: 'economy' as const,
+    creationMode: 'pro' as const
 }
 
 export type CreateFirstStepProjectType = (typeof CREATE_FIRST_STEP_DEFAULTS)['projectType']

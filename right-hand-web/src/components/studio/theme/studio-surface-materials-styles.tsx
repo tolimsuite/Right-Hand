@@ -1,5 +1,5 @@
-import { createGlobalStyle } from '@/styles/antd-style'
-import { registerGlobalStyle } from '@/styles/global-style-registry'
+import {createGlobalStyle} from '@/styles/antd-style'
+import {registerGlobalStyle} from '@/styles/global-style-registry'
 
 const OwnStyles = createGlobalStyle`
 :is(html[data-canvas-free-theme='soft-mist'][data-ui-surface], html[data-canvas-free-theme='soft-mist'], [data-canvas-free-theme-scope='soft-mist'], .studio-free-theme-scope--soft-mist) :is(.studio-params-panel__group button, .studio-bench-panel button):hover:not(:disabled):not(.is-active) {

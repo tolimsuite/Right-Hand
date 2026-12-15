@@ -1,5 +1,5 @@
-import { createGlobalStyle } from '@/styles/antd-style'
-import { registerGlobalStyle } from '@/styles/global-style-registry'
+import {createGlobalStyle} from '@/styles/antd-style'
+import {registerGlobalStyle} from '@/styles/global-style-registry'
 
 const OwnStyles = createGlobalStyle`
 :is(html[data-ui-surface='v10'], html[data-ui-surface='home'] :is(:where(#app-portal-root), .ant-modal-root, .ant-drawer, .ant-dropdown, .ant-select-dropdown, .ant-popover, .ant-tooltip, .ant-message, .ant-notification, .user-menu-card, .user-menu-dropdown, .setting-select-panel)) :is(.home-new-page, .home-new-main-wrap, .home-new-main, .home-main-route, .home-legacy-main-wrap) { background: var(--v10-bg); color: var(--v10-text); }

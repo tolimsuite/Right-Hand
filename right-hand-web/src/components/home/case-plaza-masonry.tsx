@@ -1,27 +1,16 @@
 'use client'
 
-import { useTranslation } from '@/locales'
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties
-} from 'react'
-import { casePlazaCardKey, type CasePlazaCardItem } from '~/types/case-plaza'
-import type { CasePlazaFeedStatus } from '~/utils/case-plaza-feed-state'
-import {
-  distributeCasePlazaItemsToColumns,
-  resolveCasePlazaColumnCount
-} from '~/utils/case-plaza-masonry-layout'
-import { casePlazaFeedbackHeight } from '@/utils/case-plaza-viewport'
-import { createStaticStyles, cx } from '@/styles/antd-style'
+import {useTranslation} from '@/locales'
+import {type CSSProperties, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react'
+import {type CasePlazaCardItem, casePlazaCardKey} from '~/types/case-plaza'
+import type {CasePlazaFeedStatus} from '~/utils/case-plaza-feed-state'
+import {distributeCasePlazaItemsToColumns, resolveCasePlazaColumnCount} from '~/utils/case-plaza-masonry-layout'
+import {casePlazaFeedbackHeight} from '@/utils/case-plaza-viewport'
+import {createStaticStyles, cx} from '@/styles/antd-style'
 import CasePlazaCard from './case-plaza-card'
 
-const styles = createStaticStyles(({ css }) => ({
-  feed: css`
+const styles = createStaticStyles(({css}) => ({
+    feed: css`
     width: 100%;
     min-width: 0;
     color: var(--home-text-3, var(--v10-subtle, var(--ant-color-text-tertiary)));
@@ -221,257 +210,259 @@ const styles = createStaticStyles(({ css }) => ({
 }))
 
 export interface CasePlazaMasonryProps<T extends CasePlazaCardItem> {
-  items: T[]
-  status: CasePlazaFeedStatus
-  hasMore: boolean
-  error: string
-  onLoadMore?: () => void
-  onReload?: () => void
-  onOpen?: (item: T) => void
-  appearance?: 'default' | 'home-v4'
+    items: T[]
+    status: CasePlazaFeedStatus
+    hasMore: boolean
+    error: string
+    onLoadMore?: () => void
+    onReload?: () => void
+    onOpen?: (item: T) => void
+    appearance?: 'default' | 'home-v4'
 }
 
 const HOME_CASE_GUTTER = 8
 
 function CasePlazaPending() {
-  const translate = useTranslation()
-  const [visible, setVisible] = useState(false)
-  useEffect(() => {
-    const timer = window.setTimeout(() => setVisible(true), 200)
-    return () => window.clearTimeout(timer)
-  }, [])
-  return (
-    <div className="case-plaza-pending" role="status" aria-label={translate('components.home.case.plaza.masonry.7b2926a9')}>
-      {visible ? <span className="case-plaza-pending__bar" aria-hidden="true" /> : null}
-    </div>
-  )
+    const translate = useTranslation()
+    const [visible, setVisible] = useState(false)
+    useEffect(() => {
+        const timer = window.setTimeout(() => setVisible(true), 200)
+        return () => window.clearTimeout(timer)
+    }, [])
+    return (
+        <div className="case-plaza-pending" role="status"
+             aria-label={translate('components.home.case.plaza.masonry.7b2926a9')}>
+            {visible ? <span className="case-plaza-pending__bar" aria-hidden="true"/> : null}
+        </div>
+    )
 }
 
 export default function CasePlazaMasonry<T extends CasePlazaCardItem>({
-  items,
-  status,
-  hasMore,
-  error,
-  onLoadMore,
-  onReload,
-  onOpen,
-  appearance = 'default'
-}: CasePlazaMasonryProps<T>) {
-  const translate = useTranslation()
-  const containerRef = useRef<HTMLDivElement | null>(null)
-  const sentinelRef = useRef<HTMLDivElement | null>(null)
-  const [columnCount, setColumnCount] = useState(4)
-  const loadingFirst = status === 'loadingFirst'
-  const loadingMore = status === 'loadingMore'
-  const feedback = loadingFirst || status === 'errorFirst' || !items.length
-  const [measurements, setMeasurements] = useState<
-    Record<string, { cover: string; mediaWidth: number; mediaHeight: number }>
-  >({})
+                                                                          items,
+                                                                          status,
+                                                                          hasMore,
+                                                                          error,
+                                                                          onLoadMore,
+                                                                          onReload,
+                                                                          onOpen,
+                                                                          appearance = 'default'
+                                                                      }: CasePlazaMasonryProps<T>) {
+    const translate = useTranslation()
+    const containerRef = useRef<HTMLDivElement | null>(null)
+    const sentinelRef = useRef<HTMLDivElement | null>(null)
+    const [columnCount, setColumnCount] = useState(4)
+    const loadingFirst = status === 'loadingFirst'
+    const loadingMore = status === 'loadingMore'
+    const feedback = loadingFirst || status === 'errorFirst' || !items.length
+    const [measurements, setMeasurements] = useState<
+        Record<string, { cover: string; mediaWidth: number; mediaHeight: number }>
+    >({})
 
-  const measure = useCallback((item: T, width: number, height: number) => {
-    if (width <= 0 || height <= 0) return
-    const key = casePlazaCardKey(item)
-    setMeasurements((current) => {
-      const previous = current[key]
-      if (
-        previous?.cover === item.coverImage &&
-        previous.mediaWidth === width &&
-        previous.mediaHeight === height
-      ) {
-        return current
-      }
-      return {
-        ...current,
-        [key]: { cover: item.coverImage, mediaWidth: width, mediaHeight: height }
-      }
-    })
-  }, [])
-
-  useLayoutEffect(() => {
-    const container = containerRef.current
-    if (!container) return
-
-    const updateColumnCount = () => {
-      const width = container.clientWidth
-      if (width <= 0) return
-      setColumnCount(
-        appearance === 'home-v4'
-          ? Math.max(2, Math.floor((width + HOME_CASE_GUTTER) / (260 + HOME_CASE_GUTTER)))
-          : resolveCasePlazaColumnCount(width)
-      )
-      if (feedback) {
-        const height = `${casePlazaFeedbackHeight(container)}px`
-        if (container.style.getPropertyValue('--case-plaza-available-height') !== height) {
-          container.style.setProperty('--case-plaza-available-height', height)
-        }
-      }
-    }
-
-    updateColumnCount()
-    let frame = 0
-    const scheduleMeasurement = () => {
-      if (!frame) {
-        frame = window.requestAnimationFrame(() => {
-          frame = 0
-          updateColumnCount()
+    const measure = useCallback((item: T, width: number, height: number) => {
+        if (width <= 0 || height <= 0) return
+        const key = casePlazaCardKey(item)
+        setMeasurements((current) => {
+            const previous = current[key]
+            if (
+                previous?.cover === item.coverImage &&
+                previous.mediaWidth === width &&
+                previous.mediaHeight === height
+            ) {
+                return current
+            }
+            return {
+                ...current,
+                [key]: {cover: item.coverImage, mediaWidth: width, mediaHeight: height}
+            }
         })
-      }
-    }
-    const removeListeners = () => {
-      window.cancelAnimationFrame(frame)
-      window.removeEventListener('resize', scheduleMeasurement)
-      window.removeEventListener('scroll', scheduleMeasurement, true)
-      window.visualViewport?.removeEventListener('resize', scheduleMeasurement)
-    }
-    window.addEventListener('resize', scheduleMeasurement)
-    window.addEventListener('scroll', scheduleMeasurement, { capture: true, passive: true })
-    window.visualViewport?.addEventListener('resize', scheduleMeasurement)
-    if (typeof ResizeObserver === 'undefined') return removeListeners
+    }, [])
 
-    const observer = new ResizeObserver(scheduleMeasurement)
-    observer.observe(container)
-    for (
-      let parent = container.parentElement;
-      parent && parent !== document.body;
-      parent = parent.parentElement
-    ) {
-      observer.observe(parent)
-      if (/(auto|scroll)/.test(getComputedStyle(parent).overflowY)) break
-    }
-    return () => {
-      observer.disconnect()
-      removeListeners()
-    }
-  }, [appearance, feedback])
+    useLayoutEffect(() => {
+        const container = containerRef.current
+        if (!container) return
 
-  useEffect(() => {
-    const sentinel = sentinelRef.current
-    if (!sentinel || !hasMore || status !== 'ready') return
-    if (typeof IntersectionObserver === 'undefined') return
+        const updateColumnCount = () => {
+            const width = container.clientWidth
+            if (width <= 0) return
+            setColumnCount(
+                appearance === 'home-v4'
+                    ? Math.max(2, Math.floor((width + HOME_CASE_GUTTER) / (260 + HOME_CASE_GUTTER)))
+                    : resolveCasePlazaColumnCount(width)
+            )
+            if (feedback) {
+                const height = `${casePlazaFeedbackHeight(container)}px`
+                if (container.style.getPropertyValue('--case-plaza-available-height') !== height) {
+                    container.style.setProperty('--case-plaza-available-height', height)
+                }
+            }
+        }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) onLoadMore?.()
-      },
-      { rootMargin: '1200px 0px', threshold: 0 }
+        updateColumnCount()
+        let frame = 0
+        const scheduleMeasurement = () => {
+            if (!frame) {
+                frame = window.requestAnimationFrame(() => {
+                    frame = 0
+                    updateColumnCount()
+                })
+            }
+        }
+        const removeListeners = () => {
+            window.cancelAnimationFrame(frame)
+            window.removeEventListener('resize', scheduleMeasurement)
+            window.removeEventListener('scroll', scheduleMeasurement, true)
+            window.visualViewport?.removeEventListener('resize', scheduleMeasurement)
+        }
+        window.addEventListener('resize', scheduleMeasurement)
+        window.addEventListener('scroll', scheduleMeasurement, {capture: true, passive: true})
+        window.visualViewport?.addEventListener('resize', scheduleMeasurement)
+        if (typeof ResizeObserver === 'undefined') return removeListeners
+
+        const observer = new ResizeObserver(scheduleMeasurement)
+        observer.observe(container)
+        for (
+            let parent = container.parentElement;
+            parent && parent !== document.body;
+            parent = parent.parentElement
+        ) {
+            observer.observe(parent)
+            if (/(auto|scroll)/.test(getComputedStyle(parent).overflowY)) break
+        }
+        return () => {
+            observer.disconnect()
+            removeListeners()
+        }
+    }, [appearance, feedback])
+
+    useEffect(() => {
+        const sentinel = sentinelRef.current
+        if (!sentinel || !hasMore || status !== 'ready') return
+        if (typeof IntersectionObserver === 'undefined') return
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry?.isIntersecting) onLoadMore?.()
+            },
+            {rootMargin: '1200px 0px', threshold: 0}
+        )
+        observer.observe(sentinel)
+        return () => observer.disconnect()
+    }, [hasMore, onLoadMore, status])
+
+    const columns = useMemo(
+        () => distributeCasePlazaItemsToColumns(
+            items.map((item) => {
+                const size = measurements[casePlazaCardKey(item)]
+                return size?.cover === item.coverImage
+                    ? {...item, mediaWidth: size.mediaWidth, mediaHeight: size.mediaHeight}
+                    : item
+            }),
+            columnCount,
+            appearance === 'home-v4' ? HOME_CASE_GUTTER : undefined
+        ),
+        [appearance, columnCount, items, measurements]
     )
-    observer.observe(sentinel)
-    return () => observer.disconnect()
-  }, [hasMore, onLoadMore, status])
 
-  const columns = useMemo(
-    () => distributeCasePlazaItemsToColumns(
-      items.map((item) => {
-        const size = measurements[casePlazaCardKey(item)]
-        return size?.cover === item.coverImage
-          ? { ...item, mediaWidth: size.mediaWidth, mediaHeight: size.mediaHeight }
-          : item
-      }),
-      columnCount,
-      appearance === 'home-v4' ? HOME_CASE_GUTTER : undefined
-    ),
-    [appearance, columnCount, items, measurements]
-  )
-
-  const themed = appearance === 'home-v4'
-  return (
-    <div
-      ref={containerRef}
-      className={cx(
-        'case-plaza-feed',
-        themed ? 'home-case-feed' : undefined,
-        feedback ? 'is-feedback' : undefined,
-        styles.feed
-      )}
-      aria-busy={loadingFirst || loadingMore}
-      style={themed ? { '--home-case-gutter': `${HOME_CASE_GUTTER}px` } as CSSProperties : undefined}
-    >
-      {loadingFirst ? <CasePlazaPending />
-        : status === 'errorFirst'
-          ? <CasePlazaFeedback error={error || translate('components.home.case.plaza.masonry.6a083f6e')} onRetry={onReload} />
-          : !items.length
-            ? <CasePlazaFeedback />
-            : (
-              <>
-                <div className="case-plaza-masonry case-plaza-feed__results" role="list">
-                  {columns.map((columnItems, columnIndex) => (
-                    <div key={columnIndex} className="case-plaza-masonry__column">
-                      {columnItems.map((item) => (
-                        <div
-                          key={casePlazaCardKey(item)}
-                          className="case-plaza-masonry__item"
-                          role="listitem"
-                        >
-                          <CasePlazaCard
-                            item={item}
-                            onOpen={onOpen}
-                            onMeasure={measure}
-                            appearance={appearance}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  ))}
-                </div>
-                <div ref={sentinelRef} aria-hidden="true" />
-
-                {loadingMore ? (
-                  <div className="case-plaza-feed__footer" role="status">
-                    <span className="case-plaza-feed__pulse" aria-hidden="true" />
-                    {translate('components.home.case.plaza.masonry.0660702b')}</div>
-                ) : null}
-
-                {status === 'errorMore' ? (
-                  <div className="case-plaza-feed__footer" role="alert">
-                    <span>{error || translate('components.home.case.plaza.masonry.5d267787')}</span>
-                    <button type="button" className="case-plaza-feed__retry" onClick={onLoadMore}>
-                      {translate('components.home.case.plaza.masonry.5894a012')}</button>
-                  </div>
-                ) : null}
-
-                {!hasMore && status === 'ready' ? (
-                  <p className="case-plaza-feed__footer">{translate('components.home.case.plaza.masonry.b7016eec')}</p>
-                ) : null}
-              </>
+    const themed = appearance === 'home-v4'
+    return (
+        <div
+            ref={containerRef}
+            className={cx(
+                'case-plaza-feed',
+                themed ? 'home-case-feed' : undefined,
+                feedback ? 'is-feedback' : undefined,
+                styles.feed
             )}
-    </div>
-  )
+            aria-busy={loadingFirst || loadingMore}
+            style={themed ? {'--home-case-gutter': `${HOME_CASE_GUTTER}px`} as CSSProperties : undefined}
+        >
+            {loadingFirst ? <CasePlazaPending/>
+                : status === 'errorFirst'
+                    ? <CasePlazaFeedback error={error || translate('components.home.case.plaza.masonry.6a083f6e')}
+                                         onRetry={onReload}/>
+                    : !items.length
+                        ? <CasePlazaFeedback/>
+                        : (
+                            <>
+                                <div className="case-plaza-masonry case-plaza-feed__results" role="list">
+                                    {columns.map((columnItems, columnIndex) => (
+                                        <div key={columnIndex} className="case-plaza-masonry__column">
+                                            {columnItems.map((item) => (
+                                                <div
+                                                    key={casePlazaCardKey(item)}
+                                                    className="case-plaza-masonry__item"
+                                                    role="listitem"
+                                                >
+                                                    <CasePlazaCard
+                                                        item={item}
+                                                        onOpen={onOpen}
+                                                        onMeasure={measure}
+                                                        appearance={appearance}
+                                                    />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ))}
+                                </div>
+                                <div ref={sentinelRef} aria-hidden="true"/>
+
+                                {loadingMore ? (
+                                    <div className="case-plaza-feed__footer" role="status">
+                                        <span className="case-plaza-feed__pulse" aria-hidden="true"/>
+                                        {translate('components.home.case.plaza.masonry.0660702b')}</div>
+                                ) : null}
+
+                                {status === 'errorMore' ? (
+                                    <div className="case-plaza-feed__footer" role="alert">
+                                        <span>{error || translate('components.home.case.plaza.masonry.5d267787')}</span>
+                                        <button type="button" className="case-plaza-feed__retry" onClick={onLoadMore}>
+                                            {translate('components.home.case.plaza.masonry.5894a012')}</button>
+                                    </div>
+                                ) : null}
+
+                                {!hasMore && status === 'ready' ? (
+                                    <p className="case-plaza-feed__footer">{translate('components.home.case.plaza.masonry.b7016eec')}</p>
+                                ) : null}
+                            </>
+                        )}
+        </div>
+    )
 }
 
-function CasePlazaFeedback({ error, onRetry }: { error?: string; onRetry?: () => void }) {
-  const translate = useTranslation()
-  return (
-    <div className="case-plaza-feedback" role={error ? 'alert' : 'status'}>
-      <svg
-        width="64"
-        height="56"
-        viewBox="0 0 64 56"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        aria-hidden="true"
-      >
-        <rect x="6" y="9" width="34" height="34" rx="7" transform="rotate(-9 6 9)" opacity=".3" />
-        <rect x="23" y="8" width="34" height="42" rx="7" />
-        <path d="m33 21 13 8-13 8z" strokeLinejoin="round" />
-      </svg>
-      <strong>{error ? translate('components.home.case.plaza.masonry.9db654b9') : translate('components.home.case.plaza.masonry.c342aec3')}</strong>
-      <p>{error || translate('components.home.case.plaza.masonry.f8005f3a')}</p>
-      {error && onRetry ? (
-        <button type="button" className="case-plaza-feed__retry" onClick={onRetry}>
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            aria-hidden="true"
-          >
-            <path d="M20 7v5h-5M20 12a8 8 0 1 0-2 5" />
-          </svg>
-          {translate('components.home.case.plaza.masonry.ca03b1cf')}</button>
-      ) : null}
-    </div>
-  )
+function CasePlazaFeedback({error, onRetry}: { error?: string; onRetry?: () => void }) {
+    const translate = useTranslation()
+    return (
+        <div className="case-plaza-feedback" role={error ? 'alert' : 'status'}>
+            <svg
+                width="64"
+                height="56"
+                viewBox="0 0 64 56"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                aria-hidden="true"
+            >
+                <rect x="6" y="9" width="34" height="34" rx="7" transform="rotate(-9 6 9)" opacity=".3"/>
+                <rect x="23" y="8" width="34" height="42" rx="7"/>
+                <path d="m33 21 13 8-13 8z" strokeLinejoin="round"/>
+            </svg>
+            <strong>{error ? translate('components.home.case.plaza.masonry.9db654b9') : translate('components.home.case.plaza.masonry.c342aec3')}</strong>
+            <p>{error || translate('components.home.case.plaza.masonry.f8005f3a')}</p>
+            {error && onRetry ? (
+                <button type="button" className="case-plaza-feed__retry" onClick={onRetry}>
+                    <svg
+                        width="14"
+                        height="14"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        aria-hidden="true"
+                    >
+                        <path d="M20 7v5h-5M20 12a8 8 0 1 0-2 5"/>
+                    </svg>
+                    {translate('components.home.case.plaza.masonry.ca03b1cf')}</button>
+            ) : null}
+        </div>
+    )
 }

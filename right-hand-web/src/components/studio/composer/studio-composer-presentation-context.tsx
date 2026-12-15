@@ -1,13 +1,13 @@
 'use client'
 
-import { createContext, useContext } from 'react'
+import {createContext, useContext} from 'react'
 
 export type StudioComposerPresentation = {
-  centered: boolean
-  expandOnly?: boolean
-  toggleCentered: () => void
-  restore: () => void
-  getOverlayContainer: () => HTMLElement | null
+    centered: boolean
+    expandOnly?: boolean
+    toggleCentered: () => void
+    restore: () => void
+    getOverlayContainer: () => HTMLElement | null
 }
 
 export const StudioComposerPresentationContext = createContext<StudioComposerPresentation | null>(null)

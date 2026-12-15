@@ -1,18 +1,18 @@
 'use client'
 
-import { useSyncExternalStore } from 'react'
+import {useSyncExternalStore} from 'react'
 import {
-  peekCreateFlowStepModalIntent,
-  subscribeCreateFlowStepModalIntent,
-  type CreateFlowStepModalIntent
+    type CreateFlowStepModalIntent,
+    peekCreateFlowStepModalIntent,
+    subscribeCreateFlowStepModalIntent
 } from '@/utils/create-flow-step-modal-intent'
 
 const getServerSnapshot = (): CreateFlowStepModalIntent | null => null
 
 export function useCreateFlowStepModalIntent(): CreateFlowStepModalIntent | null {
-  return useSyncExternalStore(
-    subscribeCreateFlowStepModalIntent,
-    peekCreateFlowStepModalIntent,
-    getServerSnapshot
-  )
+    return useSyncExternalStore(
+        subscribeCreateFlowStepModalIntent,
+        peekCreateFlowStepModalIntent,
+        getServerSnapshot
+    )
 }

@@ -1,15 +1,15 @@
 export interface AgentReasoningPreview {
-  text: string
-  truncated: boolean
+    text: string
+    truncated: boolean
 }
 
 export function resolveAgentReasoningPreview(
-  reasoning: string,
-  _live?: boolean,
-  _maxLiveCharacters?: number
+    reasoning: string,
+    _live?: boolean,
+    _maxLiveCharacters?: number
 ): AgentReasoningPreview {
-  return {
-    text: String(reasoning || ''),
-    truncated: false
-  }
+    return {
+        text: String(reasoning || ''),
+        truncated: false
+    }
 }

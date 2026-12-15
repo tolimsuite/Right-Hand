@@ -1,10 +1,10 @@
-import type { DirectorCamera } from "@/types"
-import { DEFAULT_DIRECTOR_OBSERVER_CAMERA } from "@/utils/studio/director-camera-pose"
+import type {DirectorCamera} from "@/types"
+import {DEFAULT_DIRECTOR_OBSERVER_CAMERA} from "@/utils/studio/director-camera-pose"
 
 export const DIRECTOR_VIEWPORT_DEFAULT_CAMERA: DirectorCamera = {
-  ...DEFAULT_DIRECTOR_OBSERVER_CAMERA,
-  position: [...DEFAULT_DIRECTOR_OBSERVER_CAMERA.position],
-  target: [...DEFAULT_DIRECTOR_OBSERVER_CAMERA.target]
+    ...DEFAULT_DIRECTOR_OBSERVER_CAMERA,
+    position: [...DEFAULT_DIRECTOR_OBSERVER_CAMERA.position],
+    target: [...DEFAULT_DIRECTOR_OBSERVER_CAMERA.target]
 }
 
 export const DIRECTOR_VIEWPORT_BACKGROUND = '#000000'
@@ -20,17 +20,17 @@ export const DIRECTOR_VIEWPORT_CAMERA_LINE = '#A9D8FF'
 export const DIRECTOR_VIEWPORT_GEOMETRY_COLOR = '#d7e7ff'
 
 export const DIRECTOR_CHARACTER_COLOR_PALETTE = [
-  '#4F8EF7',
-  '#E0524D',
-  '#E91E63',
-  '#F2A900',
-  '#9C4DCC',
-  '#12B886',
-  '#00B8D9',
-  '#FF7A45'
+    '#4F8EF7',
+    '#E0524D',
+    '#E91E63',
+    '#F2A900',
+    '#9C4DCC',
+    '#12B886',
+    '#00B8D9',
+    '#FF7A45'
 ] as const
 
 export function resolveDirectorCharacterColor(index: number): string {
-  const palette = DIRECTOR_CHARACTER_COLOR_PALETTE
-  return palette[(Math.max(index, 1) - 1) % palette.length]
+    const palette = DIRECTOR_CHARACTER_COLOR_PALETTE
+    return palette[(Math.max(index, 1) - 1) % palette.length]
 }

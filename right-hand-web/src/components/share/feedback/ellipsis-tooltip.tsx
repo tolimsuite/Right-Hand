@@ -1,57 +1,57 @@
 'use client'
 
-import { Tooltip } from 'antd'
-import type { ReactNode } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import {Tooltip} from 'antd'
+import type {ReactNode} from 'react'
+import {useEffect, useRef, useState} from 'react'
 
 const ELLIPSIS_TOOLTIP_Z_INDEX = 12050
 
 export interface EllipsisTooltipProps {
-  title: string
-  placement?: 'top' | 'bottom' | 'left' | 'right'
-  children?: ReactNode
+    title: string
+    placement?: 'top' | 'bottom' | 'left' | 'right'
+    children?: ReactNode
 }
 
-export function EllipsisTooltip({ title, placement = 'top', children }: EllipsisTooltipProps) {
-  const textRef = useRef<HTMLSpanElement | null>(null)
-  const [showTooltip, setShowTooltip] = useState(false)
+export function EllipsisTooltip({title, placement = 'top', children}: EllipsisTooltipProps) {
+    const textRef = useRef<HTMLSpanElement | null>(null)
+    const [showTooltip, setShowTooltip] = useState(false)
 
-  function checkOverflow() {
-    const el = textRef.current
-    if (!el) {
-      setShowTooltip(false)
-      return
+    function checkOverflow() {
+        const el = textRef.current
+        if (!el) {
+            setShowTooltip(false)
+            return
+        }
+        setShowTooltip(el.scrollWidth > el.clientWidth + 1)
     }
-    setShowTooltip(el.scrollWidth > el.clientWidth + 1)
-  }
 
-  useEffect(() => {
-    checkOverflow()
-    if (typeof ResizeObserver === 'undefined' || !textRef.current) return
-    const resizeObserver = new ResizeObserver(checkOverflow)
-    resizeObserver.observe(textRef.current)
-    return () => resizeObserver.disconnect()
+    useEffect(() => {
+        checkOverflow()
+        if (typeof ResizeObserver === 'undefined' || !textRef.current) return
+        const resizeObserver = new ResizeObserver(checkOverflow)
+        resizeObserver.observe(textRef.current)
+        return () => resizeObserver.disconnect()
 
-  }, [])
+    }, [])
 
-  useEffect(() => {
-    const raf = requestAnimationFrame(checkOverflow)
-    return () => cancelAnimationFrame(raf)
+    useEffect(() => {
+        const raf = requestAnimationFrame(checkOverflow)
+        return () => cancelAnimationFrame(raf)
 
-  }, [title])
+    }, [title])
 
-  return (
-    <Tooltip
-      title={showTooltip ? title : undefined}
-      placement={placement}
-      zIndex={ELLIPSIS_TOOLTIP_Z_INDEX}
-    >
+    return (
+        <Tooltip
+            title={showTooltip ? title : undefined}
+            placement={placement}
+            zIndex={ELLIPSIS_TOOLTIP_Z_INDEX}
+        >
       <span
-        ref={textRef}
-        className="ellipsis-tooltip-text inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom"
+          ref={textRef}
+          className="ellipsis-tooltip-text inline-block max-w-full overflow-hidden text-ellipsis whitespace-nowrap align-bottom"
       >
         {children ?? title}
       </span>
-    </Tooltip>
-  )
+        </Tooltip>
+    )
 }

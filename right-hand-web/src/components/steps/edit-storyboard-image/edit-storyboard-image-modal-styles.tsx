@@ -1,5 +1,5 @@
-import { createGlobalStyle } from '@/styles/antd-style'
-import { registerGlobalStyle } from '@/styles/global-style-registry'
+import {createGlobalStyle} from '@/styles/antd-style'
+import {registerGlobalStyle} from '@/styles/global-style-registry'
 import './edit-storyboard-image-modal-storyboard-left-styles'
 import './edit-storyboard-image-modal-panel-title-styles'
 import './edit-storyboard-image-modal-canvas-toolbar-styles'

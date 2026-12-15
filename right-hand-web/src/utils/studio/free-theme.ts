@@ -7,67 +7,67 @@ export const STUDIO_FREE_THEMES = ['opal', 'soft-mist'] as const
 export type StudioFreeTheme = (typeof STUDIO_FREE_THEMES)[number]
 
 export function isStudioFreeTheme(value: string | null | undefined): value is StudioFreeTheme {
-  return value === 'opal' || value === 'soft-mist'
+    return value === 'opal' || value === 'soft-mist'
 }
 
 export function resolveStudioFreeThemeAt(date: Date): StudioFreeTheme {
-  const hour = date.getHours()
-  return hour >= 6 && hour < 18 ? 'opal' : 'soft-mist'
+    const hour = date.getHours()
+    return hour >= 6 && hour < 18 ? 'opal' : 'soft-mist'
 }
 
 export function oppositeStudioFreeTheme(theme: StudioFreeTheme): StudioFreeTheme {
-  return theme === 'opal' ? 'soft-mist' : 'opal'
+    return theme === 'opal' ? 'soft-mist' : 'opal'
 }
 
 export function resolveStudioCanvasColorMode(
-  studioMode: 'free' | 'flow',
-  theme: StudioFreeTheme
+    studioMode: 'free' | 'flow',
+    theme: StudioFreeTheme
 ): 'light' | 'dark' {
-  return studioMode === 'free' && theme === 'opal' ? 'light' : 'dark'
+    return studioMode === 'free' && theme === 'opal' ? 'light' : 'dark'
 }
 
 export function millisecondsUntilNextStudioThemeBoundary(date: Date): number {
-  const next = new Date(date)
-  const hour = date.getHours()
+    const next = new Date(date)
+    const hour = date.getHours()
 
-  if (hour < 6) {
-    next.setHours(6, 0, 0, 0)
-  } else if (hour < 18) {
-    next.setHours(18, 0, 0, 0)
-  } else {
-    next.setDate(next.getDate() + 1)
-    next.setHours(6, 0, 0, 0)
-  }
+    if (hour < 6) {
+        next.setHours(6, 0, 0, 0)
+    } else if (hour < 18) {
+        next.setHours(18, 0, 0, 0)
+    } else {
+        next.setDate(next.getDate() + 1)
+        next.setHours(6, 0, 0, 0)
+    }
 
-  return Math.max(next.getTime() - date.getTime(), 1)
+    return Math.max(next.getTime() - date.getTime(), 1)
 }
 
 export function readStudioFreeThemePreference(
-  storage: Pick<Storage, 'getItem'> | null | undefined
+    storage: Pick<Storage, 'getItem'> | null | undefined
 ): StudioFreeTheme | null {
-  try {
-    const value = storage?.getItem(STUDIO_FREE_THEME_STORAGE_KEY)
-    return isStudioFreeTheme(value) ? value : null
-  } catch {
-    return null
-  }
+    try {
+        const value = storage?.getItem(STUDIO_FREE_THEME_STORAGE_KEY)
+        return isStudioFreeTheme(value) ? value : null
+    } catch {
+        return null
+    }
 }
 
 export function writeStudioFreeThemePreference(
-  storage: Pick<Storage, 'setItem'> | null | undefined,
-  theme: StudioFreeTheme
+    storage: Pick<Storage, 'setItem'> | null | undefined,
+    theme: StudioFreeTheme
 ): void {
-  try {
-    storage?.setItem(STUDIO_FREE_THEME_STORAGE_KEY, theme)
-  } catch {
-  }
+    try {
+        storage?.setItem(STUDIO_FREE_THEME_STORAGE_KEY, theme)
+    } catch {
+    }
 }
 
 export function clearStudioFreeThemePreference(
-  storage: Pick<Storage, 'removeItem'> | null | undefined
+    storage: Pick<Storage, 'removeItem'> | null | undefined
 ): void {
-  try {
-    storage?.removeItem(STUDIO_FREE_THEME_STORAGE_KEY)
-  } catch {
-  }
+    try {
+        storage?.removeItem(STUDIO_FREE_THEME_STORAGE_KEY)
+    } catch {
+    }
 }

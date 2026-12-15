@@ -1,82 +1,82 @@
-import { Node, mergeAttributes } from '@tiptap/core'
-import { ReactNodeViewRenderer } from '@tiptap/react'
-import type { MediaKind as StudioMediaKind } from "@/types"
-import { StudioComposerMentionNodeView } from './studio-composer-mention-node-view'
+import {mergeAttributes, Node} from '@tiptap/core'
+import {ReactNodeViewRenderer} from '@tiptap/react'
+import type {MediaKind as StudioMediaKind} from "@/types"
+import {StudioComposerMentionNodeView} from './studio-composer-mention-node-view'
 
 export type StudioComposerMentionAttrs = {
-  id: string
-  label: string
-  previewUrl: string | null
-  mediaKind: StudioMediaKind
-  sourceKey: string | null
+    id: string
+    label: string
+    previewUrl: string | null
+    mediaKind: StudioMediaKind
+    sourceKey: string | null
 }
 
 export type StudioComposerMentionOptions = {
-  onMentionClick?: (attrs: StudioComposerMentionAttrs, rect: DOMRect) => void
+    onMentionClick?: (attrs: StudioComposerMentionAttrs, rect: DOMRect) => void
 }
 
 declare module '@tiptap/core' {
-  interface Commands<ReturnType> {
-    studioMention: {
-      insertStudioMention: (attrs: StudioComposerMentionAttrs, range: { from: number; to: number }) => ReturnType
+    interface Commands<ReturnType> {
+        studioMention: {
+            insertStudioMention: (attrs: StudioComposerMentionAttrs, range: { from: number; to: number }) => ReturnType
+        }
     }
-  }
 }
 
 export const StudioComposerMentionExtension = Node.create<StudioComposerMentionOptions>({
-  name: 'studioMention',
-  group: 'inline',
-  inline: true,
-  atom: true,
-  selectable: true,
-  draggable: false,
+    name: 'studioMention',
+    group: 'inline',
+    inline: true,
+    atom: true,
+    selectable: true,
+    draggable: false,
 
-  addOptions() {
-    return {
-      onMentionClick: undefined
+    addOptions() {
+        return {
+            onMentionClick: undefined
+        }
+    },
+
+    addAttributes() {
+        return {
+            id: {default: ''},
+            label: {default: ''},
+            previewUrl: {default: null},
+            mediaKind: {default: 'image'},
+            sourceKey: {default: null}
+        }
+    },
+
+    parseHTML() {
+        return [{tag: 'span[data-studio-mention]'}]
+    },
+
+    renderHTML({node, HTMLAttributes}) {
+        return [
+            'span',
+            mergeAttributes(HTMLAttributes, {
+                'data-studio-mention': '',
+                'data-id': node.attrs.id,
+                class: 'studio-composer-mention'
+            }),
+            `@${node.attrs.label}`
+        ]
+    },
+
+    renderText({node}) {
+        return `@${node.attrs.label}`
+    },
+
+    addNodeView() {
+        return ReactNodeViewRenderer(StudioComposerMentionNodeView)
+    },
+
+    addCommands() {
+        return {
+            insertStudioMention: (attrs, range) => ({commands}) => commands.insertContentAt(range, [
+                {type: this.name, attrs},
+                {type: 'text', text: ' '}
+            ])
+        }
     }
-  },
-
-  addAttributes() {
-    return {
-      id: { default: '' },
-      label: { default: '' },
-      previewUrl: { default: null },
-      mediaKind: { default: 'image' },
-      sourceKey: { default: null }
-    }
-  },
-
-  parseHTML() {
-    return [{ tag: 'span[data-studio-mention]' }]
-  },
-
-  renderHTML({ node, HTMLAttributes }) {
-    return [
-      'span',
-      mergeAttributes(HTMLAttributes, {
-        'data-studio-mention': '',
-        'data-id': node.attrs.id,
-        class: 'studio-composer-mention'
-      }),
-      `@${node.attrs.label}`
-    ]
-  },
-
-  renderText({ node }) {
-    return `@${node.attrs.label}`
-  },
-
-  addNodeView() {
-    return ReactNodeViewRenderer(StudioComposerMentionNodeView)
-  },
-
-  addCommands() {
-    return {
-      insertStudioMention: (attrs, range) => ({ commands }) => commands.insertContentAt(range, [
-        { type: this.name, attrs },
-        { type: 'text', text: ' ' }
-      ])
-    }
-  }
 })

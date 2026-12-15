@@ -1,1 +1,1 @@
-export { Canvas, prepareVisibleEdges } from './canvas'
+export {Canvas, prepareVisibleEdges} from './canvas'

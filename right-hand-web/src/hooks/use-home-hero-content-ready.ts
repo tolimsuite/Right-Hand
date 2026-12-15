@@ -1,12 +1,12 @@
-import { create } from 'zustand'
+import {create} from 'zustand'
 
-const useHeroReadyStore = create<{ ready: boolean }>(() => ({ ready: false }))
+const useHeroReadyStore = create<{ ready: boolean }>(() => ({ready: false}))
 
 export function markHomeHeroContentReady(ready: boolean) {
-  useHeroReadyStore.setState({ ready })
+    useHeroReadyStore.setState({ready})
 }
 
 export function useHomeHeroContentReady() {
-  const homeHeroContentReady = useHeroReadyStore((s) => s.ready)
-  return { homeHeroContentReady, markHomeHeroContentReady }
+    const homeHeroContentReady = useHeroReadyStore((s) => s.ready)
+    return {homeHeroContentReady, markHomeHeroContentReady}
 }

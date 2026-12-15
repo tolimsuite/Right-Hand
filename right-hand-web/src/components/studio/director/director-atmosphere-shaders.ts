@@ -1,4 +1,4 @@
-export const skyVertex =   `
+export const skyVertex = `
   varying vec3 vDirection;
   void main() {
     vDirection = position;
@@ -7,7 +7,7 @@ export const skyVertex =   `
   }
 `
 
-export const skyFragment =   `
+export const skyFragment = `
   varying vec3 vDirection;
   uniform vec3 uZenith, uHorizon, uFloor, uCloud, uSun, uLightDirection;
   uniform float uCover, uCloudOpacity, uNight, uOutdoor, uFlash, uTime;
@@ -59,7 +59,7 @@ export const skyFragment =   `
   }
 `
 
-export const precipitationVertex =   `
+export const precipitationVertex = `
   attribute float aSeed;
   attribute float aTip;
   uniform float uTime, uSnow, uWind, uFog;
@@ -85,7 +85,7 @@ export const precipitationVertex =   `
   }
 `
 
-export const precipitationFragment =   `
+export const precipitationFragment = `
   uniform vec3 uColor;
   uniform float uSnow, uOpacity;
   varying float vOpacity;
@@ -97,7 +97,7 @@ export const precipitationFragment =   `
   }
 `
 
-export const gridVertex =   `
+export const gridVertex = `
   varying vec2 vGrid;
   varying vec3 vWorld;
   void main() {
@@ -107,7 +107,7 @@ export const gridVertex =   `
   }
 `
 
-export const gridFragment =   `
+export const gridFragment = `
   varying vec2 vGrid;
   varying vec3 vWorld;
   uniform vec3 uLines, uAxes;

@@ -1,5 +1,5 @@
-import { createGlobalStyle } from '@/styles/antd-style'
-import { registerGlobalStyle } from '@/styles/global-style-registry'
+import {createGlobalStyle} from '@/styles/antd-style'
+import {registerGlobalStyle} from '@/styles/global-style-registry'
 
 const OwnStyles = createGlobalStyle`
 html[data-ui-surface='v10'] .create-step-route:not(:has(.scene-card-wrapper,.character-card-wrapper,.prop-card-wrapper,.storyboard-list-item,.storyboard-card)),html[data-ui-surface='v10'] .home-main-route { animation:v10-rise .7s var(--v10-ease) 80ms backwards; }

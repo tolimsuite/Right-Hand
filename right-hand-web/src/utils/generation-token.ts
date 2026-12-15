@@ -1,16 +1,16 @@
 export interface GenerationToken {
-  current: number
+    current: number
 }
 
 export function advanceGenerationToken(token: GenerationToken): number {
-  token.current += 1
-  return token.current
+    token.current += 1
+    return token.current
 }
 
 export function invalidateGenerationToken(token: GenerationToken): void {
-  token.current += 1
+    token.current += 1
 }
 
 export function replaceRefValue<T>(ref: { current: T }, value: T): void {
-  ref.current = value
+    ref.current = value
 }

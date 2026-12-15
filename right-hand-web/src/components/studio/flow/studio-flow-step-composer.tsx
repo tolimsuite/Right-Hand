@@ -1,1 +1,1 @@
-export { StudioFlowStepComposer } from './composer/studio-flow-step-composer';
+export {StudioFlowStepComposer} from './composer/studio-flow-step-composer';

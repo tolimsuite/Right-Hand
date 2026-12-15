@@ -1,22 +1,22 @@
 export type StudioAgentPanelMode = 'docked' | 'floating'
 export type StudioAgentPanelEdge =
-  | 'left'
-  | 'right'
-  | 'top'
-  | 'bottom'
-  | 'top-left'
-  | 'top-right'
-  | 'bottom-left'
-  | 'bottom-right'
+    | 'left'
+    | 'right'
+    | 'top'
+    | 'bottom'
+    | 'top-left'
+    | 'top-right'
+    | 'bottom-left'
+    | 'bottom-right'
 export type StudioAgentPanelViewport = { width: number; height: number }
 export type StudioAgentPanelRect = { x: number; y: number; width: number; height: number }
 export type StudioAgentPanelBounds = StudioAgentPanelViewport & { left: number; top: number }
 export type StudioAgentVisualViewport = StudioAgentPanelViewport & { offsetLeft?: number; offsetTop?: number }
 
 export interface StudioAgentPanelLayout {
-  mode: StudioAgentPanelMode
-  dockedWidth: number
-  floatingRect: StudioAgentPanelRect
+    mode: StudioAgentPanelMode
+    dockedWidth: number
+    floatingRect: StudioAgentPanelRect
 }
 
 export const STUDIO_AGENT_PANEL_STORAGE_KEY = 'right_hand:studio_agent_panel_layout:v2'
@@ -27,178 +27,178 @@ export const STUDIO_AGENT_PANEL_MIN_HEIGHT = 360
 export const STUDIO_AGENT_PANEL_MAX_DOCKED_WIDTH = 720
 
 function clamp(value: number, min: number, max: number) {
-  return Math.min(Math.max(value, min), Math.max(min, max))
+    return Math.min(Math.max(value, min), Math.max(min, max))
 }
 
 function finite(value: unknown, fallback: number) {
-  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+    return typeof value === 'number' && Number.isFinite(value) ? value : fallback
 }
 
 export function visibleStudioAgentPanelViewport(
-  bounds: StudioAgentPanelBounds,
-  visualViewport?: StudioAgentVisualViewport | null
+    bounds: StudioAgentPanelBounds,
+    visualViewport?: StudioAgentVisualViewport | null
 ): StudioAgentPanelViewport {
-  if (!visualViewport) {
-    return { width: Math.max(1, bounds.width), height: Math.max(1, bounds.height) }
-  }
-  const viewportWidth = visualViewport.width
-  const viewportHeight = visualViewport.height
-  return {
-    width: Math.max(1, Math.min(bounds.width, viewportWidth - Math.max(0, bounds.left - (visualViewport.offsetLeft ?? 0)))),
-    height: Math.max(1, Math.min(bounds.height, viewportHeight - Math.max(0, bounds.top - (visualViewport.offsetTop ?? 0))))
-  }
+    if (!visualViewport) {
+        return {width: Math.max(1, bounds.width), height: Math.max(1, bounds.height)}
+    }
+    const viewportWidth = visualViewport.width
+    const viewportHeight = visualViewport.height
+    return {
+        width: Math.max(1, Math.min(bounds.width, viewportWidth - Math.max(0, bounds.left - (visualViewport.offsetLeft ?? 0)))),
+        height: Math.max(1, Math.min(bounds.height, viewportHeight - Math.max(0, bounds.top - (visualViewport.offsetTop ?? 0))))
+    }
 }
 
 export function studioAgentPanelViewportAboveDock(
-  bounds: StudioAgentPanelBounds,
-  dockHeight: number,
-  visualViewport?: StudioAgentVisualViewport | null
+    bounds: StudioAgentPanelBounds,
+    dockHeight: number,
+    visualViewport?: StudioAgentVisualViewport | null
 ): StudioAgentPanelViewport {
-  return visibleStudioAgentPanelViewport(
-    { ...bounds, height: Math.max(1, bounds.height - Math.max(0, dockHeight)) },
-    visualViewport
-  )
+    return visibleStudioAgentPanelViewport(
+        {...bounds, height: Math.max(1, bounds.height - Math.max(0, dockHeight))},
+        visualViewport
+    )
 }
 
 export function clampStudioAgentDockedWidth(width: number, viewportWidth: number): number {
-  const available = Math.max(240, viewportWidth - 320)
-  const minimum = Math.min(STUDIO_AGENT_PANEL_MIN_WIDTH, available)
-  const maximum = Math.max(minimum, Math.min(STUDIO_AGENT_PANEL_MAX_DOCKED_WIDTH, available))
-  return clamp(width, minimum, maximum)
+    const available = Math.max(240, viewportWidth - 320)
+    const minimum = Math.min(STUDIO_AGENT_PANEL_MIN_WIDTH, available)
+    const maximum = Math.max(minimum, Math.min(STUDIO_AGENT_PANEL_MAX_DOCKED_WIDTH, available))
+    return clamp(width, minimum, maximum)
 }
 
 export function clampStudioAgentFloatingRect(
-  rect: StudioAgentPanelRect,
-  viewport: StudioAgentPanelViewport
+    rect: StudioAgentPanelRect,
+    viewport: StudioAgentPanelViewport
 ): StudioAgentPanelRect {
-  const availableWidth = Math.max(1, viewport.width - STUDIO_AGENT_PANEL_MARGIN * 2)
-  const availableHeight = Math.max(1, viewport.height - STUDIO_AGENT_PANEL_MARGIN * 2)
-  const width = clamp(rect.width, Math.min(STUDIO_AGENT_PANEL_MIN_WIDTH, availableWidth), availableWidth)
-  const height = clamp(rect.height, Math.min(STUDIO_AGENT_PANEL_MIN_HEIGHT, availableHeight), availableHeight)
-  const maxX = Math.max(STUDIO_AGENT_PANEL_MARGIN, viewport.width - STUDIO_AGENT_PANEL_MARGIN - width)
-  const maxY = Math.max(STUDIO_AGENT_PANEL_MARGIN, viewport.height - STUDIO_AGENT_PANEL_MARGIN - height)
-  return {
-    x: clamp(rect.x, STUDIO_AGENT_PANEL_MARGIN, maxX),
-    y: clamp(rect.y, STUDIO_AGENT_PANEL_MARGIN, maxY),
-    width,
-    height
-  }
+    const availableWidth = Math.max(1, viewport.width - STUDIO_AGENT_PANEL_MARGIN * 2)
+    const availableHeight = Math.max(1, viewport.height - STUDIO_AGENT_PANEL_MARGIN * 2)
+    const width = clamp(rect.width, Math.min(STUDIO_AGENT_PANEL_MIN_WIDTH, availableWidth), availableWidth)
+    const height = clamp(rect.height, Math.min(STUDIO_AGENT_PANEL_MIN_HEIGHT, availableHeight), availableHeight)
+    const maxX = Math.max(STUDIO_AGENT_PANEL_MARGIN, viewport.width - STUDIO_AGENT_PANEL_MARGIN - width)
+    const maxY = Math.max(STUDIO_AGENT_PANEL_MARGIN, viewport.height - STUDIO_AGENT_PANEL_MARGIN - height)
+    return {
+        x: clamp(rect.x, STUDIO_AGENT_PANEL_MARGIN, maxX),
+        y: clamp(rect.y, STUDIO_AGENT_PANEL_MARGIN, maxY),
+        width,
+        height
+    }
 }
 
 export function defaultStudioAgentFloatingRect(viewport: StudioAgentPanelViewport): StudioAgentPanelRect {
-  const width = Math.min(STUDIO_AGENT_PANEL_DEFAULT_DOCKED_WIDTH, Math.max(1, viewport.width - STUDIO_AGENT_PANEL_MARGIN * 2))
-  const height = Math.min(720, Math.max(1, viewport.height - STUDIO_AGENT_PANEL_MARGIN * 2))
-  return clampStudioAgentFloatingRect({
-    x: viewport.width - width - 24,
-    y: 24,
-    width,
-    height
-  }, viewport)
+    const width = Math.min(STUDIO_AGENT_PANEL_DEFAULT_DOCKED_WIDTH, Math.max(1, viewport.width - STUDIO_AGENT_PANEL_MARGIN * 2))
+    const height = Math.min(720, Math.max(1, viewport.height - STUDIO_AGENT_PANEL_MARGIN * 2))
+    return clampStudioAgentFloatingRect({
+        x: viewport.width - width - 24,
+        y: 24,
+        width,
+        height
+    }, viewport)
 }
 
 export function moveStudioAgentFloatingRect(
-  rect: StudioAgentPanelRect,
-  dx: number,
-  dy: number,
-  viewport: StudioAgentPanelViewport
+    rect: StudioAgentPanelRect,
+    dx: number,
+    dy: number,
+    viewport: StudioAgentPanelViewport
 ): StudioAgentPanelRect {
-  return clampStudioAgentFloatingRect({ ...rect, x: rect.x + dx, y: rect.y + dy }, viewport)
+    return clampStudioAgentFloatingRect({...rect, x: rect.x + dx, y: rect.y + dy}, viewport)
 }
 
 export function resizeStudioAgentFloatingRect(
-  rect: StudioAgentPanelRect,
-  edge: StudioAgentPanelEdge,
-  dx: number,
-  dy: number,
-  viewport: StudioAgentPanelViewport
+    rect: StudioAgentPanelRect,
+    edge: StudioAgentPanelEdge,
+    dx: number,
+    dy: number,
+    viewport: StudioAgentPanelViewport
 ): StudioAgentPanelRect {
-  const current = clampStudioAgentFloatingRect(rect, viewport)
-  const availableWidth = Math.max(1, viewport.width - STUDIO_AGENT_PANEL_MARGIN * 2)
-  const availableHeight = Math.max(1, viewport.height - STUDIO_AGENT_PANEL_MARGIN * 2)
-  const minWidth = Math.min(STUDIO_AGENT_PANEL_MIN_WIDTH, availableWidth)
-  const minHeight = Math.min(STUDIO_AGENT_PANEL_MIN_HEIGHT, availableHeight)
-  const resizeLeft = edge === 'left' || edge.endsWith('-left')
-  const resizeRight = edge === 'right' || edge.endsWith('-right')
-  const resizeTop = edge === 'top' || edge.startsWith('top-')
-  const resizeBottom = edge === 'bottom' || edge.startsWith('bottom-')
-  let next = current
+    const current = clampStudioAgentFloatingRect(rect, viewport)
+    const availableWidth = Math.max(1, viewport.width - STUDIO_AGENT_PANEL_MARGIN * 2)
+    const availableHeight = Math.max(1, viewport.height - STUDIO_AGENT_PANEL_MARGIN * 2)
+    const minWidth = Math.min(STUDIO_AGENT_PANEL_MIN_WIDTH, availableWidth)
+    const minHeight = Math.min(STUDIO_AGENT_PANEL_MIN_HEIGHT, availableHeight)
+    const resizeLeft = edge === 'left' || edge.endsWith('-left')
+    const resizeRight = edge === 'right' || edge.endsWith('-right')
+    const resizeTop = edge === 'top' || edge.startsWith('top-')
+    const resizeBottom = edge === 'bottom' || edge.startsWith('bottom-')
+    let next = current
 
-  if (resizeLeft) {
-    const fixedRight = current.x + current.width
-    const x = clamp(current.x + dx, STUDIO_AGENT_PANEL_MARGIN, fixedRight - minWidth)
-    next = { ...next, x, width: fixedRight - x }
-  } else if (resizeRight) {
-    const right = clamp(
-      current.x + current.width + dx,
-      current.x + minWidth,
-      viewport.width - STUDIO_AGENT_PANEL_MARGIN
-    )
-    next = { ...next, width: right - current.x }
-  }
+    if (resizeLeft) {
+        const fixedRight = current.x + current.width
+        const x = clamp(current.x + dx, STUDIO_AGENT_PANEL_MARGIN, fixedRight - minWidth)
+        next = {...next, x, width: fixedRight - x}
+    } else if (resizeRight) {
+        const right = clamp(
+            current.x + current.width + dx,
+            current.x + minWidth,
+            viewport.width - STUDIO_AGENT_PANEL_MARGIN
+        )
+        next = {...next, width: right - current.x}
+    }
 
-  if (resizeTop) {
-    const fixedBottom = current.y + current.height
-    const y = clamp(current.y + dy, STUDIO_AGENT_PANEL_MARGIN, fixedBottom - minHeight)
-    next = { ...next, y, height: fixedBottom - y }
-  } else if (resizeBottom) {
-    const bottom = clamp(
-      current.y + current.height + dy,
-      current.y + minHeight,
-      viewport.height - STUDIO_AGENT_PANEL_MARGIN
-    )
-    next = { ...next, height: bottom - current.y }
-  }
+    if (resizeTop) {
+        const fixedBottom = current.y + current.height
+        const y = clamp(current.y + dy, STUDIO_AGENT_PANEL_MARGIN, fixedBottom - minHeight)
+        next = {...next, y, height: fixedBottom - y}
+    } else if (resizeBottom) {
+        const bottom = clamp(
+            current.y + current.height + dy,
+            current.y + minHeight,
+            viewport.height - STUDIO_AGENT_PANEL_MARGIN
+        )
+        next = {...next, height: bottom - current.y}
+    }
 
-  return next
+    return next
 }
 
 function browserStorage(): Storage | null {
-  if (typeof window === 'undefined') return null
-  try {
-    return window.localStorage
-  } catch {
-    return null
-  }
+    if (typeof window === 'undefined') return null
+    try {
+        return window.localStorage
+    } catch {
+        return null
+    }
 }
 
 export function readStudioAgentPanelLayout(
-  viewport: StudioAgentPanelViewport,
-  storage: Pick<Storage, 'getItem'> | null = browserStorage()
+    viewport: StudioAgentPanelViewport,
+    storage: Pick<Storage, 'getItem'> | null = browserStorage()
 ): StudioAgentPanelLayout {
-  const fallbackRect = defaultStudioAgentFloatingRect(viewport)
-  try {
-    const raw = storage?.getItem(STUDIO_AGENT_PANEL_STORAGE_KEY)
-    if (!raw) throw new Error('missing')
-    const parsed = JSON.parse(raw) as Partial<StudioAgentPanelLayout>
-    const candidate = parsed.floatingRect as Partial<StudioAgentPanelRect> | undefined
-    return {
-      mode: parsed.mode === 'docked' ? 'docked' : 'floating',
-      dockedWidth: clampStudioAgentDockedWidth(
-        finite(parsed.dockedWidth, STUDIO_AGENT_PANEL_DEFAULT_DOCKED_WIDTH),
-        viewport.width
-      ),
-      floatingRect: clampStudioAgentFloatingRect({
-        x: finite(candidate?.x, fallbackRect.x),
-        y: finite(candidate?.y, fallbackRect.y),
-        width: finite(candidate?.width, fallbackRect.width),
-        height: finite(candidate?.height, fallbackRect.height)
-      }, viewport)
+    const fallbackRect = defaultStudioAgentFloatingRect(viewport)
+    try {
+        const raw = storage?.getItem(STUDIO_AGENT_PANEL_STORAGE_KEY)
+        if (!raw) throw new Error('missing')
+        const parsed = JSON.parse(raw) as Partial<StudioAgentPanelLayout>
+        const candidate = parsed.floatingRect as Partial<StudioAgentPanelRect> | undefined
+        return {
+            mode: parsed.mode === 'docked' ? 'docked' : 'floating',
+            dockedWidth: clampStudioAgentDockedWidth(
+                finite(parsed.dockedWidth, STUDIO_AGENT_PANEL_DEFAULT_DOCKED_WIDTH),
+                viewport.width
+            ),
+            floatingRect: clampStudioAgentFloatingRect({
+                x: finite(candidate?.x, fallbackRect.x),
+                y: finite(candidate?.y, fallbackRect.y),
+                width: finite(candidate?.width, fallbackRect.width),
+                height: finite(candidate?.height, fallbackRect.height)
+            }, viewport)
+        }
+    } catch {
+        return {
+            mode: 'floating',
+            dockedWidth: clampStudioAgentDockedWidth(STUDIO_AGENT_PANEL_DEFAULT_DOCKED_WIDTH, viewport.width),
+            floatingRect: fallbackRect
+        }
     }
-  } catch {
-    return {
-      mode: 'floating',
-      dockedWidth: clampStudioAgentDockedWidth(STUDIO_AGENT_PANEL_DEFAULT_DOCKED_WIDTH, viewport.width),
-      floatingRect: fallbackRect
-    }
-  }
 }
 
 export function writeStudioAgentPanelLayout(
-  layout: StudioAgentPanelLayout,
-  storage: Pick<Storage, 'setItem'> | null = browserStorage()
+    layout: StudioAgentPanelLayout,
+    storage: Pick<Storage, 'setItem'> | null = browserStorage()
 ) {
-  try {
-    storage?.setItem(STUDIO_AGENT_PANEL_STORAGE_KEY, JSON.stringify(layout))
-  } catch {
-  }
+    try {
+        storage?.setItem(STUDIO_AGENT_PANEL_STORAGE_KEY, JSON.stringify(layout))
+    } catch {
+    }
 }

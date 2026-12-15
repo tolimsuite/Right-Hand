@@ -1,5 +1,5 @@
-import { createGlobalStyle } from '@/styles/antd-style'
-import { registerGlobalStyle } from '@/styles/global-style-registry'
+import {createGlobalStyle} from '@/styles/antd-style'
+import {registerGlobalStyle} from '@/styles/global-style-registry'
 
 const OwnStyles = createGlobalStyle`
 html[data-ui-surface='v10'] .dubbing-edit-left .dubbing-emotion-btn { border:0; background:var(--v10-s2); color:var(--v10-muted); box-shadow:none; transition:background .2s,color .2s; }

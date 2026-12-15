@@ -4,18 +4,42 @@
     "baseUrl": ".",
     "forceConsistentCasingInFileNames": true,
     "paths": {
-      "@/*": ["src/*"],
-      "~/*": ["src/*"],
-      "~/composables/*": ["src/hooks/*"],
-      "next": ["src/shims/next"],
-      "next/dynamic": ["src/shims/next-dynamic"],
-      "next/navigation": ["src/shims/next-navigation"],
-      "next/link": ["src/shims/next-link"],
-      "next/image": ["src/shims/next-image"],
-      "@ant-design/nextjs-registry": ["src/shims/ant-design-nextjs-registry"],
-      "@@/*": ["src/.umi/*"],
-      "@umijs/max": ["node_modules/umi"],
-      "@umijs/max/typings": ["src/.umi/typings"]
+      "@/*": [
+        "src/*"
+      ],
+      "~/*": [
+        "src/*"
+      ],
+      "~/composables/*": [
+        "src/hooks/*"
+      ],
+      "next": [
+        "src/shims/next"
+      ],
+      "next/dynamic": [
+        "src/shims/next-dynamic"
+      ],
+      "next/navigation": [
+        "src/shims/next-navigation"
+      ],
+      "next/link": [
+        "src/shims/next-link"
+      ],
+      "next/image": [
+        "src/shims/next-image"
+      ],
+      "@ant-design/nextjs-registry": [
+        "src/shims/ant-design-nextjs-registry"
+      ],
+      "@@/*": [
+        "src/.umi/*"
+      ],
+      "@umijs/max": [
+        "node_modules/umi"
+      ],
+      "@umijs/max/typings": [
+        "src/.umi/typings"
+      ]
     }
   },
   "include": [

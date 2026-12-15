@@ -1,26 +1,23 @@
 'use client'
 
-import { useTranslation } from '@/locales'
-import type {
-  MouseEvent as ReactMouseEvent,
-  PointerEvent as ReactPointerEvent
-} from 'react'
-import { useEffect, useRef, useState } from 'react'
-import Link, { useLinkStatus } from 'next/link'
-import { CaseMediaImage, CaseMediaLoading } from '@/components/case/case-media-loading'
-import { createStaticStyles, cx } from '@/styles/antd-style'
+import {useTranslation} from '@/locales'
+import type {MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent} from 'react'
+import {useEffect, useRef, useState} from 'react'
+import Link, {useLinkStatus} from 'next/link'
+import {CaseMediaImage, CaseMediaLoading} from '@/components/case/case-media-loading'
+import {createStaticStyles, cx} from '@/styles/antd-style'
 import groupAvatarRaw from '~/assets/img/home/Group-avtor.svg'
-import { useCasePlazaPreviewLock } from '~/hooks/use-case-plaza-preview-lock'
-import { casePlazaCardKey, type CasePlazaCardItem } from '~/types/case-plaza'
-import { assetUrl } from '~/utils/asset-url'
-import { resolveCasePlazaAspectRatio } from '~/utils/case-plaza-aspect-ratio'
-import { resolveCasePlazaDetailPath } from '~/utils/case-plaza-navigation'
-import { acquireMediaLoadSlot } from '~/utils/media-load-gate'
+import {useCasePlazaPreviewLock} from '~/hooks/use-case-plaza-preview-lock'
+import {type CasePlazaCardItem, casePlazaCardKey} from '~/types/case-plaza'
+import {assetUrl} from '~/utils/asset-url'
+import {resolveCasePlazaAspectRatio} from '~/utils/case-plaza-aspect-ratio'
+import {resolveCasePlazaDetailPath} from '~/utils/case-plaza-navigation'
+import {acquireMediaLoadSlot} from '~/utils/media-load-gate'
 
 const groupAvatarUrl = assetUrl(groupAvatarRaw)
 
-const styles = createStaticStyles(({ css }) => ({
-  card: css`
+const styles = createStaticStyles(({css}) => ({
+    card: css`
     display: block;
     width: 100%;
     color: inherit;
@@ -32,7 +29,7 @@ const styles = createStaticStyles(({ css }) => ({
       outline-offset: 3px;
     }
   `,
-  defaultCard: css`
+    defaultCard: css`
     overflow: hidden;
     border: 1px solid var(--home-line, var(--v10-hair, var(--ant-color-border-secondary)));
     border-radius: var(--ant-border-radius-sm);
@@ -183,7 +180,7 @@ const styles = createStaticStyles(({ css }) => ({
       }
     }
   `,
-  homeCard: css`
+    homeCard: css`
     .home-case__frame {
       position: relative;
       overflow: hidden;
@@ -317,274 +314,278 @@ const styles = createStaticStyles(({ css }) => ({
 }))
 
 export interface CasePlazaCardProps<T extends CasePlazaCardItem> {
-  item: T
-  onOpen?: (item: T) => void
-  onMeasure?: (item: T, width: number, height: number) => void
-  appearance?: 'default' | 'home-v4'
+    item: T
+    onOpen?: (item: T) => void
+    onMeasure?: (item: T, width: number, height: number) => void
+    appearance?: 'default' | 'home-v4'
 }
 
 export default function CasePlazaCard<T extends CasePlazaCardItem>({
-  item,
-  onOpen,
-  onMeasure,
-  appearance = 'default'
-}: CasePlazaCardProps<T>) {
-  const translate = useTranslation()
-  const cardRef = useRef<HTMLAnchorElement | null>(null)
-  const videoRef = useRef<HTMLVideoElement | null>(null)
-  const releaseLoadSlotRef = useRef<(() => void) | null>(null)
-  const [isInView, setIsInView] = useState(false)
-  const [loadGranted, setLoadGranted] = useState(false)
-  const [readyPreview, setReadyPreview] = useState('')
-  const { isActive, acquire, release } = useCasePlazaPreviewLock(casePlazaCardKey(item))
-  const resolvedRatio = resolveCasePlazaAspectRatio(item)
-  const canPreview = Boolean(item.previewVideoUrl)
-  const shouldMountVideo = canPreview && isActive && loadGranted
-  const coverUrl = item.coverImage
-  const title =
-    item.title ||
-    translate(
-      item.sourceKind === 'discovery'
-        ? 'common.case.fallback.discovery'
-        : 'common.case.fallback.project',
-      { p0: item.id }
-    )
-  const categoryLabel = translate(`common.case.category.${item.category}`)
-  const authorName =
-    item.authorName ||
-    translate(
-      item.sourceKind === 'canvas'
-        ? 'common.case.author.canvas_creator'
-        : item.sourceKind === 'discovery'
-          ? String(item.sourceType).toUpperCase() === 'ADMIN'
-            ? 'common.case.author.platform_pick'
-            : 'common.case.author.user'
-          : 'common.case.author.author'
-    )
+                                                                       item,
+                                                                       onOpen,
+                                                                       onMeasure,
+                                                                       appearance = 'default'
+                                                                   }: CasePlazaCardProps<T>) {
+    const translate = useTranslation()
+    const cardRef = useRef<HTMLAnchorElement | null>(null)
+    const videoRef = useRef<HTMLVideoElement | null>(null)
+    const releaseLoadSlotRef = useRef<(() => void) | null>(null)
+    const [isInView, setIsInView] = useState(false)
+    const [loadGranted, setLoadGranted] = useState(false)
+    const [readyPreview, setReadyPreview] = useState('')
+    const {isActive, acquire, release} = useCasePlazaPreviewLock(casePlazaCardKey(item))
+    const resolvedRatio = resolveCasePlazaAspectRatio(item)
+    const canPreview = Boolean(item.previewVideoUrl)
+    const shouldMountVideo = canPreview && isActive && loadGranted
+    const coverUrl = item.coverImage
+    const title =
+        item.title ||
+        translate(
+            item.sourceKind === 'discovery'
+                ? 'common.case.fallback.discovery'
+                : 'common.case.fallback.project',
+            {p0: item.id}
+        )
+    const categoryLabel = translate(`common.case.category.${item.category}`)
+    const authorName =
+        item.authorName ||
+        translate(
+            item.sourceKind === 'canvas'
+                ? 'common.case.author.canvas_creator'
+                : item.sourceKind === 'discovery'
+                    ? String(item.sourceType).toUpperCase() === 'ADMIN'
+                        ? 'common.case.author.platform_pick'
+                        : 'common.case.author.user'
+                    : 'common.case.author.author'
+        )
 
-  function releaseLoadSlot() {
-    releaseLoadSlotRef.current?.()
-    releaseLoadSlotRef.current = null
-  }
-
-  function pauseVideo() {
-    const video = videoRef.current
-    if (!video) return
-    video.pause()
-    video.removeAttribute('src')
-    video.load()
-  }
-
-  useEffect(() => {
-    const card = cardRef.current
-    if (!card) return
-    if (typeof IntersectionObserver === 'undefined') {
-      const frame = requestAnimationFrame(() => setIsInView(true))
-      return () => cancelAnimationFrame(frame)
+    function releaseLoadSlot() {
+        releaseLoadSlotRef.current?.()
+        releaseLoadSlotRef.current = null
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const inView = Boolean(entry?.isIntersecting)
-        setIsInView(inView)
-        if (!inView) release()
-      },
-      { rootMargin: '500px 0px', threshold: 0.01 }
-    )
-    observer.observe(card)
-    return () => observer.disconnect()
-  }, [release])
-
-  useEffect(() => {
-    if (!isActive || !canPreview) {
-      pauseVideo()
-      releaseLoadSlot()
-      return
+    function pauseVideo() {
+        const video = videoRef.current
+        if (!video) return
+        video.pause()
+        video.removeAttribute('src')
+        video.load()
     }
 
-    let cancelled = false
-    void acquireMediaLoadSlot(1).then((releaseSlot) => {
-      if (cancelled) {
-        releaseSlot()
-        return
-      }
-      releaseLoadSlotRef.current = releaseSlot
-      setLoadGranted(true)
-    })
+    useEffect(() => {
+        const card = cardRef.current
+        if (!card) return
+        if (typeof IntersectionObserver === 'undefined') {
+            const frame = requestAnimationFrame(() => setIsInView(true))
+            return () => cancelAnimationFrame(frame)
+        }
 
-    return () => {
-      cancelled = true
-      pauseVideo()
-      releaseLoadSlot()
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                const inView = Boolean(entry?.isIntersecting)
+                setIsInView(inView)
+                if (!inView) release()
+            },
+            {rootMargin: '500px 0px', threshold: 0.01}
+        )
+        observer.observe(card)
+        return () => observer.disconnect()
+    }, [release])
+
+    useEffect(() => {
+        if (!isActive || !canPreview) {
+            pauseVideo()
+            releaseLoadSlot()
+            return
+        }
+
+        let cancelled = false
+        void acquireMediaLoadSlot(1).then((releaseSlot) => {
+            if (cancelled) {
+                releaseSlot()
+                return
+            }
+            releaseLoadSlotRef.current = releaseSlot
+            setLoadGranted(true)
+        })
+
+        return () => {
+            cancelled = true
+            pauseVideo()
+            releaseLoadSlot()
+        }
+    }, [canPreview, isActive])
+
+    useEffect(() => {
+        if (!shouldMountVideo) return
+        const video = videoRef.current
+        if (!video) return
+        void video.play().catch(() => {
+        })
+    }, [shouldMountVideo])
+
+    function handlePointerEnter(event: ReactPointerEvent<HTMLElement>) {
+        if (event.pointerType !== 'mouse' || !isInView || !canPreview) return
+        setLoadGranted(false)
+        setReadyPreview('')
+        acquire()
     }
-  }, [canPreview, isActive])
 
-  useEffect(() => {
-    if (!shouldMountVideo) return
-    const video = videoRef.current
-    if (!video) return
-    void video.play().catch(() => {})
-  }, [shouldMountVideo])
-
-  function handlePointerEnter(event: ReactPointerEvent<HTMLElement>) {
-    if (event.pointerType !== 'mouse' || !isInView || !canPreview) return
-    setLoadGranted(false)
-    setReadyPreview('')
-    acquire()
-  }
-
-  function handlePointerLeave() {
-    release()
-  }
-
-  function handleVideoReady() {
-    setReadyPreview(item.previewVideoUrl)
-    releaseLoadSlot()
-    void videoRef.current?.play().catch(() => {})
-  }
-
-  function handleVideoError() {
-    releaseLoadSlot()
-    setLoadGranted(false)
-    release()
-  }
-
-  function measureCover(width: number, height: number) {
-    if (item.sourceKind === 'canvas' && resolvedRatio.source === 'fallback') {
-      onMeasure?.(item, width, height)
+    function handlePointerLeave() {
+        release()
     }
-  }
 
-  const href = resolveCasePlazaDetailPath(item)
-  const openCard = (event: ReactMouseEvent<HTMLAnchorElement>) => {
-    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    release()
-    onOpen?.(item)
-  }
+    function handleVideoReady() {
+        setReadyPreview(item.previewVideoUrl)
+        releaseLoadSlot()
+        void videoRef.current?.play().catch(() => {
+        })
+    }
 
-  if (appearance === 'home-v4') {
-    const hot = item.isHot === true
-    return (
-      <Link
-        ref={cardRef}
-        href={href}
-        className={cx('home-case', styles.card, styles.homeCard)}
-        aria-label={translate('components.home.case.plaza.card.7e2073bc', { p0: title })}
-        data-gallery-work-id={item.id}
-        onClick={openCard}
-        onPointerEnter={handlePointerEnter}
-        onPointerLeave={handlePointerLeave}
-        onPointerCancel={handlePointerLeave}
-      >
-        <div className="home-case__frame" style={{ aspectRatio: resolvedRatio.ratio }}>
-          <CaseMediaImage
-            src={coverUrl}
-            alt=""
-            className="home-case__media"
-            onReady={measureCover}
-          />
-          {shouldMountVideo ? (
-            <video
-              ref={videoRef}
-              src={item.previewVideoUrl}
-              poster={coverUrl}
-              className="home-case__media home-case__video"
-              data-ready={readyPreview === item.previewVideoUrl}
-              muted
-              playsInline
-              loop
-              preload="metadata"
-              aria-hidden="true"
-              onLoadedData={handleVideoReady}
-              onCanPlay={handleVideoReady}
-              onError={handleVideoError}
-            />
-          ) : null}
-          {shouldMountVideo && readyPreview !== item.previewVideoUrl
-            ? <CaseMediaLoading compact label={translate('components.home.case.plaza.card.f8562262')} />
-            : null}
-          {categoryLabel
-            ? <span className={`home-case__tag${hot ? ' is-hot' : ''}`}>{categoryLabel}</span>
-            : null}
-          <CardNavigationStatus />
-        </div>
-        <div className="home-case__meta">
+    function handleVideoError() {
+        releaseLoadSlot()
+        setLoadGranted(false)
+        release()
+    }
+
+    function measureCover(width: number, height: number) {
+        if (item.sourceKind === 'canvas' && resolvedRatio.source === 'fallback') {
+            onMeasure?.(item, width, height)
+        }
+    }
+
+    const href = resolveCasePlazaDetailPath(item)
+    const openCard = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+        release()
+        onOpen?.(item)
+    }
+
+    if (appearance === 'home-v4') {
+        const hot = item.isHot === true
+        return (
+            <Link
+                ref={cardRef}
+                href={href}
+                className={cx('home-case', styles.card, styles.homeCard)}
+                aria-label={translate('components.home.case.plaza.card.7e2073bc', {p0: title})}
+                data-gallery-work-id={item.id}
+                onClick={openCard}
+                onPointerEnter={handlePointerEnter}
+                onPointerLeave={handlePointerLeave}
+                onPointerCancel={handlePointerLeave}
+            >
+                <div className="home-case__frame" style={{aspectRatio: resolvedRatio.ratio}}>
+                    <CaseMediaImage
+                        src={coverUrl}
+                        alt=""
+                        className="home-case__media"
+                        onReady={measureCover}
+                    />
+                    {shouldMountVideo ? (
+                        <video
+                            ref={videoRef}
+                            src={item.previewVideoUrl}
+                            poster={coverUrl}
+                            className="home-case__media home-case__video"
+                            data-ready={readyPreview === item.previewVideoUrl}
+                            muted
+                            playsInline
+                            loop
+                            preload="metadata"
+                            aria-hidden="true"
+                            onLoadedData={handleVideoReady}
+                            onCanPlay={handleVideoReady}
+                            onError={handleVideoError}
+                        />
+                    ) : null}
+                    {shouldMountVideo && readyPreview !== item.previewVideoUrl
+                        ? <CaseMediaLoading compact label={translate('components.home.case.plaza.card.f8562262')}/>
+                        : null}
+                    {categoryLabel
+                        ? <span className={`home-case__tag${hot ? ' is-hot' : ''}`}>{categoryLabel}</span>
+                        : null}
+                    <CardNavigationStatus/>
+                </div>
+                <div className="home-case__meta">
           <span className="home-case__avatar">
-            <img src={item.authorAvatar || groupAvatarUrl} alt="" width={20} height={20} />
+            <img src={item.authorAvatar || groupAvatarUrl} alt="" width={20} height={20}/>
           </span>
-          <b title={title}>{title}</b>
-          {item.viewCount > 0 ? <span className="home-case__stat">{item.viewCount}</span> : null}
-        </div>
-      </Link>
-    )
-  }
+                    <b title={title}>{title}</b>
+                    {item.viewCount > 0 ? <span className="home-case__stat">{item.viewCount}</span> : null}
+                </div>
+            </Link>
+        )
+    }
 
-  return (
-    <Link
-      ref={cardRef}
-      href={href}
-      data-gallery-work-id={item.id}
-      className={cx('case-plaza-card', styles.card, styles.defaultCard)}
-      aria-label={translate('components.home.case.plaza.card.7e2073bc', { p0: title })}
-      data-ratio-label={resolvedRatio.label}
-      data-ratio-source={resolvedRatio.source}
-      onClick={openCard}
-      onPointerEnter={handlePointerEnter}
-      onPointerLeave={handlePointerLeave}
-      onPointerCancel={handlePointerLeave}
-    >
-      <div className="case-plaza-card__media" style={{ aspectRatio: resolvedRatio.ratio }}>
-        <CaseMediaImage
-          src={coverUrl}
-          alt={title}
-          className="case-plaza-card__image"
-          onReady={measureCover}
-        />
-        {shouldMountVideo ? (
-          <video
-            ref={videoRef}
-            src={item.previewVideoUrl}
-            poster={coverUrl}
-            className="case-plaza-card__video"
-            style={{ opacity: readyPreview === item.previewVideoUrl ? 1 : 0 }}
-            muted
-            playsInline
-            loop
-            preload="metadata"
-            aria-hidden="true"
-            onLoadedData={handleVideoReady}
-            onCanPlay={handleVideoReady}
-            onError={handleVideoError}
-          />
-        ) : null}
-        <div className="case-plaza-card__overlay">
-          <h3 title={title}>{title}</h3>
-          <div className="case-plaza-card__meta">
+    return (
+        <Link
+            ref={cardRef}
+            href={href}
+            data-gallery-work-id={item.id}
+            className={cx('case-plaza-card', styles.card, styles.defaultCard)}
+            aria-label={translate('components.home.case.plaza.card.7e2073bc', {p0: title})}
+            data-ratio-label={resolvedRatio.label}
+            data-ratio-source={resolvedRatio.source}
+            onClick={openCard}
+            onPointerEnter={handlePointerEnter}
+            onPointerLeave={handlePointerLeave}
+            onPointerCancel={handlePointerLeave}
+        >
+            <div className="case-plaza-card__media" style={{aspectRatio: resolvedRatio.ratio}}>
+                <CaseMediaImage
+                    src={coverUrl}
+                    alt={title}
+                    className="case-plaza-card__image"
+                    onReady={measureCover}
+                />
+                {shouldMountVideo ? (
+                    <video
+                        ref={videoRef}
+                        src={item.previewVideoUrl}
+                        poster={coverUrl}
+                        className="case-plaza-card__video"
+                        style={{opacity: readyPreview === item.previewVideoUrl ? 1 : 0}}
+                        muted
+                        playsInline
+                        loop
+                        preload="metadata"
+                        aria-hidden="true"
+                        onLoadedData={handleVideoReady}
+                        onCanPlay={handleVideoReady}
+                        onError={handleVideoError}
+                    />
+                ) : null}
+                <div className="case-plaza-card__overlay">
+                    <h3 title={title}>{title}</h3>
+                    <div className="case-plaza-card__meta">
             <span className="case-plaza-card__author">
               <span className="case-plaza-card__avatar" aria-hidden="true">
                 <img
-                  src={item.authorAvatar || groupAvatarUrl}
-                  alt=""
-                  width={16}
-                  height={16}
-                  className="case-plaza-card__avatar-img"
+                    src={item.authorAvatar || groupAvatarUrl}
+                    alt=""
+                    width={16}
+                    height={16}
+                    className="case-plaza-card__avatar-img"
                 />
               </span>
               <span>{authorName}</span>
             </span>
-            <span className="case-plaza-card__stats">
-              {item.viewCount > 0 ? <span>{translate('components.home.case.plaza.card.bfd31850', { p0: (item.viewCount) ?? '' })}</span> : null}
-              <span>{categoryLabel}</span>
+                        <span className="case-plaza-card__stats">
+              {item.viewCount > 0 ?
+                  <span>{translate('components.home.case.plaza.card.bfd31850', {p0: (item.viewCount) ?? ''})}</span> : null}
+                            <span>{categoryLabel}</span>
             </span>
-          </div>
-        </div>
-      </div>
-    </Link>
-  )
+                    </div>
+                </div>
+            </div>
+        </Link>
+    )
 }
 
 function CardNavigationStatus() {
-  const translate = useTranslation()
-  const { pending } = useLinkStatus()
-  return pending ? <span className="home-case__opening" role="status">{translate('components.home.case.plaza.card.f5e79bc5')}</span> : null
+    const translate = useTranslation()
+    const {pending} = useLinkStatus()
+    return pending ? <span className="home-case__opening"
+                           role="status">{translate('components.home.case.plaza.card.f5e79bc5')}</span> : null
 }

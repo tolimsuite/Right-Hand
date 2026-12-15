@@ -1,25 +1,25 @@
-import { translate as translateGlobal } from '@/locales'
-import type { ModalImageGenSessionTab } from '@/utils/storyboard-image-modal-gen-session'
-import { STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY } from './types'
+import {translate as translateGlobal} from '@/locales'
+import type {ModalImageGenSessionTab} from '@/utils/storyboard-image-modal-gen-session'
+import {STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY} from './types'
 
 export function isModalOverlaySessionTab(tab?: ModalImageGenSessionTab): boolean {
-  return tab === 'upscale' || tab === 'multiangle' || tab === 'ninegrid'
+    return tab === 'upscale' || tab === 'multiangle' || tab === 'ninegrid'
 }
 
 export function removeLocalGeneratingPlaceholders(images: any[]): any[] {
-  return images.filter((img) => !img?._localGeneratingPlaceholder)
+    return images.filter((img) => !img?._localGeneratingPlaceholder)
 }
 
 export function appendLocalGeneratingPlaceholder(next: any[], sid: number): any[] {
-  return [
-    ...next,
-    {
-      id: `local-generating-${sid}-${Date.now()}`,
-      url: '',
-      thumbnail: '',
-      title: translateGlobal(STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY),
-      _generating: true,
-      _localGeneratingPlaceholder: true
-    }
-  ]
+    return [
+        ...next,
+        {
+            id: `local-generating-${sid}-${Date.now()}`,
+            url: '',
+            thumbnail: '',
+            title: translateGlobal(STORYBOARD_GENERATED_IMAGE_DEFAULT_TITLE_KEY),
+            _generating: true,
+            _localGeneratingPlaceholder: true
+        }
+    ]
 }

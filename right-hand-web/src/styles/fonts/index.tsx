@@ -1,5 +1,5 @@
-import { createGlobalStyle } from '@/styles/antd-style'
-import { registerGlobalStyle } from '@/styles/global-style-registry'
+import {createGlobalStyle} from '@/styles/antd-style'
+import {registerGlobalStyle} from '@/styles/global-style-registry'
 import './typography-styles'
 
 const jetbrainsMonoUrl = new URL('./jetbrains-mono-regular.ttf', import.meta.url).href
