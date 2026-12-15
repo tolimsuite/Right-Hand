@@ -1,9 +1,21 @@
 'use client'
 
-import { App } from 'antd'
+import { App, ConfigProvider } from 'antd'
 import type { ReactNode } from 'react'
+import { getAntdLocale, useClientLocaleSync, useLocale } from '@/locales'
 import { rightHandBrand, StyleProvider, ThemeProvider } from './antd-style'
 import { GlobalStyleHost } from './global-style-registry'
+
+function AppLocaleProvider({ children }: { children: ReactNode }) {
+  useClientLocaleSync()
+  const locale = useLocale()
+
+  return (
+    <ConfigProvider locale={getAntdLocale(locale)}>
+      <App>{children}</App>
+    </ConfigProvider>
+  )
+}
 
 export function AppThemeProvider({ children }: { children: ReactNode }) {
   return (
@@ -19,7 +31,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
         }}
       >
         <GlobalStyleHost />
-        <App>{children}</App>
+        <AppLocaleProvider>{children}</AppLocaleProvider>
       </ThemeProvider>
     </StyleProvider>
   )

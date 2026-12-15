@@ -105,6 +105,11 @@ directory.
   implemented. `src/app.tsx` provides the Umi runtime/theme container. Module entries must not
   re-export page implementations from `src/components`; only shared components, themes, hooks, and
   UI primitives may be imported from `src/components`.
+- Localization follows BrainID's locale-file layout: Simplified Chinese and US English copy live
+  directly in default-exported TypeScript dictionaries at `src/locales/zh-CN/zh-CN.ts` and
+  `src/locales/en-US/en-US.ts`. The locale runtime under `src/locales/` provides interpolation,
+  persistence (`right_hand:locale`), Ant Design locale selection, and React hooks; component copy
+  must use translation keys instead of hardcoded strings.
 - Canvas components live under `src/components/canvas`, Studio shell and composer components under
   `src/components/studio`, flow orchestration and composers under `src/components/studio/flow`,
   and Agent components under `src/components/assistant`,
