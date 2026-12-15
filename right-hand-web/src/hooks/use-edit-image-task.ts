@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 fetchUserTaskDetailOnce,
 normalizeTaskStatus,
@@ -58,10 +59,10 @@ export function formatCreationImageProgressText(p: EditImageTaskProgress): strin
         ? p.successCount
         : undefined
   if (total != null && processed != null && total > 0) {
-    const countText = `已处理 ${processed}/${total} 张…`
+    const countText = translateGlobal('components.supporting.hooks.use.edit.image.task.d8ee049b', { p0: (processed) ?? '', p1: (total) ?? '' })
     return live && /预计|耗时/u.test(live) ? `${countText} ${live}` : countText
   }
-  return live || '生图中…'
+  return live || translateGlobal('components.supporting.hooks.use.edit.image.task.39e1a910')
 }
 
 function mapStreamProgress(raw: Record<string, unknown>): EditImageTaskProgress {
@@ -110,7 +111,7 @@ export async function runEditImageTask(payload: {
   const refList = (referenceImages ?? []).map((u) => String(u || '').trim()).filter(Boolean)
 
   if (mode === 'edit' && refList.length === 0) {
-    return { ok: false, errorMessage: '参考图不能空' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.edit.image.task.4936ba21') }
   }
 
   let taskId: number
@@ -128,11 +129,11 @@ export async function runEditImageTask(payload: {
     const submitted = await userAssetExtractFormGenerateCreationImage(reqBody)
     taskId = Number(submitted.taskId)
     if (!Number.isFinite(taskId) || taskId <= 0) {
-      return { ok: false, errorMessage: '未返回有效任务ID' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.edit.image.task.74aebc4d') }
     }
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    const msg = String(err?.msg || err?.message || '生图任务提交失败')
+    const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.edit.image.task.0c8567ce'))
     openRechargeModalFromInsufficientBalance(msg)
     return { ok: false, errorMessage: msg }
   }
@@ -171,15 +172,15 @@ function resultFromTaskDetail(
   if (st === 'SUCCEEDED' || st === 'PARTIAL_FAILED') {
     const hit = buildEditImageSuccess(parseResultData(d.resultData))
     if (hit) return hit
-    return { ok: false, errorMessage: '任务成功但未解析到图片' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.edit.image.task.cc8e5e60') }
   }
   if (st === 'CANCELLED') {
     const hit = buildEditImageSuccess(parseResultData(d.resultData))
     if (hit) return hit
-    return { ok: false, errorMessage: '任务已取消' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.edit.image.task.44e60ec3') }
   }
   if (st === 'FAILED') {
-    return { ok: false, errorMessage: String(d.errorMessage || '生图失败') }
+    return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.edit.image.task.55d79574')) }
   }
   return null
 }
@@ -191,7 +192,7 @@ export async function followEditImageTask(payload: {
   const taskId = Number(payload.taskId)
   const { onProgress } = payload
   if (!Number.isFinite(taskId) || taskId <= 0) {
-    return { ok: false, errorMessage: '任务ID无效' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.edit.image.task.1865e4e0') }
   }
 
   try {
@@ -208,7 +209,7 @@ export async function followEditImageTask(payload: {
     if (terminal.kind === 'timeout') {
       const recovered = resultFromTaskDetail(await fetchUserTaskDetailOnce(taskId))
       if (recovered) return recovered
-      return { ok: false, errorMessage: '生图任务超时，请在任务中心查看进度' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.edit.image.task.472c5a95') }
     }
 
     const r = terminal.event
@@ -225,7 +226,7 @@ export async function followEditImageTask(payload: {
     if (recovered) return recovered
 
     if (r.type === 'error') {
-      const msg = r.errorMessage || '生图失败'
+      const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.edit.image.task.55d79574')
       if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
         return { ok: false, errorMessage: msg, deferred: true }
       }
@@ -234,12 +235,12 @@ export async function followEditImageTask(payload: {
     }
 
     if (r.type === 'cancelled') {
-      return { ok: false, errorMessage: r.message || '任务已取消' }
+      return { ok: false, errorMessage: r.message || translateGlobal('components.supporting.hooks.use.edit.image.task.44e60ec3') }
     }
 
-    return { ok: false, errorMessage: '生图任务未完成' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.edit.image.task.054c5146') }
   } catch (e: unknown) {
-    const msg = String((e as Error)?.message || '生图任务异常')
+    const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.edit.image.task.b8d7370e'))
     if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
       return { ok: false, errorMessage: msg, deferred: true }
     }

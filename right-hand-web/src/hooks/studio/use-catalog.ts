@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { AgentInfoVO, UserModelListItem } from '@/types/business-api'
 import type { MediaKind } from '@/types'
@@ -67,7 +68,7 @@ function requestModelDirectory(mediaKind: MediaKind, generateMode?: string, canv
       return items
     }, () => {
       if (key === modelCatalogKey(mediaKind, generateMode, canvas)) {
-        publishModelDirectory(key, { data: previous?.data ?? [], loading: false, error: '模型目录读取失败' })
+        publishModelDirectory(key, { data: previous?.data ?? [], loading: false, error: translateGlobal('components.supporting.hooks.studio.use.catalog.2bbea0c8') })
       }
       return []
     })
@@ -139,6 +140,7 @@ function useCatalog<T>(
   enabled = true,
   key?: string
 ): CatalogState<T> {
+  const translate = useTranslation()
   const [state, setState] = useState<CatalogState<T> & { key?: string }>({
     key, data: initial,
     loading: enabled,
@@ -153,7 +155,7 @@ function useCatalog<T>(
     }).then((data) => {
       if (active) setState({ key, data, loading: false, error: '' })
     }).catch(() => {
-      if (active) setState({ key, data: [], loading: false, error: '数据加载失败' })
+      if (active) setState({ key, data: [], loading: false, error: translate('components.supporting.hooks.studio.use.catalog.47366896') })
     })
     return () => { active = false }
   }, [enabled, loader, key])
@@ -217,6 +219,7 @@ export function useCanvasModelsByFunc(
   projectId: string,
   enabled = true
 ): CatalogState<UserModelListItem> {
+  const translate = useTranslation()
   const { connected } = useCanvasGatewayIdentity()
   const normalizedFuncCode = String(funcCode || '').trim()
   const normalizedProjectId = String(projectId || '').trim()
@@ -240,7 +243,7 @@ export function useCanvasModelsByFunc(
     }).then((data) => {
       if (active) setState({ key: stateKey, data, loading: false, error: '' })
     }).catch(() => {
-      if (active) setState({ key: stateKey, data: [], loading: false, error: '数据加载失败' })
+      if (active) setState({ key: stateKey, data: [], loading: false, error: translate('components.supporting.hooks.studio.use.catalog.47366896') })
     })
     return () => { active = false }
   }, [key, normalizedFuncCode, normalizedProjectId, requestEnabled, stateKey])

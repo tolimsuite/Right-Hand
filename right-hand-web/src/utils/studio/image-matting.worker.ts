@@ -51,7 +51,7 @@ self.onmessage = async (event: MessageEvent<Request>) => {
     })
     self.postMessage({ id, blob: result } satisfies Response)
   } catch (error: unknown) {
-    self.postMessage({ id, error: String((error as Error)?.message || error || '\u62a0\u56fe\u5931\u8d25') } satisfies Response)
+    self.postMessage({ id, error: String((error as Error)?.message || error || '') } satisfies Response)
   }
 }
 

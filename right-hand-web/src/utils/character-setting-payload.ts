@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserAssetRpsUpdateMainRequest } from '../types/business-api'
 import {
 extractPropPayloadFromSettingHtml,
@@ -75,66 +76,66 @@ export function getCharacterSettingValidationError(
   assetDisplayName: string
 ): string | null {
   const name = parseCharacterDisplayName(assetDisplayName)
-  if (!name) return '请填写名称'
+  if (!name) return translateGlobal('components.supporting.utils.character.setting.payload.9b221f0f')
 
   const p = extractCharacterPayloadFromSettingHtml(html)
 
-  if (!isValidSentinel(p.gender)) return '请填写性别'
-  if (!isValidSentinel(p.ageRange)) return '请填写年龄'
-  if (!isFilledStr(p.introduction)) return '请填写介绍'
-  if (!isValidSentinel(p.archetype)) return '请填写原型'
-  if (!isValidSentinel(p.eraPeriod)) return '请填写时代'
-  if (!isValidSentinel(p.occupation)) return '请填写职业'
-  if (!isValidSentinel(p.roleLevel)) return '请填写层级'
-  if (p.costumeTier == null || !Number.isFinite(Number(p.costumeTier))) return '请填写服装'
-  if (!isValidSentinel(p.socialClass)) return '请填写阶层'
+  if (!isValidSentinel(p.gender)) return translateGlobal('components.supporting.utils.character.setting.payload.08eb429d')
+  if (!isValidSentinel(p.ageRange)) return translateGlobal('components.supporting.utils.character.setting.payload.00774e19')
+  if (!isFilledStr(p.introduction)) return translateGlobal('components.supporting.utils.character.setting.payload.2e552aff')
+  if (!isValidSentinel(p.archetype)) return translateGlobal('components.supporting.utils.character.setting.payload.451a7aa0')
+  if (!isValidSentinel(p.eraPeriod)) return translateGlobal('components.supporting.utils.character.setting.payload.916df270')
+  if (!isValidSentinel(p.occupation)) return translateGlobal('components.supporting.utils.character.setting.payload.28ccf15f')
+  if (!isValidSentinel(p.roleLevel)) return translateGlobal('components.supporting.utils.character.setting.payload.03e4585d')
+  if (p.costumeTier == null || !Number.isFinite(Number(p.costumeTier))) return translateGlobal('components.supporting.utils.character.setting.payload.cebf1875')
+  if (!isValidSentinel(p.socialClass)) return translateGlobal('components.supporting.utils.character.setting.payload.ca22743f')
 
   const vk = p.visualKeywords
-  if (!Array.isArray(vk) || vk.length === 0) return '请填写关键词'
+  if (!Array.isArray(vk) || vk.length === 0) return translateGlobal('components.supporting.utils.character.setting.payload.48d016e3')
 
   const pt = p.personalityTags
-  if (!Array.isArray(pt) || pt.length === 0) return '请填写性格'
+  if (!Array.isArray(pt) || pt.length === 0) return translateGlobal('components.supporting.utils.character.setting.payload.cf77c36f')
 
   const sc = p.suggestedColors
-  if (!Array.isArray(sc) || sc.length === 0) return '请填写配色'
+  if (!Array.isArray(sc) || sc.length === 0) return translateGlobal('components.supporting.utils.character.setting.payload.41229ac7')
 
-  if (!isFilledStr(p.primaryIdentifier)) return '请填写特征'
+  if (!isFilledStr(p.primaryIdentifier)) return translateGlobal('components.supporting.utils.character.setting.payload.3e5fd940')
 
   return null
 }
 
 export function getSceneSettingValidationError(html: string, assetDisplayName: string): string | null {
   const name = parseSceneDisplayName(assetDisplayName)
-  if (!name) return '请填写名称'
+  if (!name) return translateGlobal('components.supporting.utils.character.setting.payload.9b221f0f')
 
   const p = extractScenePayloadFromSettingHtml(html)
-  if (!isFilledStr(p.summary)) return '请填写概要'
-  if (!isFilledStr(p.introduction)) return '请填写描述'
+  if (!isFilledStr(p.summary)) return translateGlobal('components.supporting.utils.character.setting.payload.dc3c124b')
+  if (!isFilledStr(p.introduction)) return translateGlobal('components.supporting.utils.character.setting.payload.2b03a6ae')
 
   const slotsRaw = p.availableSlots
-  if (!isFilledStr(slotsRaw)) return '请填写槽位'
+  if (!isFilledStr(slotsRaw)) return translateGlobal('components.supporting.utils.character.setting.payload.a4f862a4')
   try {
     const arr = JSON.parse(String(slotsRaw)) as unknown
-    if (!Array.isArray(arr)) return '槽位格式错'
+    if (!Array.isArray(arr)) return translateGlobal('components.supporting.utils.character.setting.payload.345ac6e6')
     const nonEmpty = arr.filter((x) => typeof x === 'string' && String(x).trim().length > 0)
-    if (nonEmpty.length === 0) return '请填写槽位'
+    if (nonEmpty.length === 0) return translateGlobal('components.supporting.utils.character.setting.payload.a4f862a4')
   } catch {
-    return '槽位格式错'
+    return translateGlobal('components.supporting.utils.character.setting.payload.345ac6e6')
   }
 
-  if (p.hasCrowd !== 0 && p.hasCrowd !== 1) return '请填写人群'
-  if (p.crowdDescription === undefined) return '请填写人群'
+  if (p.hasCrowd !== 0 && p.hasCrowd !== 1) return translateGlobal('components.supporting.utils.character.setting.payload.7e751fe7')
+  if (p.crowdDescription === undefined) return translateGlobal('components.supporting.utils.character.setting.payload.7e751fe7')
 
   return null
 }
 
 export function getPropSettingValidationError(html: string, assetDisplayName: string): string | null {
   const name = parsePropDisplayName(assetDisplayName)
-  if (!name) return '请填写名称'
+  if (!name) return translateGlobal('components.supporting.utils.character.setting.payload.9b221f0f')
 
   const p = extractPropPayloadFromSettingHtml(html)
-  if (!isFilledStr(p.summary)) return '请填写概要'
-  if (!isFilledStr(p.introduction)) return '请填写描述'
+  if (!isFilledStr(p.summary)) return translateGlobal('components.supporting.utils.character.setting.payload.dc3c124b')
+  if (!isFilledStr(p.introduction)) return translateGlobal('components.supporting.utils.character.setting.payload.2b03a6ae')
 
   return null
 }

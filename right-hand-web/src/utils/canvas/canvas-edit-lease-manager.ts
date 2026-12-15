@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { canvasLockAcquire, canvasLockRelease, canvasLockRenew } from '@/utils/business/canvas'
 import type { CanvasLockItem } from '@/types/canvas-api'
 
@@ -28,7 +29,7 @@ export function createCanvasEditLeaseManager(api = { acquire: canvasLockAcquire,
             const grants = response.locks.map((lock) => ({ objectId: String(lock.objectId), lockToken: String(lock.lockToken || '') }))
             if (uncertain.some((id) => !grants.some((lock) => lock.objectId === id && lock.lockToken))) {
               await api.release(workspaceId, sessionId, grants).catch(() => undefined)
-              throw new Error('未取得完整节点编辑租约')
+              throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.8ddde9dc'))
             }
             for (const lock of grants) {
               const entry = held.get(key(lock.objectId))
@@ -43,7 +44,7 @@ export function createCanvasEditLeaseManager(api = { acquire: canvasLockAcquire,
           const locks = response.locks.map((lock) => ({ objectId: String(lock.objectId), lockToken: String(lock.lockToken || '') }))
           if (missing.some((id) => !locks.some((lock) => lock.objectId === id && lock.lockToken))) {
             await api.release(workspaceId, sessionId, locks).catch(() => undefined)
-            throw new Error('未取得完整节点编辑租约')
+            throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.8ddde9dc'))
           }
           for (const lock of locks) held.set(key(lock.objectId), { lock, count: 0, releaseUncertain: false })
         }
@@ -52,9 +53,9 @@ export function createCanvasEditLeaseManager(api = { acquire: canvasLockAcquire,
         return {
           locks,
           renew: async () => {
-            if (released) throw new Error('节点编辑租约已释放')
+            if (released) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.994834ed'))
             const response = await api.renew(workspaceId, sessionId, locks)
-            if (locks.some((lock) => !response.locks.some((renewed) => String(renewed.objectId) === lock.objectId && renewed.lockToken === lock.lockToken))) throw new Error('节点编辑租约已失效')
+            if (locks.some((lock) => !response.locks.some((renewed) => String(renewed.objectId) === lock.objectId && renewed.lockToken === lock.lockToken))) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.edit.lease.manager.28d62cb2'))
           },
           release: () => serial(async () => {
             if (released) return

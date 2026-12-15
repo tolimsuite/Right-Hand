@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { ApiEnvelope } from '@/types/business-api'
 import type { AssistantContextRef, AssistantCapabilities, AssistantMode, AssistantModule } from '@/types/assistant-api'
 import type { AssistantProposal } from '@/types/assistant'
@@ -230,7 +231,7 @@ function storedReferences(value: unknown): StoredMessageReference[] {
     return [{
       ordinal: index,
       kind: 'FREE_CANVAS',
-      label: typeof ref.reason === 'string' && ref.reason.trim() ? ref.reason : '画布素材',
+      label: typeof ref.reason === 'string' && ref.reason.trim() ? ref.reason : translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.4d14d58f'),
       status: 'AVAILABLE' as const,
       workspaceId: typeof ref.workspaceId === 'string' ? ref.workspaceId : LOCAL_CANVAS_WORKSPACE_ID,
       objectId: ref.objectId
@@ -252,7 +253,7 @@ async function sendMessage(body: Record<string, unknown>): Promise<ApiEnvelope<u
   const database = readDatabase()
   const sessionId = typeof body.sessionId === 'string' ? body.sessionId : ''
   const session = database.sessions.find((item) => item.sessionId === sessionId)
-  if (!session) return failure(404, '本地会话不存在')
+  if (!session) return failure(404, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.b87ba19d'))
 
   const commandId = typeof body.clientRequestId === 'string'
     ? body.clientRequestId
@@ -262,7 +263,7 @@ async function sendMessage(body: Record<string, unknown>): Promise<ApiEnvelope<u
   }
 
   const content = messageText(body.parts)
-  if (!content) return failure(400, '消息内容为空')
+  if (!content) return failure(400, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.df44ce41'))
 
   const createdAt = now()
   const userMessage: StoredMessage = {
@@ -340,7 +341,7 @@ async function route(path: string, body: unknown): Promise<ApiEnvelope<unknown>>
       sessionId: randomId('local-session'),
       moduleCode,
       ...(mode ? { mode } : {}),
-      title: typeof request.title === 'string' && request.title.trim() ? request.title.trim() : '新对话',
+      title: typeof request.title === 'string' && request.title.trim() ? request.title.trim() : translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.15410133'),
       revision: 0,
       lastEventSeq: 0,
       createdAt,
@@ -356,7 +357,7 @@ async function route(path: string, body: unknown): Promise<ApiEnvelope<unknown>>
   if (path === `${ROOT}/session/detail`) {
     const sessionId = typeof request.sessionId === 'string' ? request.sessionId : ''
     const session = database.sessions.find((item) => item.sessionId === sessionId)
-    if (!session) return failure(404, '本地会话不存在')
+    if (!session) return failure(404, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.b87ba19d'))
     return envelope(sessionDetail(session))
   }
 
@@ -375,7 +376,7 @@ async function route(path: string, body: unknown): Promise<ApiEnvelope<unknown>>
   if (path === `${ROOT}/session/delete`) {
     const sessionId = typeof request.sessionId === 'string' ? request.sessionId : ''
     const index = database.sessions.findIndex((item) => item.sessionId === sessionId)
-    if (index < 0) return failure(404, '本地会话不存在')
+    if (index < 0) return failure(404, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.b87ba19d'))
     database.sessions.splice(index, 1)
     database.proposals = database.proposals.filter((item) => item.sessionId !== sessionId)
     writeDatabase(database)
@@ -408,7 +409,7 @@ async function route(path: string, body: unknown): Promise<ApiEnvelope<unknown>>
     return envelope({ sessionId, stateRevision: session?.revision ?? 0 })
   }
 
-  if (path === `${ROOT}/budget/detail`) return failure(404, '运行预算尚未创建')
+  if (path === `${ROOT}/budget/detail`) return failure(404, translateGlobal('components.supporting.utils.assistant.local.canvas.assistant.11df1bd3'))
 
   return envelope({})
 }

@@ -1,32 +1,73 @@
+import { translate as translateGlobal } from '@/locales'
+import type { CreationStep } from '@/types/creation'
 import { CREATION_FLOW_STEP_TITLE_MAP } from '@/utils/create-flow-step-meta';
 
-export const MATERIAL_CATEGORY_ROWS: Array<{ key: string; label: string; apiType: string }> = [
-  { key: 'scene', label: '场景库', apiType: 'reference_scene' },
-  { key: 'character', label: '角色库', apiType: 'reference_character' },
-  { key: 'prop', label: '道具库', apiType: 'reference_prop' },
-  { key: 'file', label: '文件库', apiType: 'file' },
-  { key: 'pose', label: '姿势库', apiType: 'pose' },
-  { key: 'effect', label: '特效库', apiType: 'effect' },
-  { key: 'expression', label: '表情库', apiType: 'expression' },
-  { key: 'draft', label: '手绘稿库', apiType: 'file' },
-  { key: 'misc', label: '其他素材库', apiType: 'file' },
-  { key: 'style', label: '风格库', apiType: 'style' }
+type LabeledCategoryRow = {
+  key: string
+  label: string
+  labelKey: string
+  apiType: string
+}
+
+function createMaterialCategoryRow(
+  key: string,
+  labelKey: string,
+  apiType: string
+): LabeledCategoryRow {
+  return {
+    key,
+    get label() {
+      return translateGlobal(labelKey)
+    },
+    labelKey,
+    apiType
+  }
+}
+
+export const MATERIAL_CATEGORY_ROWS: LabeledCategoryRow[] = [
+  createMaterialCategoryRow('scene', 'components.supporting.import_asset.label.scene_library', 'reference_scene'),
+  createMaterialCategoryRow('character', 'components.supporting.import_asset.label.character_library', 'reference_character'),
+  createMaterialCategoryRow('prop', 'components.supporting.import_asset.label.prop_library', 'reference_prop'),
+  createMaterialCategoryRow('file', 'components.supporting.import_asset.label.file_library', 'file'),
+  createMaterialCategoryRow('pose', 'components.supporting.import_asset.label.pose_library', 'pose'),
+  createMaterialCategoryRow('effect', 'components.supporting.import_asset.label.effect_library', 'effect'),
+  createMaterialCategoryRow('expression', 'components.supporting.import_asset.label.expression_library', 'expression'),
+  createMaterialCategoryRow('draft', 'components.supporting.import_asset.label.draft_library', 'file'),
+  createMaterialCategoryRow('misc', 'components.supporting.import_asset.label.misc_library', 'file'),
+  createMaterialCategoryRow('style', 'components.supporting.import_asset.label.style_library', 'style')
 ]
 
-export const DOCUMENT_STRUCTURE: Array<{ key: string; label: string; apiType: string }> = [
-  { key: 'global-setting', label: CREATION_FLOW_STEP_TITLE_MAP['global-setting'], apiType: 'file' },
-  { key: 'story-script', label: CREATION_FLOW_STEP_TITLE_MAP['story-script'], apiType: 'file' },
-  { key: 'scene-setting', label: '场景设定', apiType: 'scene' },
-  { key: 'character-setting', label: '角色设定', apiType: 'character' },
-  { key: 'prop-setting', label: '道具设定', apiType: 'prop' },
-  { key: 'scene-image', label: '场景图', apiType: 'scene' },
-  { key: 'character-image', label: '角色图', apiType: 'character' },
-  { key: 'prop-image', label: '道具图', apiType: 'prop' },
-  { key: 'storyboard-script', label: CREATION_FLOW_STEP_TITLE_MAP['storyboard-script'], apiType: 'file' },
-  { key: 'storyboard-image', label: '分镜图', apiType: 'file' },
-  { key: 'storyboard-video', label: CREATION_FLOW_STEP_TITLE_MAP['storyboard-video'], apiType: 'file' },
-  { key: 'dubbing', label: CREATION_FLOW_STEP_TITLE_MAP.dubbing, apiType: 'file' },
-  { key: 'preview', label: CREATION_FLOW_STEP_TITLE_MAP.preview, apiType: 'file' }
+type DocumentStructureRow = {
+  key: string
+  label: string
+  labelKey?: string
+  apiType: string
+}
+
+function createFlowDocumentRow(key: CreationStep, apiType = 'file'): DocumentStructureRow {
+  return {
+    key,
+    get label() {
+      return CREATION_FLOW_STEP_TITLE_MAP[key]
+    },
+    apiType
+  }
+}
+
+export const DOCUMENT_STRUCTURE: DocumentStructureRow[] = [
+  createFlowDocumentRow('global-setting'),
+  createFlowDocumentRow('story-script'),
+  createMaterialCategoryRow('scene-setting', 'components.supporting.import_asset.label.scene_setting', 'scene'),
+  createMaterialCategoryRow('character-setting', 'components.supporting.import_asset.label.character_setting', 'character'),
+  createMaterialCategoryRow('prop-setting', 'components.supporting.import_asset.label.prop_setting', 'prop'),
+  createMaterialCategoryRow('scene-image', 'components.supporting.import_asset.label.scene_image', 'scene'),
+  createMaterialCategoryRow('character-image', 'components.supporting.import_asset.label.character_image', 'character'),
+  createMaterialCategoryRow('prop-image', 'components.supporting.import_asset.label.prop_image', 'prop'),
+  createFlowDocumentRow('storyboard-script'),
+  createMaterialCategoryRow('storyboard-image', 'components.supporting.import_asset.label.storyboard_image', 'file'),
+  createFlowDocumentRow('storyboard-video'),
+  createFlowDocumentRow('dubbing'),
+  createFlowDocumentRow('preview')
 ]
 
 export const CENTER_CATEGORY_TO_ASSET_TYPE: Record<string, string> = {
@@ -48,22 +89,34 @@ export const CENTER_CATEGORY_TO_ASSET_TYPE: Record<string, string> = {
   global_setting: 'file'
 }
 
-export const CENTER_CATEGORY_FALLBACK: Array<{ categoryCode: string; categoryName: string }> = [
-  { categoryCode: 'script', categoryName: '剧本' },
-  { categoryCode: 'role', categoryName: '角色' },
-  { categoryCode: 'scene', categoryName: '场景' },
-  { categoryCode: 'prop', categoryName: '道具' },
-  { categoryCode: 'role_setting', categoryName: '角色设定' },
-  { categoryCode: 'scene_setting', categoryName: '场景设定' },
-  { categoryCode: 'prop_setting', categoryName: '道具设定' },
-  { categoryCode: 'role_image', categoryName: '角色图' },
-  { categoryCode: 'scene_image', categoryName: '场景图' },
-  { categoryCode: 'prop_image', categoryName: '道具图' },
-  { categoryCode: 'storyboard_script', categoryName: '分镜脚本' },
-  { categoryCode: 'storyboard_image', categoryName: '分镜图' },
-  { categoryCode: 'storyboard_video', categoryName: '分镜视频' },
-  { categoryCode: 'dubbing', categoryName: '配音' },
-  { categoryCode: 'preview_video', categoryName: '预览视频' }
+function createCenterCategoryFallback(categoryCode: string, labelKey: string) {
+  return {
+    categoryCode,
+    get categoryName() {
+      return translateGlobal(labelKey)
+    }
+  }
+}
+
+export const CENTER_CATEGORY_FALLBACK: Array<{
+  categoryCode: string
+  categoryName: string
+}> = [
+  createCenterCategoryFallback('script', 'components.supporting.import_asset.label.script'),
+  createCenterCategoryFallback('role', 'components.supporting.import_asset.label.character'),
+  createCenterCategoryFallback('scene', 'components.supporting.import_asset.label.scene'),
+  createCenterCategoryFallback('prop', 'components.supporting.import_asset.label.prop'),
+  createCenterCategoryFallback('role_setting', 'components.supporting.import_asset.label.character_setting'),
+  createCenterCategoryFallback('scene_setting', 'components.supporting.import_asset.label.scene_setting'),
+  createCenterCategoryFallback('prop_setting', 'components.supporting.import_asset.label.prop_setting'),
+  createCenterCategoryFallback('role_image', 'components.supporting.import_asset.label.character_image'),
+  createCenterCategoryFallback('scene_image', 'components.supporting.import_asset.label.scene_image'),
+  createCenterCategoryFallback('prop_image', 'components.supporting.import_asset.label.prop_image'),
+  createCenterCategoryFallback('storyboard_script', 'components.supporting.import_asset.label.storyboard_script'),
+  createCenterCategoryFallback('storyboard_image', 'components.supporting.import_asset.label.storyboard_image'),
+  createCenterCategoryFallback('storyboard_video', 'components.supporting.import_asset.label.storyboard_video'),
+  createCenterCategoryFallback('dubbing', 'components.supporting.import_asset.label.dubbing'),
+  createCenterCategoryFallback('preview_video', 'components.supporting.import_asset.label.preview_video')
 ]
 
 export const DOCUMENT_KEY_TO_API_TYPE: Record<string, string> = Object.fromEntries(

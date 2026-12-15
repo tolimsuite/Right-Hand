@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { Euler, Matrix4, Quaternion, Vector3 } from "three";
 import type { PrevizAsset, PrevizCommand, PrevizNode, PrevizScene, PrevizTransform, Vec3 } from "@/types/previz";
 import { copy, createNode } from "./core";
@@ -17,7 +18,7 @@ const matrix = (t: PrevizTransform) => new Matrix4().compose(new Vector3(...t.po
 function transform(value: Matrix4): PrevizTransform {
   const p=new Vector3(),q=new Quaternion(),s=new Vector3();value.decompose(p,q,s);
   const check=new Matrix4().compose(p,q,s);
-  if(value.elements.some((n,i)=>!Number.isFinite(n)||Math.abs(n-check.elements[i])>1e-5)||s.toArray().some(n=>n<=0||n>100))throw new Error("对象坐标含剪切或无效缩放，不能安全采用");
+  if(value.elements.some((n,i)=>!Number.isFinite(n)||Math.abs(n-check.elements[i])>1e-5)||s.toArray().some(n=>n<=0||n>100))throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.b4378fa8'));
   const r=new Euler().setFromQuaternion(q);return {position:p.toArray(),rotation:[r.x,r.y,r.z],scale:s.toArray()};
 }
 
@@ -32,8 +33,8 @@ export function sourceObjectWorldTransforms(document: GlbObjectDocument, ids: st
   };
   const selected=new Set(ids), result=new Map<string,PrevizTransform>();
   for(const id of ids){
-    const item=byId.get(id);if(!item)throw new Error("构建结果缺少约定的对象，结果已保留且未采用");
-    for(let parent=item.parentId;parent;parent=byId.get(parent)?.parentId||null)if(selected.has(parent))throw new Error("采用范围同时包含组合及其零件，会造成重复，未采用");
+    const item=byId.get(id);if(!item)throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.e75477b1'));
+    for(let parent=item.parentId;parent;parent=byId.get(parent)?.parentId||null)if(selected.has(parent))throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.475596d3'));
     result.set(id,transform(world(item.index)));
   }
   return result;
@@ -45,13 +46,13 @@ export function mergeAdoptionTransform(base: PrevizTransform,current: PrevizTran
     if(key!=="rotation"){
       result[key]=generated[key].map((value,axis)=>{
         if(close(current[key][axis],base[key][axis]))return value;
-        if(!close(value,base[key][axis])&&!close(value,current[key][axis]))throw new PrevizAdoptionConflict("生成期间同一对象的同一坐标也被手动修改，请核对后选择采用方式");
+        if(!close(value,base[key][axis])&&!close(value,current[key][axis]))throw new PrevizAdoptionConflict(translateGlobal('components.supporting.utils.previz.build.adoption.4a798e1e'));
         return current[key][axis];
       }) as Vec3;
     }else{
       const orientation=(v:Vec3)=>new Quaternion().setFromEuler(new Euler(...v));
       if(orientation(current.rotation).angleTo(orientation(base.rotation))>1e-5){
-        if(orientation(generated.rotation).angleTo(orientation(base.rotation))>1e-5&&orientation(current.rotation).angleTo(orientation(generated.rotation))>1e-5)throw new PrevizAdoptionConflict("生成与手动编辑同时改变了对象方向，请核对采用方式");
+        if(orientation(generated.rotation).angleTo(orientation(base.rotation))>1e-5&&orientation(current.rotation).angleTo(orientation(generated.rotation))>1e-5)throw new PrevizAdoptionConflict(translateGlobal('components.supporting.utils.previz.build.adoption.085fdaaf'));
         result.rotation=copy(current.rotation);
       }
     }
@@ -61,20 +62,20 @@ export function mergeAdoptionTransform(base: PrevizTransform,current: PrevizTran
 
 export function scopedBuildCommands(scene: PrevizScene,asset: PrevizAsset,document: GlbObjectDocument,operation: PrevizBuildOperation,baselineNodes: Partial<PrevizNode>[] = operation.baseNodes || []) {
   if(operation.version!==1||!Array.isArray(operation.targetNodeIds)||!Array.isArray(operation.outputObjectIds)
-      ||new Set(operation.targetNodeIds).size!==operation.targetNodeIds.length||new Set(operation.outputObjectIds).size!==operation.outputObjectIds.length)throw new Error("构建采用契约无效");
+      ||new Set(operation.targetNodeIds).size!==operation.targetNodeIds.length||new Set(operation.outputObjectIds).size!==operation.outputObjectIds.length)throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.c31a8666'));
   const current=new Map(scene.nodes.map(node=>[node.id,node])),baseline=new Map<string,Partial<PrevizNode>>(baselineNodes.flatMap(node=>node.id?[[node.id,node] as [string,Partial<PrevizNode>]]:[]));
   const targets=operation.targetNodeIds.map(id=>{
     const node=current.get(id),base=baseline.get(id);
-    if(!node||!base||node.locked)throw new PrevizAdoptionConflict("原目标已删除、锁定或缺少生成基线，结果未覆盖当前场景");
+    if(!node||!base||node.locked)throw new PrevizAdoptionConflict(translateGlobal('components.supporting.utils.previz.build.adoption.a364c4be'));
     const origin=(base as Partial<PrevizNode>&{buildOrigin?:PrevizAsset["buildOrigin"]}).buildOrigin;
     const actual=scene.assets.find(a=>a.id===node.assetId)?.buildOrigin;
-    if(origin&&(!actual||actual.projectId!==origin.projectId||actual.sha256!==origin.sha256||actual.sourceVersionId!==origin.sourceVersionId))throw new PrevizAdoptionConflict("目标模型已被其他构建替换，旧结果不能覆盖新版本");
-    if(node.parentId!==(base.parentId??null))throw new PrevizAdoptionConflict("生成期间对象层级发生变化，未自动覆盖");
+    if(origin&&(!actual||actual.projectId!==origin.projectId||actual.sha256!==origin.sha256||actual.sourceVersionId!==origin.sourceVersionId))throw new PrevizAdoptionConflict(translateGlobal('components.supporting.utils.previz.build.adoption.245079bb'));
+    if(node.parentId!==(base.parentId??null))throw new PrevizAdoptionConflict(translateGlobal('components.supporting.utils.previz.build.adoption.ccb24b38'));
     return node;
   });
   const commands:PrevizCommand[]=[];
   if(operation.kind==="MODIFY"){
-    if(targets.length!==1||targets[0].kind!=="GLB")throw new Error("修改操作需要唯一生成模型");
+    if(targets.length!==1||targets[0].kind!=="GLB")throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.ee72cbe7'));
     const safety=assessGlbReplacement(scene,targets[0].id,document);
     if(!safety.canRetain)throw new PrevizAdoptionConflict(safety.reason);
     const oldId=targets[0].assetId,retained=scene.nodes.some(n=>n.id!==targets[0].id&&n.assetId===oldId)?scene.assets:scene.assets.filter(a=>a.id!==oldId);
@@ -82,33 +83,33 @@ export function scopedBuildCommands(scene: PrevizScene,asset: PrevizAsset,docume
     return {commands,nodeIds:[targets[0].id]};
   }
   const roots=operation.outputObjectIds.length?operation.outputObjectIds:operation.kind==='REBUILD_SCENE'?glbObjectsFromDocument(document).filter(o=>!o.parentId).map(o=>o.id):[];
-  if(!roots.length)throw new Error("新增或重建须明确交付对象范围，不能自动叠入完整场景");
-  if(operation.kind==="ADD"&&targets.length)throw new Error("新增操作不能删除或替换原对象");
-  if(!["ADD","REPLACE_SCOPE","REBUILD_SCENE"].includes(operation.kind))throw new Error("不支持的采用操作");
+  if(!roots.length)throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.47291eec'));
+  if(operation.kind==="ADD"&&targets.length)throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.31c4e874'));
+  if(!["ADD","REPLACE_SCOPE","REBUILD_SCENE"].includes(operation.kind))throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.a4b675f4'));
   const catalog=glbObjectsFromDocument(document),poses=sourceObjectWorldTransforms(document,roots);
   const selectedTargets=new Set(targets.map(n=>n.id));
   const bindings=new Map<string,PrevizNode>();
   for(const target of targets){
     const root=roots.includes(target.id)?target.id:targets.length===1&&roots.length===1?roots[0]:undefined;
-    if(!root){if(operation.kind!=="REBUILD_SCENE")throw new Error("生成对象与替换范围无法逐一对应，原对象保持不变");continue;}
-    if(bindings.has(root))throw new Error("多个目标不能指向同一个生成对象");
+    if(!root){if(operation.kind!=="REBUILD_SCENE")throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.85f453bd'));continue;}
+    if(bindings.has(root))throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.109ac5dd'));
     bindings.set(root,target);
   }
-  if(targets.some(n=>n.parentId&&selectedTargets.has(n.parentId)))throw new Error("替换范围不能同时包含父对象及其子对象");
+  if(targets.some(n=>n.parentId&&selectedTargets.has(n.parentId)))throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.4332d9db'));
   if(operation.kind==="REBUILD_SCENE"){
     for(const node of scene.nodes){
       if(["CAMERA","LIGHT"].includes(node.kind))continue;
       const base=baseline.get(node.id);
-      if(!base)throw new PrevizAdoptionConflict("生成期间新增了对象，重建结果未覆盖这些手动修改");
+      if(!base)throw new PrevizAdoptionConflict(translateGlobal('components.supporting.utils.previz.build.adoption.7bafa87a'));
       for(const key of Object.keys(base) as (keyof PrevizNode)[]){
         if(key==="buildOrigin" as keyof PrevizNode)continue;
-        if(!same(node[key],base[key]))throw new PrevizAdoptionConflict("生成期间场景对象已被修改，请核对重建范围");
+        if(!same(node[key],base[key]))throw new PrevizAdoptionConflict(translateGlobal('components.supporting.utils.previz.build.adoption.69e63ef9'));
       }
     }
     for(const target of targets)if(![...bindings.values()].some(n=>n.id===target.id))commands.push({type:"node.remove",id:target.id});
   }
   const parentWorld=(id:string|null,map:Map<string,Partial<PrevizNode>>):Matrix4=>{
-    if(!id)return new Matrix4();const n=map.get(id);if(!n?.localTransform)throw new Error("对象父级基线不可用");
+    if(!id)return new Matrix4();const n=map.get(id);if(!n?.localTransform)throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.8f88c13a'));
     return parentWorld(n.parentId??null,map).multiply(matrix(n.localTransform));
   };
   const nodeIds:string[]=[];
@@ -117,11 +118,11 @@ export function scopedBuildCommands(scene: PrevizScene,asset: PrevizAsset,docume
     const node=target?copy(target):createNode("GLB",catalog.find(o=>o.id===root)!.name);
     if(target){
       const base=baseline.get(target.id)!;
-      if(!base.localTransform)throw new Error("对象变换基线缺失");
+      if(!base.localTransform)throw new Error(translateGlobal('components.supporting.utils.previz.build.adoption.54394345'));
       const generated=transform(parentWorld(base.parentId??null,baseline).invert().multiply(matrix(pose)));
       node.localTransform=mergeAdoptionTransform(base.localTransform,target.localTransform,generated);
-      if(target.assetOverrides&&Object.keys(target.assetOverrides).length)throw new PrevizAdoptionConflict("范围替换包含内部手动编辑，请使用模型续改保留这些编辑");
-      if(target.kind==='GLB'&&!assessGlbReplacement(scene,target.id,document).canRetain)throw new PrevizAdoptionConflict('范围替换不能丢失已有对象动画或机位，请使用模型续改或明确重置内部编辑');
+      if(target.assetOverrides&&Object.keys(target.assetOverrides).length)throw new PrevizAdoptionConflict(translateGlobal('components.supporting.utils.previz.build.adoption.aa76faa8'));
+      if(target.kind==='GLB'&&!assessGlbReplacement(scene,target.id,document).canRetain)throw new PrevizAdoptionConflict(translateGlobal('components.supporting.utils.previz.build.adoption.63587c8d'));
       if(base.color&&target.color!==base.color)node.assetOverrides={[root]:{color:target.color}};
     }else node.localTransform=pose;
     node.kind="GLB";delete node.action;delete node.motionFacing;
@@ -153,7 +154,7 @@ export function scopedBuildCommands(scene: PrevizScene,asset: PrevizAsset,docume
         if (nextCameraIds.has(shot.cameraId)) return shot;
         const oldCamera = oldCameras.get(shot.cameraId);
         const matches = generatedCameras.filter(camera => oldCamera?.hfId && camera.hfId === oldCamera.hfId);
-        if (matches.length !== 1) throw new PrevizAdoptionConflict(`新场景缺少镜头「${shot.name}」对应的唯一机位，当前镜头与生成产物均已保留`);
+        if (matches.length !== 1) throw new PrevizAdoptionConflict(translateGlobal('components.supporting.utils.previz.build.adoption.c60ea9ea', { p0: (shot.name) ?? '' }));
         return { ...shot, cameraId: matches[0].id };
       });
       commands.unshift({ type: "timeline.replace", timeline: scene.timeline, shots });

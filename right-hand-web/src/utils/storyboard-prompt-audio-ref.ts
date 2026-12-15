@@ -1,18 +1,19 @@
 
+import { translate as translateGlobal } from '@/locales'
 import { normalizePromptAssetPlaceholderName } from './storyboard-prompt-asset-core'
 
 const API_AUDIO_PLACEHOLDER_RE = /@音频(\d+)\[([^\]]+)\]/g
 
 export function ensureAudioNamePrefix(displayName: string): string {
   const raw = normalizePromptAssetPlaceholderName(displayName)
-  if (!raw) return '音频-未命名'
+  if (!raw) return translateGlobal('components.supporting.utils.storyboard.prompt.audio.ref.4bf748a2')
   if (raw.startsWith('音频-')) return raw
-  return `音频-${raw}`
+  return translateGlobal('components.supporting.utils.storyboard.prompt.audio.ref.8ae73655', { p0: (raw) ?? '' })
 }
 
 export function buildAudioPlaceholder(audioIndex: number, displayName: string): string {
   const n = Math.max(1, Math.floor(Number(audioIndex) || 1))
-  return `@音频${n}[${ensureAudioNamePrefix(displayName)}]`
+  return translateGlobal('components.supporting.utils.storyboard.prompt.audio.ref.a066e7e5', { p0: (n) ?? '', p1: (ensureAudioNamePrefix(displayName)) ?? '' })
 }
 
 export function parseApiAudioPlaceholders(

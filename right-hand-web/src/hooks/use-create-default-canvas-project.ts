@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useRouter } from 'next/navigation'
 import { useCallback, useRef, useState } from 'react'
@@ -7,6 +8,7 @@ import type { CanvasHomeAssistantInput } from '@/utils/canvas/canvas-home-assist
 import { writeLocalStudioPrompt } from '@/utils/studio/local-prompt'
 
 export function useCreateDefaultCanvasProject() {
+  const translate = useTranslation()
   const router = useRouter()
   const activeRef = useRef(false)
   const [creating, setCreating] = useState(false)
@@ -21,13 +23,13 @@ export function useCreateDefaultCanvasProject() {
       router.push('/studio')
       return true
     } catch (error: unknown) {
-      message.error(error instanceof Error ? error.message : '创建自由画布失败')
+      message.error(error instanceof Error ? error.message : translate('components.supporting.hooks.use.create.default.canvas.project.b04e19a7'))
       return false
     } finally {
       activeRef.current = false
       setCreating(false)
     }
-  }, [router])
+  }, [router, translate])
 
   return { createAndEnter, creating }
 }

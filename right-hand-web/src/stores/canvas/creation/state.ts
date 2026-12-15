@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { GlobalSettingData,WorkData } from '@/types/creation'
 import type { UserProjectType } from '@/types/business-api'
 import type { TaskPartialFailedData } from '@/utils/task-partial-failed'
@@ -24,7 +25,7 @@ import type { VideoBatchActions } from './video-batch-slice'
 
 export function createInitialCreationState() {
   return {
-    workTitle: '未命名作品',
+    workTitle: translateGlobal('components.supporting.stores.canvas.creation.state.9a5f9082'),
 
     currentStepIndex: 0,
 

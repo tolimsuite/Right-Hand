@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   CanvasApplication,
   CanvasActiveTasks,
@@ -65,14 +66,14 @@ export function normalizeCanvasPayload<T>(value: T, key = ''): T {
     for (const [childKey, child] of Object.entries(value as Record<string, unknown>)) {
       const isLongId = childKey === 'id' || (!NON_ID_KEYS.has(childKey) && /(?:Id|Ids)$/.test(childKey))
       if (isLongId && typeof child === 'number') {
-        if (!Number.isSafeInteger(child)) throw new Error(`服务端返回的 ${childKey} 超出 JavaScript 安全整数范围`)
+        if (!Number.isSafeInteger(child)) throw new Error(translateGlobal('components.supporting.utils.business.canvas.7cb6ba86', { p0: (childKey) ?? '' }))
         output[childKey] = String(child)
       } else if (isLongId && typeof child === 'string') {
         output[childKey] = String(child)
       } else if (isLongId && Array.isArray(child)) {
         output[childKey] = child.map((item) => {
           if (typeof item === 'number' && !Number.isSafeInteger(item)) {
-            throw new Error(`服务端返回的 ${childKey} 包含超出 JavaScript 安全整数范围的编号`)
+            throw new Error(translateGlobal('components.supporting.utils.business.canvas.4b53aae5', { p0: (childKey) ?? '' }))
           }
           return String(item)
         })

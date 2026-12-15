@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { getStep4PlusMockGen } from '@/hooks/use-step4-plus-mock-gen'
 import { followStoryboardLipSyncSseJob } from '@/hooks/use-storyboard-lip-sync-task'
 import { TASK_SSE_TIMEOUT_MS } from '@/hooks/use-task-sse-follow'
@@ -99,7 +100,7 @@ export async function fetchComposeDubbingResultOnce(payload: {
 }): Promise<string> {
   const audioRecordId = Number(payload.audioRecordId)
   if (!Number.isFinite(audioRecordId) || audioRecordId <= 0) {
-    throw new Error('配音记录ID无效')
+    throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.a8678430'))
   }
   const detail = await userAssetCenterDetail({
     categoryCode: 'dubbing',
@@ -109,13 +110,13 @@ export async function fetchComposeDubbingResultOnce(payload: {
     (detail.content as Record<string, unknown> | null | undefined) ?? null
   )
   if (status === 'FAILED') {
-    throw new Error('配音生成失败')
+    throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.659acc9e'))
   }
   const url = resolveDubbingOutputUrl(detail, payload.lipSync)
   if (url) return url
   const fallback = String(payload.sourceVideoUrl || '').trim()
   if (fallback) return fallback
-  throw new Error('配音生成完成，但未返回可用地址')
+  throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.7cb80c82'))
 }
 
 async function pollComposeStatusUntilTerminal(payload: {
@@ -146,7 +147,7 @@ async function pollComposeStatusUntilTerminal(payload: {
 
     if (st === 'SUCCEEDED') return status
     if (st === 'FAILED') {
-      const msg = String(status.errorMessage || '配音生成失败')
+      const msg = String(status.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.659acc9e'))
       openRechargeModalFromInsufficientBalance(msg)
       throw new Error(msg)
     }
@@ -155,7 +156,7 @@ async function pollComposeStatusUntilTerminal(payload: {
     await sleep(COMPOSE_STATUS_POLL_INTERVAL_MS)
   }
 
-  throw new Error('配音生成超时，请稍后在生成记录中查看')
+  throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.09b1243d'))
 }
 
 function buildComposeVoiceoverParam(
@@ -180,7 +181,7 @@ function buildComposeVoiceoverParam(
     }
   }
 
-  throw new Error('请选择有效音色')
+  throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.769d2712'))
 }
 
 export function buildLipSyncRequest(
@@ -188,7 +189,7 @@ export function buildLipSyncRequest(
 ): StoryboardLipSyncRequest {
   const storyboardId = Number(params.storyboardId)
   if (!Number.isFinite(storyboardId) || storyboardId <= 0) {
-    throw new Error('分镜信息异常')
+    throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.8a2b9d83'))
   }
 
   if (params.referenceAudioId) return { storyboardId, referenceAudioId: params.referenceAudioId }
@@ -221,7 +222,7 @@ export type SubmitStoryboardDubbingResult =
 async function submitLipSync(params: StoryboardDubbingGenerateParams): Promise<SubmitStoryboardDubbingResult> {
   const accepted = await userStoryboardLipSync(buildLipSyncRequest(params))
   const taskId = Number(accepted?.taskId)
-  if (!Number.isFinite(taskId) || taskId <= 0) throw new Error('对口型任务创建失败')
+  if (!Number.isFinite(taskId) || taskId <= 0) throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.ea958f00'))
   return { mode: 'lipSync', taskId }
 }
 
@@ -234,14 +235,14 @@ export async function submitStoryboardDubbingGenerateTask(
 
   const storyboardId = Number(params.storyboardId)
   if (!Number.isFinite(storyboardId) || storyboardId <= 0) {
-    throw new Error('分镜信息异常')
+    throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.8a2b9d83'))
   }
 
   if (params.referenceAudioId) return submitLipSync(params)
 
   const dialogue = htmlToPlainPreserveLineBreaks(params.dialogue).trim()
   if (!dialogue) {
-    throw new Error('请输入配音台词')
+    throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.5361a3bb'))
   }
 
   let projectId = params.projectId
@@ -274,7 +275,7 @@ export async function submitStoryboardDubbingGenerateTask(
   const composeBatchId = String(submitted?.composeBatchId || '').trim()
   const audioRecordId = Number(submitted?.audioRecordIds?.[0])
   if (!composeBatchId || !Number.isFinite(audioRecordId) || audioRecordId <= 0) {
-    throw new Error('配音任务创建失败')
+    throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.9d47a3da'))
   }
 
   return { mode: 'compose', composeBatchId, audioRecordId }
@@ -304,15 +305,15 @@ export async function followStoryboardDubbingComposeJob(payload: {
   const composeBatchId = String(payload.composeBatchId || '').trim()
   const audioRecordId = Number(payload.audioRecordId)
   if (!composeBatchId || !Number.isFinite(audioRecordId) || audioRecordId <= 0) {
-    return { ok: false, errorMessage: '合成任务信息无效' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.74f37aa7') }
   }
 
   try {
     payload.onProgress?.({
       composeBatchId,
       audioRecordId,
-      message: '配音任务已提交…',
-      stepTitle: '配音任务已提交…'
+      message: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.7cea9aaa'),
+      stepTitle: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.7cea9aaa')
     })
 
     const terminal = await pollComposeStatusUntilTerminal({
@@ -332,7 +333,7 @@ export async function followStoryboardDubbingComposeJob(payload: {
 
     return { ok: true, composeBatchId, audioRecordId, videoUrl }
   } catch (e: unknown) {
-    const msg = String((e as Error)?.message || '配音生成失败')
+    const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.659acc9e'))
     openRechargeModalFromInsufficientBalance(msg)
     return { ok: false, errorMessage: msg }
   }
@@ -354,7 +355,7 @@ export async function runStoryboardDubbingGenerateTask(opts: {
     if (resumeComposeJob.lipSync && !resumeComposeJob.composeBatchId) {
       const taskId = Number(resumeComposeJob.taskId)
       if (!Number.isFinite(taskId) || taskId <= 0) {
-        return { ok: false, errorMessage: '对口型任务信息无效' }
+        return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.eb31ec5a') }
       }
       return followStoryboardLipSyncOnlyJob({
         params,
@@ -407,8 +408,8 @@ export async function runStoryboardDubbingGenerateTask(opts: {
     onProgress?.({
       composeBatchId: submitted.composeBatchId,
       audioRecordId: submitted.audioRecordId,
-      message: '配音任务已提交…',
-      stepTitle: '配音任务已提交…'
+      message: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.7cea9aaa'),
+      stepTitle: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.7cea9aaa')
     })
 
     return followStoryboardDubbingComposeJob({
@@ -420,7 +421,7 @@ export async function runStoryboardDubbingGenerateTask(opts: {
     })
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    const msg = String(err?.msg || err?.message || '配音提交失败')
+    const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.60b48ec2'))
     openRechargeModalFromInsufficientBalance(msg)
     return { ok: false, errorMessage: msg }
   }
@@ -459,8 +460,8 @@ export async function pollComposeVoiceoverResult(payload: {
 }): Promise<string> {
   payload.onProgress?.({
     audioRecordId: payload.audioRecordId,
-    message: '配音生成中…',
-    stepTitle: '配音生成中…'
+    message: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.965e7a1b'),
+    stepTitle: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.965e7a1b')
   })
   return fetchComposeDubbingResultOnce(payload)
 }

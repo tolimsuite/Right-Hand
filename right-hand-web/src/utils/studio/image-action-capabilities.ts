@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { StoryboardPanel } from '@/types/creation'
 import type { CanvasNode, Mode } from '@/types'
 import { isStoryboardImageSelected } from '@/utils/storyboard-image-cover'
@@ -41,15 +42,15 @@ export function imageActionDisabledReason(input: {
   modelAvailable?: boolean
   canvasMode?: Mode
 }): string | null {
-  if (!resolveImageActionSourceUrl(input.node)) return '请先上传或生成源图片'
+  if (!resolveImageActionSourceUrl(input.node)) return translateGlobal('components.utils.studio.image-action-capabilities.9657b90a')
   const requireStoryboard = input.canvasMode !== 'free'
   if (requireStoryboard && !input.binding.storyboardId) {
-    return '仅绑定到真实分镜的数据节点可提交该任务'
+    return translateGlobal('components.utils.studio.image-action-capabilities.4ed67655')
   }
   if (input.requiresRecord && !input.binding.genRecordId) {
-    return '当前图片缺少有效生成记录，无法提交高清任务'
+    return translateGlobal('components.utils.studio.image-action-capabilities.1060e238')
   }
-  if (input.modelAvailable === false) return '对应功能模型池暂无可用模型'
+  if (input.modelAvailable === false) return translateGlobal('components.utils.studio.image-action-capabilities.e4fff145')
   return null
 }
 

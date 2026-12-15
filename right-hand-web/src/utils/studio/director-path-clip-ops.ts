@@ -1,4 +1,5 @@
 import { Euler, MathUtils, Vector3 } from 'three'
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorPathClip, DirectorTransformTuple as Vec } from '@/types'
 import { retimeDirectorClip } from './director-path-clips'
 import { createId as studioId } from './graph'
@@ -93,11 +94,13 @@ export function bakeRecordedCameraClip({
   start: number
   samples: Array<{ time: number; position: Vec; lookAt: Vec; fov: number; roll?: number }>
 }): DirectorPathClip {
-  if (samples.length < 2) throw new Error('录制过短')
+  if (samples.length < 2) throw new Error(translateGlobal('components.studio.director.director.path.clip.ops.54da86c5'))
   const sorted = [...samples].sort((left, right) => left.time - right.time)
   const firstTime = sorted[0].time
   const lastTime = sorted.at(-1)!.time
-  if (!Number.isFinite(firstTime) || !Number.isFinite(lastTime) || lastTime <= firstTime) throw new Error('录制过短')
+  if (!Number.isFinite(firstTime) || !Number.isFinite(lastTime) || lastTime <= firstTime) {
+    throw new Error(translateGlobal('components.studio.director.director.path.clip.ops.54da86c5'))
+  }
   const safeStart = Math.max(0, start)
   return {
     id: studioId('path'),

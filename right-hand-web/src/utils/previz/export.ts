@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import * as THREE from "three";
 import { aspectNumber, validateScene } from "./core";
 import { buildRuntime } from "./runtime";
@@ -36,11 +37,11 @@ export async function readPackage(
 ): Promise<
   Pick<PrevizProject, "title" | "scene" | "messages" | "draft" | "annotations">
 > {
-  if (file.size > 80 * 1024 * 1024) throw new Error("工程包超过 80MB");
+  if (file.size > 80 * 1024 * 1024) throw new Error(translateGlobal('components.supporting.utils.previz.export.9824d2a6'));
   const value = JSON.parse(await file.text());
   if (value.format !== "STUDIO-3D-BOX" || value.packageVersion !== 1)
-    throw new Error("请选择 Right-Hand 3D-HUB 工程包；旧导演台格式不直接混用");
-  if(value.project?.scene?.directorLayer)throw new Error("统一3D预演增强数据必须使用完整工程格式导入");
+    throw new Error(translateGlobal('components.supporting.utils.previz.export.d058bba4'));
+  if(value.project?.scene?.directorLayer)throw new Error(translateGlobal('components.supporting.utils.previz.export.6bbdeb53'));
   validateScene(value.project?.scene);
   const p = value.project as PrevizProject;
   if (
@@ -88,7 +89,7 @@ export async function readPackage(
         ),
     )
   )
-    throw new Error("工程对话或标注格式无效");
+    throw new Error(translateGlobal('components.supporting.utils.previz.export.e5501859'));
   return {
     title: p.title,
     scene: p.scene,
@@ -101,7 +102,7 @@ export function fileDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("文件读取失败"));
+    reader.onerror = () => reject(new Error(translateGlobal('components.supporting.utils.previz.export.329235b5')));
     reader.readAsDataURL(file);
   });
 }
@@ -131,7 +132,7 @@ export async function exportScreenshot(
     );
     return await new Promise<Blob>((resolve, reject) =>
       renderer!.domElement.toBlob(
-        (blob) => (blob ? resolve(blob) : reject(new Error("截图为空"))),
+        (blob) => (blob ? resolve(blob) : reject(new Error(translateGlobal('components.supporting.utils.previz.export.87f82b57')))),
         "image/png",
       ),
     );
@@ -152,7 +153,7 @@ export async function exportVideo(
     typeof OffscreenCanvas === "undefined"
   )
     throw new Error(
-      "此浏览器不支持本地 MP4 编码，请使用支持 WebCodecs 的 Chrome／Edge 或导出工程包",
+      translateGlobal('components.supporting.utils.previz.export.4835bd36'),
     );
   const aspect = aspectNumber(document.aspectRatio),
     width = aspect >= 1 ? Math.round((720 * aspect) / 2) * 2 : 720,
@@ -165,7 +166,7 @@ export async function exportVideo(
     bitrate: 4_000_000,
   });
   if (!supported.supported)
-    throw new Error("当前设备不支持 H.264 编码，请更换设备或导出工程包");
+    throw new Error(translateGlobal('components.supporting.utils.previz.export.3b03d3cd'));
   signal.throwIfAborted();
   const runtime = await buildRuntime(document),
     duration = Math.round((document.timeline.frameCount / 30) * 1e6);
@@ -232,7 +233,7 @@ export async function exportVideo(
     }
     signal.throwIfAborted();
     const blob = new Blob(chunks as BlobPart[], { type: "video/mp4" });
-    if (!blob.size) throw new Error("编码结果为空，请重试");
+    if (!blob.size) throw new Error(translateGlobal('components.supporting.utils.previz.export.94e97cf5'));
     onProgress(1);
     return blob;
   } finally {

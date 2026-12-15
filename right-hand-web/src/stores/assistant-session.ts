@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { i18n, translate } from '@/locales';
 import type {
   AssistantBudget,
   AssistantMessage,
@@ -6,13 +7,17 @@ import type {
 } from '@/types/assistant';
 import { createAssistantReply } from '@/utils/assistant/local-assistant';
 
-const INITIAL_MESSAGE: AssistantMessage = {
-  id: 'assistant-welcome',
-  role: 'assistant',
-  content:
-    '我是画布助手。可以帮你添加图片、视频、文本或音频节点，并把创作内容整理到自由画布上。',
-  createdAt: new Date().toISOString(),
-};
+const WELCOME_MESSAGE_ID = 'assistant-welcome';
+const WELCOME_MESSAGE_KEY = 'components.supporting.stores.assistant.session.75787900';
+
+function createWelcomeMessage(): AssistantMessage {
+  return {
+    id: WELCOME_MESSAGE_ID,
+    role: 'assistant',
+    content: translate(WELCOME_MESSAGE_KEY),
+    createdAt: new Date().toISOString(),
+  };
+}
 
 let replyTimer: ReturnType<typeof setTimeout> | undefined;
 let requestSequence = 0;
@@ -32,7 +37,7 @@ interface AssistantSessionState {
 }
 
 export const useAssistantSession = create<AssistantSessionState>((set, get) => ({
-  messages: [INITIAL_MESSAGE],
+  messages: [createWelcomeMessage()],
   isResponding: false,
   budget: {
     mode: 'manual',
@@ -87,7 +92,7 @@ export const useAssistantSession = create<AssistantSessionState>((set, get) => (
     if (replyTimer) clearTimeout(replyTimer);
     replyTimer = undefined;
     set({
-      messages: [INITIAL_MESSAGE],
+      messages: [createWelcomeMessage()],
       isResponding: false,
     });
   },
@@ -110,3 +115,15 @@ export const useAssistantSession = create<AssistantSessionState>((set, get) => (
     }));
   },
 }));
+
+i18n.onLocaleChange(() => {
+  const state = useAssistantSession.getState();
+  if (!state.messages.some((message) => message.id === WELCOME_MESSAGE_ID)) return;
+  useAssistantSession.setState({
+    messages: state.messages.map((message) =>
+      message.id === WELCOME_MESSAGE_ID
+        ? { ...message, content: translate(WELCOME_MESSAGE_KEY) }
+        : message,
+    ),
+  });
+});

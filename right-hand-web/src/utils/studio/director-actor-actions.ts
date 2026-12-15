@@ -1,49 +1,65 @@
 import type { DirectorActorAction, DirectorActorActionClip, DirectorObject, DirectorSceneData } from '@/types'
-import { buildDirectorPosePresets } from '@/components/studio/director/director-pose-presets'
+import { translate as translateGlobal } from '@/locales'
+import { buildDirectorPosePresets } from './director-pose-presets'
 import { sampleDirectorImportedAction, validDirectorActionAsset } from './director-action-library'
 import { createId } from './graph'
 
-export const DIRECTOR_ACTOR_ACTIONS: Array<{ key: DirectorActorAction; label: string; description: string }> = [
-  { key: 'stand', label: '站立呼吸', description: '原地轻微呼吸与重心变化' },
-  { key: 'walk', label: '行走', description: '双腿与手臂循环，走位由轨迹控制' },
-  { key: 'run', label: '跑步', description: '跑步摆臂、屈膝与身体起伏' },
-  { key: 'crouch', label: '蹲下', description: '过渡到蹲姿并保持' },
-  { key: 'crouch_cry', label: '蹲地哭泣', description: '蹲姿、低头与持续抽泣起伏' },
-  { key: 'sit', label: '坐下', description: '过渡到坐姿并保持' },
-  { key: 'wave', label: '招手', description: '原地持续挥手' },
-  { key: 'nod', label: '点头', description: '缓慢点头回应' },
-  { key: 'shake_head', label: '摇头', description: '自然摇头表达否定' },
-  { key: 'look_around', label: '环顾', description: '左右转头观察周围' },
-  { key: 'talk', label: '交谈', description: '自然手势与头部回应' },
-  { key: 'bow', label: '鞠躬', description: '缓慢俯身致意后回正' },
-  { key: 'think', label: '思考', description: '手扶下颌，轻微呼吸' },
-  { key: 'phone', label: '看手机', description: '低头查看手机与手部轻动' },
-  { key: 'arms_crossed', label: '抱臂', description: '双臂交叉，保持站姿' },
-  { key: 'hands_hips', label: '叉腰', description: '双手叉腰，轻微重心变化' },
-  { key: 'reach', label: '伸手', description: '伸出右手示意' },
-  { key: 'cheer', label: '欢呼', description: '举起双臂表达喜悦' },
-  { key: 'stretch', label: '伸展', description: '双臂向上舒展身体' },
-  { key: 'kneel', label: '跪坐', description: '双膝着地，身体保持直立' },
-  { key: 'march', label: '高抬腿踏步', description: '交替抬膝，配合反向摆臂' },
-  { key: 'tiptoe', label: '踮脚行走', description: '脚踝提起，轻步迈腿与摆臂' },
-  { key: 'jump', label: '原地起跳', description: '屈膝蓄力、腾空，再缓冲落地' },
-  { key: 'squat_repeat', label: '连续蹲起', description: '完整下蹲和起身，双臂前伸平衡' },
-  { key: 'lunge', label: '弓步训练', description: '交替弓步下压与回正' },
-  { key: 'punch', label: '交替出拳', description: '左右交替伸臂出拳，随后收回防守' },
-  { key: 'kick', label: '抬腿前踢', description: '提膝、向前踢出，再收腿落地' },
-  { key: 'throw', label: '挥臂投掷', description: '手臂后摆蓄力，俯身向前投出' },
-  { key: 'push', label: '双手推举', description: '双臂前推伸展，身体随重心前倾' },
-  { key: 'pull', label: '双手拉拽', description: '双臂伸出后收肘，配合身体后仰' },
-  { key: 'dance', label: '律动舞步', description: '交替屈膝、摆臂与上身律动' },
-  { key: 'wave_both', label: '双手挥舞', description: '双臂抬起，双手交替挥动' },
-  { key: 'pose', label: '当前自定义姿态', description: '记录当前摆姿，作为一个动作片段' }
+const actionRows: Array<[DirectorActorAction, string, string]> = [
+  ['stand', 'components.utils.studio.director-actor-actions.f185cdeb', 'components.utils.studio.director-actor-actions.5f3ce050'],
+  ['walk', 'components.utils.studio.director-actor-actions.8cbfa18c', 'components.utils.studio.director-actor-actions.a9beb10c'],
+  ['run', 'components.utils.studio.director-actor-actions.52c24a5f', 'components.utils.studio.director-actor-actions.1c41ae8f'],
+  ['crouch', 'components.utils.studio.director-actor-actions.76877f78', 'components.utils.studio.director-actor-actions.fae1b295'],
+  ['crouch_cry', 'components.utils.studio.director-actor-actions.47b553a4', 'components.utils.studio.director-actor-actions.5f6b02d7'],
+  ['sit', 'components.utils.studio.director-actor-actions.99851675', 'components.utils.studio.director-actor-actions.a5f7149f'],
+  ['wave', 'components.utils.studio.director-actor-actions.cf1c0534', 'components.utils.studio.director-actor-actions.ad37ee93'],
+  ['nod', 'components.utils.studio.director-actor-actions.d1738abc', 'components.utils.studio.director-actor-actions.1a9cb391'],
+  ['shake_head', 'components.utils.studio.director-actor-actions.097851d3', 'components.utils.studio.director-actor-actions.c0d7fda2'],
+  ['look_around', 'components.utils.studio.director-actor-actions.a0834c9b', 'components.utils.studio.director-actor-actions.2d25fc39'],
+  ['talk', 'components.utils.studio.director-actor-actions.40df117b', 'components.utils.studio.director-actor-actions.7d7f7728'],
+  ['bow', 'components.utils.studio.director-actor-actions.4831445e', 'components.utils.studio.director-actor-actions.2857844e'],
+  ['think', 'components.utils.studio.director-actor-actions.e4d85681', 'components.utils.studio.director-actor-actions.6b376eaf'],
+  ['phone', 'components.utils.studio.director-actor-actions.0a768a45', 'components.utils.studio.director-actor-actions.b0a48d29'],
+  ['arms_crossed', 'components.utils.studio.director-actor-actions.f3fc6500', 'components.utils.studio.director-actor-actions.888a2d1d'],
+  ['hands_hips', 'components.utils.studio.director-actor-actions.a776e46b', 'components.utils.studio.director-actor-actions.884f3084'],
+  ['reach', 'components.utils.studio.director-actor-actions.631e7a48', 'components.utils.studio.director-actor-actions.33008be1'],
+  ['cheer', 'components.utils.studio.director-actor-actions.e19948d9', 'components.utils.studio.director-actor-actions.4240e61e'],
+  ['stretch', 'components.utils.studio.director-actor-actions.3c9f8be1', 'components.utils.studio.director-actor-actions.885071a0'],
+  ['kneel', 'components.utils.studio.director-actor-actions.a8b73dc6', 'components.utils.studio.director-actor-actions.3d8756b0'],
+  ['march', 'components.utils.studio.director-actor-actions.8eb3d6c7', 'components.utils.studio.director-actor-actions.1781b682'],
+  ['tiptoe', 'components.utils.studio.director-actor-actions.4c530f7a', 'components.utils.studio.director-actor-actions.4b6fc2f3'],
+  ['jump', 'components.utils.studio.director-actor-actions.afe69f12', 'components.utils.studio.director-actor-actions.375da2df'],
+  ['squat_repeat', 'components.utils.studio.director-actor-actions.6847135f', 'components.utils.studio.director-actor-actions.59cdee19'],
+  ['lunge', 'components.utils.studio.director-actor-actions.b009c9e4', 'components.utils.studio.director-actor-actions.c7330603'],
+  ['punch', 'components.utils.studio.director-actor-actions.1c8113ad', 'components.utils.studio.director-actor-actions.3b2b85d3'],
+  ['kick', 'components.utils.studio.director-actor-actions.41713378', 'components.utils.studio.director-actor-actions.36c6cf15'],
+  ['throw', 'components.utils.studio.director-actor-actions.6327ae95', 'components.utils.studio.director-actor-actions.e6c13cfb'],
+  ['push', 'components.utils.studio.director-actor-actions.1945a835', 'components.utils.studio.director-actor-actions.abfc0a19'],
+  ['pull', 'components.utils.studio.director-actor-actions.56d904b7', 'components.utils.studio.director-actor-actions.9941e160'],
+  ['dance', 'components.utils.studio.director-actor-actions.428bfd47', 'components.utils.studio.director-actor-actions.90497818'],
+  ['wave_both', 'components.utils.studio.director-actor-actions.4bbde7c4', 'components.utils.studio.director-actor-actions.8fb09ff5'],
+  ['pose', 'components.utils.studio.director-actor-actions.41fe055a', 'components.utils.studio.director-actor-actions.7edcb94a']
 ]
+
+export const DIRECTOR_ACTOR_ACTIONS: Array<{
+  key: DirectorActorAction
+  labelKey: string
+  descriptionKey: string
+  label: string
+  description: string
+}> = actionRows.map(([key, labelKey, descriptionKey]) => ({
+  key,
+  labelKey,
+  descriptionKey,
+  get label() { return translateGlobal(labelKey) },
+  get description() { return translateGlobal(descriptionKey) }
+}))
 const presets = buildDirectorPosePresets()
 const actionNames = new Set([...DIRECTOR_ACTOR_ACTIONS.map(item => item.key), 'imported'])
 const finite = (value: unknown, min: number, max: number): value is number => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max
 const frame = (time: number) => Math.round(time * 30) / 30
 const smooth = (t: number) => { const x = Math.max(0, Math.min(1, t)); return x * x * (3 - 2 * x) }
-export const directorActionLabel = (action: DirectorActorAction) => DIRECTOR_ACTOR_ACTIONS.find(item => item.key === action)?.label ?? (action === 'imported' ? '导入动作' : action)
+export const directorActionLabel = (action: DirectorActorAction) => DIRECTOR_ACTOR_ACTIONS.find(item => item.key === action)?.label
+  ?? (action === 'imported' ? translateGlobal('components.utils.studio.director-actor-actions.b4ffa165') : action)
 
 function validClip(value: unknown): value is DirectorActorActionClip {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
@@ -71,17 +87,17 @@ export function normalizeDirectorActionClips(value: unknown, duration: number): 
 }
 
 export function validateDirectorActionClips(value: unknown, scene: DirectorSceneData): DirectorActorActionClip[] {
-  if (!Array.isArray(value) || value.length > 2000 || !value.every(validClip)) throw new Error('人物动作片段数据无效')
+  if (!Array.isArray(value) || value.length > 2000 || !value.every(validClip)) throw new Error(translateGlobal('components.utils.studio.director-actor-actions.e2a95652'))
   const actors = new Set(scene.objects.filter(object => object.kind === 'actor').map(object => object.id))
   const ids = new Set<string>()
   const ends = new Map<string, number>()
   const clips = normalizeDirectorActionClips(value, scene.timeline?.duration ?? 10)
-  if (clips.length !== value.length) throw new Error('人物动作片段超出时间轴范围')
+  if (clips.length !== value.length) throw new Error(translateGlobal('components.utils.studio.director-actor-actions.fec6a223'))
   for (const clip of clips) {
-    if (!actors.has(clip.actorId) || ids.has(clip.id)) throw new Error('人物动作引用不存在或片段ID重复')
-    if (clip.start < (ends.get(clip.actorId) ?? 0) - 1e-6) throw new Error('同一人物的动作片段不能重叠')
+    if (!actors.has(clip.actorId) || ids.has(clip.id)) throw new Error(translateGlobal('components.utils.studio.director-actor-actions.61dd16f7'))
+    if (clip.start < (ends.get(clip.actorId) ?? 0) - 1e-6) throw new Error(translateGlobal('components.utils.studio.director-actor-actions.82a57028'))
     const original = value.find(item => item.id === clip.id)!
-    if (original.end > (scene.timeline?.duration ?? 10) + 1e-6) throw new Error('人物动作片段超出时间轴范围')
+    if (original.end > (scene.timeline?.duration ?? 10) + 1e-6) throw new Error(translateGlobal('components.utils.studio.director-actor-actions.fec6a223'))
     ends.set(clip.actorId, clip.end); ids.add(clip.id)
   }
   return clips
@@ -154,12 +170,12 @@ export function sampleDirectorActorAction(clip: DirectorActorActionClip, time: n
   }
   if (clip.action === 'crouch' || clip.action === 'crouch_cry') {
     const sob = clip.action === 'crouch_cry' ? Math.sin(t * Math.PI * 2 * .8) * amount : 0
-    return { ...presets['蹲下'], rootHeight: -.68 + sob * .005, headX: 28 + sob * 3,
+    return { ...presets.crouch, rootHeight: -.68 + sob * .005, headX: 28 + sob * 3,
       chest: sob * 2, leftShoulder: 35 + sob * 3, rightShoulder: 35 - sob * 3,
       leftElbow: 120, rightElbow: 120, leftWrist: -18, rightWrist: -18 }
   }
-  if (clip.action === 'sit') return { ...presets['坐姿'] }
-  if (clip.action === 'wave') return { ...presets['招手'], rightWrist: Math.sin(t * Math.PI * 2 * .75) * 24 * amount }
+  if (clip.action === 'sit') return { ...presets.sit }
+  if (clip.action === 'wave') return { ...presets.wave, rightWrist: Math.sin(t * Math.PI * 2 * .75) * 24 * amount }
   const slow = Math.sin(t * Math.PI * 2 * .35) * amount
   const gesture = (1 - Math.cos(t * Math.PI * 2 * .3)) * .5 * amount
   if (clip.action === 'nod') return { headX: gesture * 22 }
@@ -168,7 +184,7 @@ export function sampleDirectorActorAction(clip: DirectorActorActionClip, time: n
   if (clip.action === 'talk') return { headX: slow * 5, chest: slow * 3, rightShoulder: 22 + gesture * 22, rightElbow: 58 + slow * 15, leftShoulder: 12, leftElbow: 25 }
   if (clip.action === 'bow') return { spine: -gesture * 40, leftHip: gesture * 30, rightHip: gesture * 30, headX: gesture * 16 }
   if (clip.action === 'cheer' || clip.action === 'stretch') return { leftShoulder: 150 + slow * 8, rightShoulder: 150 - slow * 8, leftElbow: 15, rightElbow: 15, chest: slow * 3 }
-  const preset = ({ think: '思考', phone: '看手机', arms_crossed: '抱臂', hands_hips: '叉腰', reach: '伸手', kneel: '双膝跪' } as Record<string, string>)[clip.action]
+  const preset = ({ think: 'think', phone: 'phone', arms_crossed: 'arms-crossed', hands_hips: 'hands-hips', reach: 'reach', kneel: 'kneel-both' } as Record<string, string>)[clip.action]
   if (preset) return { ...presets[preset], ...(clip.action === 'kneel' ? { rootHeight: -.78 } : {}), chest: slow * 1.5 }
   const breath = Math.sin(t * Math.PI * 2 * .3) * amount
   return { chest: breath * 2, leftShoulder: breath, rightShoulder: -breath, rootHeight: breath * .006 }
@@ -195,8 +211,8 @@ export function evaluateDirectorActorActions(object: DirectorObject, clips: Dire
 
 function editableActor(scene: DirectorSceneData, actorId: string) {
   const actor = scene.objects.find(object => object.id === actorId && object.kind === 'actor')
-  if (!actor) throw new Error('人物不存在，无法修改动作')
-  if (actor.locked) throw new Error('请先解锁人物再编辑动作')
+  if (!actor) throw new Error(translateGlobal('components.utils.studio.director-actor-actions.bd104869'))
+  if (actor.locked) throw new Error(translateGlobal('components.utils.studio.director-actor-actions.47d89a89'))
   return actor
 }
 
@@ -219,14 +235,14 @@ export function appendDirectorActorAction(scene: DirectorSceneData, actorId: str
 
 export function updateDirectorActorAction(scene: DirectorSceneData, id: string, patch: Partial<Omit<DirectorActorActionClip, 'id' | 'actorId'>>): DirectorSceneData {
   const current = scene.timeline?.actionClips?.find(clip => clip.id === id)
-  if (!current) throw new Error('动作片段已不存在')
+  if (!current) throw new Error(translateGlobal('components.utils.studio.director-actor-actions.b0558aca'))
   editableActor(scene, current.actorId)
   const next = { ...current, ...patch, id: current.id, actorId: current.actorId }
   next.start = frame(next.start); next.end = frame(next.end)
   next.blendIn = Math.min(next.blendIn, Math.max(0, next.end - next.start))
   if (next.action !== 'pose') delete next.pose
   if (next.action !== 'imported') { delete next.motion; delete next.assetId; delete next.assetName }
-  if (!validClip(next)) throw new Error('请检查动作时间、过渡与表演参数；每段至少一帧')
+  if (!validClip(next)) throw new Error(translateGlobal('components.utils.studio.director-actor-actions.0930e217'))
   const updated = { ...scene, timeline: { ...scene.timeline!, duration: Math.max(scene.timeline!.duration, next.end), actionClips: scene.timeline!.actionClips!.map(clip => clip.id === id ? next : clip) } }
   updated.timeline.actionClips = validateDirectorActionClips(updated.timeline.actionClips, updated)
   return updated

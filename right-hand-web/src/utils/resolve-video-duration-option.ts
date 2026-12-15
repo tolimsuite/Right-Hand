@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 
 export interface ResolveVideoDurationOptionInput {
   recommendedDurationSeconds?: number | null
@@ -53,6 +55,6 @@ export function buildRecommendedDurationTipText(
   const recommended = toPositiveInt(recommendedSeconds)
   if (recommended == null) return ''
   const selected = toPositiveInt(selectedSeconds)
-  if (selected != null && selected === recommended) return '当前为推荐最优时长'
-  return `建议 ${recommended} 秒`
+  if (selected != null && selected === recommended) return translateGlobal('components.supporting.utils.resolve.video.duration.option.03c707be')
+  return translateGlobal('components.supporting.utils.resolve.video.duration.option.070cac1a', { p0: (recommended) ?? '' })
 }

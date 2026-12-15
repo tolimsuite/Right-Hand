@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   CanvasNode,
   GridCellCoord,
@@ -69,7 +70,7 @@ export async function uploadSelectedGridCells(
       title: `${part.row + 1}-${part.col + 1}`
     })
   }
-  if (!uploads.length) throw new Error('宫格切片上传失败')
+  if (!uploads.length) throw new Error(translateGlobal('components.utils.studio.image-grid-storyboard.27588f15'))
   return uploads
 }
 
@@ -103,8 +104,12 @@ export function buildGridStoryboardPayload(input: {
   })
   const filledCount = input.filled.length
   return {
-    title: `宫格分镜组 (${filledCount}张)`,
-    subtitle: `${input.rows}×${input.columns} 宫格 · 由 ${input.sourceNode.data.title} 切分`,
+    title: translateGlobal('components.utils.studio.image-grid-storyboard.168e231f', { p0: filledCount }),
+    subtitle: translateGlobal('components.utils.studio.image-grid-storyboard.23349190', {
+      p0: input.rows,
+      p1: input.columns,
+      p2: input.sourceNode.data.title
+    }),
     gridStoryboard
   }
 }
@@ -158,7 +163,7 @@ export async function stitchGridStoryboardToFile(
   const filled = filledGridStoryboardCells(storyboard).filter(
     (cell) => resolveGridStoryboardCellMediaKind(cell) === 'image'
   )
-  if (!filled.length) throw new Error('没有可拼接的图片')
+  if (!filled.length) throw new Error(translateGlobal('components.utils.studio.image-grid.a4b30aa3'))
   return stitchGridCellUrls(
     filled.map((cell) => ({ row: cell.row, col: cell.col, mediaUrl: cell.mediaUrl! })),
     storyboard.rows,
@@ -186,7 +191,10 @@ export function spawnGridStoryboardChildNodes(
     const kind = resolveGridStoryboardCellMediaKind(cell)
     const mediaAspectRatio = resolveGridStoryboardCellAspectRatio(node, cell, allNodes)
     const size = resolveGridStoryboardCellCanvasSize(node, cell, allNodes)
-    const title = `宫格分镜 ${cell.row + 1}-${cell.col + 1}`
+    const title = translateGlobal('components.utils.studio.image-grid-storyboard.feb33cb1', {
+      p0: cell.row + 1,
+      p1: cell.col + 1
+    })
     const desired = {
       x: node.position.x + cell.col * (size.width + gap),
       y: baseY + cell.row * (size.height + gap)
@@ -198,7 +206,7 @@ export function spawnGridStoryboardChildNodes(
       position,
       data: {
         title,
-        subtitle: `由 ${node.data.title} 解组`,
+        subtitle: translateGlobal('components.utils.studio.image-grid-storyboard.6837b449', { p0: node.data.title }),
         zoneId: node.data.zoneId,
         status: 'success' as const,
         mediaKind: kind,
@@ -208,7 +216,12 @@ export function spawnGridStoryboardChildNodes(
         ...(kind === 'image' ? { imagePurpose: 'storyboard' as const } : {}),
         prompt: node.data.prompt,
         storyboardId: node.data.storyboardId,
-        resultSummary: `${storyboard.rows}×${storyboard.columns} 第 ${cell.row + 1}-${cell.col + 1} 格`
+        resultSummary: translateGlobal('components.utils.studio.image-grid-storyboard.97c0a5b7', {
+          p0: storyboard.rows,
+          p1: storyboard.columns,
+          p2: cell.row + 1,
+          p3: cell.col + 1
+        })
       }
     }
   })

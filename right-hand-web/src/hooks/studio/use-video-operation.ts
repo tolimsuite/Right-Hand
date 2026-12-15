@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { useCallback, useState } from 'react'
 import { useCanvasProjectRuntime } from '@/components/studio/free/canvas-project-runtime-context'
 import { runCanvasVideoTool } from './run-canvas-video-tool'
@@ -154,7 +155,7 @@ function safeError(error: unknown, fallback: string): string {
 export async function runVideoOperation(input: RunVideoOperationInput): Promise<boolean> {
   const sourceUrl = String(input.source.data.mediaUrl || '').trim()
   if (!sourceUrl) {
-    message.warning('请先上传或生成源视频')
+    message.warning(translateGlobal('components.supporting.hooks.studio.use.video.operation.bf5fd8f3'))
     return false
   }
   const mediaProblem = remoteMediaUrlProblem(sourceUrl)
@@ -177,7 +178,7 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
       initialStore.updateNodeData(input.targetNodeId, {
         status: 'generating',
         errorMessage: undefined,
-        resultSummary: `${input.label}处理中`
+        resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.operation.5dcc4131', { p0: (input.label) ?? '' })
       })
       const submitted = await userVideoOperation(buildVideoOperationRequest(input))
       if (!live()) return false
@@ -185,7 +186,7 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
       const taskId = Number(submitted.taskId)
 
       if (!result.videoUrl) {
-        if (!Number.isFinite(taskId) || taskId <= 0) throw new Error('视频处理接口未返回有效任务')
+        if (!Number.isFinite(taskId) || taskId <= 0) throw new Error(translateGlobal('components.supporting.hooks.studio.use.video.operation.84c465b1'))
         localTaskId = `video-${taskId}`
         const task = createTask(`${input.source.data.title} · ${input.label}`, {
           nodeId: input.targetNodeId,
@@ -195,7 +196,7 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
           resultKind: 'video',
           inputSnapshotHash,
           inputNodeIds,
-          stage: '任务已提交',
+          stage: translateGlobal('components.supporting.hooks.studio.use.video.operation.a1888caf'),
           progress: 0,
           status: 'running'
         })
@@ -212,7 +213,7 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
         })
         if (!live()) return false
         if (terminal.kind === 'superseded') {
-          useUiStore.getState().patchTask(localTaskId, { status: 'waiting', stage: '后台执行中' })
+          useUiStore.getState().patchTask(localTaskId, { status: 'waiting', stage: translateGlobal('components.supporting.hooks.studio.use.video.operation.56884456') })
           return true
         }
         if (terminal.kind === 'sse' && (terminal.event.type === 'complete' || terminal.event.type === 'partial_failed')) {
@@ -224,18 +225,18 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
         if (!result.videoUrl && isOngoingUserTaskStatus(status)) {
           useUiStore.getState().updateNodeData(input.targetNodeId, {
             status: 'generating',
-            resultSummary: '任务仍在后台执行，请在任务中心查看'
+            resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.operation.b2ec53b7')
           })
-          useUiStore.getState().patchTask(localTaskId, { status: 'waiting', stage: '后台执行中' })
+          useUiStore.getState().patchTask(localTaskId, { status: 'waiting', stage: translateGlobal('components.supporting.hooks.studio.use.video.operation.56884456') })
           return true
         }
         if (status === 'FAILED' || status === 'CANCELLED') {
-          throw new Error(String(detail?.errorMessage || `${input.label}失败`))
+          throw new Error(String(detail?.errorMessage || translateGlobal('components.supporting.hooks.studio.use.video.operation.e4124a8e', { p0: (input.label) ?? '' })))
         }
         if (!result.videoUrl) result = pickVideoResult(detail?.resultData)
       }
 
-      if (!result.videoUrl) throw new Error('任务已完成，但未恢复到视频地址')
+      if (!result.videoUrl) throw new Error(translateGlobal('components.supporting.hooks.studio.use.video.operation.946dc9a1'))
       result.videoUrl = requireSafeMediaUrl(result.videoUrl)
       const store = useUiStore.getState()
       if (!live()) return false
@@ -245,24 +246,24 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
         mediaUrl: result.videoUrl,
         operationRunId: undefined,
         errorMessage: undefined,
-        resultSummary: `${input.label}完成`,
+        resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.operation.ef2212d9', { p0: (input.label) ?? '' }),
         ...(result.recordId ? { recordId: result.recordId } : {})
       })
-      if (localTaskId) store.patchTask(localTaskId, { status: 'succeeded', stage: '已完成', progress: 100 })
-      message.success(`${input.label}完成`)
+      if (localTaskId) store.patchTask(localTaskId, { status: 'succeeded', stage: translateGlobal('components.supporting.hooks.studio.use.video.operation.5e7b376a'), progress: 100 })
+      message.success(translateGlobal('components.supporting.hooks.studio.use.video.operation.ef2212d9', { p0: (input.label) ?? '' }))
       return true
     } catch (error: unknown) {
       const store = useUiStore.getState()
-      const errorMessage = safeError(error, `${input.label}失败，请稍后重试`)
+      const errorMessage = safeError(error, translateGlobal('components.supporting.hooks.studio.use.video.operation.3355c396', { p0: (input.label) ?? '' }))
       if (live()) {
         store.updateNodeData(input.targetNodeId, {
           status: 'failed',
           errorMessage,
-          resultSummary: `${input.label}失败`
+          resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.operation.e4124a8e', { p0: (input.label) ?? '' })
         })
       }
       if (store.scopeKey !== scopeKey) return false
-      if (localTaskId) store.patchTask(localTaskId, { status: 'failed', stage: '执行失败', errorMessage })
+      if (localTaskId) store.patchTask(localTaskId, { status: 'failed', stage: translateGlobal('components.supporting.hooks.studio.use.video.operation.dff35996'), errorMessage })
       openRechargeModalFromInsufficientBalance(errorMessage)
       message.error(errorMessage)
       return false
@@ -270,7 +271,7 @@ export async function runVideoOperation(input: RunVideoOperationInput): Promise<
       const task = localTaskId ? useUiStore.getState().tasks.find((item) => item.id === localTaskId) : null
       if (task?.status === 'running' && useUiStore.getState().scopeKey === scopeKey && !live()) {
         useUiStore.getState().patchTask(localTaskId, {
-          status: 'succeeded', stage: '结果基于旧输入，未覆盖当前节点', progress: 100
+          status: 'succeeded', stage: translateGlobal('components.supporting.hooks.studio.use.video.operation.2d0e5514'), progress: 100
         })
       }
       if (!task || task.status !== 'waiting') settleOperationRun(scopeKey, operationRunId, [input.targetNodeId])

@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 
 export const MODEL_NO_REF_AUDIO_TIP = '该模型不支持音频文件，请移除后重试'
 
@@ -103,7 +105,7 @@ export function validateReferenceAudioAdd(opts: {
 
   const maxCount = capability.maxReferenceAudios
   if (maxCount > 0 && existing.length >= maxCount) {
-    return { ok: false, message: '参考音频数量已达上限' }
+    return { ok: false, message: translateGlobal('components.supporting.utils.reference.audio.capability.7745cc20') }
   }
 
   const fmt = normalizeFormat(String(next.audioFormat || ''))
@@ -112,7 +114,7 @@ export function validateReferenceAudioAdd(opts: {
     if (!fmt || !allowed.includes(fmt)) {
       return {
         ok: false,
-        message: `仅支持 ${allowed.join('、')} 格式`
+        message: translateGlobal('components.supporting.utils.reference.audio.capability.6538d69a', { p0: (allowed.join('、')) ?? '' })
       }
     }
   }
@@ -122,10 +124,10 @@ export function validateReferenceAudioAdd(opts: {
   const maxSec = capability.referenceAudioMaxDurationSeconds
   if (nextSec > 0) {
     if (minSec > 0 && nextSec < minSec) {
-      return { ok: false, message: '参考音频时长不符合当前模型要求' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.reference.audio.capability.83994985') }
     }
     if (maxSec > 0 && nextSec > maxSec) {
-      return { ok: false, message: '参考音频时长不符合当前模型要求' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.reference.audio.capability.83994985') }
     }
   }
 
@@ -133,7 +135,7 @@ export function validateReferenceAudioAdd(opts: {
   if (totalMax > 0) {
     const existingTotal = existing.reduce((sum, a) => sum + durationSecondsOf(a), 0)
     if (existingTotal + nextSec > totalMax) {
-      return { ok: false, message: '参考音频时长不符合当前模型要求' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.reference.audio.capability.83994985') }
     }
   }
 

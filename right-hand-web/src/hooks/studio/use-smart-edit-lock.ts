@@ -1,11 +1,13 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useState } from 'react'
 import { useCanvasProjectRuntime } from '@/components/studio/free/canvas-project-runtime-context'
 import type { CanvasNodeEditLease } from '@/utils/canvas/canvas-edit-lease-manager'
 export { shouldLockSmartEdit } from '@/utils/studio/smart-edit-lock'
 
 export function useSmartEditLock(nodeId: string, enabled: boolean) {
+  const translate = useTranslation()
   const runtime = useCanvasProjectRuntime()
   const acquire = runtime?.acquireNodeEditLease
   const available = !runtime || runtime.canMutate
@@ -27,16 +29,16 @@ export function useSmartEditLock(nodeId: string, enabled: boolean) {
         if (renewing || !lease) return
         renewing = true
         void lease.renew().catch(() => {
-          if (active) setState({ key, ready: false, error: '编辑租约已失效，请关闭后重新打开精修台' })
+          if (active) setState({ key, ready: false, error: translate('components.supporting.hooks.studio.use.smart.edit.lock.7f792a2b') })
           clearInterval(interval)
         }).finally(() => { renewing = false })
       }, 5000)
-    }).catch((error: unknown) => { if (active) setState({ key, ready: false, error: error instanceof Error ? error.message : '未取得节点编辑租约' }) })
+    }).catch((error: unknown) => { if (active) setState({ key, ready: false, error: error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.smart.edit.lock.7665dfd5') }) })
     return () => { active = false; clearInterval(interval); void lease?.release().catch(() => undefined) }
   }, [acquire, available, enabled, key, nodeId])
   const lock = runtime?.collaboration?.locks.find((item) => String(item.objectId) === nodeId)
   return {
     readOnly: !available || (Boolean(acquire) && (state.key !== key || !state.ready)),
-    message: !available ? '只读预览：当前画布不可提交修改' : !acquire ? '' : state.key === key && state.error ? `${lock?.nickName ? `${lock.nickName} 正在剪辑。` : ''}${state.error}` : state.key !== key || !state.ready ? '正在确认编辑权限…' : ''
+    message: !available ? translate('components.supporting.hooks.studio.use.smart.edit.lock.e8186de7') : !acquire ? '' : state.key === key && state.error ? `${lock?.nickName ? translate('components.supporting.hooks.studio.use.smart.edit.lock.b1a81a79', { p0: (lock.nickName) ?? '' }) : ''}${state.error}` : state.key !== key || !state.ready ? translate('components.supporting.hooks.studio.use.smart.edit.lock.f7c76da6') : ''
   }
 }

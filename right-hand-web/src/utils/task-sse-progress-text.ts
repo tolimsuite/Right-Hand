@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export type TaskEtaProgress = {
   phase?: string
   displayProgress?: number
@@ -322,10 +324,10 @@ function resolveRemainingSeconds(
 }
 
 function formatEtaMinutes(seconds: number): string {
-  if (seconds < 60) return '少于 1 分钟'
-  if (seconds < 3600) return `${Math.max(1, Math.ceil(seconds / 60))} 分钟`
+  if (seconds < 60) return translateGlobal('components.supporting.utils.task.sse.progress.text.3e4a5fec')
+  if (seconds < 3600) return translateGlobal('components.supporting.utils.task.sse.progress.text.ab8edfb7', { p0: (Math.max(1, Math.ceil(seconds / 60))) ?? '' })
   const hours = seconds / 3600
-  return `${hours < 10 ? hours.toFixed(1) : Math.ceil(hours)} 小时`
+  return translateGlobal('components.supporting.utils.task.sse.progress.text.62fb92f9', { p0: (hours < 10 ? hours.toFixed(1) : Math.ceil(hours)) ?? '' })
 }
 
 function formatDurationUpdateTime(updateTime: string | undefined): string {
@@ -334,24 +336,24 @@ function formatDurationUpdateTime(updateTime: string | undefined): string {
   if (/^\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:[ T]|$)/u.test(value)) return ''
   if (/^\d{10,13}$/u.test(value)) return ''
   if (!/(?:毫秒|秒钟?|分钟?|小时|天)|^\d{1,3}:\d{2}(?::\d{2})?$/u.test(value)) return ''
-  return /^预计/u.test(value) ? value : `预计${value}`
+  return /^预计/u.test(value) ? value : translateGlobal('components.supporting.utils.task.sse.progress.text.4ece4ea9', { p0: (value) ?? '' })
 }
 
 export function formatTaskWaitReason(eta: { waitReasonCode?: string | null } | null | undefined): string {
   switch (eta?.waitReasonCode) {
-    case 'SUBMISSION_RESULT_UNKNOWN': return '提交结果待核实，暂无法预计完成时间'
-    case 'UPSTREAM_RECONCILIATION': return '前序任务结果待核实，暂无法预计开始时间'
-    case 'CHILD_RECONCILIATION_PENDING': return '部分任务结果待核实，暂无法预计完成时间'
+    case 'SUBMISSION_RESULT_UNKNOWN': return translateGlobal('components.supporting.utils.task.sse.progress.text.55c01dad')
+    case 'UPSTREAM_RECONCILIATION': return translateGlobal('components.supporting.utils.task.sse.progress.text.796b90a4')
+    case 'CHILD_RECONCILIATION_PENDING': return translateGlobal('components.supporting.utils.task.sse.progress.text.2c33b160')
     default: return ''
   }
 }
 
 export function formatTaskEtaText(eta: TaskEtaProgress | undefined, now = Date.now()): string {
   if (!eta) return ''
-  if (eta.phase === 'COMPLETED') return '已完成 · 100%'
+  if (eta.phase === 'COMPLETED') return translateGlobal('components.supporting.utils.task.sse.progress.text.14c3268a')
   const waitReason = formatTaskWaitReason(eta)
   if (waitReason) return waitReason
-  if (eta.displayProgress === 100) return '已完成 · 100%'
+  if (eta.displayProgress === 100) return translateGlobal('components.supporting.utils.task.sse.progress.text.14c3268a')
   const p50 = resolveRemainingSeconds(eta, 'P50', now)
   const p90 = resolveRemainingSeconds(eta, 'P90', now)
   const delayed =
@@ -363,16 +365,16 @@ export function formatTaskEtaText(eta: TaskEtaProgress | undefined, now = Date.n
       : ''
   let remaining = ''
   if (p50 === 0 && p90 === 0) {
-    remaining = delayed ? '耗时超出常规区间' : '预计少于 1 分钟'
+    remaining = delayed ? translateGlobal('components.supporting.utils.task.sse.progress.text.1600780a') : translateGlobal('components.supporting.utils.task.sse.progress.text.1facf4d0')
   } else if (p50 != null && p90 != null) {
     const p50Text = formatEtaMinutes(p50)
     const p90Text = formatEtaMinutes(Math.max(p50, p90))
-    remaining = p50Text === p90Text ? `预计约 ${p50Text}` : `预计 ${p50Text}–${p90Text}`
+    remaining = p50Text === p90Text ? translateGlobal('components.supporting.utils.task.sse.progress.text.66d50c95', { p0: (p50Text) ?? '' }) : translateGlobal('components.supporting.utils.task.sse.progress.text.2ce3db1f', { p0: (p50Text) ?? '', p1: (p90Text) ?? '' })
   } else if (p50 != null) {
-    remaining = `预计约 ${formatEtaMinutes(p50)}`
+    remaining = translateGlobal('components.supporting.utils.task.sse.progress.text.66d50c95', { p0: (formatEtaMinutes(p50)) ?? '' })
   }
   if (delayed && remaining !== '耗时超出常规区间') {
-    remaining = remaining ? `${remaining}（已超出常规区间）` : '耗时超出常规区间'
+    remaining = remaining ? translateGlobal('components.supporting.utils.task.sse.progress.text.e2728327', { p0: (remaining) ?? '' }) : translateGlobal('components.supporting.utils.task.sse.progress.text.1600780a')
   }
   return [remaining, percent].filter(Boolean).join(' · ')
 }
@@ -503,7 +505,7 @@ export function formatTaskSseLiveTextWithCounts(
   if (progressText) return appendSseTimingText(`${fallbackPrefix} ${progressText}…`, p)
   if (p.total != null && p.total > 0) {
     const failHint =
-      typeof p.failCount === 'number' && p.failCount > 0 ? `，失败 ${p.failCount}` : ''
+      typeof p.failCount === 'number' && p.failCount > 0 ? translateGlobal('components.supporting.utils.task.sse.progress.text.bed0df88', { p0: (p.failCount) ?? '' }) : ''
     return appendSseTimingText(
       `${fallbackPrefix} ${p.completed ?? 0}/${p.total}${failHint}…`,
       p

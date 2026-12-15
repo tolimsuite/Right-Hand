@@ -1,5 +1,6 @@
 import { createRandomUuid } from '@/utils/client-id'
 import { canvasApiBaseUrl } from '@/utils/canvas/canvas-api-client'
+import { translate as translateGlobal } from '@/locales'
 import { directorCameraApi, DirectorCameraError, type DirectorCameraRoom, type DirectorScope } from './director-camera-api'
 
 interface HostRoomIntent {
@@ -81,7 +82,7 @@ export function directorHostRooms(actorId: string, token: string | null) {
           if (error.code !== 'SESSION_UNAVAILABLE') throw error
         }
       }
-      if (!sessionId) throw new DirectorCameraError('旧连接正在回收，请稍后重试', 'SESSION_RECOVERING')
+      if (!sessionId) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-host-room.6a4de2e8'), 'SESSION_RECOVERING')
       writeIntent(key, { ...intent, sessionId })
     }
     if (!sameLogin()) return

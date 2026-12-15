@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { deflate } from 'pako'
 import { fetchMediaStream } from './media-fetch'
 export type CapturedVideoFrame = {
@@ -82,7 +83,7 @@ function isMp4ClipParseError(error: unknown): boolean {
 async function loadVideoClip(sourceUrl: string) {
   const stream = await fetchMediaStream(sourceUrl)
   if (!stream) {
-    throw new Error('视频读取失败，请检查媒体代理或 CDN 跨域配置')
+    throw new Error(translateGlobal('components.supporting.utils.video.frame.capture.22c7cd04'))
   }
 
   const { MP4Clip } = await import('@webav/av-cliper')
@@ -90,13 +91,13 @@ async function loadVideoClip(sourceUrl: string) {
   try {
     await clip.ready
     if (!clip.meta.width || !clip.meta.height || !clip.meta.duration) {
-      throw new Error('视频信息无效')
+      throw new Error(translateGlobal('components.supporting.utils.video.frame.capture.6702ad3d'))
     }
     return clip
   } catch (error) {
     clip.destroy()
     if (isMp4ClipParseError(error)) {
-      throw new Error('视频解析失败：未获得有效 MP4 数据（可能下载到了网页而非视频）', {
+      throw new Error(translateGlobal('components.supporting.utils.video.frame.capture.79258b4b'), {
         cause: error
       })
     }
@@ -167,7 +168,7 @@ function concatBytes(parts: Uint8Array[]): Uint8Array {
 async function copyVideoFrameToRgba(frame: VideoFrame): Promise<RgbaFrame> {
   const width = frame.codedWidth || frame.displayWidth
   const height = frame.codedHeight || frame.displayHeight
-  if (!width || !height) throw new Error('视频帧无效')
+  if (!width || !height) throw new Error(translateGlobal('components.supporting.utils.video.frame.capture.0c54f866'))
 
   const copyOptions: VideoFrameCopyToOptions = { format: 'RGBA' }
   const buffer = new Uint8Array(frame.allocationSize(copyOptions))
@@ -259,14 +260,14 @@ async function decodeVideoFrame(
   }
 
   if (lastError instanceof Error) throw lastError
-  throw new Error('目标帧解码失败')
+  throw new Error(translateGlobal('components.supporting.utils.video.frame.capture.d6c02e17'))
 }
 
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => resolve(String(reader.result || ''))
-    reader.onerror = () => reject(new Error('缩略图读取失败'))
+    reader.onerror = () => reject(new Error(translateGlobal('components.supporting.utils.video.frame.capture.f65e58fd')))
     reader.readAsDataURL(blob)
   })
 }
@@ -280,7 +281,7 @@ export async function captureVideoUrlFrame(
   targetSeconds: number,
   fileName: string
 ): Promise<File> {
-  if (!sourceUrl) throw new Error('视频地址为空')
+  if (!sourceUrl) throw new Error(translateGlobal('components.supporting.utils.video.frame.capture.f758a22a'))
 
   const clip = await loadVideoClip(sourceUrl)
   try {

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   CanvasNode as StudioCanvasNode,
   FlowBinding as StudioFlowBinding,
@@ -192,21 +193,21 @@ function mergeServerNodeWithLocalLayout(
 function unavailableFlowData(data: StudioCanvasNode['data']): Partial<StudioCanvasNode['data']> {
   const binding = data.flowBinding
   const assetLabel = binding?.assetType === 'character'
-    ? '角色'
+    ? translateGlobal('components.utils.studio.flow.reconciler.f07d3c17')
     : binding?.assetType === 'scene'
-      ? '场景'
+      ? translateGlobal('components.utils.studio.flow.reconciler.9b3f6f21')
       : binding?.assetType === 'prop'
-        ? '道具'
-        : '流程内容'
+        ? translateGlobal('components.utils.studio.flow.reconciler.fc405cb4')
+        : translateGlobal('components.utils.studio.flow.reconciler.b5b8c5b8')
   return {
     title: data.title || `${assetLabel}${binding?.serverId ? ` #${binding.serverId}` : ''}`,
-    subtitle: '该分区暂未刷新，请重试',
+    subtitle: translateGlobal('components.utils.studio.flow.reconciler.72383b22'),
     prompt: '',
     resultSummary: '',
     mediaUrl: undefined,
     flowAssetForms: undefined,
     status: 'failed',
-    errorMessage: '该分区暂未刷新，请重试。',
+    errorMessage: translateGlobal('components.utils.studio.flow.reconciler.b1195eba'),
     flowLayoutOnly: true
   }
 }

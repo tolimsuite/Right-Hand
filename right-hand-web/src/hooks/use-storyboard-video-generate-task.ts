@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { isUserOrMediaTaskOngoing } from '@/hooks/use-task-ongoing'
 import {
 fetchUserTaskDetailOnce,
@@ -70,10 +71,10 @@ export async function followStoryboardVideoGenerateTask(payload: {
   const { onProgress } = payload
 
   if (!Number.isFinite(taskId) || taskId <= 0) {
-    return { ok: false, errorMessage: '任务ID无效' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.1865e4e0') }
   }
 
-  onProgress?.({ taskId, message: '分镜视频生成中…', stepTitle: '分镜视频生成中…' })
+  onProgress?.({ taskId, message: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.cfc8de65'), stepTitle: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.cfc8de65') })
 
   try {
     const cachedDetail = await userTaskDetailCached(taskId)
@@ -94,10 +95,10 @@ export async function followStoryboardVideoGenerateTask(payload: {
         })
       }
       if (st === 'CANCELLED') {
-        return { ok: false, errorMessage: '任务已取消' }
+        return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.44e60ec3') }
       }
       if (st === 'FAILED') {
-        const msg = String(cachedDetail.errorMessage || '视频生成失败')
+        const msg = String(cachedDetail.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3'))
         openRechargeModalFromInsufficientBalance(msg)
         return { ok: false, errorMessage: msg }
       }
@@ -134,10 +135,10 @@ export async function followStoryboardVideoGenerateTask(payload: {
         })
       }
       if (resolved.kind === 'cancelled') {
-        return { ok: false, errorMessage: resolved.message || '任务已取消' }
+        return { ok: false, errorMessage: resolved.message || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.44e60ec3') }
       }
       if (resolved.kind === 'failed') {
-        const msg = resolved.errorMessage || '视频生成失败'
+        const msg = resolved.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3')
         openRechargeModalFromInsufficientBalance(msg)
         return { ok: false, errorMessage: msg }
       }
@@ -146,7 +147,7 @@ export async function followStoryboardVideoGenerateTask(payload: {
       return {
         ok: false,
         deferred: true,
-        errorMessage: '任务仍在后台执行，请稍候或刷新页面自动恢复进度'
+        errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.bfdaaaa7')
       }
     }
 
@@ -168,30 +169,30 @@ export async function followStoryboardVideoGenerateTask(payload: {
     }
 
     if (r.type === 'error') {
-      const msg = r.errorMessage || String(detail?.errorMessage || '视频生成失败')
+      const msg = r.errorMessage || String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3'))
       handleSseErrorRecharge(r.errorData, msg)
       return { ok: false, errorMessage: msg }
     }
 
     if (r.type === 'cancelled') {
-      return { ok: false, errorMessage: r.message || '任务已取消' }
+      return { ok: false, errorMessage: r.message || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.44e60ec3') }
     }
 
     if (st === 'FAILED') {
-      const msg = String(detail?.errorMessage || '视频生成失败')
+      const msg = String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3'))
       openRechargeModalFromInsufficientBalance(msg)
       return { ok: false, errorMessage: msg }
     }
 
-    return { ok: false, errorMessage: String(detail?.errorMessage || '分镜视频生成未完成') }
+    return { ok: false, errorMessage: String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.d580a57f')) }
   } catch (e: unknown) {
-    const msg = String((e as Error)?.message || '分镜视频生成任务异常')
+    const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.7819ea59'))
     const name = String((e as { name?: string })?.name || '')
     if (name === 'AbortError' || /abort|信号被中断|The user aborted/i.test(msg)) {
       return {
         ok: false,
         deferred: true,
-        errorMessage: '任务仍在后台执行，请稍候或刷新页面自动恢复进度'
+        errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.bfdaaaa7')
       }
     }
     openRechargeModalFromInsufficientBalance(msg)
@@ -223,14 +224,14 @@ async function submitAndFollowStoryboardVideoTask(payload: {
   const acceptedItems = items.filter((item) => item.accepted)
   const rejectedItems = items.filter((item) => !item.accepted)
   if (items.length > 0 && acceptedItems.length === 0) {
-    const reason = rejectedItems.map((item) => item.reason).filter(Boolean).join('；') || '全部失败'
+    const reason = rejectedItems.map((item) => item.reason).filter(Boolean).join('；') || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.38a7a2a9')
     return { ok: false, errorMessage: reason }
   }
 
   const taskId = Number(submitted?.taskId)
   if (!Number.isFinite(taskId) || taskId <= 0) {
     const reason = rejectedItems.map((item) => item.reason).filter(Boolean).join('；')
-    return { ok: false, errorMessage: reason || '提交失败：未返回任务ID' }
+    return { ok: false, errorMessage: reason || translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.d8affc76') }
   }
 
   onSubmitted?.({ taskId })
@@ -244,7 +245,7 @@ async function submitAndFollowStoryboardVideoTask(payload: {
     return { ok: true, taskId }
   }
   if (submitStatus === 'FAILED') {
-    return { ok: false, errorMessage: '视频生成失败' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.574ce1f3') }
   }
 
   onProgress?.({
@@ -267,8 +268,8 @@ export async function runStoryboardImageVideoGenerateTask(payload: {
     onProgress: payload.onProgress,
     onSubmitted: payload.onSubmitted,
     notifyGlobalTasks: payload.notifyGlobalTasks,
-    progressMessage: '图生视频生成中…',
-    submitErrorMessage: '提交图生视频失败'
+    progressMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.a05f89f0'),
+    submitErrorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.ab15e593')
   })
 }
 
@@ -283,8 +284,8 @@ export async function runStoryboardMultiVideoGenerateTask(payload: {
     onProgress: payload.onProgress,
     onSubmitted: payload.onSubmitted,
     notifyGlobalTasks: payload.notifyGlobalTasks,
-    progressMessage: '多参视频生成中…',
-    submitErrorMessage: '提交多参视频失败'
+    progressMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.cf16cea5'),
+    submitErrorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.5e2678c5')
   })
 }
 
@@ -299,8 +300,8 @@ export async function runStoryboardEdgeVideoGenerateTask(payload: {
     onProgress: payload.onProgress,
     onSubmitted: payload.onSubmitted,
     notifyGlobalTasks: payload.notifyGlobalTasks,
-    progressMessage: '首尾帧视频生成中…',
-    submitErrorMessage: '提交首尾帧视频失败'
+    progressMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.cba5174a'),
+    submitErrorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.f23675e1')
   })
 }
 
@@ -315,8 +316,8 @@ export async function runStoryboardGridVideoGenerateTask(payload: {
     onProgress: payload.onProgress,
     onSubmitted: payload.onSubmitted,
     notifyGlobalTasks: payload.notifyGlobalTasks,
-    progressMessage: '宫格视频生成中…',
-    submitErrorMessage: '提交宫格视频失败'
+    progressMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.4bbc66a9'),
+    submitErrorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.cb0a038f')
   })
 }
 
@@ -326,13 +327,13 @@ export async function resumeStoryboardVideoGenerateTask(payload: {
 }): Promise<StoryboardVideoGenerateResult> {
   const taskId = Number(payload.taskId)
   if (!Number.isFinite(taskId) || taskId <= 0) {
-    return { ok: false, errorMessage: '任务ID无效' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.1865e4e0') }
   }
   return submitAndFollowStoryboardVideoTask({
     submit: () => userTaskResume({ taskId }) as Promise<StoryboardVideoGenerateData>,
     onProgress: payload.onProgress,
-    progressMessage: '分镜视频续生中…',
-    submitErrorMessage: '续生分镜视频失败'
+    progressMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.1e072dbd'),
+    submitErrorMessage: translateGlobal('components.supporting.hooks.use.storyboard.video.generate.task.791b14e7')
   })
 }
 

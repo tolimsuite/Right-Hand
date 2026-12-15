@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { assistantReasoningPage, validateReasoningRead, type AssistantReasoningRead } from '@/utils/assistant/assistant-reasoning-history'
 import { createAssistantSourceImportApi } from '@/utils/assistant/assistant-source-imports'
 import { createAssistantSeriesApi } from '@/utils/assistant/assistant-series-api'
@@ -52,11 +53,11 @@ export function createAssistantApi(transport: AssistantTransport, identity = tra
   const root = '/api/user/assistant'
   const seriesApi = createAssistantSeriesApi(transport)
   async function post<T>(path: string, body: unknown): Promise<T> {
-    if (identity !== transport.identityKey()) throw new Error('登录状态已变化，请重新打开助手')
+    if (identity !== transport.identityKey()) throw new Error(translateGlobal('components.supporting.utils.business.assistant.7dae4ba6'))
     const envelope = await transport.post<T>(`${root}${path}`, body)
-    if (identity !== transport.identityKey()) throw new Error('登录状态已变化，请重新打开助手')
+    if (identity !== transport.identityKey()) throw new Error(translateGlobal('components.supporting.utils.business.assistant.7dae4ba6'))
     if ((envelope.code === 0 || envelope.code === 200) && envelope.data == null && path === '/budget/detail')
-      throw Object.assign(new Error('运行预算尚未创建'), { errorCode: 'RUN_BUDGET_NOT_FOUND', budgetAbsent: true })
+      throw Object.assign(new Error(translateGlobal('components.supporting.utils.business.assistant.11df1bd3')), { errorCode: 'RUN_BUDGET_NOT_FOUND', budgetAbsent: true })
     if ((envelope.code !== 0 && envelope.code !== 200) || envelope.data == null) throw envelope
     return envelope.data
   }
@@ -68,7 +69,7 @@ export function createAssistantApi(transport: AssistantTransport, identity = tra
   }
   function command<T = AssistantCommandResult>(path: string, body: Record<string, unknown>) {
     const commandKey = body.clientRequestId ?? body.clientOperationId ?? body.clientSessionId ?? body.responseKey ?? body.key ?? body.operationId
-    if (!commandKey) return Promise.reject(new Error('缺少操作标识，请重新操作'))
+    if (!commandKey) return Promise.reject(new Error(translateGlobal('components.supporting.utils.business.assistant.269fc919')))
     return coordinateAssistantRequest<T>({
       key: `${transport.kind}:${identity}:${path}:${String(commandKey)}`,
       body, execute: () => post<T>(path, body)
@@ -92,7 +93,7 @@ export function createAssistantApi(transport: AssistantTransport, identity = tra
     commandLookup: (sessionId: string, clientRequestId: string) => read<unknown>('/commands/lookup', { sessionId, clientRequestId }, false, 0).then((value) => assistantCommandLookup(value, sessionId, clientRequestId)),
     commandPage: (body: AssistantCommandPageRequest) => read<unknown>('/commands/page', { limit: 20, ...body }, false, 0).then((value) => assistantCommandPage(value, body)),
     effectResolve: (sessionId: string, effectId: string) => {
-      if (typeof sessionId !== 'string' || !sessionId.trim() || typeof effectId !== 'string' || !effectId.trim()) return Promise.reject(new Error('缺少定位身份'))
+      if (typeof sessionId !== 'string' || !sessionId.trim() || typeof effectId !== 'string' || !effectId.trim()) return Promise.reject(new Error(translateGlobal('components.supporting.utils.business.assistant.6f585d0f')))
       return read<unknown>('/effect/resolve', { sessionId, effectId }, false, 0).then((value) => assistantEffectResolved(value, sessionId, effectId))
     },
     reasoningRead: (body: AssistantReasoningRead) => {

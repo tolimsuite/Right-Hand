@@ -1,4 +1,5 @@
 import { createRandomUuid } from '@/utils/client-id'
+import { translate as translateGlobal } from '@/locales'
 import { DIRECTOR_LIVE_PREVIEW_FPS } from './director-preview-frame-clock'
 import { canvasCollaborationWebsocketUrl } from '@/utils/canvas/canvas-collaboration-socket'
 import { directorCameraApi, directorCameraErrorText, DirectorCameraError, type DirectorCameraRoom, type DirectorCameraLease } from './director-camera-api'
@@ -176,9 +177,9 @@ export class DirectorRtcSession {
     if (this.stopped) return
     const ws = (this.ws = new WebSocket(directorSignalingUrl(response.signalingPath)))
     if (this.o.role === 'guest') this.guestWaitTimeout = setTimeout(() => {
-      if (this.room.state !== 'READY') this.fail('机位连接超时，请在电脑保持配对面板打开后重试')
+      if (this.room.state !== 'READY') this.fail(translateGlobal('components.utils.studio.director-rtc-session.5f17cb12'))
     }, 22000)
-    this.authenticationTimeout = setTimeout(() => this.fail('信令认证超时，请重试'), 10000)
+    this.authenticationTimeout = setTimeout(() => this.fail(translateGlobal('components.utils.studio.director-rtc-session.bf5ac0fd')), 10000)
     ws.onmessage = (e) => {
       if (this.stopped || this.ws !== ws || typeof e.data !== 'string' || e.data.length > 131072) return
       this.chain = this.chain
@@ -195,10 +196,10 @@ export class DirectorRtcSession {
         .catch(error => this.fail(directorCameraErrorText(error)))
     }
     ws.onerror = () => {
-      if (!this.stopped) this.fail(this.authenticated ? '信令连接已中断，请重试' : '信令握手失败，请检查当前站点的 WebSocket 网关和来源配置')
+      if (!this.stopped) this.fail(this.authenticated ? translateGlobal('components.utils.studio.director-rtc-session.fb84c25c') : translateGlobal('components.utils.studio.director-rtc-session.1c223844'))
     }
     ws.onclose = () => {
-      if (!this.stopped) this.fail('连接已断开，请重新连接')
+      if (!this.stopped) this.fail(translateGlobal('components.utils.studio.director-rtc-session.531c100e'))
     }
   }
   private raw(type: string, payload: unknown = {}, messageId = createRandomUuid()) {
@@ -254,7 +255,7 @@ export class DirectorRtcSession {
     }
     if (m.type === 'SIGNAL_ACK' || m.type === 'PONG') return
     if (['SESSION_CLOSED', 'ENDPOINT_REPLACED'].includes(m.type)) {
-      this.fail('会话已关闭或被替换，请重新扫码')
+      this.fail(translateGlobal('components.utils.studio.director-rtc-session.13c8d413'))
       return
     }
     if (m.type === 'NEGOTIATION_REQUEST' && this.o.role === 'host') {
@@ -283,7 +284,7 @@ export class DirectorRtcSession {
       for (const c of this.queued.splice(0)) await pc.addIceCandidate(c)
     } else if (m.type === 'ICE_CANDIDATE') {
       if (!isDirectorLanCandidate(m.payload)) {
-        this.fail('网络不符合局域网直连要求')
+        this.fail(translateGlobal('components.utils.studio.director-rtc-session.cb6260e4'))
         return
       }
       this.remote.push(m.payload)
@@ -310,11 +311,11 @@ export class DirectorRtcSession {
     } else {
       this.closePeer()
       if (data.state === 'SUSPENDED') {
-        this.o.onState('error', this.peerFailure ?? '局域网直连已暂停，请重试或在电脑重新配对')
+        this.o.onState('error', this.peerFailure ?? translateGlobal('components.utils.studio.director-rtc-session.68028f11'))
       } else if (['CLOSED', 'EXPIRED'].includes(data.state)) {
-        this.fail('会话已关闭或已过期，请重新扫码')
+        this.fail(translateGlobal('components.utils.studio.director-rtc-session.f65dd457'))
       } else {
-        this.o.onState('waiting', data.hostOnline && data.guestOnline ? '正在建立局域网直连…' : undefined)
+        this.o.onState('waiting', data.hostOnline && data.guestOnline ? translateGlobal('components.utils.studio.director-rtc-session.68cf1407') : undefined)
         if (data.state === 'WAITING') await this.negotiate()
       }
     }
@@ -359,16 +360,16 @@ export class DirectorRtcSession {
     this.remote = []
     this.applied.clear()
     const pc = (this.pc = new RTCPeerConnection({ iceServers: [], bundlePolicy: 'max-bundle' }))
-    this.o.onState('waiting', '正在建立局域网直连…')
+    this.o.onState('waiting', translateGlobal('components.utils.studio.director-rtc-session.68cf1407'))
     const until = this.room.negotiationUntilMs
     const remaining = typeof until === 'number' ? Math.max(0, Math.min(15000, until - this.room.serverTimeMs)) : 15000
     this.negotiationTimer = setTimeout(() => {
       if (this.pc !== pc || this.room.state === 'READY') return
       const linked = pc.connectionState === 'connected' || ['connected', 'completed'].includes(pc.iceConnectionState)
-      const message = !linked ? '局域网直连未建立。请确认手机已连上 Wi-Fi，且路由器允许设备互访，再重试'
-        : !this.hello || !this.peerHello ? '视频通道已建立，但机位控制握手超时，请重试'
-          : this.readyReported ? '已收到视频，正在等待另一端确认机位，请重试'
-            : '机位直连已建立，但尚未核验到可用视频，请确认电脑预演窗口仍打开并重试'
+      const message = !linked ? translateGlobal('components.utils.studio.director-rtc-session.c28eaa8b')
+        : !this.hello || !this.peerHello ? translateGlobal('components.utils.studio.director-rtc-session.ea0b1d7a')
+          : this.readyReported ? translateGlobal('components.utils.studio.director-rtc-session.10d03943')
+            : translateGlobal('components.utils.studio.director-rtc-session.568df525')
       this.failPeer(message, 'NEGOTIATION_TIMEOUT')
     }, remaining)
     pc.onicecandidate = (e) => {
@@ -383,10 +384,10 @@ export class DirectorRtcSession {
     const connectionChanged = () => {
       if (this.pc !== pc) return
       if (pc.connectionState === 'failed' || pc.iceConnectionState === 'failed') {
-        this.failPeer('未能建立局域网直连，请点重试', 'ICE_FAILED')
+        this.failPeer(translateGlobal('components.utils.studio.director-rtc-session.550917a0'), 'ICE_FAILED')
       } else if (pc.connectionState === 'disconnected' || pc.iceConnectionState === 'disconnected') {
         this.disconnectTimer ??= setTimeout(() => {
-          if (this.pc === pc) this.failPeer('局域网直连已中断，请点重试', 'ICE_DISCONNECTED')
+          if (this.pc === pc) this.failPeer(translateGlobal('components.utils.studio.director-rtc-session.53c265d1'), 'ICE_DISCONNECTED')
         }, 3000)
       } else {
         clearTimeout(this.disconnectTimer)
@@ -396,12 +397,12 @@ export class DirectorRtcSession {
     pc.onconnectionstatechange = connectionChanged
     pc.oniceconnectionstatechange = connectionChanged
     if (this.o.role === 'host') {
-      if (!this.o.video?.canvas.captureStream) throw new Error('浏览器不支持视频传输')
+      if (!this.o.video?.canvas.captureStream) throw new Error(translateGlobal('components.utils.studio.director-rtc-session.510fdf25'))
       const manualFrames = typeof CanvasCaptureMediaStreamTrack !== 'undefined'
         && typeof CanvasCaptureMediaStreamTrack.prototype.requestFrame === 'function'
       this.stream = this.o.video.canvas.captureStream(manualFrames ? 0 : DIRECTOR_LIVE_PREVIEW_FPS)
       const track = this.stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack | undefined
-      if (!track) throw new Error('浏览器未能建立视频轨道')
+      if (!track) throw new Error(translateGlobal('components.utils.studio.director-rtc-session.81a9991c'))
       this.releaseVideoFrame = this.o.video.subscribeFrames(() => {
         if (manualFrames && this.pc === pc && this.can('PREVIEW')) track.requestFrame()
       })
@@ -419,7 +420,7 @@ export class DirectorRtcSession {
       this.flush()
       this.leaseTimer = setInterval(() => {
         void this.renew().catch(() => {
-          if (this.pc === pc && performance.now() > this.deadline) this.failPeer('运镜授权已过期，请重新连接', 'LEASE_EXPIRED')
+          if (this.pc === pc && performance.now() > this.deadline) this.failPeer(translateGlobal('components.utils.studio.director-rtc-session.2ae747c8'), 'LEASE_EXPIRED')
         })
       }, 2000)
     } else {
@@ -594,11 +595,11 @@ export class DirectorRtcSession {
   private async tick(pc: RTCPeerConnection) {
     if (this.pc !== pc || this.stopped) return
     if (this.o.role === 'host' && !this.can('PREVIEW')) {
-      this.failPeer('运镜授权已过期，请重新连接', 'LEASE_EXPIRED')
+      this.failPeer(translateGlobal('components.utils.studio.director-rtc-session.2ae747c8'), 'LEASE_EXPIRED')
       return
     }
     if (this.o.role === 'guest' && this.lease && !this.can('PREVIEW')) {
-      this.failPeer('运镜授权已过期，请重新连接', 'LEASE_EXPIRED')
+      this.failPeer(translateGlobal('components.utils.studio.director-rtc-session.2ae747c8'), 'LEASE_EXPIRED')
       return
     }
     if (!this.hello || !this.peerHello) this.state('HELLO')

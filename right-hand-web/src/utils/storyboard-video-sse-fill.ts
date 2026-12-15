@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 
 export type StoryboardVideoSseSuccessItem = {
   storyboardId: number
@@ -56,7 +58,7 @@ function buildVideoItemFromSuccess(
   return {
     id: String(hit.recordId),
     url: hit.videoUrl,
-    title: options?.title || '分镜视频',
+    title: options?.title || translateGlobal('components.supporting.utils.storyboard.video.sse.fill.201273e6'),
     source: '生成记录',
     isStoryboardVideo: isMain,
     _fromServer: true,

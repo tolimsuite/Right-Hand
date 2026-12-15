@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import { createTaskStream } from '@/hooks/use-task-stream'
 import {
   fetchUserTaskDetailOnce,
@@ -54,24 +55,24 @@ export function createStoryboardVideoBatchPromptFollow(
     stream: ReturnType<typeof createTaskStream>
   ): Promise<StoryboardVideoPromptFollowResult> {
     if (!Number.isFinite(taskId) || taskId <= 0) {
-      return { ok: false, message: '任务ID无效' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.1865e4e0') }
     }
 
     const streamGen = state.resumeFollowGeneration
     try {
       const res = await stream.done
       if (state.stopRequested) {
-        return { ok: false, message: '已停止生成' }
+        return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.1658ca94') }
       }
       if (res.type === 'cancelled') {
-        return { ok: false, message: res.message || '任务已取消' }
+        return { ok: false, message: res.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.44e60ec3') }
       }
       if (res.type === 'error') {
-        const errMsg = res.errorMessage || '视频提示词生成失败'
+        const errMsg = res.errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
         if (isNavigationOrSuspendBatchMessage(errMsg)) {
           return {
             ok: false,
-            message: '任务仍在后台执行，请稍候或刷新页面自动恢复进度'
+            message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.bfdaaaa7')
           }
         }
         return { ok: false, message: errMsg }
@@ -82,12 +83,12 @@ export function createStoryboardVideoBatchPromptFollow(
       return resolveStoryboardVideoPromptTerminalResult(taskId, 'succeeded', res.data)
     } catch {
       if (state.stopRequested) {
-        return { ok: false, message: '已停止生成' }
+        return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.1658ca94') }
       }
       if (streamGen !== state.resumeFollowGeneration) {
         return {
           ok: false,
-          message: '任务仍在后台执行，请稍候或刷新页面自动恢复进度'
+          message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.bfdaaaa7')
         }
       }
       const resolved = await resolveUserTaskTerminalOutcome(taskId)
@@ -106,14 +107,14 @@ export function createStoryboardVideoBatchPromptFollow(
         )
       }
       if (resolved.kind === 'cancelled') {
-        return { ok: false, message: resolved.message || '任务已取消' }
+        return { ok: false, message: resolved.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.44e60ec3') }
       }
       if (resolved.kind === 'failed') {
-        return { ok: false, message: resolved.errorMessage || '视频提示词生成失败' }
+        return { ok: false, message: resolved.errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b') }
       }
       return {
         ok: false,
-        message: '任务仍在后台执行，请稍候或刷新页面自动恢复进度'
+        message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.bfdaaaa7')
       }
     } finally {
       core.closePromptStream()
@@ -188,11 +189,11 @@ export function createStoryboardVideoBatchPromptFollow(
           resolved.detail?.resultData
         )
       } else if (resolved.kind === 'cancelled') {
-        outcome = { ok: false, message: resolved.message || '任务已取消' }
+        outcome = { ok: false, message: resolved.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.44e60ec3') }
       } else if (resolved.kind === 'failed') {
         outcome = {
           ok: false,
-          message: resolved.errorMessage || '视频提示词生成失败'
+          message: resolved.errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
         }
       } else {
         const stream = createTaskStream(taskId)
@@ -232,7 +233,7 @@ export function createStoryboardVideoBatchPromptFollow(
             videoTaskId: getStore().storyboardVideoBatchActiveVideoTaskId
           })
         )
-        return { ok: false, message: '已切换作品，任务仍在后台进行' }
+        return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.b06df085') }
       }
 
       if (!outcome.partial) {
@@ -276,7 +277,7 @@ export function createStoryboardVideoBatchPromptFollow(
   }> {
     const ctx = await resolveStoryScriptSaveContext(getStore(), core.getRoute())
     if (!ctx) {
-      return { ok: false, message: '缺少项目信息，请从「我的作品」打开作品后再操作' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.7465eb32') }
     }
 
     let submitted: Awaited<ReturnType<typeof userStoryboardGenerateVideoPromptImage>>
@@ -293,7 +294,7 @@ export function createStoryboardVideoBatchPromptFollow(
 
     const taskId = parseTaskId(submitted.taskId)
     if (!taskId) {
-      return { ok: false, message: '提交失败：未返回任务ID' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.d8affc76') }
     }
 
     if (typeof window !== 'undefined' && !getStore().isGeneratingStoryboardVideo) {
@@ -311,7 +312,7 @@ export function createStoryboardVideoBatchPromptFollow(
   }): Promise<{ ok: boolean; taskId?: number; message?: string; totalShots?: number }> {
     const submitBody = await buildVideoWithPromptSubmitBody(options)
     if (!submitBody) {
-      return { ok: false, message: '缺少项目信息，请从「我的作品」打开作品后再操作' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.7465eb32') }
     }
     if (
       options.expectedScope &&
@@ -320,14 +321,14 @@ export function createStoryboardVideoBatchPromptFollow(
         options.expectedGeneration ?? state.resumeFollowGeneration
       )
     ) {
-      return { ok: false, message: '已切换作品，任务仍在后台进行' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.b06df085') }
     }
 
     try {
       const submitted = await userStoryboardGenerateVideoWithPrompt(submitBody)
       const taskId = parseTaskId(submitted.taskId)
       if (!taskId) {
-        return { ok: false, message: '提交失败：未返回任务ID' }
+        return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.d8affc76') }
       }
       if (typeof window !== 'undefined' && !getStore().isGeneratingStoryboardVideo) {
         window.dispatchEvent(new CustomEvent('create-flow-global-tasks-updated'))
@@ -380,10 +381,10 @@ export function createStoryboardVideoBatchPromptFollow(
     const generationAtEntry = state.resumeFollowGeneration
     const ctx = await resolveStoryScriptSaveContext(getStore(), core.getRoute())
     if (!ctx) {
-      return { ok: false, message: '缺少项目信息，请从「我的作品」打开作品后再操作' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.7465eb32') }
     }
     if (core.isVideoBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
-      return { ok: false, message: '已切换作品，任务仍在后台进行' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.b06df085') }
     }
 
     const submitOutcome = await submitVideoWithPromptBatch({
@@ -398,11 +399,11 @@ export function createStoryboardVideoBatchPromptFollow(
       return {
         ok: false,
         taskId: submitOutcome.taskId,
-        message: '已切换作品，任务仍在后台进行'
+        message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.b06df085')
       }
     }
     if (!submitOutcome.ok || !submitOutcome.taskId) {
-      return { ok: false, message: submitOutcome.message || '视频提示词生成失败' }
+      return { ok: false, message: submitOutcome.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b') }
     }
 
     const storyboardIds = (getStore().formData.storyboardScript.panels as StoryboardPanel[])
@@ -417,7 +418,7 @@ export function createStoryboardVideoBatchPromptFollow(
     })
 
     if (state.stopRequested) {
-      return { ok: false, message: '已停止生成' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.1658ca94') }
     }
 
     if (!outcome.ok) {
@@ -431,12 +432,12 @@ export function createStoryboardVideoBatchPromptFollow(
         }
       }
       if (outcome.partial && outcome.taskId) {
-        const partialWarning = outcome.message || '部分视频提示词生成失败'
+        const partialWarning = outcome.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.94a3b1b3')
         const shouldResume = await confirmTaskResumeWithBilling(outcome.taskId, {
-          title: '部分视频提示词生成失败',
+          title: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.94a3b1b3'),
           content: partialWarning,
-          okText: '续生',
-          cancelText: '跳过'
+          okText: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.b089f1f0'),
+          cancelText: translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.b2669337')
         })
         if (shouldResume) {
           const resumeOutcome = await resumeStoryboardPromptGenerateTask(outcome.taskId, 'video')
@@ -461,7 +462,7 @@ export function createStoryboardVideoBatchPromptFollow(
         return {
           ok: false,
           ...(outcome.chainFailed ? { chainFailed: true } : {}),
-          message: outcome.message || '视频提示词生成失败'
+          message: outcome.message || translateGlobal('components.supporting.utils.storyboard.video.batch.prompt.follow.50033c0b')
         }
       }
     }

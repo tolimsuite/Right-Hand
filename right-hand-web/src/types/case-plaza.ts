@@ -1,3 +1,5 @@
+export type CasePlazaCategory = 'series' | 'film' | 'video' | 'image' | 'canvas'
+
 export interface CasePlazaCardItem {
   id: string | number
   href?: string
@@ -8,7 +10,8 @@ export interface CasePlazaCardItem {
   authorAvatar?: string | null
   projectDesc: string
   viewCount: number
-  categoryLabel: string
+  category: CasePlazaCategory
+  isHot?: boolean
   sourceKind: 'discovery' | 'project' | 'canvas'
   mediaType: 'image' | 'video'
   sourceType: string

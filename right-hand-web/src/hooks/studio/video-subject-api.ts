@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { ApiEnvelope } from '@/types/business-api'
 import type { VideoSubjectDetectData, VideoSubjectDetectRequest, SubjectCandidate } from '@/types/video-subject'
 import { request } from '@/utils/api'
@@ -34,7 +35,7 @@ export async function detectVideoSubject(body: VideoSubjectDetectRequest): Promi
         if (detail?.status === 'SUCCEEDED' || detail?.status === 'SUCCESS') candidates = candidatesFrom(detail.resultData)
       }
     }
-    if (!candidates.length) throw new Error('未识别到可用主体，请调整选区后重试')
+    if (!candidates.length) throw new Error(translateGlobal('components.supporting.hooks.studio.video.subject.api.1e10c0dc'))
     return candidates
   })
 }

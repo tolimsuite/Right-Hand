@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { IClip } from '@webav/av-cliper'
 import type { SmartEditTimeline, SmartEditTrack } from '@/types'
 import { smartEditScene, smartEditTextMotion } from './smart-edit-playback'
@@ -57,7 +58,7 @@ export class SmartEditRenderClip implements IClip {
     for (const layer of scene.layers) {
       const id = layer.clip.id
       const source = this.sources.get(id)
-      if (!source) throw new Error(`缺少视频素材：${id}`)
+      if (!source) throw new Error(translateGlobal('components.utils.studio.smart.edit.render.73f857b6', { p0: (id) ?? '' }))
       let frame = this.frames.get(id)
       if (!layer.frozen || !frame) {
         const sourceTime = Math.max(0, Math.round((layer.sourceTime - layer.clip.range.startSeconds) * 1e6))
@@ -75,7 +76,7 @@ export class SmartEditRenderClip implements IClip {
           this.frames.set(id, next)
         }
       }
-      if (!frame) throw new Error('视频素材在剪辑入点附近没有可用画面，请调整入点后重试')
+      if (!frame) throw new Error(translateGlobal('components.utils.studio.smart.edit.render.ffaf8adf'))
       ctx.save(); ctx.globalAlpha = layer.opacity
       ctx.beginPath(); ctx.rect(layer.rect.x * width, layer.rect.y * height, layer.rect.w * width * layer.reveal, layer.rect.h * height); ctx.clip()
       contain(ctx, frame, layer.rect.x * width, layer.rect.y * height, layer.rect.w * width, layer.rect.h * height)
@@ -83,7 +84,7 @@ export class SmartEditRenderClip implements IClip {
     }
     for (const clip of scene.audio) {
       const source = this.sources.get(clip.id)
-      if (!source) throw new Error(`缺少音频素材：${clip.id}`)
+      if (!source) throw new Error(translateGlobal('components.utils.studio.smart.edit.render.754bff70', { p0: (clip.id) ?? '' }))
       let pcm = decodedAudio.get(clip.id)
       if (!pcm) {
         const result = await source.tick(Math.max(0, time - Math.round(clip.timelineStartSeconds * 1e6)))

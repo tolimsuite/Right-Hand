@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 
 export type ReferenceMediaKind = 'image' | 'audio' | 'video'
 export type ReferenceAudioSource = 'voice_sample' | 'upload'
@@ -63,7 +65,7 @@ export function fromOfficialVoice(opts: {
   voiceLibraryId?: number
   durationMs?: number
 }): ReferenceMediaItem {
-  const name = String(opts.name || '').trim() || '未命名音色'
+  const name = String(opts.name || '').trim() || translateGlobal('components.supporting.utils.reference.media.item.d7571f1e')
   const avatar = String(opts.avatarUrl || '').trim()
   return {
     kind: 'audio',
@@ -85,7 +87,7 @@ export function fromUploadedReferenceAudio(opts: {
   durationMs?: number | null
   audioFormat?: string | null
 }): ReferenceMediaItem {
-  const name = String(opts.audioName || '').trim() || `音频${opts.id}`
+  const name = String(opts.audioName || '').trim() || translateGlobal('components.supporting.utils.reference.media.item.9499869f', { p0: (opts.id) ?? '' })
   return {
     kind: 'audio',
     name,
@@ -101,7 +103,7 @@ export function fromUploadedReferenceAudio(opts: {
 
 export function audioPlaceholderName(displayName: string): string {
   const raw = String(displayName || '').trim()
-  if (!raw) return '音频-未命名'
+  if (!raw) return translateGlobal('components.supporting.utils.reference.media.item.4bf748a2')
   if (raw.startsWith('音频-')) return raw
-  return `音频-${raw}`
+  return translateGlobal('components.supporting.utils.reference.media.item.8ae73655', { p0: (raw) ?? '' })
 }

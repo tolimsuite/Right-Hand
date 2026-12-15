@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { DubbingPanel } from '@/types/creation'
 import type { StoryboardRecordRow } from '@/types/business-api'
 import { isComposeStoryboardVideoRecord,resolveStoryboardRecordDisplayName } from '@/utils/storyboard-record-row'
@@ -20,10 +21,10 @@ export function mapComposeRecordToDubbingGenItem(
   return {
     id: Number.isFinite(recordId) && recordId > 0 ? `compose-${recordId}` : `compose-${url}`,
     url,
-    title: resolveStoryboardRecordDisplayName(row) || '配音合成',
+    title: resolveStoryboardRecordDisplayName(row) || translateGlobal('components.supporting.utils.storyboard.dubbing.gen.history.2d995a41'),
     dialogue: String(panel?.dialogue ?? '').trim(),
-    voiceName: String(panel?.dubbingVoiceName ?? '').trim() || '无音色',
-    emotion: String(panel?.dubbingEmotion ?? '').trim() || '中性'
+    voiceName: String(panel?.dubbingVoiceName ?? '').trim() || translateGlobal('components.supporting.utils.storyboard.dubbing.gen.history.65abf5eb'),
+    emotion: String(panel?.dubbingEmotion ?? '').trim() || translateGlobal('components.supporting.utils.storyboard.dubbing.gen.history.a18f2e95')
   }
 }
 

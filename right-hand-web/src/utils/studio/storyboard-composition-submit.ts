@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasNode, ImagePurpose } from '@/types'
 import {
   buildStoryboardCompositionPrompt,
@@ -24,12 +25,12 @@ export function planStoryboardCompositionSubmit(input: {
   const compositionId = input.node.data.storyboardCompositionId
   const item = getStoryboardComposition(compositionId)
   if (!item) {
-    return { error: '请先选择分镜构图功能' }
+    return { error: translateGlobal('components.utils.studio.storyboard.composition.submit.35f057e4') }
   }
 
   const referenceImage = resolveStoryboardCompositionReferenceUrl(input.node.data)
   if (!referenceImage) {
-    return { error: '请保留参考图后再生成' }
+    return { error: translateGlobal('components.utils.studio.storyboard.composition.submit.485f1a6d') }
   }
 
   const hasMedia = Boolean(String(input.node.data.mediaUrl || '').trim())

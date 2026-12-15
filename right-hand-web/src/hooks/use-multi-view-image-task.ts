@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 fetchUserTaskDetailOnce,
 normalizeTaskStatus,
@@ -67,13 +68,13 @@ function resultFromTaskDetail(
   if (st === 'SUCCEEDED') {
     const hit = buildMultiViewSuccess(parseResultData(d.resultData))
     if (hit) return hit
-    return { ok: false, errorMessage: '任务成功但未解析到图片地址' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.multi.view.image.task.2725359e') }
   }
   if (st === 'CANCELLED') {
-    return { ok: false, errorMessage: '任务已取消' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.multi.view.image.task.44e60ec3') }
   }
   if (st === 'FAILED') {
-    return { ok: false, errorMessage: String(d.errorMessage || '多机位生图失败') }
+    return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.multi.view.image.task.822a47a6')) }
   }
   return null
 }
@@ -105,11 +106,11 @@ export async function runMultiViewImageTask(payload: {
     const submitted = await userAssetExtractFormGenerateMultiViewImage(reqBody)
     taskId = Number(submitted.taskId)
     if (!Number.isFinite(taskId) || taskId <= 0) {
-      return { ok: false, errorMessage: '未返回有效任务ID' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.multi.view.image.task.74aebc4d') }
     }
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    const msg = String(err?.msg || err?.message || '多机位生图提交失败')
+    const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.multi.view.image.task.d1693e7c'))
     openRechargeModalFromInsufficientBalance(msg)
     return { ok: false, errorMessage: msg }
   }
@@ -130,7 +131,7 @@ export async function followMultiViewImageTask(payload: {
   const taskId = Number(payload.taskId)
   const { onProgress } = payload
   if (!Number.isFinite(taskId) || taskId <= 0) {
-    return { ok: false, errorMessage: '任务ID无效' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.multi.view.image.task.1865e4e0') }
   }
 
   try {
@@ -147,7 +148,7 @@ export async function followMultiViewImageTask(payload: {
     if (terminal.kind === 'timeout') {
       const recovered = resultFromTaskDetail(await fetchUserTaskDetailOnce(taskId))
       if (recovered) return recovered
-      return { ok: false, errorMessage: '多机位生图任务超时，请在任务中心查看进度' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.multi.view.image.task.571b67b3') }
     }
 
     const r = terminal.event
@@ -164,7 +165,7 @@ export async function followMultiViewImageTask(payload: {
     if (recovered) return recovered
 
     if (r.type === 'error') {
-      const msg = r.errorMessage || '多机位生图失败'
+      const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.multi.view.image.task.822a47a6')
       if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
         return { ok: false, errorMessage: msg, deferred: true }
       }
@@ -173,12 +174,12 @@ export async function followMultiViewImageTask(payload: {
     }
 
     if (r.type === 'cancelled') {
-      return { ok: false, errorMessage: r.message || '任务已取消' }
+      return { ok: false, errorMessage: r.message || translateGlobal('components.supporting.hooks.use.multi.view.image.task.44e60ec3') }
     }
 
-    return { ok: false, errorMessage: '多机位任务未完成' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.multi.view.image.task.75afbeeb') }
   } catch (e: unknown) {
-    const msg = String((e as Error)?.message || '多机位任务异常')
+    const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.multi.view.image.task.34208a84'))
     if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
       return { ok: false, errorMessage: msg, deferred: true }
     }

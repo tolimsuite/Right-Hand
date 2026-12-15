@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { useMemo } from 'react'
 import { create } from 'zustand'
 import type { EnumDictGroup, OfficialPromptItem } from '@/types/business-api'
@@ -8,6 +9,7 @@ import { resolveProjectStyleReference } from '@/utils/build-project-video-style-
 import {
   legacyLabelForKey,
   NONE,
+  PROMPT_LABEL_KEYS,
   PROMPT_TYPE,
   type SettingSelectOption
 } from './prompt-dictionary-vocabulary'
@@ -15,21 +17,38 @@ import {
 export * from './prompt-dictionary-vocabulary'
 
 let loadInflight: Promise<void> | null = null
+type Translate = ReturnType<typeof useTranslation>
 
-function mapRowsToOptions(rows: OfficialPromptItem[]): SettingSelectOption[] {
+function mapRowsToOptions(
+  rows: OfficialPromptItem[],
+  translate: Translate
+): SettingSelectOption[] {
   return [...rows]
     .sort((a, b) => Number(a.sortOrder ?? 0) - Number(b.sortOrder ?? 0))
-    .map((row) => ({
-      key: String(row.id),
-      value: (row.itemName ?? '').trim() || `项${row.id}`,
-      image: (row.coverUrl ?? '').trim() || '',
-      ...(row.promptText?.trim() ? { description: row.promptText.trim() } : {})
-    }))
+    .map((row) => {
+      const itemName = (row.itemName ?? '').trim()
+      return {
+        key: String(row.id),
+        value: itemName || `项${row.id}`,
+        label: itemName || translate(PROMPT_LABEL_KEYS.itemFallback, { p0: row.id }),
+        image: (row.coverUrl ?? '').trim() || '',
+        ...(row.promptText?.trim() ? { description: row.promptText.trim() } : {})
+      }
+    })
 }
 
-function optionsForType(all: OfficialPromptItem[], promptType: string): SettingSelectOption[] {
-  const mapped = mapRowsToOptions(all.filter((p) => p.categoryCode === promptType))
-  if (mapped.length > 0) return [NONE, ...mapped]
+function optionsForType(
+  all: OfficialPromptItem[],
+  promptType: string,
+  translate: Translate
+): SettingSelectOption[] {
+  const mapped = mapRowsToOptions(
+    all.filter((p) => p.categoryCode === promptType),
+    translate
+  )
+  if (mapped.length > 0) {
+    return [{ ...NONE, label: translate(PROMPT_LABEL_KEYS.none) }, ...mapped]
+  }
   return []
 }
 
@@ -44,10 +63,22 @@ export const DICT_ENUM = {
   AudioSourceEnum: 'AudioSourceEnum'
 } as const
 
-export const FALLBACK_SHOT_DENSITY_ENUM_OPTIONS: { value: string; label: string }[] = [
-  { value: '精简模式', label: '密度低/节奏紧凑' },
-  { value: '标准模式', label: '默认' },
-  { value: '细拆模式', label: '密度高/重点戏份' }
+export const FALLBACK_SHOT_DENSITY_ENUM_OPTIONS = [
+  {
+    value: '精简模式',
+    labelKey: 'components.supporting.shot_density.concise',
+    descriptionKey: 'components.supporting.shot_density.concise_description'
+  },
+  {
+    value: '标准模式',
+    labelKey: 'components.supporting.shot_density.standard',
+    descriptionKey: 'components.supporting.shot_density.standard_description'
+  },
+  {
+    value: '细拆模式',
+    labelKey: 'components.supporting.shot_density.detailed',
+    descriptionKey: 'components.supporting.shot_density.detailed_description'
+  }
 ]
 
 export const ENUM_TYPE_CANDIDATES = [
@@ -69,7 +100,7 @@ const LEGACY_SHOT_DENSITY_TO_MODE: Record<string, string> = {
 
 export function resolveShotDensityValue(
   current: string | undefined,
-  options: { value: string; label: string }[]
+  options: { value: string; label?: string }[]
 ): string {
   const values = options.map((o) => o.value)
   const fallback = values.includes('标准模式') ? '标准模式' : (values[0] ?? '标准模式')
@@ -78,6 +109,31 @@ export function resolveShotDensityValue(
   const migrated = LEGACY_SHOT_DENSITY_TO_MODE[current]
   if (migrated && values.includes(migrated)) return migrated
   return fallback
+}
+
+export function buildShotDensityEnumOptions(
+  list: EnumDictGroup[],
+  translate: Translate
+): { value: string; label: string; description: string }[] {
+  const group = list.find((item) => item.enumType === DICT_ENUM.StoryboardShotDensityEnum)
+  const items = group?.items ?? []
+  if (items.length === 0) {
+    return FALLBACK_SHOT_DENSITY_ENUM_OPTIONS.map((option) => ({
+      value: option.value,
+      label: translate(option.labelKey),
+      description: translate(option.descriptionKey)
+    }))
+  }
+  return items.map((item) => {
+    const known = FALLBACK_SHOT_DENSITY_ENUM_OPTIONS.find(
+      (option) => option.value === item.value
+    )
+    return {
+      value: item.value,
+      label: known ? translate(known.labelKey) : item.desc || item.value,
+      description: known ? translate(known.descriptionKey) : ''
+    }
+  })
 }
 
 export function buildEnumOptionsList(
@@ -188,11 +244,17 @@ function findStyleCardByStoredId(
   return undefined
 }
 
-export function buildStyleCardsFromPromptLib(list: OfficialPromptItem[]): StyleLibraryCard[] {
-  const rows = mapRowsToOptions(list.filter((p) => p.categoryCode === PROMPT_TYPE.style))
+export function buildStyleCardsFromPromptLib(
+  list: OfficialPromptItem[],
+  translate: Translate = translateGlobal
+): StyleLibraryCard[] {
+  const rows = mapRowsToOptions(
+    list.filter((p) => p.categoryCode === PROMPT_TYPE.style),
+    translate
+  )
   return rows.map((r, i) => ({
     id: r.key,
-    name: r.value,
+    name: r.label || r.value,
     thumbnail: r.image || '',
     featured: i < 3
   }))
@@ -319,46 +381,47 @@ async function ensureLoaded() {
 }
 
 export function usePromptDictionary() {
+  const translate = useTranslation()
   const promptLibList = usePromptDictionaryStore((s) => s.promptLibList)
   const enumList = usePromptDictionaryStore((s) => s.enumList)
   const loaded = usePromptDictionaryStore((s) => s.loaded)
   const loadError = usePromptDictionaryStore((s) => s.loadError)
 
   const cameraMovementOptions = useMemo(
-    () => optionsForType(promptLibList, PROMPT_TYPE.camera_movement),
-    [promptLibList]
+    () => optionsForType(promptLibList, PROMPT_TYPE.camera_movement, translate),
+    [promptLibList, translate]
   )
   const shootingTechniqueOptions = useMemo(
-    () => optionsForType(promptLibList, PROMPT_TYPE.shooting_technique),
-    [promptLibList]
+    () => optionsForType(promptLibList, PROMPT_TYPE.shooting_technique, translate),
+    [promptLibList, translate]
   )
   const compositionOptions = useMemo(
-    () => optionsForType(promptLibList, PROMPT_TYPE.composition),
-    [promptLibList]
+    () => optionsForType(promptLibList, PROMPT_TYPE.composition, translate),
+    [promptLibList, translate]
   )
   const shotSizeOptions = useMemo(
-    () => optionsForType(promptLibList, PROMPT_TYPE.shot_size),
-    [promptLibList]
+    () => optionsForType(promptLibList, PROMPT_TYPE.shot_size, translate),
+    [promptLibList, translate]
   )
   const cameraAngleOptions = useMemo(
-    () => optionsForType(promptLibList, PROMPT_TYPE.camera_angle),
-    [promptLibList]
+    () => optionsForType(promptLibList, PROMPT_TYPE.camera_angle, translate),
+    [promptLibList, translate]
   )
   const focalLengthOptions = useMemo(
-    () => optionsForType(promptLibList, PROMPT_TYPE.focal_length),
-    [promptLibList]
+    () => optionsForType(promptLibList, PROMPT_TYPE.focal_length, translate),
+    [promptLibList, translate]
   )
   const colorToneOptions = useMemo(
-    () => optionsForType(promptLibList, PROMPT_TYPE.color_tone),
-    [promptLibList]
+    () => optionsForType(promptLibList, PROMPT_TYPE.color_tone, translate),
+    [promptLibList, translate]
   )
   const lightingOptions = useMemo(
-    () => optionsForType(promptLibList, PROMPT_TYPE.lighting),
-    [promptLibList]
+    () => optionsForType(promptLibList, PROMPT_TYPE.lighting, translate),
+    [promptLibList, translate]
   )
   const techniqueOptions = useMemo(
-    () => optionsForType(promptLibList, PROMPT_TYPE.exposure_blur),
-    [promptLibList]
+    () => optionsForType(promptLibList, PROMPT_TYPE.exposure_blur, translate),
+    [promptLibList, translate]
   )
 
   const aspectRatioEnumOptions = useMemo(
@@ -376,10 +439,10 @@ export function usePromptDictionary() {
     [enumList]
   )
 
-  const storyboardShotDensityEnumOptions = useMemo(() => {
-    const fromApi = buildEnumOptionsList(enumList, DICT_ENUM.StoryboardShotDensityEnum)
-    return fromApi.length ? fromApi : FALLBACK_SHOT_DENSITY_ENUM_OPTIONS
-  }, [enumList])
+  const storyboardShotDensityEnumOptions = useMemo(
+    () => buildShotDensityEnumOptions(enumList, translate),
+    [enumList, translate]
+  )
 
   const modelTypeEnumOptions = useMemo(
     () => buildEnumOptionsList(enumList, DICT_ENUM.ModelTypeEnum),
@@ -396,7 +459,10 @@ export function usePromptDictionary() {
     [enumList]
   )
 
-  const styleLibraryCards = useMemo(() => buildStyleCardsFromPromptLib(promptLibList), [promptLibList])
+  const styleLibraryCards = useMemo(
+    () => buildStyleCardsFromPromptLib(promptLibList, translate),
+    [promptLibList, translate]
+  )
 
   function enumsByType(enumType: string) {
     return enumList.find((e) => e.enumType === enumType)?.items ?? []

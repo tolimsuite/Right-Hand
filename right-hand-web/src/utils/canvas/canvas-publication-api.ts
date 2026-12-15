@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   CanvasCopyJob,
   CanvasModelUploadResult,
@@ -42,7 +43,7 @@ function publicRead<T>(path: string, data: unknown = {}) {
   )
 }
 export const canvasPublicationChannel = async () => ({
-  items: [{ code: 'CANVAS', name: '画布', enabled: false }]
+  items: [{ code: 'CANVAS', name: translateGlobal('components.supporting.utils.canvas.canvas.publication.api.922a34a2'), enabled: false }]
 })
 export const canvasPublicationList = (data: {
   pageNum: number
@@ -125,7 +126,7 @@ export async function canvasPublicationModelUpload(
     !root?.resourceUrl ||
     root.resourceId !== result.resourceId
   ) {
-    throw new Error('模型登记回执与当前工作区或根文件不一致，请保留原文件重试')
+    throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.publication.api.40e84e1c'))
   }
   return {
     ...result,

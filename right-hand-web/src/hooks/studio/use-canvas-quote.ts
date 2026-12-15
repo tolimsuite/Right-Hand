@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { BillingQuoteVO } from '@/types/business-api'
 import { canvasQuoteIdentity, canvasQuoteRequestKey, requestCanvasQuote } from '@/utils/canvas/canvas-quote'
@@ -19,16 +20,17 @@ function quoteError(reason: unknown): string {
   const data = canvasQuoteErrorData(reason)
   if (data?.errorCode === 'CANVAS_QUOTE_REFERENCE_METADATA_UNAVAILABLE'
     || data?.errorCode === 'CANVAS_QUOTE_REFERENCE_AUDIO_METADATA_UNAVAILABLE') {
-    return '素材缺少可信媒体信息，准备尚未完成；请重新报价或选择其他模型'
+    return translateGlobal('components.supporting.hooks.studio.use.canvas.quote.45f53b49')
   }
   if (data?.errorCode === 'MEDIA_INPUT_METADATA_REQUIRED') {
-    return '图片素材缺少可信尺寸或格式信息，准备尚未完成；请补齐素材信息后重新报价'
+    return translateGlobal('components.supporting.hooks.studio.use.canvas.quote.570e7b8b')
   }
-  return apiErrorMessage(reason, '报价暂不可用，请重新报价')
+  return apiErrorMessage(reason, translateGlobal('components.supporting.hooks.studio.use.canvas.quote.ea392ec2'))
 }
 
 export function useCanvasQuote<T>(scope: string, request: T | null,
   load: (request: T, signal: AbortSignal) => Promise<BillingQuoteVO>, blockedReason = ''): CanvasQuoteState {
+  const translate = useTranslation()
   const { identity, connected } = useCanvasGatewayIdentity()
   const ownerId = useId()
   const requestKey = canvasQuoteRequestKey(request)
@@ -102,7 +104,7 @@ export function useCanvasQuote<T>(scope: string, request: T | null,
   }, [blockedReason, connected, identity, key, ownerId, scope, stableRequest])
 
   if (!stableRequest) return { quote: null, loading: false, error: '', status: 'IDLE', refresh }
-  if (!connected) return { quote: null, loading: false, error: '画布连接尚未就绪，连接完成后将重新报价', status: 'CONNECTING', refresh }
+  if (!connected) return { quote: null, loading: false, error: translate('components.supporting.hooks.studio.use.canvas.quote.8b28998f'), status: 'CONNECTING', refresh }
   if (blockedReason) return { quote: null, loading: false, error: blockedReason, status: 'BLOCKED', refresh }
   if (state.key !== key) return { quote: null, loading: true, error: '', status: 'LOADING', refresh }
   if (state.loading) return { quote: null, loading: true, error: '', status: 'LOADING', refresh }

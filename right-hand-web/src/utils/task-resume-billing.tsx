@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { Modal } from 'antd'
 import type { ReactNode } from 'react'
 import { BillingQuoteHint } from '@/components/share/billing/billing-quote-hint'
@@ -15,9 +16,9 @@ interface TaskResumeConfirmOptions {
 }
 
 function errorMessage(error: unknown): string {
-  if (!error || typeof error !== 'object') return '报价暂不可用'
+  if (!error || typeof error !== 'object') return translateGlobal('components.supporting.utils.task.resume.billing.8a0f4a98')
   const value = error as { msg?: string; message?: string }
-  return String(value.msg || value.message || '报价暂不可用')
+  return String(value.msg || value.message || translateGlobal('components.supporting.utils.task.resume.billing.8a0f4a98'))
 }
 
 function confirmContent(
@@ -55,8 +56,8 @@ export function confirmTaskResumeWithBilling(
     const modal = Modal.confirm({
       title: options.title,
       content: confirmContent(options.content, null, true, ''),
-      okText: options.okText ?? '续生',
-      cancelText: options.cancelText ?? '暂不续生',
+      okText: options.okText ?? translateGlobal('components.supporting.utils.task.resume.billing.b089f1f0'),
+      cancelText: options.cancelText ?? translateGlobal('components.supporting.utils.task.resume.billing.5fe2f31b'),
       okButtonProps: { loading: true },
       onOk: () => settle(true),
       onCancel: () => settle(false),

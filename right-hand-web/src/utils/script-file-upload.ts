@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 
 export const SCRIPT_UPLOAD_ACCEPT = '.txt,text/plain'
 
@@ -27,19 +29,19 @@ export async function assertScriptPlainTextFile(file: File): Promise<void> {
   if (!head.length) return
 
   if (head.includes(0)) {
-    throw new Error('内容非文本')
+    throw new Error(translateGlobal('components.supporting.utils.script.file.upload.2dc1aa8f'))
   }
 
   if (head.length >= 12 && head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46) {
     if (matchMagic(head, BINARY_MAGIC.find((m) => m.name === 'WEBP')!)) {
-      throw new Error('内容非文本')
+      throw new Error(translateGlobal('components.supporting.utils.script.file.upload.2dc1aa8f'))
     }
   }
 
   for (const magic of BINARY_MAGIC) {
     if (magic.name === 'WEBP') continue
     if (matchMagic(head, magic)) {
-      throw new Error('内容非文本')
+      throw new Error(translateGlobal('components.supporting.utils.script.file.upload.2dc1aa8f'))
     }
   }
 
@@ -50,13 +52,13 @@ export async function assertScriptPlainTextFile(file: File): Promise<void> {
     if (isControl) controlCount += 1
   }
   if (controlCount / head.length > 0.05) {
-    throw new Error('内容非文本')
+    throw new Error(translateGlobal('components.supporting.utils.script.file.upload.2dc1aa8f'))
   }
 }
 
 export function validateScriptUploadFile(file: File): string | null {
   if (!isScriptTxtFileName(file.name)) {
-    return '格式不支持，请上传 .txt 纯文本文件'
+    return translateGlobal('components.supporting.utils.script.file.upload.b876a3fd')
   }
   return null
 }

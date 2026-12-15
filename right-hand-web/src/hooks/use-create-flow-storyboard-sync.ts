@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { useEffect,useRef,useState } from 'react'
 import { parseServerStoryboardId } from '@/hooks/use-storyboard-workbench-mutations'
 import { useCreationStore } from '@/stores/canvas/creation'
@@ -30,13 +31,13 @@ export function createDefaultVideoPanel(p: StoryboardPanel, i: number): Storyboa
     finalVideoUrl,
     finalVideoId,
     storyboardId: p.id,
-    title: '分镜原视频'
+    title: translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.c4a39723')
   })
   return {
     id: `video-${p.id || Date.now()}-${i}`,
     title: formatStoryboardVideoTitle(i, suffix),
-    videoMode: '多参',
-    detailDescription: '可点击「自动生成分镜视频」或「编辑分镜视频」生成视频',
+    videoMode: translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.2d7cfdac'),
+    detailDescription: translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.8080d07a'),
     finalVideoUrl: finalVideoUrl || undefined,
     videos: seeded ? [seeded] : []
   }
@@ -44,9 +45,9 @@ export function createDefaultVideoPanel(p: StoryboardPanel, i: number): Storyboa
 
 function dubbingTypeFromVoiceType(voiceType?: string | null): string {
   const t = String(voiceType || '').trim().toLowerCase()
-  if (t === 'dialogue') return '角色对白'
-  if (t === 'mixed') return '旁白+对白'
-  return '旁白/画外音'
+  if (t === 'dialogue') return translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.7af2c9c4')
+  if (t === 'mixed') return translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.63597ec9')
+  return translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.b0055a48')
 }
 
 function speakerRoleFromStoryboardPanel(p: StoryboardPanel): string {
@@ -55,7 +56,7 @@ function speakerRoleFromStoryboardPanel(p: StoryboardPanel): string {
   if (firstRole) return firstRole
   const voices = Array.isArray(p.speakerVoices) ? p.speakerVoices : []
   const fromVoice = String(voices[0]?.roleName || '').trim()
-  return fromVoice || '旁白'
+  return fromVoice || translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.3bb1c2c0')
 }
 
 function dubbingStatusFromStoryboardPanel(p: StoryboardPanel): 'pending' | 'done' {
@@ -153,7 +154,7 @@ export function buildVideoAndDubbingPanelsFromScript(
                 p.finalVideoId != null && Number(p.finalVideoId) > 0
                   ? Number(p.finalVideoId)
                   : null,
-              title: '分镜原视频'
+              title: translateGlobal('components.supporting.hooks.use.create.flow.storyboard.sync.c4a39723')
             }
           )
         : createDefaultVideoPanel(p, i)

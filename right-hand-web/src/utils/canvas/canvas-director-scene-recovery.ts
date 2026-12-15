@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorSceneData, WorkspaceData } from '@/types'
 import { stableCanvasJson, type CanvasSerializedObject } from './canvas-workspace-adapter'
 import { persistentDirectorScene } from '@/utils/studio/director-api'
@@ -81,13 +82,13 @@ export async function checkpointCanvasDirectorScenes(
   document: Record<string, unknown>[], current: () => boolean
 ): Promise<Checkpoint[]> {
   if (!scenes.length) return []
-  if (!owner || typeof indexedDB === 'undefined') throw new Error('暂时无法保存3D预演恢复副本，新节点尚未提交')
+  if (!owner || typeof indexedDB === 'undefined') throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.director.scene.recovery.2ef6c7d6'))
   const { readThreePrevizLocal, saveThreePrevizLocal } = await import('@/utils/studio/three-previz-storage')
   const prepared = new Map(document.map(scene => [scene.id, scene]))
   return Promise.all(scenes.map(async scene => {
     const key = recoveryKey(owner, scope, scene.id)
     const previous = await readThreePrevizLocal(key)
-    if (!current()) throw new Error('画布或账号已切换，新节点尚未提交')
+    if (!current()) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.director.scene.recovery.6d1f561d'))
     const saved = await saveThreePrevizLocal(key, scene, previous?.revision ?? 0, prepared.get(scene.id))
     return { key, revision: saved.revision, savedAt: saved.savedAt }
   }))

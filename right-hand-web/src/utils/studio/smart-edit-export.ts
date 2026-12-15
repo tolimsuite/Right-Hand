@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { IClip } from '@webav/av-cliper'
 import type { SmartEditTimeline, SmartEditTrack } from '@/types'
 import { fetchMediaBlob } from '@/utils/media-fetch'
@@ -8,9 +9,9 @@ import { SmartEditRenderClip } from './smart-edit-render'
 
 export function validateSmartEditExport(timeline: SmartEditTimeline) {
   const clips = smartEditMediaClips(timeline)
-  if (!clips.length && !timeline.texts.length && !timeline.subtitles.length) throw new Error('时间轴为空，请先添加素材')
-  if (clips.some((clip) => clip.invalid || !clip.sourceUrl)) throw new Error('存在失效素材，请修复或删除后再导出')
-  if (clips.some((clip) => !Number.isFinite(clip.timelineStartSeconds) || clip.timelineStartSeconds < 0 || !Number.isFinite(clip.range.startSeconds) || clip.range.startSeconds < 0 || !Number.isFinite(clip.range.endSeconds) || clip.range.endSeconds <= clip.range.startSeconds || clip.range.endSeconds > clip.sourceDurationSeconds)) throw new Error('素材裁切区间无效')
+  if (!clips.length && !timeline.texts.length && !timeline.subtitles.length) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.f0c36916'))
+  if (clips.some((clip) => clip.invalid || !clip.sourceUrl)) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.a52ff30c'))
+  if (clips.some((clip) => !Number.isFinite(clip.timelineStartSeconds) || clip.timelineStartSeconds < 0 || !Number.isFinite(clip.range.startSeconds) || clip.range.startSeconds < 0 || !Number.isFinite(clip.range.endSeconds) || clip.range.endSeconds <= clip.range.startSeconds || clip.range.endSeconds > clip.sourceDurationSeconds)) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.4ed89392'))
 }
 export function smartEditOutputSize(aspectRatio = '16:9') {
   const sizes: Record<string, [number, number]> = { '16:9': [1280, 720], '9:16': [720, 1280], '1:1': [1080, 1080], '4:3': [960, 720] }
@@ -29,21 +30,21 @@ async function finalizeSmartEditMp4(rendered: Blob, signal: AbortSignal) {
     const conversion = await Conversion.init({ input, output, copy: { mode: 'forced' } })
     signal.throwIfAborted()
     if (!conversion.isValid || conversion.discardedTracks.length || !conversion.utilizedTracks.some((track) => track.isVideoTrack())) {
-      throw new Error('成片音视频轨道无法完整封装')
+      throw new Error(translateGlobal('components.utils.studio.smart.edit.export.b4b381d8'))
     }
     const cancel = () => { void conversion.cancel().catch(() => undefined) }
     signal.addEventListener('abort', cancel, { once: true })
     try {
       await conversion.execute()
       signal.throwIfAborted()
-      if (!target.buffer?.byteLength) throw new Error('成片封装结果为空')
+      if (!target.buffer?.byteLength) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.8f24aea6'))
       return target.buffer
     } finally {
       signal.removeEventListener('abort', cancel)
     }
   } catch (cause) {
     signal.throwIfAborted()
-    throw new Error('成片 MP4 封装失败，请重试导出', { cause })
+    throw new Error(translateGlobal('components.utils.studio.smart.edit.export.c7a0ef74'), { cause })
   } finally {
     input.dispose()
   }
@@ -53,7 +54,7 @@ export async function exportSmartEditTimeline(timeline: SmartEditTimeline, optio
   validateSmartEditExport(timeline)
   const { signal, onProgress, width = 1280, height = 720 } = options
   signal.throwIfAborted()
-  const unsupported = () => new VideoExportCompatibilityError('当前浏览器需要可编码环境才能导出成片')
+  const unsupported = () => new VideoExportCompatibilityError(translateGlobal('components.utils.studio.smart.edit.export.abc862dd'))
   if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.AudioEncoder || !globalThis.OffscreenCanvas) throw unsupported()
   const { MP4Clip, AudioClip, Combinator, OffscreenSprite } = await import('@webav/av-cliper')
   if (!(await Combinator.isSupported({ width, height }))) throw unsupported()
@@ -70,19 +71,19 @@ export async function exportSmartEditTimeline(timeline: SmartEditTimeline, optio
       const item = media[index]
       signal.throwIfAborted()
       const blob = await fetchMediaBlob(item.sourceUrl, signal)
-      if (!blob) throw new Error('素材下载失败，请检查权限与网络后重试')
-      if (blob.size > 512 * 1024 * 1024) throw new Error('单段素材超过 512 MB，请裁短后导出，或使用 FCPXML 在桌面剪辑软件中处理')
+      if (!blob) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.e182d26b'))
+      if (blob.size > 512 * 1024 * 1024) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.8f435d92'))
       const video = 'track' in item
       if (video) {
         const header = new Uint8Array(await blob.slice(0, 12).arrayBuffer())
-        if (String.fromCharCode(...header.slice(4, 8)) !== 'ftyp') throw new Error('本地合成仅支持 MP4 视频源，请转换素材或导出 FCPXML')
+        if (String.fromCharCode(...header.slice(4, 8)) !== 'ftyp') throw new Error(translateGlobal('components.utils.studio.smart.edit.export.3fbdb718'))
       }
       let source: IClip = video ? new MP4Clip(blob.stream()) : new AudioClip(blob.stream())
       owned.add(source)
       await source.ready
       signal.throwIfAborted()
       const start = Math.round(item.range.startSeconds * 1e6), end = Math.round(item.range.endSeconds * 1e6)
-      if (end > source.meta.duration + 100000) throw new Error('素材实际时长已变化，请重新添加素材')
+      if (end > source.meta.duration + 100000) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.e5240315'))
       if (start > 0) { const parts = await source.split!(start); parts.forEach((part) => owned.add(part)); source = parts[1] }
       if (end - start < source.meta.duration - 1) { const parts = await source.split!(end - start); parts.forEach((part) => owned.add(part)); source = parts[0] }
       sources.set(item.id, source)
@@ -107,9 +108,9 @@ export async function exportSmartEditTimeline(timeline: SmartEditTimeline, optio
     owned.clear()
   }
   signal.throwIfAborted()
-  if (!rendered.size) throw new Error('导出结果为空')
+  if (!rendered.size) throw new Error(translateGlobal('components.utils.studio.smart.edit.export.1964655b'))
   onProgress(95)
   const output = await finalizeSmartEditMp4(rendered, signal)
   onProgress(100)
-  return new File([output], `${(options.name || '剪辑成片').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')}.mp4`, { type: 'video/mp4' })
+  return new File([output], `${(options.name || translateGlobal('components.utils.studio.smart.edit.export.61bbce2a')).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')}.mp4`, { type: 'video/mp4' })
 }

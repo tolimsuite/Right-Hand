@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import { suspendTaskSseFollow } from '@/hooks/use-task-sse-follow'
 import { requestCancelUserTaskById } from '@/utils/user-task-cancel-flow'
 import { resumeUserTask } from '@/utils/task-partial-failed'
@@ -153,7 +154,7 @@ export function createStoryboardVideoBatchGlobalTasks(
             }
             core.finishVideoBatchUi(storyboardIds)
             onDone?.(videoOutcome.partial
-              ? { ok: false, message: videoOutcome.message || '部分分镜视频生成失败，请查看任务详情' }
+              ? { ok: false, message: videoOutcome.message || translateGlobal('components.supporting.utils.storyboard.video.batch.global.tasks.d8633101') }
               : { ok: true })
             return
           }
@@ -174,7 +175,7 @@ export function createStoryboardVideoBatchGlobalTasks(
             core.getRoute()
           )
           if (!entries.length) {
-            onDone?.({ ok: false, message: '无法定位进行中的分镜视频任务' })
+            onDone?.({ ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.global.tasks.0cf89f01') })
             return
           }
           onDone?.({ ok: true })

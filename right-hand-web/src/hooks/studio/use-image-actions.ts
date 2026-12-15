@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { message } from 'antd'
 import { runStoryboardEditImageTask } from '@/hooks/use-storyboard-edit-image-task'
@@ -43,6 +44,7 @@ export function useImageActions(
   node: CanvasNode,
   options?: { resultNodeId?: string | null }
 ) {
+  const translate = useTranslation()
   const resultNodeId = options?.resultNodeId ?? null
   const canvasRuntime = useCanvasProjectRuntime()
   const hasCanvasImageReference = Boolean(node.data.mediaUrl || node.data.composerRefs?.some((ref) => ref.mediaKind === 'image'))
@@ -101,38 +103,38 @@ export function useImageActions(
   const reasonFor = useCallback((action: PoolName | 'grid') => {
     const canvasMode = useUiStore.getState().canvasMode
     if (action === 'grid') {
-      if (canvasRuntime && !canvasRuntime.canEdit) return '当前账号只有查看权限'
-      if (canvasRuntime && !canvasRuntime.canMutate) return '画布协作连接尚未就绪，请稍后重试'
-      return node.data.mediaUrl ? null : '请先上传或生成源图片'
+      if (canvasRuntime && !canvasRuntime.canEdit) return translate('components.supporting.hooks.studio.use.image.actions.1ec4b019')
+      if (canvasRuntime && !canvasRuntime.canMutate) return translate('components.supporting.hooks.studio.use.image.actions.396a4714')
+      return node.data.mediaUrl ? null : translate('components.supporting.hooks.studio.use.image.actions.9657b90a')
     }
     if (canvasRuntime) {
-      if (!canvasRuntime.canEdit) return '当前账号只有查看权限'
-      if (!canvasRuntime.canUseFeature('canvas.generate')) return '当前账号没有画布生成权限'
-      if (canvasRuntime.isNodeBusy(node.id)) return '该节点正在生成中'
+      if (!canvasRuntime.canEdit) return translate('components.supporting.hooks.studio.use.image.actions.1ec4b019')
+      if (!canvasRuntime.canUseFeature('canvas.generate')) return translate('components.supporting.hooks.studio.use.image.actions.ee5e93f1')
+      if (canvasRuntime.isNodeBusy(node.id)) return translate('components.supporting.hooks.studio.use.image.actions.0111368f')
       if (action === 'upscale') {
-        if (!resultNodeId) return '请先创建高清结果节点'
-        if (!node.data.mediaUrl) return '请先上传或生成源图片'
-        if (canvasRuntime.isNodeBusy(resultNodeId)) return '高清节点正在生成中'
-        if (canvasUpscaleModels.loading) return '正在读取高清模型'
-        if (!canvasUpscaleModels.data.some((model) => modelSupportsCapability(model, 'image_upscale'))) return '暂无可用的图片高清模型'
+        if (!resultNodeId) return translate('components.supporting.hooks.studio.use.image.actions.18267801')
+        if (!node.data.mediaUrl) return translate('components.supporting.hooks.studio.use.image.actions.9657b90a')
+        if (canvasRuntime.isNodeBusy(resultNodeId)) return translate('components.supporting.hooks.studio.use.image.actions.ee70073c')
+        if (canvasUpscaleModels.loading) return translate('components.supporting.hooks.studio.use.image.actions.36ecc8b2')
+        if (!canvasUpscaleModels.data.some((model) => modelSupportsCapability(model, 'image_upscale'))) return translate('components.supporting.hooks.studio.use.image.actions.3ca0fa06')
       } else if (action === 'storyboard' || action === 'edit') {
-        if (canvasModels.loading) return '正在读取图片模型'
+        if (canvasModels.loading) return translate('components.supporting.hooks.studio.use.image.actions.1760667c')
         const hasImageReference = Boolean(node.data.mediaUrl || node.data.composerRefs?.some((ref) => ref.mediaKind === 'image'))
         if (!compatibleCanvasGenerationModels(canvasModels.data, 'image', hasImageReference).length) {
-          return hasImageReference ? '暂无可用的图生图模型' : '暂无可用的文生图模型'
+          return hasImageReference ? translate('components.supporting.hooks.studio.use.image.actions.1e7994bd') : translate('components.supporting.hooks.studio.use.image.actions.b9d042fb')
         }
       } else {
-        if (modelsLoading) return '正在读取生图功能模型池'
-        if (!pools[action].length) return '当前功能模型池暂无可用模型'
+        if (modelsLoading) return translate('components.supporting.hooks.studio.use.image.actions.a559d03d')
+        if (!pools[action].length) return translate('components.supporting.hooks.studio.use.image.actions.7a97113f')
       }
       return null
     }
     if (action === 'storyboard') {
       if (canvasMode !== 'free' && !binding.storyboardId) {
-        return '仅绑定到真实分镜的数据节点可提交重新生成'
+        return translate('components.supporting.hooks.studio.use.image.actions.f1330ae0')
       }
-      if (modelsLoading) return '正在读取生图功能模型池'
-      if (!pools.storyboard.length) return '生图功能模型池暂无可用模型'
+      if (modelsLoading) return translate('components.supporting.hooks.studio.use.image.actions.a559d03d')
+      if (!pools.storyboard.length) return translate('components.supporting.hooks.studio.use.image.actions.01e100bc')
       return null
     }
     return imageActionDisabledReason({
@@ -142,7 +144,7 @@ export function useImageActions(
       modelAvailable: modelsLoading ? false : pools[action].length > 0,
       canvasMode
     })
-  }, [binding, canvasModels, canvasRuntime, canvasUpscaleModels, modelsLoading, node, pools, resultNodeId])
+  }, [binding, canvasModels, canvasRuntime, canvasUpscaleModels, modelsLoading, node, pools, resultNodeId, translate])
 
   const resolveStoryboardIdForSubmit = useCallback(async (): Promise<number | null> => {
     const latestNode = useUiStore.getState().nodes.find((item) => item.id === node.id) ?? node
@@ -151,7 +153,7 @@ export function useImageActions(
 
     const canvasMode = useUiStore.getState().canvasMode
     if (canvasMode !== 'free') {
-      message.warning('仅绑定到真实分镜的数据节点可提交该任务')
+      message.warning(translate('components.supporting.hooks.studio.use.image.actions.4ed67655'))
       return null
     }
 
@@ -166,7 +168,7 @@ export function useImageActions(
       return null
     }
     return ensured.storyboardId
-  }, [episodeId, node, projectId])
+  }, [episodeId, node, projectId, translate])
 
   const writeImageResultToNode = useCallback((targetId: string, label: string, prompt: string, purpose?: ImagePurpose) => {
     const store = useUiStore.getState()
@@ -229,7 +231,7 @@ export function useImageActions(
 
   const edit = useCallback(async (
     prompt: string,
-    label = '图片编辑',
+    label = translate('components.supporting.hooks.studio.use.image.actions.8fe324b6'),
     purpose?: ImagePurpose,
     options?: { referenceImage?: string; generationOptions?: CanvasNode['data']['generationOptions']; modelCode?: string; expectedSourceUrl?: string; isCurrent?: () => boolean }
   ) => {
@@ -258,20 +260,20 @@ export function useImageActions(
         execute: (callbacks) => runStoryboardEditImageTask({ ...submission.body, ...callbacks }) })
     })
 
-  }, [canvasRuntime, node, pools.edit, reasonFor, resolveStoryboardIdForSubmit, runTask])
+  }, [canvasRuntime, node, pools.edit, reasonFor, resolveStoryboardIdForSubmit, runTask, translate])
 
   const upscale = useCallback(async (settings?: { modelCode: string; sourceWidth: number; sourceHeight: number; scale: 2 | 4 | 6 }) => {
     const reason = reasonFor('upscale')
     if (reason) { message.warning(reason); return false }
     if (canvasRuntime) {
-      if (!resultNodeId || !settings) { message.warning('请先确认高清型号和原图尺寸'); return false }
+      if (!resultNodeId || !settings) { message.warning(translate('components.supporting.hooks.studio.use.image.actions.6f7688be')); return false }
       return canvasRuntime.generateNode('image', resultNodeId, '', {
         imageUpscale: { sourceNodeId: node.id, ...settings }
       })
     }
     const model = pools.upscale.find((item) => item.modelCode === settings?.modelCode) ?? pools.upscale[0]!
     return runTask({
-      label: '图片高清',
+      label: translate('components.supporting.hooks.studio.use.image.actions.70b26cf9'),
       prompt: node.data.prompt,
       execute: (callbacks) => runStoryboardImageUpscaleTask({
         genRecordId: binding.genRecordId!,
@@ -280,7 +282,7 @@ export function useImageActions(
         ...callbacks
       })
     })
-  }, [binding.genRecordId, canvasRuntime, node.data.prompt, node.id, pools.upscale, reasonFor, resultNodeId, runTask])
+  }, [binding.genRecordId, canvasRuntime, node.data.prompt, node.id, pools.upscale, reasonFor, resultNodeId, runTask, translate])
 
   const multiView = useCallback(async (
     anglePrompt: string,
@@ -293,22 +295,22 @@ export function useImageActions(
   ) => {
     const model = options?.model ?? pools.multiView[0]
     if (!model) {
-      message.warning(reasonFor('multiView') || '多机位功能模型池暂无可用模型')
+      message.warning(reasonFor('multiView') || translate('components.supporting.hooks.studio.use.image.actions.d85c27ad'))
       return false
     }
     const reason = options?.model ? null : reasonFor('multiView')
     if (reason) { message.warning(reason); return false }
     const prompt = anglePrompt.trim()
-    if (!prompt) { message.warning('请填写目标机位描述'); return false }
+    if (!prompt) { message.warning(translate('components.supporting.hooks.studio.use.image.actions.f1ae097c')); return false }
     if (canvasRuntime) return canvasRuntime.generateNode('image', node.id, anglePrompt)
     const storyboardId = await resolveStoryboardIdForSubmit()
     if (!storyboardId) return false
     const latestNode = useUiStore.getState().nodes.find((item) => item.id === node.id) ?? node
     const imageUrl = String(options?.imageUrl || latestNode.data.mediaUrl || '').trim()
-    if (!imageUrl) { message.warning('请先上传或生成源图片'); return false }
+    if (!imageUrl) { message.warning(translate('components.supporting.hooks.studio.use.image.actions.9657b90a')); return false }
     return runTask({
-      label: options?.label || '多机位',
-      prompt: `${latestNode.data.prompt}\n机位要求：${prompt}`.trim(),
+      label: options?.label || translate('components.supporting.hooks.studio.use.image.actions.681dbb1a'),
+      prompt: translate('components.supporting.hooks.studio.use.image.actions.5baa677a', { p0: (latestNode.data.prompt) ?? '', p1: (prompt) ?? '' }).trim(),
       purpose: options?.purpose,
       execute: (callbacks) => runStoryboardMultiViewGridImageTask({
         storyboardId,
@@ -319,7 +321,7 @@ export function useImageActions(
         ...callbacks
       })
     })
-  }, [canvasRuntime, node, pools.multiView, reasonFor, resolveStoryboardIdForSubmit, runTask])
+  }, [canvasRuntime, node, pools.multiView, reasonFor, resolveStoryboardIdForSubmit, runTask, translate])
 
   const runStoryboardComposition = useCallback(async (userPrompt: string) => {
     const latest = useUiStore.getState().nodes.find((item) => item.id === node.id) ?? node
@@ -373,7 +375,7 @@ export function useImageActions(
       prompt
     })
     return runTask({
-      label: '重新生成',
+      label: translate('components.supporting.hooks.studio.use.image.actions.68a267f5'),
       prompt,
       execute: (callbacks) => runStoryboardImageGenerateTask({
         body: submission.body,
@@ -383,7 +385,7 @@ export function useImageActions(
         ...callbacks
       })
     })
-  }, [canvasRuntime, episodeId, node, pools.storyboard, projectId, reasonFor, resolveStoryboardIdForSubmit, runTask])
+  }, [canvasRuntime, episodeId, node, pools.storyboard, projectId, reasonFor, resolveStoryboardIdForSubmit, runTask, translate])
 
   const resolveBillingRequest = useCallback((prompt: string) => {
     if (canvasRuntime) return null
@@ -420,9 +422,9 @@ export function useImageActions(
       if (canvasRuntime) {
         await runRequestSingleFlight(`image-grid:${useUiStore.getState().scopeKey}:${node.id}:${size}`, async () => {
           const result = await canvasRuntime.splitImage(node.id, size, size)
-          if (result.outputs.length !== size * size) throw new Error('切分结果数量不完整，请刷新后重试')
+          if (result.outputs.length !== size * size) throw new Error(translate('components.supporting.hooks.studio.use.image.actions.c25af329'))
           const source = useUiStore.getState().nodes.find((item) => item.id === node.id)
-          if (!source) throw new Error('源图片节点已删除，切分结果未加入画布')
+          if (!source) throw new Error(translate('components.supporting.hooks.studio.use.image.actions.b3c8d4cf'))
           const sourceResourceId = String(source.data.canvasPrimaryResourceId || source.data.canvasResourceIds?.[0] || '')
           useUiStore.getState().beginGraphTransaction()
           try {
@@ -433,8 +435,8 @@ export function useImageActions(
                 x: source.position.x + 310 + col * 42,
                 y: source.position.y + row * 42
               }, {
-                title: `${source.data.title} · 宫格 ${String(output.index + 1).padStart(2, '0')}`,
-                subtitle: `由 ${source.data.title} 确定性切分`,
+                title: translate('components.supporting.hooks.studio.use.image.actions.efe644b4', { p0: (source.data.title) ?? '', p1: (String(output.index + 1).padStart(2, '0')) ?? '' }),
+                subtitle: translate('components.supporting.hooks.studio.use.image.actions.0e33c9a6', { p0: (source.data.title) ?? '' }),
                 zoneId: source.data.zoneId,
                 status: 'success',
                 mediaKind: 'image',
@@ -445,7 +447,7 @@ export function useImageActions(
                 imagePurpose: 'reference',
                 composerHidden: true,
                 imageSplitOrigin: { sourceNodeId: source.id, sourceResourceId, row, col, x: output.x, y: output.y, width: output.width, height: output.height },
-                resultSummary: `${size}×${size} 宫格第 ${output.index + 1} 格（无模型费用）`
+                resultSummary: translate('components.supporting.hooks.studio.use.image.actions.1add434c', { p0: size, p1: size, p2: output.index + 1 })
               }, { nodeId: source.id, role: 'source', kind: 'reference' })
             }
           } finally {
@@ -453,7 +455,7 @@ export function useImageActions(
           }
           await canvasRuntime.saveNow()
         })
-        message.success(`已创建 ${size * size} 个宫格图片节点`)
+        message.success(translate('components.supporting.hooks.studio.use.image.actions.d7dbfbb8', { p0: size * size }))
         return true
       }
       const files = await splitImageGrid(node.data.mediaUrl!, {
@@ -469,8 +471,8 @@ export function useImageActions(
         const targetId = addNode('image', source
           ? { x: source.position.x + 310 + (index % size) * 42, y: source.position.y + Math.floor(index / size) * 42 }
           : undefined, {
-          title: `${node.data.title} · 宫格 ${String(index + 1).padStart(2, '0')}`,
-          subtitle: `由 ${node.data.title} 浏览器确定性切分`,
+          title: translate('components.supporting.hooks.studio.use.image.actions.efe644b4', { p0: node.data.title, p1: String(index + 1).padStart(2, '0') }),
+          subtitle: translate('components.supporting.hooks.studio.use.image.actions.972f3101', { p0: node.data.title }),
           zoneId: node.data.zoneId,
           status: 'success',
           mediaKind: 'image',
@@ -479,21 +481,21 @@ export function useImageActions(
           composerHidden: true,
           prompt: node.data.prompt,
           storyboardId: node.data.storyboardId,
-          resultSummary: `${size}×${size} 宫格第 ${index + 1} 格（非 AI）`
+          resultSummary: translate('components.supporting.hooks.studio.use.image.actions.e37475dd', { p0: size, p1: size, p2: index + 1 })
         })
         addConnection({ source: node.id, target: targetId, sourceHandle: null, targetHandle: null }, 'reference')
         successCount += 1
       }
-      if (!successCount) throw new Error('宫格切片上传失败')
-      message.success(`已生成 ${successCount} 个宫格图片节点（浏览器切分）`)
+      if (!successCount) throw new Error(translate('components.supporting.hooks.studio.use.image.actions.27588f15'))
+      message.success(translate('components.supporting.hooks.studio.use.image.actions.04571530', { p0: successCount }))
       return true
     } catch (error: unknown) {
-      message.error((error as Error)?.message || '宫格切分失败')
+      message.error((error as Error)?.message || translate('components.supporting.hooks.studio.use.image.actions.c41e71fd'))
       return false
     } finally {
       setLocalGridBusy(false)
     }
-  }, [addConnection, addNode, canvasRuntime, localGridBusy, node, reasonFor])
+  }, [addConnection, addNode, canvasRuntime, localGridBusy, node, reasonFor, translate])
 
   return {
     binding,

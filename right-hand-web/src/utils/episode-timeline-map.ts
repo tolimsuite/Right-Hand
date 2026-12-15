@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   TimelineData,
   TimelineSegment,
@@ -182,7 +183,7 @@ export function mapServerTimelineToUi(timeline: TimelineData | null | undefined)
     videoClips.push({
       id,
       kind: 'video',
-      name: `分镜${num(seg.sortOrder, index + 1)}`,
+      name: translateGlobal('components.supporting.utils.episode.timeline.map.46227906', { p0: (num(seg.sortOrder, index + 1)) ?? '' }),
       url,
       start: cursor,
       duration,
@@ -201,7 +202,7 @@ export function mapServerTimelineToUi(timeline: TimelineData | null | undefined)
       voiceItems.push({
         id: `voice-${id}`,
         kind: 'voice',
-        name: voice.voiceName || `配音 ${index + 1}`,
+        name: voice.voiceName || translateGlobal('components.supporting.utils.episode.timeline.map.36efc534', { p0: index + 1 }),
         url: voiceUrl,
         videoClipId: id,
         start: cursor,
@@ -289,7 +290,7 @@ export function mapServerTimelineToUi(timeline: TimelineData | null | undefined)
     musicItems.push({
       id: `music-${Date.now()}`,
       kind: 'music',
-      name: bgm.name || '背景音乐',
+      name: bgm.name || translateGlobal('components.supporting.utils.episode.timeline.map.2c10be9d'),
       url: bgmUrl,
       start: 0,
       duration: total,

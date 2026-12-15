@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasId } from '@/types/canvas-api'
 import type {
   CanvasRuntimeGroup,
@@ -17,7 +18,7 @@ const ROOT = '/api/user/runtime'
 
 function normalizeRun(run: CanvasRuntimeRun & { id?: CanvasId }): CanvasRuntimeRun {
   const runId = run.runId ?? run.id
-  if (!runId) throw new Error('运行结果缺少 Run ID，请刷新后重试')
+  if (!runId) throw new Error(translateGlobal('components.supporting.utils.business.canvas.runtime.ef431af5'))
   return { ...run, runId }
 }
 

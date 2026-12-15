@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { canGenerateNode as canGenerateStudioNode, useUiStore as useStudioUiStore } from '@/stores/canvas/ui'
 import {
   advanceAgentThinkingStep as advanceStudioAgentThinkingStep,
@@ -27,12 +28,12 @@ function reasoningLinesFromSteps(steps: AgentThinkingStep[]): string {
 
 function replyWithoutGeneration(referenceCount: number, activeTitle?: string): string {
   if (referenceCount > 1) {
-    return `已带入 ${referenceCount} 个节点作为上下文。我会基于这些引用给出编排建议，不会改写节点原始 Prompt。`
+    return translateGlobal('components.utils.studio.agent.prompt.dd64841b', { p0: (referenceCount) ?? '' })
   }
   if (activeTitle) {
-    return `已聚焦“${activeTitle}”。该节点不支持直接生成，我会将它作为当前创作上下文。`
+    return translateGlobal('components.utils.studio.agent.prompt.21abc48d', { p0: (activeTitle) ?? '' })
   }
-  return '这条建议可以落为备注节点，也可以先选择图片、视频、文本或配音节点再执行。'
+  return translateGlobal('components.utils.studio.agent.prompt.5fbc1125')
 }
 
 function handleConversationPlanning(content: string): boolean {
@@ -45,11 +46,11 @@ function handleConversationPlanning(content: string): boolean {
     store.setConversation(beginStudioConversation(content))
     store.addMessage({
       role: 'assistant',
-      content: '我会先规划整条创作流水线。你希望最终成片多长？也可以直接输入自定义时长。',
+      content: translateGlobal('components.utils.studio.agent.prompt.c6ee24e3'),
       quickReplies: [
-        { label: '15 秒', value: '15秒' },
-        { label: '30 秒', value: '30秒' },
-        { label: '1 分钟', value: '1分钟' }
+        { label: translateGlobal('components.utils.studio.agent.prompt.0ca06fc9'), value: translateGlobal('components.utils.studio.agent.prompt.0ca06fc9') },
+        { label: translateGlobal('components.utils.studio.agent.prompt.1eabd369'), value: translateGlobal('components.utils.studio.agent.prompt.1eabd369') },
+        { label: translateGlobal('components.utils.studio.agent.prompt.f63b3ec3'), value: translateGlobal('components.utils.studio.agent.prompt.f63b3ec3') }
       ],
       quickReplyField: 'durationSeconds'
     })
@@ -63,11 +64,11 @@ function handleConversationPlanning(content: string): boolean {
   if (next === current) {
     store.addMessage({
       role: 'assistant',
-      content: '请给出明确时长，例如“45 秒”或“2 分钟”。',
+      content: translateGlobal('components.utils.studio.agent.prompt.544453a6'),
       quickReplies: [
-        { label: '15 秒', value: '15秒' },
-        { label: '30 秒', value: '30秒' },
-        { label: '1 分钟', value: '1分钟' }
+        { label: translateGlobal('components.utils.studio.agent.prompt.0ca06fc9'), value: translateGlobal('components.utils.studio.agent.prompt.0ca06fc9') },
+        { label: translateGlobal('components.utils.studio.agent.prompt.1eabd369'), value: translateGlobal('components.utils.studio.agent.prompt.1eabd369') },
+        { label: translateGlobal('components.utils.studio.agent.prompt.f63b3ec3'), value: translateGlobal('components.utils.studio.agent.prompt.f63b3ec3') }
       ],
       quickReplyField: 'durationSeconds'
     })
@@ -76,11 +77,11 @@ function handleConversationPlanning(content: string): boolean {
   if (next.pendingField === 'style') {
     store.addMessage({
       role: 'assistant',
-      content: '成片时长已记录。请选择整体视觉风格，也可以直接描述自定义风格。',
+      content: translateGlobal('components.utils.studio.agent.prompt.b21fc75f'),
       quickReplies: [
-        { label: '电影写实', value: '电影写实' },
-        { label: '国风动画', value: '国风动画' },
-        { label: '日漫风格', value: '日漫风格' }
+        { label: translateGlobal('components.utils.studio.agent.prompt.c9342feb'), value: translateGlobal('components.utils.studio.agent.prompt.c9342feb') },
+        { label: translateGlobal('components.utils.studio.agent.prompt.fe7c4cfc'), value: translateGlobal('components.utils.studio.agent.prompt.fe7c4cfc') },
+        { label: translateGlobal('components.utils.studio.agent.prompt.147f4bb4'), value: translateGlobal('components.utils.studio.agent.prompt.147f4bb4') }
       ],
       quickReplyField: 'style'
     })
@@ -89,10 +90,10 @@ function handleConversationPlanning(content: string): boolean {
   const totalCredits = next.planSteps.reduce((sum, step) => sum + (step.credits ?? 0), 0)
   store.addMessage({
     role: 'assistant',
-    content: `方案已就绪：${next.parameters.durationSeconds ?? 0} 秒 · ${next.parameters.style}。将按“剧本 → 角色/场景/道具 → 分镜 → 视频”执行，每个生成阶段均可确认和调整，当前预估 ${totalCredits} 积分。`,
+    content: translateGlobal('components.utils.studio.agent.prompt.96e5b7b7', { p0: (next.parameters.durationSeconds ?? 0) ?? '', p1: (next.parameters.style) ?? '', p2: (totalCredits) ?? '' }),
     actions: [
-      { id: 'confirm_plan', label: '确认搭建流程', primary: true },
-      { id: 'revise_plan', label: '调整方案' }
+      { id: 'confirm_plan', label: translateGlobal('components.utils.studio.agent.prompt.bc64dc12'), primary: true },
+      { id: 'revise_plan', label: translateGlobal('components.utils.studio.agent.prompt.6be1df88') }
     ]
   })
   return true
@@ -189,7 +190,7 @@ export async function submitStudioAgentPrompt(
     thinkingSteps: completedSteps,
     thinkingCompletedAt,
     reasoning: reasoningLinesFromSteps(completedSteps),
-    content: `思考完成，正在生成 ${generatedIds.length} 个引用节点…`
+    content: translateGlobal('components.utils.studio.agent.prompt.260253fe', { p0: (generatedIds.length) ?? '' })
   })
   const results = await Promise.all(generatedIds.map(async (nodeId) => {
     const latestStore = useStudioUiStore.getState()
@@ -209,8 +210,8 @@ export async function submitStudioAgentPrompt(
   completedStore.updateMessage(assistantMessageId, {
     status: failedCount === generatedIds.length ? 'failed' : 'complete',
     content: failedCount
-      ? `已完成 ${successCount} 个引用节点，${failedCount} 个生成失败，可在节点或任务区重试。`
-      : `已按要求完成 ${successCount} 个引用节点的生成。`,
+      ? translateGlobal('components.utils.studio.agent.prompt.cf6dfea5', { p0: (successCount) ?? '', p1: (failedCount) ?? '' })
+      : translateGlobal('components.utils.studio.agent.prompt.21f2d513', { p0: (successCount) ?? '' }),
     actionable: true
   })
   return generatedIds

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { NodeData } from '@/types'
 
 const OPERATION_IMAGE_PURPOSES = new Set([
@@ -22,7 +23,7 @@ export function isConnectionMotionTarget(data: NodeData): boolean {
     && !data.imageToolOptions?.sourceNodeId
     && !data.videoToolOptions?.sourceNodeId
     && !(data.kind === 'video' && data.zoneId === 'shot-production'
-      && ['由3D预演时间轴真实录制，可在画布中预览和继续编辑', '由预演台时间轴真实录制，可在画布中预览和继续编辑'].includes(String(data.resultSummary)))
+      && [translateGlobal('components.utils.studio.connection.target.motion.c4e3877e'), translateGlobal('components.utils.studio.connection.target.motion.ab82b9a8')].includes(String(data.resultSummary)))
     && !OPERATION_IMAGE_PURPOSES.has(data.imagePurpose || '')
 }
 

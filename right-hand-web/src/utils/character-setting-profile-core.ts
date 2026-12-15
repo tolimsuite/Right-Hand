@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserAssetRpsUpdateMainRequest } from '../types/business-api'
 import { htmlToPlainText,scriptApiTextToEditorHtml } from './html-plain'
 export const SCENE_SECTION_KEYS = new Set(['概要', '场景视觉描述', '角色可落位', '人群'])
@@ -30,6 +31,23 @@ export const CHARACTER_LOCKED_SECTION_TITLES = new Set([
   '主要识别特征'
 ])
 
+const SECTION_TITLE_KEYS: Readonly<Record<string, string>> = {
+  '角色介绍': 'components.supporting.utils.character.setting.profile.core.5ac44449',
+  '别名': 'components.supporting.utils.character.setting.profile.core.dc865b3f',
+  '基本信息': 'components.supporting.utils.character.setting.profile.core.16236611',
+  '视觉关键词': 'components.supporting.utils.character.setting.profile.core.110778ad',
+  '性格标签': 'components.supporting.utils.character.setting.profile.core.74b8935f',
+  '推荐色系': 'components.supporting.utils.character.setting.profile.core.9bcf1c3d',
+  '主要识别特征': 'components.supporting.utils.character.setting.profile.core.7e7085db',
+  '子形象列表': 'components.supporting.utils.character.setting.profile.core.69a9e167',
+  '概要': 'components.supporting.utils.character.setting.profile.core.445d3f70',
+  '场景视觉描述': 'components.supporting.utils.character.setting.profile.core.e4d03b9f',
+  '角色可落位': 'components.supporting.utils.character.setting.profile.core.055eb946',
+  '人群': 'components.supporting.utils.character.setting.profile.core.5bc6842a',
+  '道具概要': 'components.supporting.utils.character.setting.profile.core.6674c9ce',
+  '道具视觉描述': 'components.supporting.utils.character.setting.profile.core.ebb33c3a'
+}
+
 export const CHARACTER_BASIC_FIELD_LABELS = [
   '性别',
   '年龄段',
@@ -40,6 +58,19 @@ export const CHARACTER_BASIC_FIELD_LABELS = [
   '服装等级',
   '社会阶层'
 ] as const
+
+type CharacterBasicFieldLabel = (typeof CHARACTER_BASIC_FIELD_LABELS)[number]
+
+const CHARACTER_BASIC_FIELD_KEYS: Readonly<Record<CharacterBasicFieldLabel, string>> = {
+  '性别': 'components.supporting.utils.character.setting.profile.core.d4231507',
+  '年龄段': 'components.supporting.utils.character.setting.profile.core.d5d0af4f',
+  '重要性': 'components.supporting.utils.character.setting.profile.core.6e4c321c',
+  '原型': 'components.supporting.utils.character.setting.profile.core.37f78627',
+  '时代背景': 'components.supporting.utils.character.setting.profile.core.eb20110e',
+  '职业': 'components.supporting.utils.character.setting.profile.core.950a0151',
+  '服装等级': 'components.supporting.utils.character.setting.profile.core.b15c36ac',
+  '社会阶层': 'components.supporting.utils.character.setting.profile.core.fd99e2d6'
+}
 
 function htmlToPlainPreserveLineBreaks(html: string): string {
   if (!html) return ''
@@ -67,8 +98,31 @@ function normalizeSectionTitleKey(title: string): string {
   return title.replace(/\s+/g, ' ').trim().replace(/[：:]+$/u, '').trim()
 }
 
-function isTopLevelSettingSectionTitle(title: string): boolean {
-  return SETTING_TOP_LEVEL_SECTION_KEYS.has(normalizeSectionTitleKey(title))
+function resolveSettingSectionTitle(title: string): string | undefined {
+  const normalized = normalizeSectionTitleKey(title)
+  if (SETTING_TOP_LEVEL_SECTION_KEYS.has(normalized)) return normalized
+  return Object.keys(SECTION_TITLE_KEYS).find(
+    (key) => translateGlobal(SECTION_TITLE_KEYS[key]) === normalized
+  )
+}
+
+function localizeSettingSectionTitle(title: string): string {
+  const key = SECTION_TITLE_KEYS[title]
+  return key ? translateGlobal(key) : title
+}
+
+function localizedBasicFieldLabels(label: CharacterBasicFieldLabel): string[] {
+  return [label, translateGlobal(CHARACTER_BASIC_FIELD_KEYS[label])]
+}
+
+function matchBasicFieldLabel(line: string, label: CharacterBasicFieldLabel): string | undefined {
+  return localizedBasicFieldLabels(label).find((candidate) =>
+    new RegExp(`^${escapeRe(candidate)}[：:]`).test(line.trim())
+  )
+}
+
+function resolveBasicFieldLabel(line: string): CharacterBasicFieldLabel | undefined {
+  return CHARACTER_BASIC_FIELD_LABELS.find((label) => Boolean(matchBasicFieldLabel(line, label)))
 }
 
 export function splitSettingHtmlBySectionTitles(html: string): Record<string, string> {
@@ -80,13 +134,13 @@ export function splitSettingHtmlBySectionTitles(html: string): Record<string, st
   const matches: { title: string; start: number; headerEnd: number }[] = []
   let m: RegExpExecArray | null
   while ((m = reStrong.exec(html)) !== null) {
-    const title = m[1].trim()
-    if (!isTopLevelSettingSectionTitle(title)) continue
+    const title = resolveSettingSectionTitle(m[1])
+    if (!title) continue
     matches.push({ title, start: m.index, headerEnd: m.index + m[0].length })
   }
   while ((m = reSectionSpan.exec(html)) !== null) {
-    const title = m[1].trim()
-    if (!isTopLevelSettingSectionTitle(title)) continue
+    const title = resolveSettingSectionTitle(m[1])
+    if (!title) continue
     matches.push({ title, start: m.index, headerEnd: m.index + m[0].length })
   }
   matches.sort((a, b) => a.start - b.start)
@@ -137,31 +191,32 @@ export function parseCharacterBasicsSection(text: string): Partial<UserAssetRpsU
   const lines = text.split('\n').map((l) => l.replace(/\u200B/g, '').trim())
 
   const fields: Array<{
-    label: string
+    field: CharacterBasicFieldLabel
     key: keyof UserAssetRpsUpdateMainRequest
     numeric?: boolean
   }> = [
-    { label: '性别', key: 'gender' },
-    { label: '年龄段', key: 'ageRange' },
-    { label: '重要性', key: 'roleLevel' },
-    { label: '原型', key: 'archetype' },
-    { label: '时代背景', key: 'eraPeriod' },
-    { label: '职业', key: 'occupation' },
-    { label: '服装等级', key: 'costumeTier', numeric: true },
-    { label: '社会阶层', key: 'socialClass' }
+    { field: '性别', key: 'gender' },
+    { field: '年龄段', key: 'ageRange' },
+    { field: '重要性', key: 'roleLevel' },
+    { field: '原型', key: 'archetype' },
+    { field: '时代背景', key: 'eraPeriod' },
+    { field: '职业', key: 'occupation' },
+    { field: '服装等级', key: 'costumeTier', numeric: true },
+    { field: '社会阶层', key: 'socialClass' }
   ]
 
-  const startsFieldLabel = (line: string, label: string) =>
-    new RegExp(`^${escapeRe(label)}[：:]`).test(line.trim())
+  const startsFieldLabel = (line: string, label: CharacterBasicFieldLabel) =>
+    Boolean(matchBasicFieldLabel(line, label))
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i]
     if (!line) continue
 
-    for (const { label, key, numeric } of fields) {
-      if (!startsFieldLabel(line, label)) continue
+    for (const { field, key, numeric } of fields) {
+      const matchedLabel = matchBasicFieldLabel(line, field)
+      if (!matchedLabel) continue
 
-      const m = line.match(new RegExp(`^${escapeRe(label)}[：:]\\s*(.*)$`))
+      const m = line.match(new RegExp(`^${escapeRe(matchedLabel)}[：:]\\s*(.*)$`))
       if (!m) continue
 
       const inlineRest = (m[1] || '').trim()
@@ -181,7 +236,7 @@ export function parseCharacterBasicsSection(text: string): Partial<UserAssetRpsU
         } else {
           const nextLine = lines[j]
           const nextIsLabel = fields.some(
-            (f) => f.label !== label && startsFieldLabel(nextLine, f.label)
+            (f) => f.field !== field && startsFieldLabel(nextLine, f.field)
           )
           if (nextIsLabel) {
             if (!numeric) (o as Record<string, string>)[key as string] = ''
@@ -232,10 +287,7 @@ export function decorateCharacterBasicsPlainToHtml(plain: string): string {
   const out: string[] = []
   let i = 0
 
-  const isFieldLabelStart = (s: string) =>
-    CHARACTER_BASIC_FIELD_LABELS.some((lab) =>
-      new RegExp(`^${escapeRe(lab)}[：:]`).test(s.trim())
-    )
+  const isFieldLabelStart = (s: string) => Boolean(resolveBasicFieldLabel(s))
 
   while (i < lines.length) {
     const raw = lines[i]
@@ -248,13 +300,15 @@ export function decorateCharacterBasicsPlainToHtml(plain: string): string {
       continue
     }
 
-    let fieldHandled = false
-    for (const lab of CHARACTER_BASIC_FIELD_LABELS) {
-      const re = new RegExp(`^(${escapeRe(lab)})([：:])(.*)$`)
-      const mm = t.match(re)
-      if (!mm) continue
-
-      fieldHandled = true
+    const fieldLabel = resolveBasicFieldLabel(t)
+    const matchedLabel = fieldLabel ? matchBasicFieldLabel(t, fieldLabel) : undefined
+    if (fieldLabel && matchedLabel) {
+      const mm = t.match(new RegExp(`^(${escapeRe(matchedLabel)})([：:])(.*)$`))
+      if (!mm) {
+        out.push(scriptApiTextToEditorHtml(t))
+        i++
+        continue
+      }
       let val = mm[3].trim().replace(/\u200B/g, '').trim()
 
       if (!val) {
@@ -269,12 +323,11 @@ export function decorateCharacterBasicsPlainToHtml(plain: string): string {
         }
       }
 
-      out.push(`<p><span class="scp-char-setting-section">${mm[1]}${mm[2]}</span></p>`)
+      out.push(
+        `<p><span class="scp-char-setting-section">${translateGlobal(CHARACTER_BASIC_FIELD_KEYS[fieldLabel])}${mm[2]}</span></p>`
+      )
       out.push(val ? `<p>${escapeInlineHtml(val)}</p>` : '<p><br /></p>')
-      break
-    }
-
-    if (!fieldHandled) {
+    } else {
       out.push(scriptApiTextToEditorHtml(t))
     }
     i++
@@ -302,16 +355,17 @@ export function decorateCharacterSettingHtml(html: string): string {
   for (const title of sectionOrder) {
     if (!(title in sections)) continue
     const body = sections[title] ?? ''
+    const displayTitle = localizeSettingSectionTitle(title)
     if (title === '基本信息') {
       parts.push(
-        `<p><span class="scp-char-setting-section">${title}</span></p>${decorateCharacterBasicsPlainToHtml(body)}`
+        `<p><span class="scp-char-setting-section">${displayTitle}</span></p>${decorateCharacterBasicsPlainToHtml(body)}`
       )
     } else if (CHARACTER_LOCKED_SECTION_TITLES.has(title)) {
       parts.push(
-        `<p><span class="scp-char-setting-section">${title}</span></p>${scriptApiTextToEditorHtml(body)}`
+        `<p><span class="scp-char-setting-section">${displayTitle}</span></p>${scriptApiTextToEditorHtml(body)}`
       )
     } else {
-      parts.push(settingBlock(title, body))
+      parts.push(settingBlock(displayTitle, body))
     }
   }
   for (const k of Object.keys(sections)) {
@@ -332,7 +386,7 @@ export function decorateSceneSettingHtml(html: string): string {
     if (!(title in sections)) continue
     const body = sections[title] ?? ''
     parts.push(
-      `<p><span class="scp-char-setting-section">${title}</span></p>${scriptApiTextToEditorHtml(body)}`
+      `<p><span class="scp-char-setting-section">${localizeSettingSectionTitle(title)}</span></p>${scriptApiTextToEditorHtml(body)}`
     )
   }
   for (const k of Object.keys(sections)) {
@@ -353,7 +407,7 @@ export function decoratePropSettingHtml(html: string): string {
     if (!(title in sections)) continue
     const body = sections[title] ?? ''
     parts.push(
-      `<p><span class="scp-char-setting-section">${title}</span></p>${scriptApiTextToEditorHtml(body)}`
+      `<p><span class="scp-char-setting-section">${localizeSettingSectionTitle(title)}</span></p>${scriptApiTextToEditorHtml(body)}`
     )
   }
   for (const k of Object.keys(sections)) {

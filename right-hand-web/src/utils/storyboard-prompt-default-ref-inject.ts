@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import {
   formatAssetApiPlaceholder,
   normalizePromptAssetPlaceholderName
@@ -32,7 +33,7 @@ export function referenceImageToDefaultPromptAsset(
 ): InjectedDefaultRefAsset | null {
   const url = String(ref.url || ref.thumbnail || '').trim()
   if (!url) return null
-  const name = normalizePromptAssetPlaceholderName(ref.title || ref.name, '分镜图')
+  const name = normalizePromptAssetPlaceholderName(ref.title || ref.name, translateGlobal('components.supporting.utils.storyboard.prompt.default.ref.inject.69249bbd'))
   const idx = Math.max(1, Math.floor(Number(imageIndex) || 1))
   const id = String(ref.id ?? '').trim()
   return {

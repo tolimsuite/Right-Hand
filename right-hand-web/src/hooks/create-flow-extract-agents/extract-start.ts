@@ -1,6 +1,7 @@
 'use client'
 
 
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { handleSseErrorRecharge } from '@/utils/api'
 import { shouldOpenUserRechargeFromSseError } from '@/utils/insufficient-balance-recharge'
@@ -60,12 +61,12 @@ export function startExtractAssets(
 
     const ctx = await resolveStoryScriptSaveContext(store(), runtime.getRoute())
     if (!ctx) {
-      message.warning('缺少项目或剧集信息，请从「我的作品」进入创作流程后再试')
+      message.warning(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.be1f22e1'))
       finishExtracting()
       return
     }
     if (!hasStoryScript()) {
-      message.warning('剧本内容为空，无法提取')
+      message.warning(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.6a3e880b'))
       finishExtracting()
       return
     }
@@ -79,7 +80,7 @@ export function startExtractAssets(
     })
     store().setExtractingTaskProgress({
       percent: 0,
-      stepTitle: '提交提取任务',
+      stepTitle: translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.22a2973a'),
       message: '',
       stepIndex: null,
       stepTotal: null
@@ -92,7 +93,7 @@ export function startExtractAssets(
         extractTypes
       })
       if ((estimate?.existingCharacterCount ?? 0) > 0 && extractTypes.includes('character')) {
-        message.warning('检测到已有角色，提取完成后将按后端规则更新角色列表')
+        message.warning(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.853b5aa2'))
       }
 
       if (runtime.extractStopRequested.value) {
@@ -117,7 +118,7 @@ export function startExtractAssets(
         })
         store().setExtractingTaskProgress({
           percent: 0,
-          stepTitle: '提交提取任务',
+          stepTitle: translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.22a2973a'),
           message: '',
           stepIndex: null,
           stepTotal: null
@@ -133,10 +134,10 @@ export function startExtractAssets(
           manualModelPickByKind,
           overwrite
         })
-        if (!submitBody) throw new Error('缺少项目或剧集信息，无法提交提取任务')
+        if (!submitBody) throw new Error(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.33c807ce'))
         const task = await userAssetExtractParallel(submitBody)
         const taskId = parseTaskId((task as { taskId?: number }).taskId ?? task.id)
-        if (!taskId) throw new Error('提取任务提交失败：未返回任务ID')
+        if (!taskId) throw new Error(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.039e0895'))
         if (runtime.extractStopRequested.value) {
           try {
             await requestCancelUserTaskById(taskId)
@@ -194,16 +195,16 @@ export function startExtractAssets(
             if (res.type === 'error') {
               statusRes = {
                 status: 'FAILED',
-                errorMessage: res.errorMessage || '任务失败',
+                errorMessage: res.errorMessage || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.df100508'),
                 needsRecharge: shouldOpenUserRechargeFromSseError(res.errorData, res.errorMessage)
               }
             } else if (res.type === 'cancelled') {
-              statusRes = { status: 'CANCELLED', errorMessage: res.message || '任务已取消' }
+              statusRes = { status: 'CANCELLED', errorMessage: res.message || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.44e60ec3') }
             } else if (res.type === 'partial_failed') {
               statusRes = {
                 status: 'PARTIAL_FAILED',
                 needsRecharge: taskPartialFailedNeedsUserRecharge(res.data),
-                errorMessage: formatPartialFailedMessage(res.data, '部分提取失败，可在任务中心续生')
+                errorMessage: formatPartialFailedMessage(res.data, translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.9d19280b'))
               }
             } else {
               statusRes = { status: 'SUCCEEDED', errorMessage: null }
@@ -233,7 +234,7 @@ export function startExtractAssets(
           if (!streamConnected) throw e
           statusRes = {
             status: 'FAILED',
-            errorMessage: String((e as { message?: string })?.message || '任务连接异常')
+            errorMessage: String((e as { message?: string })?.message || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.fa4696b6'))
           }
         }
 
@@ -248,7 +249,7 @@ export function startExtractAssets(
         }
 
         if (!statusRes) {
-          throw new Error('AI 提取失败，请稍后重试')
+          throw new Error(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.aa7e2f63'))
         }
 
         if (typeof window !== 'undefined') {
@@ -257,7 +258,7 @@ export function startExtractAssets(
 
         store().setExtractingTaskProgress({
           percent: 100,
-          stepTitle: '同步结果',
+          stepTitle: translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.3ab0595e'),
           message: ''
         })
         if ((statusRes.status === 'PARTIAL_FAILED' || statusRes.status === 'FAILED') && !statusRes.needsRecharge) {
@@ -301,12 +302,12 @@ export function startExtractAssets(
 
         if (rechargeRequired) return false
         if (statusRes.status === 'PARTIAL_FAILED') {
-          message.warning(statusRes.errorMessage || '部分提取失败，可在任务中心续生')
+          message.warning(statusRes.errorMessage || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.9d19280b'))
           return false
         }
 
         if (statusRes.status !== 'SUCCEEDED') {
-          throw new Error(statusRes.errorMessage || 'AI 提取失败，请稍后重试')
+          throw new Error(statusRes.errorMessage || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.aa7e2f63'))
         }
         return true
       }
@@ -316,10 +317,10 @@ export function startExtractAssets(
       const hasSceneOrProp = extractTypes.includes('scene') || extractTypes.includes('prop')
       let extractOk = false
       if (isSeries && hasCharacter && hasSceneOrProp) {
-        message.info('剧集模式：角色与场景/道具需分两次提取，已为您自动拆分执行')
+        message.info(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.4ecd3778'))
         const charOk = await runExtractOnce(['character'])
         if (runtime.extractStopRequested.value) {
-          message.info('已取消提取')
+          message.info(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.f9c3446a'))
           runtime.extractStopRequested.value = false
           return
         }
@@ -334,7 +335,7 @@ export function startExtractAssets(
       }
 
       if (runtime.extractStopRequested.value) {
-        message.info('已取消提取')
+        message.info(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.f9c3446a'))
         runtime.extractStopRequested.value = false
       } else if (
         shouldAnnounceExtractSuccess({
@@ -346,10 +347,10 @@ export function startExtractAssets(
           flowCtxNow: getExtractFlowContextKey(runtime)
         })
       ) {
-        if (scope === 'all') message.success('场景、角色、道具提取已完成')
-        else if (scope === 'scene') message.success('场景提取已完成')
-        else if (scope === 'character') message.success('角色提取已完成')
-        else message.success('道具提取已完成')
+        if (scope === 'all') message.success(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.fa332971'))
+        else if (scope === 'scene') message.success(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.5cdab173'))
+        else if (scope === 'character') message.success(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.04cc9554'))
+        else message.success(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.ce36cf4a'))
         scriptExtractBaselineStore.recordExtractSuccessBaseline({
           projectId: ctx.projectId,
           episodeId: ctx.episodeId,
@@ -367,11 +368,11 @@ export function startExtractAssets(
         return
       }
       if (runtime.extractStopRequested.value) {
-        message.info('已取消提取')
+        message.info(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.f9c3446a'))
         runtime.extractStopRequested.value = false
       } else if (!isBenignExtractStreamAbortError(e)) {
         const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || 'AI 提取失败，请稍后重试')
+        message.error(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.start.aa7e2f63'))
       }
     } finally {
       if (

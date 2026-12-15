@@ -1,10 +1,9 @@
+import { translate as translateGlobal } from '@/locales'
 import type { BillingQuoteRequest, UserModelListItem } from '@/types/business-api'
 import type { CanvasNode as StudioCanvasNode } from '@/types'
 import { canvasVideoUsesFirstFrame, resolveCanvasVideoCapability } from '@/utils/studio/canvas-generation-models'
 import { subjectEditPrompt } from '@/utils/studio/video-subject'
 import { canvasImageParameters as studioCanvasImageParameters, canvasImagePrompt as studioCanvasImagePrompt, canvasVideoParameters as studioCanvasVideoParameters } from './canvas-generation-parameters'
-
-const VIDEO_SELECTION_PROMPT = '生成'
 
 export function buildStudioCanvasLiveQuote(input: {
   node: StudioCanvasNode
@@ -112,10 +111,10 @@ function resolveVideoPrompt(node: StudioCanvasNode, prompt: string, promptOption
     if (composed) return composed
     return promptOptional ? '' : null
   }
-  if (node.data.videoPurpose === 'reshoot') return typed || '按原片段内容重拍。'
+  if (node.data.videoPurpose === 'reshoot') return typed || translateGlobal('components.utils.studio.canvas.live.quote.c2f3d925')
   if (typed) return prompt
   if (promptOptional) return ''
-  return VIDEO_SELECTION_PROMPT
+  return translateGlobal('components.utils.studio.canvas.live.quote.cf9c3c3d')
 }
 
 function videoCapability(node: StudioCanvasNode, model?: UserModelListItem | null): string {

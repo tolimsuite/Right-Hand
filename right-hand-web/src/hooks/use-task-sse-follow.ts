@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 createTaskStream,
 taskStreamDoneForRace,
@@ -58,7 +59,7 @@ export async function resolveUserTaskTerminalOutcome(
 ): Promise<UserTaskTerminalResolution> {
   const id = Number(taskId)
   if (!Number.isFinite(id) || id <= 0) {
-    return { kind: 'failed', taskId: id, errorMessage: '任务ID无效' }
+    return { kind: 'failed', taskId: id, errorMessage: translateGlobal('components.supporting.hooks.use.task.sse.follow.1865e4e0') }
   }
   const detail = options?.force
     ? await fetchUserTaskDetailOnce(id)
@@ -70,7 +71,7 @@ export async function resolveUserTaskTerminalOutcome(
     return {
       kind: 'cancelled',
       taskId: id,
-      message: String(detail?.errorMessage || '任务已取消'),
+      message: String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.task.sse.follow.44e60ec3')),
       detail
     }
   }
@@ -78,7 +79,7 @@ export async function resolveUserTaskTerminalOutcome(
     return {
       kind: 'failed',
       taskId: id,
-      errorMessage: String(detail?.errorMessage || '任务失败'),
+      errorMessage: String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.task.sse.follow.df100508')),
       detail
     }
   }

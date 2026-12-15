@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { NotificationEvent, NotificationPage, NotificationState, NotificationTicket, StudioNotification, StudioNotificationDetail } from '@/types/notification'
 
 export function compareNotificationVersion(next: string, current: string): 'newer' | 'equal' | 'older' | 'conflict' {
@@ -28,7 +29,7 @@ const initialView = (): StudioNotificationView => ({ open: false, unreadCount: 0
   pageNum: 0, pageSize: 20, unreadOnly: false, loading: false, error: '', selectedId: '', detail: null,
   detailLoading: false, detailError: '', readAllBusy: false, updated: false, connection: 'connecting' })
 
-function errorText(error: unknown): string { return error instanceof Error ? error.message : '通知读取失败，请重试' }
+function errorText(error: unknown): string { return error instanceof Error ? error.message : translateGlobal('components.utils.studio.notification.client.a1864f59') }
 function forbidden(error: unknown): boolean { return [401, 403].includes(Number((error as { status?: unknown })?.status)) }
 const LIST_REVISION_RETRY_DELAYS = [250, 750, 1500]
 
@@ -68,10 +69,10 @@ export class StudioNotificationClient {
     const saved = this.cache.get(key)
     if (!force && cache && saved && Date.now() - saved.at < 500) return Promise.resolve(saved.value as T)
     const promise = Promise.resolve().then(() => {
-      if (!this.alive()) throw new Error('通知账户已切换')
+      if (!this.alive()) throw new Error(translateGlobal('components.utils.studio.notification.client.fd73637b'))
       return run()
     }).then(value => {
-      if (!this.alive()) throw new Error('通知账户已切换')
+      if (!this.alive()) throw new Error(translateGlobal('components.utils.studio.notification.client.fd73637b'))
       if (cache) {
         this.cache.set(key, { at: Date.now(), value })
         while (this.cache.size > 48) this.cache.delete(this.cache.keys().next().value!)
@@ -171,7 +172,7 @@ export class StudioNotificationClient {
         if (delay === undefined) {
           clearTimeout(this.refreshTimer)
           this.refreshTimer = undefined
-          this.patch({ updated: true, error: '消息列表暂未同步，请重试' })
+          this.patch({ updated: true, error: translateGlobal('components.utils.studio.notification.client.d77153d6') })
         } else {
           this.scheduleList(delay)
         }
@@ -228,7 +229,7 @@ export class StudioNotificationClient {
     try {
       const detail = await this.request(`detail:${id}`, () => this.api.detail(id), true)
       if (selection !== this.selection || !this.view.open) return
-      if (detail.id !== id) throw new Error('通知正文与所选消息不一致')
+      if (detail.id !== id) throw new Error(translateGlobal('components.utils.studio.notification.client.60c39d95'))
       this.patch({ detail, detailLoading: false })
     } catch (error) {
       if (selection === this.selection) this.patch({ detailError: errorText(error), detailLoading: false })
@@ -254,7 +255,7 @@ export class StudioNotificationClient {
       this.adopt(state); this.cache.clear()
       if (this.view.open) await this.loadList(1, this.view.unreadOnly, true)
     } catch (error) {
-      this.patch({ error: `${errorText(error)}；已重新核对未读状态，可稍后手动重试` })
+      this.patch({ error: translateGlobal('components.utils.studio.notification.client.fc410494', { p0: (errorText(error)) ?? '' }) })
       this.scheduleState()
     } finally { this.patch({ readAllBusy: false }) }
   }

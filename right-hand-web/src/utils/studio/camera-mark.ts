@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export type CameraMarkKind = 'motion' | 'technique' | 'shot_size' | 'camera_angle'
 
 export interface CameraMark {
@@ -73,7 +75,7 @@ export function promptForModel(prompt: string): string {
     const token = readCameraMarkAt(prompt, index)
     if (token && 'mark' in token) {
       const description = token.mark.description?.trim()
-      if (!description) throw new Error(`请重新选择“${token.mark.label}”，补齐后台中文提示词`)
+      if (!description) throw new Error(translateGlobal('components.utils.studio.camera.mark.a48b3526', { p0: token.mark.label }))
       result += description
       index += token.length
       continue

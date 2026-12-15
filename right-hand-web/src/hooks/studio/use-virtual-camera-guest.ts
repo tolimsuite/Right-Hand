@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { StudioFreeTheme } from '@/utils/studio/free-theme'
 import type { DirectorCamera } from '@/types'
@@ -31,6 +32,7 @@ export function useVirtualCameraGuest({
   enabled: boolean
   onThemeChange?: (theme: StudioFreeTheme) => void
 }) {
+  const translate = useTranslation()
   const [ws, setWs] = useState<GuestSocketState>('idle')
   const [snapshot, setSnapshot] = useState<VirtualCameraSnapshot | null>(null)
   const [camera, setCamera] = useState<DirectorCamera | null>(null)
@@ -120,11 +122,11 @@ export function useVirtualCameraGuest({
       else if (message.code === 'CAMERA_LOCKED') {
         stopInput()
         setLocked(true)
-        setErrorMessage('请先在电脑解锁机位')
+        setErrorMessage(translate('components.supporting.hooks.studio.use.virtual.camera.guest.924baea6'))
       } else {
         setWs('error')
         setErrorMessage(
-          message.code === 'FULL' ? '该机位已在其它手机连接' : (message.message ?? '连接中断，请保持网络')
+          message.code === 'FULL' ? translate('components.supporting.hooks.studio.use.virtual.camera.guest.3a427f76') : (message.message ?? translate('components.supporting.hooks.studio.use.virtual.camera.guest.ffde5269'))
         )
       }
     }
@@ -134,14 +136,14 @@ export function useVirtualCameraGuest({
     if (!enabled) return
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(sessionId) || !/^[a-zA-Z0-9_-]{43}$/.test(token)) {
       setWs('reset')
-      setErrorMessage('配对信息无效，请从电脑重新扫码')
+      setErrorMessage(translate('components.supporting.hooks.studio.use.virtual.camera.guest.70994a97'))
       return
     }
     let disposed = false,
       peer: DirectorRtcSession | null = null
     let timer: ReturnType<typeof setInterval> | undefined
     setWs('joining')
-    setErrorMessage('正在验证配对信息…')
+    setErrorMessage(translate('components.supporting.hooks.studio.use.virtual.camera.guest.bd99c95b'))
     setSnapshot(null)
     setStream(null)
     setCamera(null)
@@ -164,9 +166,9 @@ export function useVirtualCameraGuest({
           ? { ...previous, ...(await directorCameraApi.state(sessionId, previous.guestGrant)) }
           : await join()
       if (disposed) return
-      if (!room.guestGrant) throw new Error('配对授权缺失，请重新扫码')
+      if (!room.guestGrant) throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.guest.11b50465'))
       roomRef.current = { key, room: { ...room, wsTicket: undefined } }
-      setErrorMessage('正在连接电脑信令…')
+      setErrorMessage(translate('components.supporting.hooks.studio.use.virtual.camera.guest.df180052'))
       joiningRef.current = null
       seqRef.current = 0
       peer = new DirectorRtcSession({
@@ -181,7 +183,7 @@ export function useVirtualCameraGuest({
           if (disposed) return
           if (state !== 'connected') stopInput()
           setWs(state)
-          setErrorMessage(text ?? (state === 'waiting' ? '正在等待电脑机位上线…' : ''))
+          setErrorMessage(text ?? (state === 'waiting' ? translate('components.supporting.hooks.studio.use.virtual.camera.guest.2c4ad38a') : ''))
         }
       })
       socketRef.current = peer
@@ -214,8 +216,8 @@ export function useVirtualCameraGuest({
       socketRef.current?.close()
       setWs('error')
       setErrorMessage(ws === 'waiting'
-        ? '局域网视频连接超时，请确认电脑机位仍打开，手机和电脑网络可互通，再点此重试'
-        : '电脑机位同步超时，请点此重试')
+        ? translate('components.supporting.hooks.studio.use.virtual.camera.guest.383f2b27')
+        : translate('components.supporting.hooks.studio.use.virtual.camera.guest.540c0cb0'))
     }, 20000)
     return () => clearTimeout(timeout)
   }, [enabled, snapshot, ws])

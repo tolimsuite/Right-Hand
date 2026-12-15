@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { InternalAxiosRequestConfig } from 'axios'
 import { ungzip } from 'pako'
 import type { AuthCryptoPublicConfig } from '@/types/business-api'
@@ -150,7 +151,7 @@ export function applyApiCryptoFromPublicConfig(
 }
 
 async function importRsaPublicKey(): Promise<CryptoKey> {
-  if (!rsaPublicKeyB64) throw new Error('RSA 公钥未配置')
+  if (!rsaPublicKeyB64) throw new Error(translateGlobal('components.supporting.utils.api.crypto.952cda2d'))
   if (!rsaPublicKeyPromise) {
     rsaPublicKeyPromise = crypto.subtle.importKey(
       'spki',
@@ -177,7 +178,7 @@ export async function prepareEncryptedRequest(options: {
   body?: unknown
   skipBody?: boolean
 }): Promise<PreparedEncryptedRequest> {
-  if (!(typeof window !== 'undefined')) throw new Error('信封加密仅支持浏览器环境')
+  if (!(typeof window !== 'undefined')) throw new Error(translateGlobal('components.supporting.utils.api.crypto.a2f4232b'))
   const aesKey = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])
   const rawAes = await crypto.subtle.exportKey('raw', aesKey)
   const rsaPub = await importRsaPublicKey()

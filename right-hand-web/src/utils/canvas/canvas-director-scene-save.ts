@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasResource, CanvasSceneDocument } from '@/types/canvas-api'
 import type { WorkspaceData } from '@/types'
 import { prepareCanvasSceneDocument } from './canvas-scene-document'
@@ -35,7 +36,7 @@ export async function prepareCanvasDirectorSceneWrite({
   const available = new Set([...ids].filter(id => Object.hasOwn(directorScenes, id) && directorScenes[id].id === id))
   const changedReference = [...refs].some(([nodeId, id]) => !oldRefs.has(nodeId) || oldRefs.get(nodeId) !== id)
   if ([...refs].some(([nodeId, id]) => (!id || !available.has(id)) && (!oldRefs.has(nodeId) || oldRefs.get(nodeId) !== id))) {
-    throw new Error('新建或重新关联的3D预演节点缺少对应场景')
+    throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.director.scene.save.e4476437'))
   }
 
   const cloudIds = new Set(before.scenes.map(scene => scene.id))
@@ -48,8 +49,8 @@ export async function prepareCanvasDirectorSceneWrite({
   if (before.schemaVersion === 2) document.schemaVersion = 2
   if (!changedReference && refs.size === oldRefs.size && stableCanvasJson(before) === stableCanvasJson(document)) return { recovered }
 
-  if (!current()) throw new Error('画布或身份已切换，未提交场景修改')
-  if (snapshot?.sceneVersion == null) throw new Error('场景版本缺失，请重新打开画布后保存')
+  if (!current()) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.director.scene.save.b138b66f'))
+  if (snapshot?.sceneVersion == null) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.director.scene.save.6f87b9f9'))
   const checkpoints = [...pending.values(), ...await checkpointCanvasDirectorScenes(
     owner, workspace.scopeKey, unpublished.filter(scene => !pending.has(scene.id)), document.scenes, current
   )]

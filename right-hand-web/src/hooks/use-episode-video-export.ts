@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { RouteLikeLocation } from '@/types/route-like'
 import { useCreationStore, liveGenScopeKeyFromIds, type CreationStoreState } from '@/stores/canvas/creation'
 import { openRechargeModalFromInsufficientBalance } from '@/utils/api'
@@ -112,10 +113,10 @@ function buildExportStatusQuery(payload: {
   const projectId = Number(payload.projectId)
   const episodeId = Number(payload.episodeId)
   if (!Number.isFinite(projectId) || projectId <= 0) {
-    throw new Error('缺少项目信息，请从作品库重新进入')
+    throw new Error(translateGlobal('components.supporting.hooks.use.episode.video.export.6b8faf4b'))
   }
   if (!Number.isFinite(episodeId) || episodeId < 0) {
-    throw new Error('缺少剧集信息')
+    throw new Error(translateGlobal('components.supporting.hooks.use.episode.video.export.83b999e2'))
   }
   return { projectId, episodeId }
 }
@@ -148,13 +149,13 @@ function mapExportStatusToOutcome(status: {
   const episodeEditorId = Number(status.episodeEditorId)
   const exportStatus = Number(status.exportStatus)
   if (exportStatus === 3) {
-    throw new Error(String(status.errorMsg || '').trim() || '视频合成失败')
+    throw new Error(String(status.errorMsg || '').trim() || translateGlobal('components.supporting.hooks.use.episode.video.export.0b4a0201'))
   }
   if (exportStatus !== 2) {
-    throw new EpisodeExportFollowIncompleteError('合成尚未落盘，请稍后回到预览继续')
+    throw new EpisodeExportFollowIncompleteError(translateGlobal('components.supporting.hooks.use.episode.video.export.369b9cfe'))
   }
   const videoUrl = resolveExportPlaybackUrl(status)
-  if (!videoUrl) throw new Error('合成完成但未返回视频地址')
+  if (!videoUrl) throw new Error(translateGlobal('components.supporting.hooks.use.episode.video.export.a0b3a789'))
   return {
     videoUrl,
     coverUrl: status.coverUrl ?? null,
@@ -206,7 +207,7 @@ export async function followEpisodeExportViaStatus(payload: {
     Number.isFinite(Number(payload.episodeId)) &&
     Number(payload.episodeId) >= 0
   if (!hasEditor && !hasProjectEpisode) {
-    throw new Error('缺少导出进度查询参数')
+    throw new Error(translateGlobal('components.supporting.hooks.use.episode.video.export.691793ad'))
   }
 
   const query = {
@@ -217,7 +218,7 @@ export async function followEpisodeExportViaStatus(payload: {
   const store = useCreationStore.getState()
 
   payload.onProgress?.({
-    message: '视频合成中…',
+    message: translateGlobal('components.supporting.hooks.use.episode.video.export.c0f36c72'),
     exportStatus: 1
   })
 
@@ -243,7 +244,7 @@ export async function followEpisodeExportViaStatus(payload: {
 
     if (exportStatus === 2) {
       payload.onProgress?.({
-        message: status.needReaudit ? '新片合成完成，需重新提交审核' : '合成完成',
+        message: status.needReaudit ? translateGlobal('components.supporting.hooks.use.episode.video.export.d2e0f09a') : translateGlobal('components.supporting.hooks.use.episode.video.export.a1e22007'),
         exportProgress: 100,
         exportStatus: 2
       })
@@ -256,22 +257,22 @@ export async function followEpisodeExportViaStatus(payload: {
     }
 
     if (exportStatus === 0) {
-      throw new Error(String(status.errorMsg || '').trim() || '当前没有进行中的导出任务，请重新导出')
+      throw new Error(String(status.errorMsg || '').trim() || translateGlobal('components.supporting.hooks.use.episode.video.export.81fc0ed7'))
     }
 
     if (exportStatus !== 1) {
-      throw new Error(`未知的导出状态：${exportStatus}`)
+      throw new Error(translateGlobal('components.supporting.hooks.use.episode.video.export.c65d7cd3', { p0: (exportStatus) ?? '' }))
     }
 
     const progressText = percent != null ? ` ${Math.floor(percent)}%` : ''
     payload.onProgress?.({
-      message: `视频合成中…${progressText}`,
+      message: translateGlobal('components.supporting.hooks.use.episode.video.export.bfa48ac0', { p0: (progressText) ?? '' }),
       exportProgress: percent,
       exportStatus: 1
     })
 
     if (Date.now() - startedAt >= EXPORT_STATUS_MAX_WAIT_MS) {
-      throw new EpisodeExportFollowIncompleteError('合成仍在进行，已保留任务')
+      throw new EpisodeExportFollowIncompleteError(translateGlobal('components.supporting.hooks.use.episode.video.export.09a87da7'))
     }
 
     await sleepWithAbort(EXPORT_STATUS_POLL_MS, payload.signal)
@@ -296,14 +297,14 @@ export async function exportEpisodeVideoFromTimeline(opts: {
   const store = opts.store ?? useCreationStore.getState()
   const ctx = await resolveStoryScriptSaveContext(store, opts.route)
   if (!ctx) {
-    throw new Error('缺少作品信息，请从作品库重新进入')
+    throw new Error(translateGlobal('components.supporting.hooks.use.episode.video.export.448acf10'))
   }
 
   const resolution = opts.resolution ?? 'FHD'
   const timeline = buildCanonicalTimeline(opts.timeline, resolution)
   const { groups, globalBgmUrl } = mapTimelineToExportGroups(timeline)
   if (!groups.length) {
-    throw new Error('暂无可导出视频，请先同步前面步骤')
+    throw new Error(translateGlobal('components.supporting.hooks.use.episode.video.export.4f742834'))
   }
   const episodeEditorId = await resolveEpisodeEditorId(
     ctx.projectId,
@@ -338,7 +339,7 @@ export async function exportEpisodeVideoFromTimeline(opts: {
     if (reused && acceptedStatus === 2) {
       const reusedUrl = normalizeMediaUrl(accepted.finalVideoUrl)
       if (reusedUrl) {
-        opts.onProgress?.({ message: '已复用已有成片', exportProgress: 100, exportStatus: 2 })
+        opts.onProgress?.({ message: translateGlobal('components.supporting.hooks.use.episode.video.export.f2f1fbe6'), exportProgress: 100, exportStatus: 2 })
         await sleepWithAbort(EPISODE_EXPORT_COMPLETE_HOLD_MS, opts.signal)
         store.clearEpisodeExportFollowTask(scopeKey)
         const status = await fetchExportStatusOnce(
@@ -351,7 +352,7 @@ export async function exportEpisodeVideoFromTimeline(opts: {
     }
 
     if (!editorId && !(ctx.projectId > 0 && ctx.episodeId >= 0)) {
-      throw new Error('导出任务创建失败，未返回剪辑记录')
+      throw new Error(translateGlobal('components.supporting.hooks.use.episode.video.export.660374c5'))
     }
 
     if (editorId) {
@@ -364,7 +365,7 @@ export async function exportEpisodeVideoFromTimeline(opts: {
     })
 
     opts.onProgress?.({
-      message: '已提交合成任务，正在处理…',
+      message: translateGlobal('components.supporting.hooks.use.episode.video.export.c4c00798'),
       exportStatus: acceptedStatus || 1
     })
 
@@ -387,7 +388,7 @@ export async function exportEpisodeVideoFromTimeline(opts: {
   } catch (e: unknown) {
     if (shouldKeepEpisodeExportFollowTask(e)) throw e
     const err = e as { msg?: string; message?: string }
-    const msg = String(err?.msg || err?.message || '').trim() || '导出失败'
+    const msg = String(err?.msg || err?.message || '').trim() || translateGlobal('components.supporting.hooks.use.episode.video.export.a2e00f1a')
     openRechargeModalFromInsufficientBalance(msg)
     throw e
   }

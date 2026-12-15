@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserModelListItem } from '@/types/business-api'
 import type { ModelOption } from '@/types/model-agent-options'
 import { resolveModelSupportsAudio } from '@/utils/model-capability'
@@ -27,7 +28,7 @@ export function mapUserModelListItemToModelOption(
     legacyModelCodes: item.legacyModelCodes,
     legacyModelIds: item.legacyModelIds,
     capabilityCode: item.capabilityCode ?? undefined,
-    name: item.modelName || code || '未命名模型',
+    name: item.modelName || code || translateGlobal('components.supporting.utils.user.model.option.8e2fa3fb'),
     icon: logo || undefined,
     iconBg: config.iconBg ?? DEFAULT_ICON_BG,
     desc: '',
@@ -43,7 +44,7 @@ export function mapUserModelListItemToPickerOption(item: UserModelListItem) {
   const logo = resolveUserModelProviderLogo(item)
   return {
     modelCode,
-    name: String(item.modelName || modelCode || '未命名模型'),
+    name: String(item.modelName || modelCode || translateGlobal('components.supporting.utils.user.model.option.8e2fa3fb')),
     desc: undefined,
     logo: logo || undefined,
     isFree: item.isFree === true,

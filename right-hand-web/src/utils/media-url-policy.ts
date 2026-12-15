@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export type MediaUrlDecision =
   | { allowed: true; kind: 'local' | 'public-http' }
   | { allowed: false; reason: string }
@@ -31,7 +33,7 @@ function blockedHostname(hostname: string): boolean {
 
 export function inspectMediaUrl(value: unknown): MediaUrlDecision {
   const raw = String(value || '').trim()
-  if (!raw) return { allowed: false, reason: '媒体地址为空' }
+  if (!raw) return { allowed: false, reason: translateGlobal('components.supporting.utils.media.url.policy.39b56507') }
   if (raw.startsWith('/') || raw.startsWith('./') || raw.startsWith('../') || raw.startsWith('blob:')) {
     return { allowed: true, kind: 'local' }
   }
@@ -40,13 +42,13 @@ export function inspectMediaUrl(value: unknown): MediaUrlDecision {
   try {
     url = new URL(raw)
   } catch {
-    return { allowed: false, reason: '媒体地址格式无效' }
+    return { allowed: false, reason: translateGlobal('components.supporting.utils.media.url.policy.6611db80') }
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    return { allowed: false, reason: '仅允许 HTTP(S) 媒体地址' }
+    return { allowed: false, reason: translateGlobal('components.supporting.utils.media.url.policy.4696f55e') }
   }
-  if (url.username || url.password) return { allowed: false, reason: '媒体地址不能包含登录凭据' }
-  if (blockedHostname(url.hostname)) return { allowed: false, reason: '不允许访问本机或私网媒体地址' }
+  if (url.username || url.password) return { allowed: false, reason: translateGlobal('components.supporting.utils.media.url.policy.359d8b63') }
+  if (blockedHostname(url.hostname)) return { allowed: false, reason: translateGlobal('components.supporting.utils.media.url.policy.62a4f59d') }
   return { allowed: true, kind: 'public-http' }
 }
 

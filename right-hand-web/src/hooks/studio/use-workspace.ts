@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef } from 'react'
 import { message as antdMessage } from 'antd'
 import { getWorkspaceData as getStudioWorkspaceData, useUiStore as useStudioUiStore } from '@/stores/canvas/ui'
@@ -24,6 +25,7 @@ export function useStudioWorkspace(scopeKey: string, options?: {
   canvasProjectId?: string | null
   publication?: CanvasPublicationSource
 }) {
+  const translate = useTranslation()
   const perfNodeCount = options?.perfNodeCount
   const studioMode = options?.studioMode
   const projectId = options?.projectId ?? null
@@ -72,7 +74,7 @@ export function useStudioWorkspace(scopeKey: string, options?: {
       })
       .catch((error: unknown) => {
         if (cancelled) return
-        const message = error instanceof Error ? error.message : 'Studio 工作区加载失败'
+        const message = error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.workspace.a3b26bd3')
         setLoadError(message)
       })
     return () => {
@@ -111,7 +113,7 @@ export function useStudioWorkspace(scopeKey: string, options?: {
         } catch (error: unknown) {
           const saveMessage = error instanceof StudioWorkspaceConflictError
             ? error.message
-            : error instanceof Error ? error.message : '布局保存失败，请重试'
+            : error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.workspace.5f79916b')
           if (loadedScopeRef.current === scopeKey) {
             markSaveError(saveMessage)
             if (error instanceof StudioWorkspaceConflictError) antdMessage.warning(saveMessage)
@@ -127,7 +129,7 @@ export function useStudioWorkspace(scopeKey: string, options?: {
     transaction.promise = savePromise
     saveTransactionsRef.current.set(scopeKey, transaction)
     return savePromise
-  }, [canvasProjectId, hydrated, markSaveError, markSaved, markSaving, perfNodeCount, preserveLocalFlowContent, readOnly, remote, scopeKey])
+  }, [canvasProjectId, hydrated, markSaveError, markSaved, markSaving, perfNodeCount, preserveLocalFlowContent, readOnly, remote, scopeKey, translate])
 
   useEffect(() => {
     if (canvasProjectId || publication || readOnly || perfNodeCount) return
@@ -146,7 +148,7 @@ export function useStudioWorkspace(scopeKey: string, options?: {
       if (!Number.isSafeInteger(nextRevision) || nextRevision <= storageRevisionRef.current) return
       if (writerId && writerId === writerIdRef.current) return
       if (useStudioUiStore.getState().dirtyRevision > 0) {
-        const conflictMessage = '其他标签页已更新当前画布；本页未保存内容不会覆盖它，请刷新后重新应用修改'
+        const conflictMessage = translate('components.supporting.hooks.studio.use.workspace.64872311')
         markSaveError(conflictMessage)
         antdMessage.warning(conflictMessage)
         return
@@ -156,7 +158,7 @@ export function useStudioWorkspace(scopeKey: string, options?: {
         storageRevisionRef.current = mockStudioApi.readWorkspaceRevision(scopeKey).revision
         hydrate(migrateStudioWorkspaceData(workspace))
       }).catch(() => {
-        markSaveError('检测到其他标签页更新，但重新载入失败，请刷新页面')
+        markSaveError(translate('components.supporting.hooks.studio.use.workspace.29f80fc5'))
       })
     }
     window.addEventListener('storage', handleExternalWorkspaceChange)

@@ -1,4 +1,5 @@
 import { MarkerType, type Connection, type XYPosition } from '@xyflow/react'
+import { translate as translateGlobal } from '@/locales'
 import { STUDIO_NODE_META } from './catalog'
 import type {
   CanvasNode,
@@ -23,11 +24,23 @@ export function createId(prefix: string): string {
   return `${prefix}-${Date.now()}-${fallbackId}`
 }
 
-const MEDIA_SEQUENCE_LABEL = { image: '图片', video: '视频' } as const
+const MEDIA_SEQUENCE_LABEL = {
+  get image() {
+    return translateGlobal('components.utils.studio.catalog.1f7ddfb7')
+  },
+  get video() {
+    return translateGlobal('components.utils.studio.catalog.f0387568')
+  }
+} as const
 
 function mediaSequenceNumber(title: string, label: string): number | null {
-  const match = new RegExp(`^${label}(\\d+)$`).exec(title)
+  const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const match = new RegExp(`^${escapedLabel}\\s*(\\d+)$`).exec(title)
   return match ? Number(match[1]) : null
+}
+
+function mediaSequenceTitle(label: string, index: number): string {
+  return translateGlobal('components.utils.studio.graph.ebf6e031', { p0: label, p1: index })
 }
 
 export function assignMediaSequenceTitles<T extends CanvasNode>(nodes: T[]): T[] {
@@ -50,7 +63,7 @@ export function assignMediaSequenceTitles<T extends CanvasNode>(nodes: T[]): T[]
       while (used.has(number)) number += 1
       next[item.index] = {
         ...item.node,
-        data: { ...item.node.data, title: `${label}${number}` }
+        data: { ...item.node.data, title: mediaSequenceTitle(label, number) }
       }
       used.add(number)
       changed = true
@@ -68,7 +81,7 @@ export function nextMediaTitle(kind: 'image' | 'video', nodes: CanvasNode[]): st
     const number = mediaSequenceNumber(node.data.title, label)
     if (number) max = Math.max(max, number)
   }
-  return `${label}${max + 1}`
+  return mediaSequenceTitle(label, max + 1)
 }
 
 export function createNode(
@@ -81,18 +94,28 @@ export function createNode(
   const defaultGenerationOptions: NonNullable<NodeData['generationOptions']> = {
     aspectRatio: '16:9',
     duration: 5,
-    voice: '自然叙事',
+    voice: translateGlobal('components.utils.studio.graph.5939ab35'),
     quality: kind === 'video' ? '1080p' : '2k',
     count: 1,
     videoMode: 'imageToVideo',
     endFrameEnabled: false
   }
+  const defaultTitle = meta.label
+  const defaultPrompt = meta.defaultPrompt
+  const usesDefaultTitle = options.title === undefined || options.title === defaultTitle
+  const usesDefaultPrompt = options.prompt === undefined || options.prompt === defaultPrompt
   const data: NodeData = {
     ...options,
     kind,
-    title: options.title ?? meta.label,
+    title: options.title ?? defaultTitle,
+    ...(usesDefaultTitle
+      ? { defaultTitleKey: meta.labelKey, defaultTitleSource: defaultTitle }
+      : { defaultTitleKey: options.defaultTitleKey, defaultTitleSource: options.defaultTitleSource }),
     status: options.status ?? 'empty',
-    prompt: options.prompt ?? meta.defaultPrompt,
+    prompt: options.prompt ?? defaultPrompt,
+    ...(usesDefaultPrompt
+      ? { defaultPromptKey: meta.defaultPromptKey || undefined, defaultPromptSource: defaultPrompt }
+      : { defaultPromptKey: options.defaultPromptKey, defaultPromptSource: options.defaultPromptSource }),
     imagePurpose: options.imagePurpose ?? (kind === 'image' ? 'generic' : undefined),
     mediaKind: options.mediaKind ?? defaultMediaKindForKind(kind),
     smartEdit: options.smartEdit ?? (kind === 'smart_edit' ? defaultSmartEditState() : undefined),
@@ -191,7 +214,9 @@ export function duplicateNodes(
           bindingKey: undefined,
           flowBinding: undefined,
           storyboardId: node.data.imagePurpose === 'storyboard' ? createId('storyboard') : node.data.storyboardId,
-          title: `${node.data.title} 副本`,
+          title: translateGlobal('components.utils.studio.graph.23266856', { p0: node.data.title }),
+          defaultTitleKey: undefined,
+          defaultTitleSource: undefined,
           status: node.data.mediaUrl ? node.data.status : 'empty',
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
@@ -233,9 +258,9 @@ export function diagnoseGraph(
         id: `failed-${node.id}`,
         severity: 'error',
         nodeId: node.id,
-        title: `${node.data.title} 生成失败`,
-        reason: node.data.errorMessage || 'Mock 生成任务未得到有效结果',
-        action: '保留上游内容，仅重跑当前节点'
+        title: translateGlobal('components.utils.studio.graph.a30318ef', { p0: node.data.title }),
+        reason: node.data.errorMessage || translateGlobal('components.utils.studio.graph.a67e2298'),
+        action: translateGlobal('components.utils.studio.graph.a88a8c30')
       })
       continue
     }
@@ -244,9 +269,9 @@ export function diagnoseGraph(
         id: `prompt-${node.id}`,
         severity: 'warning',
         nodeId: node.id,
-        title: `${node.data.title} 缺少生成描述`,
-        reason: '节点没有可执行的 Prompt',
-        action: '填入该类型默认描述'
+        title: translateGlobal('components.utils.studio.graph.264ef3a3', { p0: node.data.title }),
+        reason: translateGlobal('components.utils.studio.graph.07502db9'),
+        action: translateGlobal('components.utils.studio.graph.43164334')
       })
     }
     if ((node.data.kind === 'image' || node.data.kind === 'video') &&
@@ -255,9 +280,9 @@ export function diagnoseGraph(
         id: `result-${node.id}`,
         severity: 'warning',
         nodeId: node.id,
-        title: `${node.data.title} 没有结果`,
-        reason: '节点状态与结果内容不一致',
-        action: '将该节点标记为待重跑'
+        title: translateGlobal('components.utils.studio.graph.948c8595', { p0: node.data.title }),
+        reason: translateGlobal('components.utils.studio.graph.31e19bca'),
+        action: translateGlobal('components.utils.studio.graph.10dd2dab')
       })
     }
     if (nodes.length > 1 && !linkedIds.has(node.id) && node.data.kind !== 'note') {
@@ -265,9 +290,9 @@ export function diagnoseGraph(
         id: `orphan-${node.id}`,
         severity: 'info',
         nodeId: node.id,
-        title: `${node.data.title} 尚未连线`,
-        reason: '该节点不在任何生产或引用链路中',
-        action: '连接到相关上游或下游节点'
+        title: translateGlobal('components.utils.studio.graph.b09d2241', { p0: node.data.title }),
+        reason: translateGlobal('components.utils.studio.graph.404d0399'),
+        action: translateGlobal('components.utils.studio.graph.ba7f8a9b')
       })
     }
   }
@@ -291,7 +316,17 @@ export function repairDiagnostics(
     if (!diagnostic) return node
     const meta = STUDIO_NODE_META[node.data.kind]
     if (diagnostic.id.startsWith('prompt-')) {
-      return { ...node, data: { ...node.data, prompt: meta.defaultPrompt, updatedAt: new Date().toISOString() } }
+      const defaultPrompt = meta.defaultPrompt
+      return {
+        ...node,
+        data: {
+          ...node.data,
+          prompt: defaultPrompt,
+          defaultPromptKey: meta.defaultPromptKey || undefined,
+          defaultPromptSource: defaultPrompt,
+          updatedAt: new Date().toISOString()
+        }
+      }
     }
     if (diagnostic.id.startsWith('result-') || diagnostic.id.startsWith('failed-')) {
       return {
@@ -331,9 +366,9 @@ export function edgeColor(kind: EdgeKind): string {
 }
 
 export function edgeLabel(kind: EdgeKind): string {
-  if (kind === 'reference') return '引用'
-  if (kind === 'sequence') return '顺序'
-  return '流程'
+  if (kind === 'reference') return translateGlobal('components.utils.studio.graph.a6e77dc2')
+  if (kind === 'sequence') return translateGlobal('components.utils.studio.graph.221b028f')
+  return translateGlobal('components.utils.studio.graph.370141e7')
 }
 
 export function defaultMediaKindForKind(kind: NodeKind) {

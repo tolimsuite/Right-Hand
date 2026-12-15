@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { stableCanvasJson, type CanvasSerializedObject } from './canvas-workspace-adapter'
 
 type WorkspaceChange = { object: CanvasSerializedObject; deleting: boolean }
@@ -33,7 +34,7 @@ export function planCanvasMutationBatches(changes: WorkspaceChange[], baseline: 
     if (!refs.size) continue
     const change = byId.get(before.objectId)
     if (!change || (!change.deleting && nodeReferences(change.object).some(id => deletedIds.has(id)))) {
-      throw new Error('删除节点前需要一并移除关联连线或分组引用')
+      throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.workspace.mutations.8f51cb7b'))
     }
     for (const id of refs) {
       const list = dependencies.get(id) ?? []
@@ -46,7 +47,7 @@ export function planCanvasMutationBatches(changes: WorkspaceChange[], baseline: 
   const planned = new Set<WorkspaceChange>()
   let batch: WorkspaceChange[] = []
   const append = (unit: WorkspaceChange[]) => {
-    if (unit.length > batchLimit) throw new Error('单个节点关联的连线和分组超过一次删除上限，请先移除部分关联')
+    if (unit.length > batchLimit) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.workspace.mutations.337488fb'))
     if (batch.length + unit.length > batchLimit) {
       batches.push(batch)
       batch = []

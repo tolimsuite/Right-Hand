@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { PrevizScene, PrevizAsset } from "@/types/previz";
 import type { PrevizEditorSnapshot } from "./remote-workspace";
 import { previzNetworkScene } from './scene-projection';
@@ -21,7 +22,7 @@ export async function editorSceneDigest(scene: PrevizScene): Promise<string> {
 }
 
 export async function captureEditorSnapshot(scene: PrevizScene, selected: string[], frame: number, selectedObjectId?: string): Promise<PrevizEditorSnapshot> {
-  if(selected.some(id=>!scene.nodes.some(node=>node.id===id)))throw new Error("选中的对象已不存在，请重新选择续改目标");
+  if(selected.some(id=>!scene.nodes.some(node=>node.id===id)))throw new Error(translateGlobal('components.supporting.utils.previz.editor.snapshot.6f2f608c'));
   const nodes = scene.nodes.map(({ id, name, kind, localTransform, visible, locked, assetOverrides, assetPlayback, assetId, parentId, color, assetObjectIds, assetPivotId }) => ({
     id, name, kind, localTransform, visible, locked, parentId, color,
     ...(assetObjectIds ? {assetObjectIds} : {}), ...(assetPivotId ? {assetPivotId} : {}),

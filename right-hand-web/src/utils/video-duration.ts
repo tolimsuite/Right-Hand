@@ -1,10 +1,11 @@
+import { translate as translateGlobal } from '@/locales'
 import { toVideoDurationSecondsInt } from './get-video-duration-seconds'
 
 const VIDEO_METADATA_TIMEOUT_MS = 15_000
 
 export function normalizeVideoDurationSeconds(duration: unknown): number {
   const seconds = toVideoDurationSecondsInt(duration)
-  if (seconds == null) throw new Error('视频时长读取失败')
+  if (seconds == null) throw new Error(translateGlobal('components.supporting.utils.video.duration.375b7a00'))
   return seconds
 }
 
@@ -13,7 +14,7 @@ export function readVideoDurationSeconds(source: File | string): Promise<number>
     const sourceUrl = typeof source === 'string' ? source.trim() : URL.createObjectURL(source)
     const objectUrl = typeof source === 'string' ? null : sourceUrl
     if (!sourceUrl) {
-      reject(new Error('视频时长读取失败'))
+      reject(new Error(translateGlobal('components.supporting.utils.video.duration.375b7a00')))
       return
     }
 
@@ -40,7 +41,7 @@ export function readVideoDurationSeconds(source: File | string): Promise<number>
       cleanup()
       callback()
     }
-    const fail = () => finish(() => reject(new Error('视频时长读取失败')))
+    const fail = () => finish(() => reject(new Error(translateGlobal('components.supporting.utils.video.duration.375b7a00'))))
     const timeoutId = window.setTimeout(fail, VIDEO_METADATA_TIMEOUT_MS)
 
     video.onloadedmetadata = () => {

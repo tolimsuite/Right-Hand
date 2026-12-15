@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { applyImageResults } from '@/utils/studio/image-results'
 import { message } from 'antd'
 import { runStoryboardEditImageTask } from '@/hooks/use-storyboard-edit-image-task'
@@ -123,7 +124,7 @@ export async function runImageActionTask(input: {
       if (localTaskId && useUiStore.getState().scopeKey === scopeKey) {
         useUiStore.getState().patchTask(localTaskId, {
           status: 'succeeded',
-          stage: '结果基于旧输入，未覆盖当前节点',
+          stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.2d0e5514'),
           progress: 100
         })
       }
@@ -143,7 +144,7 @@ export async function runImageActionTask(input: {
             resultKind: 'image',
             inputSnapshotHash,
             inputNodeIds,
-            stage: '任务已提交',
+            stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.a1888caf'),
             progress: 0,
             status: 'running'
           })
@@ -159,10 +160,10 @@ export async function runImageActionTask(input: {
     } catch (error: unknown) {
       const store = useUiStore.getState()
       if (!live()) return discardStaleResult()
-      const errorMessage = safeImageTaskError(error, `${input.label}任务异常，请重试或在任务中心查看`)
+      const errorMessage = safeImageTaskError(error, translateGlobal('components.supporting.hooks.studio.image.node.submit.367ddd32', { p0: (input.label) ?? '' }))
       clearImageNodeSurfaceError(store, input.targetId)
       if (localTaskId) {
-        store.patchTask(localTaskId, { status: 'failed', stage: '任务异常终止', errorMessage })
+        store.patchTask(localTaskId, { status: 'failed', stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.83accba1'), errorMessage })
       }
       message.error(errorMessage)
       openRechargeModalFromInsufficientBalance(errorMessage)
@@ -176,14 +177,14 @@ export async function runImageActionTask(input: {
       if (result.deferred) {
         store.updateNodeData(input.targetId, {
           status: 'generating',
-          resultSummary: '任务仍在后台执行，请在任务中心查看'
+          resultSummary: translateGlobal('components.supporting.hooks.studio.image.node.submit.b2ec53b7')
         })
-        if (localTaskId) store.patchTask(localTaskId, { status: 'waiting', stage: '后台执行中' })
+        if (localTaskId) store.patchTask(localTaskId, { status: 'waiting', stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.56884456') })
         return false
       }
-      const errorMessage = result.errorMessage || `${input.label}失败`
+      const errorMessage = result.errorMessage || translateGlobal('components.supporting.hooks.studio.image.node.submit.e4124a8e', { p0: (input.label) ?? '' })
       clearImageNodeSurfaceError(store, input.targetId)
-      if (localTaskId) store.patchTask(localTaskId, { status: 'failed', stage: '执行失败', errorMessage })
+      if (localTaskId) store.patchTask(localTaskId, { status: 'failed', stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.dff35996'), errorMessage })
       message.error(errorMessage)
       openRechargeModalFromInsufficientBalance(errorMessage)
       settleOperationRun(scopeKey, operationRunId, [input.targetId])
@@ -194,9 +195,9 @@ export async function runImageActionTask(input: {
       ?? [...(result.items ?? [])].reverse().find((entry) => Boolean(entry.imageUrl))
     const imageUrl = String(result.imageUrl || item?.imageUrl || '').trim()
     if (!imageUrl) {
-      const errorMessage = '任务已完成，但未恢复到图片地址，请从任务中心查看结果'
+      const errorMessage = translateGlobal('components.supporting.hooks.studio.image.node.submit.c08ba379')
       clearImageNodeSurfaceError(store, input.targetId)
-      if (localTaskId) store.patchTask(localTaskId, { status: 'failed', stage: '结果地址缺失', errorMessage })
+      if (localTaskId) store.patchTask(localTaskId, { status: 'failed', stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.536c74e5'), errorMessage })
       message.warning(errorMessage)
       settleOperationRun(scopeKey, operationRunId, [input.targetId])
       return false
@@ -205,15 +206,15 @@ export async function runImageActionTask(input: {
     if (resultMediaProblem) {
       clearImageNodeSurfaceError(store, input.targetId)
       if (localTaskId) store.patchTask(localTaskId, {
-        status: 'failed', stage: '结果地址被安全策略拒绝', errorMessage: resultMediaProblem
+        status: 'failed', stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.ab1e4f87'), errorMessage: resultMediaProblem
       })
       message.warning(resultMediaProblem)
       settleOperationRun(scopeKey, operationRunId, [input.targetId])
       return false
     }
     applyImageResults(input.targetId,
-      result.items?.length ? result.items : [{ imageUrl, recordId: result.recordId ?? undefined }], `${input.label}完成`)
-    if (localTaskId) store.patchTask(localTaskId, { status: 'succeeded', stage: '已完成', progress: 100 })
+      result.items?.length ? result.items : [{ imageUrl, recordId: result.recordId ?? undefined }], translateGlobal('components.supporting.hooks.studio.image.node.submit.ef2212d9', { p0: (input.label) ?? '' }))
+    if (localTaskId) store.patchTask(localTaskId, { status: 'succeeded', stage: translateGlobal('components.supporting.hooks.studio.image.node.submit.5e7b376a'), progress: 100 })
     return true
   })
 }
@@ -281,7 +282,7 @@ export async function submitImageNode(
     const composition = getStoryboardComposition(latest.data.storyboardCompositionId)
     const model = resolveComposerModelFromNode(pools.edit, latest) ?? pools.edit[0]
     if (!model) return false
-    const label = plan.label || composition?.label || '分镜构图'
+    const label = plan.label || composition?.label || translateGlobal('components.supporting.hooks.studio.image.node.submit.9716ad94')
     const targetId = resolveSubmitTarget(latest, label, plan.finalPrompt, plan.purpose)
     if (!targetId) return false
     const targetNode = useUiStore.getState().nodes.find((item) => item.id === targetId) ?? latest
@@ -305,7 +306,7 @@ export async function submitImageNode(
   if (latest.data.mediaUrl) {
     const model = resolveComposerModelFromNode(pools.edit, latest) ?? pools.edit[0]
     if (!model) return false
-    const label = '图片编辑'
+    const label = translateGlobal('components.supporting.hooks.studio.image.node.submit.8fe324b6')
     const targetId = resolveSubmitTarget(latest, label, prompt || latest.data.prompt)
     if (!targetId) return false
     const targetNode = useUiStore.getState().nodes.find((item) => item.id === targetId) ?? latest
@@ -328,7 +329,7 @@ export async function submitImageNode(
   if (!prompt) return false
   const model = resolveComposerModelFromNode(pools.storyboard, latest) ?? pools.storyboard[0]
   if (!model) return false
-  const label = '重新生成'
+  const label = translateGlobal('components.supporting.hooks.studio.image.node.submit.68a267f5')
   const targetId = resolveSubmitTarget(latest, label, prompt)
   if (!targetId) return false
   const targetNode = useUiStore.getState().nodes.find((item) => item.id === targetId) ?? latest

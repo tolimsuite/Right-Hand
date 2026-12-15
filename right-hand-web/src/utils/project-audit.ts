@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 
 export const PROJECT_PUBLIC_LOCK_MSG = '请先关闭项目公开'
 
@@ -94,8 +96,8 @@ export function needsSubmitAuditBeforePublish(row?: AuditMediaRow | null): boole
 
 export function auditSubmitBlockedReason(row?: AuditMediaRow | null): string | null {
   const status = row?.status
-  if (status === 3) return '作品审核中，请耐心等待'
-  if (status === 4 && !hasPendingReauditVideo(row)) return '作品已通过审核'
+  if (status === 3) return translateGlobal('components.supporting.utils.project.audit.94a7d0e6')
+  if (status === 4 && !hasPendingReauditVideo(row)) return translateGlobal('components.supporting.utils.project.audit.c17cd830')
   return null
 }
 
@@ -105,12 +107,12 @@ export function isProjectPublicLockError(err: unknown): boolean {
 }
 
 export function projectPublicLockUserHint(): string {
-  return '作品已公开，请先在作品库关闭公开后再修改'
+  return translateGlobal('components.supporting.utils.project.audit.0a266179')
 }
 
 export function auditStatusBadgeLabel(status?: number | null): string | null {
-  if (status === 3) return '审核中'
-  if (status === 5) return '审核失败'
+  if (status === 3) return translateGlobal('components.supporting.utils.project.audit.0b999e7c')
+  if (status === 5) return translateGlobal('components.supporting.utils.project.audit.cc5c756a')
   return null
 }
 

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AuthUploadPublicConfig, AuthUploadTypeLimit } from '@/types/business-api';
 
 export type UploadLimitCheckResult =
@@ -51,22 +52,22 @@ export function checkFileAgainstUploadLimits(
   if (typeLimits.length) {
     const hit = findUploadTypeLimit(typeLimits, ext)
     if (!hit) {
-      return { ok: false, message: '文件类型错误' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.upload.limit.check.f18d28b2') }
     }
     const maxMb = Number(hit.maxSizeMb)
     if (Number.isFinite(maxMb) && maxMb > 0 && file.size > mbToBytes(maxMb)) {
-      return { ok: false, message: `文件过大（${hit.name || '该类型'}上限 ${maxMb}MB）` }
+      return { ok: false, message: translateGlobal('components.supporting.utils.upload.limit.check.8bd146f1', { p0: (hit.name || translateGlobal('components.supporting.utils.upload.limit.check.9293d5dd')) ?? '', p1: (maxMb) ?? '' }) }
     }
     return { ok: true }
   }
 
   const globalExts = parseGlobalExts(config.globalAllowedExtensions)
   if (globalExts.length && ext && !globalExts.includes(ext)) {
-    return { ok: false, message: '文件类型错误' }
+    return { ok: false, message: translateGlobal('components.supporting.utils.upload.limit.check.f18d28b2') }
   }
   const globalMb = Number(config.globalMaxSizeMb)
   if (Number.isFinite(globalMb) && globalMb > 0 && file.size > mbToBytes(globalMb)) {
-    return { ok: false, message: `文件过大（上限 ${globalMb}MB）` }
+    return { ok: false, message: translateGlobal('components.supporting.utils.upload.limit.check.2a2a51ea', { p0: (globalMb) ?? '' }) }
   }
   return { ok: true }
 }

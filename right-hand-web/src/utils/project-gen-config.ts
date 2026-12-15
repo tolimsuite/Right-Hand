@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
 AssetExtractType,
 ProjectGenConfigSaveItem,
@@ -124,7 +125,9 @@ export function buildProjectGenConfigVisibleGroups(
   if (!codes.size) return PROJECT_GEN_CONFIG_SCENE_GROUPS
 
   return PROJECT_GEN_CONFIG_SCENE_GROUPS.map((group) => ({
-    ...group,
+    get title() {
+      return group.title
+    },
     scenes: group.scenes.filter((scene) => codes.has(String(scene.sceneCode)))
   })).filter((group) => group.scenes.length > 0)
 }
@@ -209,8 +212,8 @@ export async function saveProjectGenConfigItems(
   configs: ProjectGenConfigSaveItem[]
 ): Promise<ProjectGenConfigVO[]> {
   const pid = Number(projectId)
-  if (!Number.isFinite(pid) || pid <= 0) throw new Error('项目不能空')
-  if (!configs.length) throw new Error('配置不能空')
+  if (!Number.isFinite(pid) || pid <= 0) throw new Error(translateGlobal('components.supporting.utils.project.gen.config.6d06ef12'))
+  if (!configs.length) throw new Error(translateGlobal('components.supporting.utils.project.gen.config.91aeedad'))
 
   await userProjectGenConfigSave({ projectId: pid, configs })
   clearProjectGenConfigCache(pid)
@@ -432,7 +435,7 @@ export async function buildParallelExtractSubmitPayload(
 }> {
   const pid = Number(projectId)
   if (!Number.isFinite(pid) || pid <= 0) {
-    throw new Error('缺少项目信息，无法读取生成配置')
+    throw new Error(translateGlobal('components.supporting.utils.project.gen.config.c9d3ba25'))
   }
 
   const agentCodes: Record<string, string> = {}
@@ -449,8 +452,8 @@ export async function buildParallelExtractSubmitPayload(
       manualModel ? { modelCode: manualModel } : undefined
     )
     if (!fields.agentCode) {
-      const label = t === 'scene' ? '场景' : t === 'character' ? '角色' : '道具'
-      throw new Error(`请先在「生成配置」中为「${label}提取」配置智能体`)
+      const label = t === 'scene' ? translateGlobal('components.supporting.utils.project.gen.config.9b3f6f21') : t === 'character' ? translateGlobal('components.supporting.utils.project.gen.config.f07d3c17') : translateGlobal('components.supporting.utils.project.gen.config.fc405cb4')
+      throw new Error(translateGlobal('components.supporting.utils.project.gen.config.b208cba0', { p0: (label) ?? '' }))
     }
     agentCodes[t] = fields.agentCode
     if (fields.modelCode) modelCodesOut[t] = fields.modelCode

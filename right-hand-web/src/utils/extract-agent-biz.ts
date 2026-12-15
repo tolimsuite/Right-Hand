@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
 AgentInfoVO,
 AgentListGroupVO,
@@ -148,7 +149,7 @@ export function agentInfoToOption(row: AgentInfoVO): AgentOption {
   const thumbnail = String(row.iconUrl || row.agentIconUrl || '').trim()
   return {
     id: code,
-    name: String(row.name || code || '未命名智能体'),
+    name: String(row.name || code || translateGlobal('components.supporting.utils.extract.agent.biz.032acbc2')),
     desc: intro,
     thumbnail,
     ...(bizCategoryCode ? { bizCategoryCode } : {}),

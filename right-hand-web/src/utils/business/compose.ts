@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { diagnosticFetch } from '@/utils/error-diagnostics'
 import type {
 ApiEnvelope,
@@ -115,7 +116,7 @@ export async function userEpisodeExportSegmentsZip(
 
   const contentType = String(res.headers.get('content-type') || '').toLowerCase()
   if (!res.ok || contentType.includes('application/json')) {
-    let msg = '分段素材打包失败'
+    let msg = translateGlobal('components.supporting.utils.business.compose.361f8bf4')
     try {
       const data = (await res.json()) as { msg?: string; message?: string; code?: number }
       msg = String(data?.msg || data?.message || msg)
@@ -129,7 +130,7 @@ export async function userEpisodeExportSegmentsZip(
 
   const blob = await res.blob()
   if (!blob || blob.size <= 0) {
-    throw new Error('暂无可导出素材')
+    throw new Error(translateGlobal('components.supporting.utils.business.compose.6113acb8'))
   }
 
   const headerName =
@@ -137,7 +138,7 @@ export async function userEpisodeExportSegmentsZip(
     parseContentDispositionFilename(res.headers.get('content-disposition'))
   const filename =
     headerName ||
-    `分镜素材_${body.projectId}_${body.episodeId}.zip`
+    translateGlobal('components.supporting.utils.business.compose.9c83c15e', { p0: (body.projectId) ?? '', p1: (body.episodeId) ?? '' })
 
   return { blob, filename }
 }
@@ -154,7 +155,7 @@ export async function userEpisodeExportDownload(
     const projectId = Number(body.projectId)
     const episodeId = Number(body.episodeId)
     if (!Number.isFinite(projectId) || projectId <= 0) {
-      throw new Error('参数有误')
+      throw new Error(translateGlobal('components.supporting.utils.business.compose.4daaed15'))
     }
     payload.projectId = projectId
     payload.episodeId = Number.isFinite(episodeId) && episodeId >= 0 ? episodeId : 0
@@ -172,7 +173,7 @@ export async function userEpisodeExportDownload(
 
   const contentType = String(res.headers.get('content-type') || '').toLowerCase()
   if (!res.ok || contentType.includes('application/json')) {
-    let msg = '成片下载失败'
+    let msg = translateGlobal('components.supporting.utils.business.compose.2da7c8a3')
     try {
       const data = (await res.json()) as { msg?: string; message?: string; code?: number }
       msg = String(data?.msg || data?.message || msg)
@@ -186,13 +187,13 @@ export async function userEpisodeExportDownload(
 
   const blob = await res.blob()
   if (!blob || blob.size <= 0) {
-    throw new Error('暂无成片')
+    throw new Error(translateGlobal('components.supporting.utils.business.compose.1c908839'))
   }
 
   const headerName =
     String(res.headers.get('download-filename') || '').trim() ||
     parseContentDispositionFilename(res.headers.get('content-disposition'))
-  const filename = headerName || `成片_${payload.projectId ?? payload.episodeEditorId}.mp4`
+  const filename = headerName || translateGlobal('components.supporting.utils.business.compose.d82c2b43', { p0: (payload.projectId ?? payload.episodeEditorId) ?? '' })
 
   return { blob, filename }
 }

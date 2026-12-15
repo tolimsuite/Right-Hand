@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { StoryboardVideoPanel } from '@/types/creation'
 
 export interface StoryboardVideoChainFailureTarget {
@@ -27,7 +28,7 @@ export function finalizeStoryboardVideoChainFailure(input: {
   targetStoryboardIds: number[]
   message: string
 }): StoryboardVideoPanel[] {
-  const message = String(input.message || '').trim() || '视频提交失败'
+  const message = String(input.message || '').trim() || translateGlobal('components.supporting.utils.storyboard.video.chain.failure.50aaabb5')
   const targetIds = new Set(
     input.targetStoryboardIds.map((id) => Number(id)).filter((id) => Number.isFinite(id) && id > 0)
   )

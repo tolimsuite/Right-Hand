@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useUserStore } from '@/stores/canvas/user'
 import type { BillingQuoteRequest, BillingQuoteVO } from '@/types/business-api'
@@ -36,7 +37,7 @@ function requestKey(request: BillingQuoteRequest | null): string {
 }
 
 function extractErrorMessage(error: unknown): string {
-  if (!error || typeof error !== 'object') return '报价暂不可用'
+  if (!error || typeof error !== 'object') return translateGlobal('components.supporting.hooks.use.billing.quote.8a0f4a98')
   const value = error as {
     msg?: string
     message?: string
@@ -47,7 +48,7 @@ function extractErrorMessage(error: unknown): string {
       value.response?.data?.message ||
       value.msg ||
       value.message ||
-      '报价暂不可用'
+      translateGlobal('components.supporting.hooks.use.billing.quote.8a0f4a98')
   )
 }
 

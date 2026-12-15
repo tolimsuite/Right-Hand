@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { useCreationStore } from '@/stores/canvas/creation'
 import type { UserAssetRpsFormUseBatchData } from '@/types/business-api'
 import { userAssetRpsFormUnuse,userAssetRpsFormUse } from '@/utils/business-api'
@@ -192,19 +193,19 @@ export function isFormImageBatchIdSucceeded(
   imageId: number
 ): { ok: boolean; reason?: string } {
   const id = Number(imageId)
-  if (!Number.isFinite(id) || id <= 0) return { ok: false, reason: '参数缺失' }
+  if (!Number.isFinite(id) || id <= 0) return { ok: false, reason: translateGlobal('components.supporting.utils.form.image.auto.use.4205f2a9') }
   if (!data) return { ok: true }
   const successIds = (data.successIds ?? []).map(Number).filter((n) => Number.isFinite(n) && n > 0)
   if (successIds.includes(id)) return { ok: true }
   const failure = (data.failures ?? []).find((f) => Number(f?.id) === id)
   if (failure) {
-    return { ok: false, reason: String(failure.reason || '').trim() || '操作失败' }
+    return { ok: false, reason: String(failure.reason || '').trim() || translateGlobal('components.supporting.utils.form.image.auto.use.239244d4') }
   }
   const failCount = Number(data.failCount)
   const successCount = Number(data.successCount)
   if (Number.isFinite(failCount) && failCount > 0 && !(Number.isFinite(successCount) && successCount > 0)) {
     const firstReason = String(data.failures?.[0]?.reason || '').trim()
-    return { ok: false, reason: firstReason || '操作失败' }
+    return { ok: false, reason: firstReason || translateGlobal('components.supporting.utils.form.image.auto.use.239244d4') }
   }
   return { ok: true }
 }
@@ -230,7 +231,7 @@ export async function unsetFormImageInUse(
 ): Promise<{ ok: boolean; reason?: string }> {
   const projectId = resolveFormUseProjectId(options?.projectId)
   const id = Number(imageId)
-  if (!Number.isFinite(id) || id <= 0) return { ok: false, reason: '参数缺失' }
+  if (!Number.isFinite(id) || id <= 0) return { ok: false, reason: translateGlobal('components.supporting.utils.form.image.auto.use.4205f2a9') }
   try {
     const body =
       projectId != null
@@ -240,7 +241,7 @@ export async function unsetFormImageInUse(
     return isFormImageBatchIdSucceeded(data, id)
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    return { ok: false, reason: err?.msg || err?.message || '取消主图失败' }
+    return { ok: false, reason: err?.msg || err?.message || translateGlobal('components.supporting.utils.form.image.auto.use.113ad52b') }
   }
 }
 

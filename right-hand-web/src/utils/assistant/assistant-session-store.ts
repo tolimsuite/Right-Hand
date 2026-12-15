@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { createRandomUuid } from '@/utils/client-id'
 import { assistantOperationReferenceCurrent, assistantOperationReferenceSource, assistantOperationReferenceFromError, assistantOperationReferenceRecords, assistantOperationReferenceAdd, assistantOperationReferenceObserve, type AssistantOperationReferenceChallenge } from './assistant-operation-quote'
 import { assistantOperationConfirmationAvailable } from './assistant-execution'
@@ -205,7 +206,7 @@ export class AssistantSessionStore {
       || latest.activeRun?.runId !== rendered.activeRun?.runId || latest.activeRun?.stateRevision !== rendered.activeRun?.stateRevision
       || this.operationQuoteSynchronizing(latest) || this.operationApprovalAccepted(latest)) return Promise.resolve(false)
     const source = assistantOperationQuoteSource(latest)
-    if (!source) { this.reportError(new Error('当前操作报价或运行状态已变化，请先同步；原任务不会重放')); return Promise.resolve(false) }
+    if (!source) { this.reportError(new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.5f997fa7'))); return Promise.resolve(false) }
     const body = { ...assistantOperationQuoteBody(source, assistantCommandId()), ...(referenceRevalidationToken === undefined ? {} : { referenceRevalidationToken }) }
     return this.execute('operationQuote', body)
   }
@@ -282,7 +283,7 @@ export class AssistantSessionStore {
     const errorState = assistantErrorState(error)
     if (this.scope.moduleCode === 'PREVIZ_3DBOX'
       && /^Request failed with status code 5\d{2}$/.test(errorState.error)) {
-      errorState.error = '暂时无法读取三维会话，正在重新同步；已有内容保留。'
+      errorState.error = translateGlobal('components.supporting.utils.assistant.assistant.session.store.4a1586d5')
     }
     if (this.readRecoveryEnabled()) {
       this.canvasReadError = { generation, sessionId, errorRevision: this.errorRevision + 1 }
@@ -317,7 +318,7 @@ export class AssistantSessionStore {
       }
       if (!saved) return
       if (!Number.isFinite(saved.savedAt) || !validCommand(saved.pendingCommand || null)
-        || (saved.selectedId != null && typeof saved.selectedId !== 'string') || (saved.openKey != null && typeof saved.openKey !== 'string')) throw new Error('本地恢复记录不完整')
+        || (saved.selectedId != null && typeof saved.selectedId !== 'string') || (saved.openKey != null && typeof saved.openKey !== 'string')) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.c7a562bf'))
       const planningRequotes = assistantPlanningRequoteRecords(saved.planningRequotes)
       const acceptedControls = assistantAcceptedControlRecords(saved.acceptedControls)
       const operationReferences = assistantOperationReferenceRecords(saved.operationReferences)
@@ -325,9 +326,9 @@ export class AssistantSessionStore {
       const pendingOperationQuoteSource = saved.pendingOperationQuoteSource == null ? null : assistantOperationQuoteSourceRecord(saved.pendingOperationQuoteSource)
       if (saved.pendingCommand?.action === 'operationQuote'
         ? !pendingOperationQuoteSource || assistantDigest(saved.pendingCommand.body) !== assistantDigest(assistantOperationQuoteBody(pendingOperationQuoteSource, String(saved.pendingCommand.body.clientRequestId)))
-        : pendingOperationQuoteSource !== null) throw new Error('原操作报价请求与恢复记录不一致')
+        : pendingOperationQuoteSource !== null) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.246262c2'))
       if (saved.pendingApprovalRunId != null && (typeof saved.pendingApprovalRunId !== 'string' || !/^[1-9]\d{0,18}$/.test(saved.pendingApprovalRunId)
-        || saved.pendingCommand?.action !== 'approve')) throw new Error('原批准运行记录不完整')
+        || saved.pendingCommand?.action !== 'approve')) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.497947b2'))
       const pendingApprovalRunId = typeof saved.pendingApprovalRunId === 'string' ? saved.pendingApprovalRunId : null
       if (legacy && this.ownsWriteLock) { writeAssistantDurable(this.storageKey, saved); sessionStorage.removeItem(this.legacyStorageKey) }
       if (!saved.pendingCommand && !saved.openKey && !planningRequotes.length && !operationQuotes.length && !acceptedControls.length && Date.now() - saved.savedAt > 7 * 86400_000) {
@@ -364,7 +365,7 @@ export class AssistantSessionStore {
     let settle!: () => void
     this.ownershipReady = new Promise<void>((resolve) => { settle = resolve })
     this.writeLockAbort.signal.addEventListener('abort', settle, { once: true })
-    this.patch({ writable: false, writeNotice: '另一标签页正在编辑此助手；当前仅同步查看，待其关闭后接管' })
+    this.patch({ writable: false, writeNotice: translateGlobal('components.supporting.utils.assistant.assistant.session.store.8242c759') })
     const current = () => !this.disposed && !this.revoked && this.references > 0 && epoch === this.ownershipEpoch
     const failed = (error: unknown) => {
       settle()
@@ -411,14 +412,14 @@ export class AssistantSessionStore {
   }
 
   private async withWriteAccess<T>(operation: () => Promise<T>): Promise<T> {
-    if (this.disposed || this.storageFailed) throw new Error(this.state.writeNotice || '当前恢复记录不可写')
+    if (this.disposed || this.storageFailed) throw new Error(this.state.writeNotice || translateGlobal('components.supporting.utils.assistant.assistant.session.store.773fa8d9'))
     if (this.ownsWriteLock) return operation()
-    if (this.references) throw new Error(this.state.writeNotice || '此助手当前在另一标签页编辑')
+    if (this.references) throw new Error(this.state.writeNotice || translateGlobal('components.supporting.utils.assistant.assistant.session.store.71550b83'))
     return assistantLockManager().request(this.recoveryScopeKey, { ifAvailable: true }, async (lock) => {
-      if (!lock) throw new Error('此助手当前在另一标签页编辑')
+      if (!lock) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.71550b83'))
       this.ownsWriteLock = true
       lock.lost?.addEventListener('abort', () => { this.ownsWriteLock = false }, { once: true })
-      try { this.restore(); if (this.storageFailed) throw new Error(this.state.writeNotice || '恢复记录异常'); return await operation() }
+      try { this.restore(); if (this.storageFailed) throw new Error(this.state.writeNotice || translateGlobal('components.supporting.utils.assistant.assistant.session.store.24058cbe')); return await operation() }
       finally { this.ownsWriteLock = false }
     })
   }
@@ -443,7 +444,7 @@ export class AssistantSessionStore {
     try { this.automaticIntent.clear() } catch {   }
     this.revoked = true
     this.storageFailed = true
-    this.state = { ...initialState, writeNotice: '登录身份已变化，请重新打开助手' }
+    this.state = { ...initialState, writeNotice: translateGlobal('components.supporting.utils.assistant.assistant.session.store.7a6d544b') }
     this.listeners.forEach((listener) => listener())
     this.stopRealtime()
     this.selectedId = null; this.openKey = null; this.questionDraftGuard = null
@@ -460,7 +461,7 @@ export class AssistantSessionStore {
         if (key.startsWith(`right_hand:assistant:${this.api.transport.kind}:${this.storageNamespace}:${this.actorId}:`)
           || key.startsWith(`right_hand:assistant:questions:${this.api.transport.kind}:${this.storageNamespace}:${this.actorId}:`)) sessionStorage.removeItem(key)
       }
-    } catch { this.patch({ writeNotice: '登录身份已变化，本地存储无法清理；请清除此站点的数据后再使用助手' }) }
+    } catch { this.patch({ writeNotice: translateGlobal('components.supporting.utils.assistant.assistant.session.store.7f3897c7') }) }
   }
 
   acquire = () => {
@@ -534,7 +535,7 @@ export class AssistantSessionStore {
         if (generation !== this.generation) return
         this.patch({ capabilities })
         this.ensureRealtime()
-        if (!capabilities.modules.includes(this.scope.moduleCode)) throw new Error('当前服务未开放此助手')
+        if (!capabilities.modules.includes(this.scope.moduleCode)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.bda168b7'))
         const page = await this.api.sessions(this.scope)
         if (generation !== this.generation) return
         const sessions = page.rows.filter((session) => session.moduleCode === this.scope.moduleCode
@@ -630,13 +631,13 @@ export class AssistantSessionStore {
   }
 
   select = async (sessionId: string) => {
-    if (this.revoked) throw new Error('登录身份已变化，请重新打开助手')
-    if (this.state.busy || this.state.pendingCommand) throw new Error('请先核实当前操作，再切换会话')
+    if (this.revoked) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.7a6d544b'))
+    if (this.state.busy || this.state.pendingCommand) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.a0f1808e'))
     const intent = ++this.selectionIntent
-    if (!await this.prepareContextRefresh()) throw new Error('问题草稿尚未保存，请先处理再切换会话')
-    if (this.revoked || this.disposed) throw new Error('会话身份已变化，请重新打开助手')
+    if (!await this.prepareContextRefresh()) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.bec3445b'))
+    if (this.revoked || this.disposed) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.57b2dd14'))
     if (intent !== this.selectionIntent) return
-    if (this.state.busy || this.state.pendingCommand) throw new Error('请先核实当前操作，再切换会话')
+    if (this.state.busy || this.state.pendingCommand) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.a0f1808e'))
     this.startFresh = false
     this.changeSessionSelection(sessionId, true)
     const generation = this.generation
@@ -653,7 +654,7 @@ export class AssistantSessionStore {
   deleteSession = (sessionId: string): Promise<boolean> => {
     if (this.deleteFlight) return this.deleteFlight.sessionId === sessionId ? this.deleteFlight.promise : Promise.resolve(false)
     const promise = this.withWriteAccess(async () => {
-      if (this.revoked || this.api.transport.identityKey() !== this.authIdentity) throw new Error('登录身份已变化，请重新打开助手')
+      if (this.revoked || this.api.transport.identityKey() !== this.authIdentity) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.7a6d544b'))
       const snapshot = this.state.snapshot?.sessionId === sessionId ? this.state.snapshot : null
       if ((!snapshot && !this.state.sessions.some(item => item.sessionId === sessionId)) || this.state.busy || this.state.loading
         || this.state.pendingCommand || !this.state.capabilities?.sessionDeletionAvailable) return false
@@ -663,14 +664,14 @@ export class AssistantSessionStore {
         let request = this.deleteRequests.get(sessionId)
         if (!request) {
           const target = snapshot ?? await this.api.detail(sessionId, this.actorId, true)
-          if (target.sessionId !== sessionId) throw new Error('会话读取结果不匹配，请重试')
+          if (target.sessionId !== sessionId) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.78069b3d'))
           request = { revision: target.revision, key: `assistant-delete:${sessionId}:${target.revision}` }
           this.deleteRequests.set(sessionId, request)
         }
         if (this.revoked || this.disposed || generation !== this.generation || this.api.transport.identityKey() !== this.authIdentity)
-          throw new Error('会话身份已变化，请重新打开助手')
+          throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.57b2dd14'))
         const result = await this.api.deleteSession({ sessionId, expectedRevision: request.revision, clientRequestId: request.key })
-        if (!result.deleted || !result.archived || result.sessionId !== sessionId) throw new Error('删除回执不完整，请重新核实会话')
+        if (!result.deleted || !result.archived || result.sessionId !== sessionId) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.13fc7c50'))
         this.deleteRequests.delete(sessionId)
         if (generation !== this.generation || this.revoked || this.disposed || this.api.transport.identityKey() !== this.authIdentity) return true
         const sessions = this.state.sessions.filter(item => item.sessionId !== sessionId)
@@ -682,7 +683,7 @@ export class AssistantSessionStore {
         this.controlQueue.cancel(); this.automaticIntent.clear()
         this.patch({ rememberedTranscript: null, snapshot: null, sessions, error: null, loading: false, lastCommandResult: null,
           lastRejectedCommand: null, commandRecovery: null, automaticNotice: null, planningRequotes: [], operationReferences: [], operationQuotes: [], pendingOperationQuoteSource: null, acceptedControls: [], pendingApprovalRunId: null })
-        try { removeAssistantDurable(this.transcriptKey) } catch { this.patch({ writeNotice: '对话已删除，本机历史缓存清理失败，请清除此站点缓存' }) }
+        try { removeAssistantDurable(this.transcriptKey) } catch { this.patch({ writeNotice: translateGlobal('components.supporting.utils.assistant.assistant.session.store.2a13fcfa') }) }
         this.persist()
         return true
       } catch (cause) {
@@ -705,8 +706,8 @@ export class AssistantSessionStore {
   private createOwned = async () => {
     if (this.state.busy || this.state.pendingCommand) return
     const beforeGuard = this.generation
-    if (!await this.prepareContextRefresh()) throw new Error('问题草稿尚未保存，请先处理再新建会话')
-    if (this.revoked || this.disposed || beforeGuard !== this.generation) throw new Error('会话身份已变化，请重新打开助手')
+    if (!await this.prepareContextRefresh()) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.02572087'))
+    if (this.revoked || this.disposed || beforeGuard !== this.generation) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.57b2dd14'))
     if (this.state.busy || this.state.pendingCommand) return
     this.patch({ busy: true, error: null })
     const generation = this.generation
@@ -715,7 +716,7 @@ export class AssistantSessionStore {
       this.openKey ??= `asst:${createRandomUuid()}`
       requestKey = this.openKey
       this.persist()
-      const opened = await this.api.open({ ...this.scope, clientSessionId: this.openKey, title: '新对话' })
+      const opened = await this.api.open({ ...this.scope, clientSessionId: this.openKey, title: translateGlobal('components.supporting.utils.assistant.assistant.session.store.15410133') })
       if (generation !== this.generation) return
       this.openKey = null
       this.patch({ sessions: [opened, ...this.state.sessions] })
@@ -778,11 +779,11 @@ export class AssistantSessionStore {
 
   private acceptSnapshot(snapshot: AssistantSessionSnapshot, id: string, generation: number) {
     if (this.revoked || generation !== this.generation || id !== this.selectedId) return
-    if (snapshot.sessionId !== id) throw new Error('会话标识不一致')
+    if (snapshot.sessionId !== id) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.003d61a9'))
     if (snapshot.moduleCode !== this.scope.moduleCode || snapshot.mode !== this.scope.mode
       || (snapshot.previzProjectId || '') !== (this.scope.previzProjectId || '') || (snapshot.projectId || '') !== (this.scope.projectId || '')
       || (snapshot.episodeId || '') !== (this.scope.episodeId || '')
-      || (snapshot.workspaceId || '') !== (this.scope.workspaceId || '') || (snapshot.nodeObjectId || '') !== (this.scope.nodeObjectId || '')) throw new Error('会话不属于当前作用域')
+      || (snapshot.workspaceId || '') !== (this.scope.workspaceId || '') || (snapshot.nodeObjectId || '') !== (this.scope.nodeObjectId || '')) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.d313ea63'))
     const previous = this.state.snapshot
     if (previous?.sessionId === id && previous.lastEventSeq > snapshot.lastEventSeq) return
     if (previous?.sessionId === id && previous.messages.length && snapshot.messages.length
@@ -885,7 +886,7 @@ export class AssistantSessionStore {
       if (!current()) return
       if (older.sessionId !== snapshot.sessionId || older.moduleCode !== this.scope.moduleCode || older.mode !== this.scope.mode
         || (older.projectId || '') !== (this.scope.projectId || '') || (older.episodeId || '') !== (this.scope.episodeId || '')
-        || (older.workspaceId || '') !== (this.scope.workspaceId || '') || (older.nodeObjectId || '') !== (this.scope.nodeObjectId || '')) throw new Error('更早的对话不属于当前作用域')
+        || (older.workspaceId || '') !== (this.scope.workspaceId || '') || (older.nodeObjectId || '') !== (this.scope.nodeObjectId || '')) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.e95a568c'))
       const latest = this.state.snapshot!
       const messages = [...older.messages, ...latest.messages]
       const unique = new Map(messages.map((message) => [message.id, message]))
@@ -1107,16 +1108,16 @@ export class AssistantSessionStore {
         if (!currentScope()) return false
         if (approvalRead.status === 'fulfilled' && approvalRead.value) {
           const approval = assistantPlanningApprovalProjection(approvalRead.value, run.runId, run.stateRevision, budgetRead.status === 'rejected')
-          if (!approval) throw new Error('当前报价信息尚待核实，请重新读取费用审批')
+          if (!approval) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.844155af'))
           this.observePlanningApproval(rendered, approval)
           if (approval.status === 'QUOTED' && Date.parse(approval.quote.expiresAt) > Date.now()) {
             if (!quoted || !initialBudget || budgetRead.status !== 'rejected' || assistantErrorCode(budgetRead.reason) !== 'RUN_BUDGET_NOT_FOUND'
               || quoted.approvalId !== approval.approvalId || quoted.approvalRevision !== approval.approvalRevision
               || quoted.runId !== approval.runId || quoted.runRevision !== approval.runRevision
               || assistantDigest(quoted.quote) !== assistantDigest(approval.quote) || this.planningRequoteBlocked(rendered, approval)) {
-              throw new Error('已有当前有效报价，请核对当前费用与授权范围后确认继续')
+              throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.3bf3206f'))
             }
-            if (initialBudget.scopeDigest !== approval.quote.runBudgetScope?.scopeDigest) throw new Error('当前费用范围已变化，请重新核对')
+            if (initialBudget.scopeDigest !== approval.quote.runBudgetScope?.scopeDigest) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.81c3970f'))
             const runBudget = assistantRunBudgetInput(approval.quote.runBudgetScope!, { ...initialBudget,
               automaticConsent: initialBudget.mode === 'AUTO' }, { quoteUpperBound: approval.quote.quotedUpperBound })
             if (!currentScope()) return false
@@ -1126,11 +1127,11 @@ export class AssistantSessionStore {
             assistantBudgetPrepareExplicitApproval(this, rendered, null, body)
             return (await this.dispatchWithReceipt('approve', body, false)).accepted
           }
-          if (quoted || approval.status !== 'INVALIDATED' && approval.status !== 'QUOTED') throw new Error('当前报价已变化，请重新同步费用审批')
+          if (quoted || approval.status !== 'INVALIDATED' && approval.status !== 'QUOTED') throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.f6f07df4'))
         } else if (approvalRead.status === 'rejected' && assistantErrorCode(approvalRead.reason) !== 'APPROVAL_NOT_FOUND' && !this.observePlanningApprovalRejected(rendered, approvalRead.reason)) {
           throw approvalRead.reason
         }
-        if (quoted) throw new Error('当前报价已变化，请重新同步费用审批')
+        if (quoted) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.f6f07df4'))
         if (budgetRead.status === 'rejected' && assistantErrorCode(budgetRead.reason) !== 'RUN_BUDGET_NOT_FOUND') throw budgetRead.reason
         if (!currentScope()) return false
         return (await this.dispatchWithReceipt('planningQuote', { runId: run.runId, expectedRunRevision: run.stateRevision,
@@ -1143,7 +1144,7 @@ export class AssistantSessionStore {
 
   executeAutomatic = (action: 'planningQuote' | 'approve' | 'confirmPlan' | 'approveOperation', body: Record<string, unknown>, rendered: AssistantSessionSnapshot, approvalProof?: AssistantPlanningApproval): Promise<boolean> => {
     if (action === 'approve' && !this.automaticIntent.authorizesApproval(rendered, body, approvalProof)) {
-      this.patch({ automaticNotice: '请核对当前报价，并明确确认本次费用后继续。' }); return Promise.resolve(false)
+      this.patch({ automaticNotice: translateGlobal('components.supporting.utils.assistant.assistant.session.store.917b4076') }); return Promise.resolve(false)
     }
     if (!this.hasAutomaticIntent(rendered)) return Promise.resolve(false)
     const signature = assistantDigest({ action, sessionId: rendered.sessionId, runId: rendered.activeRun?.runId,
@@ -1164,13 +1165,13 @@ export class AssistantSessionStore {
         const proof = await this.automaticIntent.prove(this.api, rendered)
         if (proof !== 'OWNER' || !current() || !this.hasAutomaticIntent(rendered)
           || action === 'approve' && !this.automaticIntent.authorizesApproval(rendered, body, approvalProof)) {
-          this.patch({ automaticNotice: proof === 'OBSERVER' ? '当前页面仅同步查看。请查看当前费用并明确确认继续。' : '自动继续的操作归属尚待核实，请重新同步或明确确认继续。' })
+          this.patch({ automaticNotice: proof === 'OBSERVER' ? translateGlobal('components.supporting.utils.assistant.assistant.session.store.b19f2533') : translateGlobal('components.supporting.utils.assistant.assistant.session.store.20eafc73') })
           return false
         }
         this.patch({ automaticNotice: null })
         return (await this.dispatchWithReceipt(action, body, true, false, approvalProof)).accepted
       } catch (error) {
-        this.patch({ automaticNotice: '自动继续的操作归属尚待核实：' + assistantErrorMessage(error) })
+        this.patch({ automaticNotice: translateGlobal('components.supporting.utils.assistant.assistant.session.store.4cce8470') + assistantErrorMessage(error) })
         return false
       }
     }).finally(() => { if (this.automaticFlight === operation) this.automaticFlight = null })
@@ -1210,7 +1211,7 @@ export class AssistantSessionStore {
 
   private executeOwned = async (action: string, body: Record<string, unknown>, attempt: AssistantDispatchAttempt, automatic: boolean, continuation: boolean, approvalProof?: AssistantPlanningApproval): Promise<boolean> => {
     this.captureEarlierCommand(attempt)
-    if (!validCommand({ action, body })) { attempt.reason = 'BODY_INVALID'; this.patch({ error: '操作标识或类型不完整，未发送请求' }); return false }
+    if (!validCommand({ action, body })) { attempt.reason = 'BODY_INVALID'; this.patch({ error: translateGlobal('components.supporting.utils.assistant.assistant.session.store.54f24a37') }); return false }
     if (this.state.busy) { attempt.reason = 'BUSY'; return false }
     const pending = this.state.pendingCommand
     const queued = this.controlQueue.current()
@@ -1219,7 +1220,7 @@ export class AssistantSessionStore {
     }
     if (pending && (pending.action !== action || assistantDigest(pending.body) !== assistantDigest(body))) {
       attempt.reason = 'PENDING_CONFLICT'
-      this.patch({ error: '上次操作尚待核实，请先重试原操作' }); return false
+      this.patch({ error: translateGlobal('components.supporting.utils.assistant.assistant.session.store.80a31864') }); return false
     }
     if (this.disposed) { attempt.reason = 'DISPOSED'; return false }
     if (automatic && (!this.state.snapshot || !this.hasAutomaticIntent(this.state.snapshot)
@@ -1227,16 +1228,16 @@ export class AssistantSessionStore {
       || typeof body.expectedRunRevision === 'number' && body.expectedRunRevision !== this.state.snapshot.activeRun?.stateRevision
       || action === 'approve' && !this.automaticIntent.authorizesApproval(this.state.snapshot, body, approvalProof))) {
       attempt.reason = 'LOCAL_SCOPE_REJECTED'
-      this.patch({ automaticNotice: '当前费用或操作意图已变化，请核对后明确确认继续。' }); return false
+      this.patch({ automaticNotice: translateGlobal('components.supporting.utils.assistant.assistant.session.store.c2e94f2c') }); return false
     }
     if (!pending && assistantIsApprovalControl(action)) {
       if (assistantAcceptedControlMatches(this.state.acceptedControls, action, body, this.selectedId)) {
         attempt.reason = 'LOCAL_SCOPE_REJECTED'
-        this.patch({ error: '已受理本次确认，正在等待最新执行状态；请勿重复确认' }); return false
+        this.patch({ error: translateGlobal('components.supporting.utils.assistant.assistant.session.store.ba297d85') }); return false
       }
       if (this.state.acceptedControls.length >= ASSISTANT_ACCEPTED_CONTROL_LIMIT) {
         attempt.reason = 'LOCAL_SCOPE_REJECTED'
-        this.patch({ error: '已受理确认记录已满，请先同步权威状态；原操作仍可核实' }); return false
+        this.patch({ error: translateGlobal('components.supporting.utils.assistant.assistant.session.store.eb75cf74') }); return false
       }
     }
     if (!pending && assistantIsApprovalControl(action)) {
@@ -1244,7 +1245,7 @@ export class AssistantSessionStore {
       if (!snapshot || snapshot.sessionId !== this.selectedId || !run || run.stopRequested || run.status !== 'WAITING_APPROVAL'
         || (action !== 'approve' && body.runId !== run.runId)) {
         attempt.reason = 'LOCAL_SCOPE_REJECTED'
-        this.patch({ error: '运行状态已更新，请同步当前确认内容后继续' }); return false
+        this.patch({ error: translateGlobal('components.supporting.utils.assistant.assistant.session.store.ebfe7d5c') }); return false
       }
     }
     if (!pending && action === 'approveOperation') {
@@ -1253,21 +1254,21 @@ export class AssistantSessionStore {
         || approval.approvalId !== body.approvalId || approval.approvalRevision !== body.expectedApprovalRevision
         || run.stateRevision !== body.expectedRunRevision || this.operationQuoteSynchronizing(current)
         || automatic && (body.confirmRenewedExecution === true || assistantBudgetRecoveryHeld(this, current, null))) {
-        attempt.reason = 'LOCAL_SCOPE_REJECTED'; this.patch({ error: '当前操作费用或执行状态已变化，请同步后明确确认' }); return false
+        attempt.reason = 'LOCAL_SCOPE_REJECTED'; this.patch({ error: translateGlobal('components.supporting.utils.assistant.assistant.session.store.7940cbdf') }); return false
       }
     }
     const operationSource = action === 'operationQuote' ? pending ? this.state.pendingOperationQuoteSource : assistantOperationReferenceSource(assistantOperationQuoteSource(this.state.snapshot), body, this.state.operationReferences) : null
     if (action === 'operationQuote' && (!operationSource || this.operationQuoteSynchronizing(this.state.snapshot!) && !pending
       || assistantDigest(body) !== assistantDigest(assistantOperationQuoteBody(operationSource, String(body.clientRequestId)))
       || !pending && (automatic || this.state.operationQuotes.length >= ASSISTANT_OPERATION_QUOTE_LIMIT || this.operationApprovalAccepted(this.state.snapshot!)))) {
-      attempt.reason = 'LOCAL_SCOPE_REJECTED'; this.patch({ error: '当前操作报价尚待核实，请同步或核实原请求；不会确认费用' }); return false
+      attempt.reason = 'LOCAL_SCOPE_REJECTED'; this.patch({ error: translateGlobal('components.supporting.utils.assistant.assistant.session.store.7c974eb5') }); return false
     }
     const submittedSnapshot = this.state.snapshot
     const submittedRunId = this.state.snapshot?.activeRun?.runId ?? null
     if (!pending && action === 'approve' && this.state.snapshot && assistantPlanningRequoteBlocked(this.state.planningRequotes, this.state.snapshot,
       { approvalId: body.approvalId, approvalRevision: body.expectedApprovalRevision, runId: submittedRunId, runRevision: body.expectedRunRevision })) {
       attempt.reason = 'LOCAL_SCOPE_REJECTED'
-      this.patch({ error: '原报价的助手输入约定已更新，请重新报价后再确认；对话与历史保留' }); return false
+      this.patch({ error: translateGlobal('components.supporting.utils.assistant.assistant.session.store.6e31df63') }); return false
     }
     const generation = this.generation
     this.canvasReadError = null
@@ -1283,12 +1284,12 @@ export class AssistantSessionStore {
         const operation = seriesOperationFromCommand(body)
         if (api.transport.kind !== 'MAIN' || this.scope.moduleCode !== 'SCREENWRITER' || this.scope.episodeId !== '0'
           || operation.scope.actorId !== this.actorId || operation.scope.projectId !== this.scope.projectId
-          || operation.scope.sessionId !== this.state.snapshot?.sessionId) throw new Error('整批采用不属于当前身份或项目级会话，原操作已保留')
+          || operation.scope.sessionId !== this.state.snapshot?.sessionId) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.46cb0627'))
       }
       attempt.reason = 'ENDPOINT_UNAVAILABLE'
       const runCommand = action === 'pause' || action === 'resume' || action === 'stop'
       const endpoint = (api as unknown as Record<string, unknown>)[runCommand ? 'runCommand' : action]
-      if (typeof endpoint !== 'function') throw new Error('操作接口不可用，未发送请求')
+      if (typeof endpoint !== 'function') throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.d1d7e1e7'))
       attempt.dispatchState = 'DISPATCHED'; attempt.reason = 'API_DISPATCHED'
       const result: unknown = await endpoint.apply(api, runCommand ? [action, body] : [body])
       if (generation !== this.generation) return false
@@ -1297,7 +1298,7 @@ export class AssistantSessionStore {
       if (action === 'planningQuote' && (!quoteAck || quoteAck.status !== 'QUOTED' || !Number.isSafeInteger(body.expectedRunRevision)
         || quoteAck.runRevision < (body.expectedRunRevision as number) || !submittedSnapshot || submittedSnapshot.sessionId !== attempt.sessionId
         || submittedSnapshot.activeRun?.runId !== body.runId || !pending && quoteAck.lastEventSeq < submittedSnapshot.lastEventSeq)) {
-        throw new Error('原报价回执尚不完整，请使用原请求核实；不会重新报价或确认费用')
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.bea000ca'))
       }
       if (pending && quoteAck && submittedSnapshot && quoteAck.lastEventSeq < submittedSnapshot.lastEventSeq) {
         this.patch({ pendingCommand: null, pendingOperationQuoteSource: null, pendingApprovalRunId: null,
@@ -1312,7 +1313,7 @@ export class AssistantSessionStore {
         ? assistantPlanningRequoteObserve(this.state.planningRequotes, this.state.snapshot, quoteAck) : this.state.planningRequotes
       const acceptedControl = assistantAcceptedControlFromAck(action, body, result, attempt.sessionId, submittedSnapshot, !!pending)
       if (acceptedControl?.action === 'approve' && this.state.pendingApprovalRunId && acceptedControl.runId !== this.state.pendingApprovalRunId)
-        throw new Error('原确认运行回执不一致，请核实原操作')
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.session.store.8d094ca4'))
       const acceptedControls = acceptedControl ? assistantAcceptedControlAdd(this.state.acceptedControls, acceptedControl) : this.state.acceptedControls
       const operationQuotes = operationQuote ? assistantOperationQuoteAdd(this.state.operationQuotes, operationQuote) : this.state.operationQuotes
       this.acceptedMutationRevision += 1
@@ -1323,11 +1324,11 @@ export class AssistantSessionStore {
         throw storageError
       }
       try { this.automaticIntent.settle(action, body, result, this.state.snapshot, automatic); this.patch({ automaticNotice: null }) }
-      catch (intentError) { this.patch({ automaticNotice: '已受理本次操作，当前页面自动继续待核实：' + assistantErrorMessage(intentError) }) }
+      catch (intentError) { this.patch({ automaticNotice: translateGlobal('components.supporting.utils.assistant.assistant.session.store.0a2b374e') + assistantErrorMessage(intentError) }) }
       if (!automatic && ['resume', 'approve', 'confirmPlan', 'approveOperation'].includes(action) && submittedSnapshot?.activeRun)
         this.controlQueue.release(submittedSnapshot.sessionId, submittedSnapshot.activeRun.runId)
       if (action === 'approveOperation' && submittedSnapshot) {
-        try { assistantBudgetSettleExplicitApproval(this, submittedSnapshot) } catch { this.patch({ automaticNotice: '本次操作已受理，费用确认恢复记录仍待核实' }) }
+        try { assistantBudgetSettleExplicitApproval(this, submittedSnapshot) } catch { this.patch({ automaticNotice: translateGlobal('components.supporting.utils.assistant.assistant.session.store.608a4efb') }) }
       }
       if (action === 'planningQuote' && this.api.transport.kind === 'CANVAS') void this.refresh()
       else await this.refresh()
@@ -1399,7 +1400,7 @@ export class AssistantSessionStore {
     if (action !== 'resume') {
       if (run.stopRequested || !run.allowedActions.includes(action.toUpperCase())) return Promise.resolve(false)
       try { this.automaticIntent.clear() }
-      catch (error) { this.patch({ automaticNotice: '已暂停本页自动继续；本地意图保存失败：' + assistantErrorMessage(error) }) }
+      catch (error) { this.patch({ automaticNotice: translateGlobal('components.supporting.utils.assistant.assistant.session.store.f5733072') + assistantErrorMessage(error) }) }
       return this.controlQueue.request(action, snapshot.sessionId, run.runId, assistantCommandId())
     }
     return this.execute(action, { runId: run.runId, expectedRevision: run.stateRevision, clientRequestId: assistantCommandId() })

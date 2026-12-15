@@ -1,3 +1,5 @@
+import { i18n, translate as translateGlobal } from '@/locales'
+
 export type StudioSpeechResultEvent = {
   results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }>
 }
@@ -27,23 +29,23 @@ function recognitionConstructor() {
 }
 
 export function studioSpeechInputUnavailableReason(): string {
-  if (typeof window === 'undefined') return '正在检查语音输入能力'
-  if (!window.isSecureContext) return '语音输入需要 HTTPS 安全连接或 localhost'
-  if (!navigator.mediaDevices?.getUserMedia) return '当前浏览器无法访问麦克风'
-  if (!recognitionConstructor()) return '当前浏览器不支持语音转文字，请使用支持语音识别的浏览器'
-  if (!window.AudioContext) return '当前浏览器不支持实时音量监测'
+  if (typeof window === 'undefined') return translateGlobal('components.utils.studio.speech-input.a4fdf949')
+  if (!window.isSecureContext) return translateGlobal('components.utils.studio.speech-input.6c12e934')
+  if (!navigator.mediaDevices?.getUserMedia) return translateGlobal('components.utils.studio.speech-input.c07e28c3')
+  if (!recognitionConstructor()) return translateGlobal('components.utils.studio.speech-input.a1b1f126')
+  if (!window.AudioContext) return translateGlobal('components.utils.studio.speech-input.11d36445')
   return ''
 }
 
 function speechErrorMessage(code: string): string {
   switch (code) {
     case 'not-allowed':
-    case 'service-not-allowed': return '麦克风或语音识别权限被拒绝，请在浏览器站点设置中允许后重试'
-    case 'audio-capture': return '无法读取麦克风，请检查设备连接和系统麦克风权限'
-    case 'network': return '浏览器语音识别服务连接失败，请检查网络后重试'
-    case 'language-not-supported': return '当前浏览器的语音识别服务不支持中文'
-    case 'no-speech': return '未识别到说话内容，请靠近麦克风后重试'
-    default: return '语音识别已中断，请重试'
+    case 'service-not-allowed': return translateGlobal('components.utils.studio.speech-input.e3bac9e4')
+    case 'audio-capture': return translateGlobal('components.utils.studio.speech-input.0f593abe')
+    case 'network': return translateGlobal('components.utils.studio.speech-input.a1e7c322')
+    case 'language-not-supported': return translateGlobal('components.utils.studio.speech-input.0356da65')
+    case 'no-speech': return translateGlobal('components.utils.studio.speech-input.7b412014')
+    default: return translateGlobal('components.utils.studio.speech-input.1b49e30c')
   }
 }
 
@@ -91,11 +93,11 @@ export class StudioSpeechInputSession {
     this.callbacks.onState('requesting')
     document.addEventListener('visibilitychange', this.onVisibilityChange)
     window.addEventListener('pagehide', this.onPageHide)
-    this.timer = setTimeout(() => this.fail('麦克风权限申请尚未完成，请允许访问后重试'), 30_000)
+    this.timer = setTimeout(() => this.fail(translateGlobal('components.utils.studio.speech-input.ae761f6f')), 30_000)
     try {
       this.context = new AudioContext()
       void this.context.resume().catch(() => {
-        if (this.isCurrent()) this.fail('音量监测启动失败，请重新点击语音输入')
+        if (this.isCurrent()) this.fail(translateGlobal('components.utils.studio.speech-input.08f6c82c'))
       })
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       if (!this.isCurrent()) { stream.getTracks().forEach((track) => track.stop()); return }
@@ -126,9 +128,9 @@ export class StudioSpeechInputSession {
       const name = error instanceof Error ? error.name : ''
       this.fail(name === 'NotAllowedError' || name === 'SecurityError'
         ? speechErrorMessage('not-allowed')
-        : name === 'NotFoundError' ? '未找到麦克风，请连接设备后重试'
-        : name === 'NotReadableError' ? '麦克风被占用或不可用，请检查设备后重试'
-        : '语音输入启动失败，请检查麦克风后重试')
+        : name === 'NotFoundError' ? translateGlobal('components.utils.studio.speech-input.e2041dc5')
+        : name === 'NotReadableError' ? translateGlobal('components.utils.studio.speech-input.80c59f10')
+        : translateGlobal('components.utils.studio.speech-input.0e1ae882'))
     }
   }
 
@@ -137,12 +139,12 @@ export class StudioSpeechInputSession {
     clearTimeout(this.timer)
     this.callbacks.onState('connecting')
     this.cycleStartedAt = Date.now()
-    this.timer = setTimeout(() => this.fail('浏览器语音识别服务启动超时，请检查网络后重试'), 12_000)
+    this.timer = setTimeout(() => this.fail(translateGlobal('components.utils.studio.speech-input.7c398105')), 12_000)
     try {
       const Recognition = recognitionConstructor()!
       const recognition = new Recognition()
       this.recognition = recognition
-      recognition.lang = 'zh-CN'
+      recognition.lang = i18n.locale
       recognition.continuous = true
       recognition.interimResults = true
       recognition.maxAlternatives = 1
@@ -174,17 +176,20 @@ export class StudioSpeechInputSession {
         this.detachRecognition()
         this.completed = this.lastText
         this.quickEnds = Date.now() - this.cycleStartedAt < 2000 ? this.quickEnds + 1 : 0
-        if (this.quickEnds >= 3) { this.fail('浏览器语音识别服务持续中断，请稍后重试'); return }
+        if (this.quickEnds >= 3) {
+          this.fail(translateGlobal('components.utils.studio.speech-input.45255777'))
+          return
+        }
         this.callbacks.onState('connecting')
         this.restartTimer = setTimeout(() => this.startCycle(), 250)
       }
       recognition.start()
     } catch {
-      this.fail('浏览器语音识别服务无法启动，请重新点击语音输入')
+      this.fail(translateGlobal('components.utils.studio.speech-input.16ccb8dc'))
     }
   }
 
-  private onDeviceEnded = () => this.fail('麦克风已断开或权限被撤销，请检查后重试')
+  private onDeviceEnded = () => this.fail(translateGlobal('components.utils.studio.speech-input.cf3c9927'))
   private onVisibilityChange = () => { if (document.hidden) this.stop() }
   private onPageHide = () => this.stop()
 

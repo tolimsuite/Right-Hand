@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { captureStreamFailure, diagnosticFetch } from '@/utils/error-diagnostics'
 import type {
   UserSkillRuntimeEventView,
@@ -112,7 +113,7 @@ export async function streamUserSkillRuntimeEvents(input: {
   afterSeq: number
   signal: AbortSignal
 } & UserSkillRuntimeSseHandlers): Promise<void> {
-  if (typeof window === 'undefined') throw new Error('Skill 事件流仅支持浏览器环境')
+  if (typeof window === 'undefined') throw new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.cca72f3f'))
   const auth = buildUserApiAuthHeaders()
   if (!auth.Authorization) {
     redirectToLogin()
@@ -133,17 +134,17 @@ export async function streamUserSkillRuntimeEvents(input: {
   })
   if (response.status === 401) {
     redirectToLogin()
-    throw new Error('登录状态已失效')
+    throw new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.9c799631'))
   }
   if (!response.ok || !String(response.headers.get('content-type') || '').toLowerCase().includes('text/event-stream')) {
     const raw = await response.text()
     const parsed = parseRecord(raw)
-    throw new Error(String(parsed?.msg || parsed?.message || `Skill 事件连接失败（HTTP ${response.status}）`))
+    throw new Error(String(parsed?.msg || parsed?.message || translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.b4f911fe', { p0: (response.status) ?? '' })))
   }
   const reader = response.body?.getReader()
   if (!reader) {
-    captureStreamFailure(response, null, new Error('Skill 事件响应为空'))
-    throw new Error('Skill 事件响应为空')
+    captureStreamFailure(response, null, new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.cceb80d3')))
+    throw new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.cceb80d3'))
   }
 
   const handlers: UserSkillRuntimeSseHandlers = {
@@ -175,7 +176,7 @@ export async function streamUserSkillRuntimeEvents(input: {
         break
       }
       if (chunk.value) buffer += decoder.decode(chunk.value, { stream: true })
-      if (buffer.length > MAX_EVENT_BUFFER_CHARS) throw new Error('Skill 事件超过安全限制')
+      if (buffer.length > MAX_EVENT_BUFFER_CHARS) throw new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.16ab45bf'))
       buffer = normalizeLineEndings(buffer)
       let separator = buffer.indexOf('\n\n')
       while (separator >= 0) {
@@ -190,7 +191,7 @@ export async function streamUserSkillRuntimeEvents(input: {
       const parsed = parseSseEventBlock(buffer.trim())
       if (parsed) dispatchObserved(parsed.event, parsed.data)
     }
-    if (!input.signal.aborted && !completed) captureStreamFailure(response, buffer, new Error('Skill 事件流在终态前结束'))
+    if (!input.signal.aborted && !completed) captureStreamFailure(response, buffer, new Error(translateGlobal('components.supporting.utils.user.skill.runtime.event.stream.50ca5744')))
   } catch (error) {
     if (!input.signal.aborted) captureStreamFailure(response, buffer, error)
     throw error

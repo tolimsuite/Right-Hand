@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export type StoryScriptAgentDocumentStatus = 'complete' | 'streaming' | 'error' | 'stopped'
 
 export interface StoryScriptAgentDocumentViewInput {
@@ -33,15 +35,15 @@ export function resolveStoryScriptAgentDocumentView(
   const bodyIsPlaceholder = !hasContent
 
   const view: StoryScriptAgentDocumentView = {
-    title: isError ? '生成未完成' : isStopped ? '已停止' : isStreaming ? (hasContent ? '正在撰写剧本' : '正在思考') : 'Agent 剧本文档',
+    title: isError ? translateGlobal('components.supporting.utils.story.script.agent.document.view.8497e7b1') : isStopped ? translateGlobal('components.supporting.utils.story.script.agent.document.view.25ede959') : isStreaming ? (hasContent ? translateGlobal('components.supporting.utils.story.script.agent.document.view.c98d0f82') : translateGlobal('components.supporting.utils.story.script.agent.document.view.3f460800')) : translateGlobal('components.supporting.utils.story.script.agent.document.view.b420c1ad'),
     subtitle: isStreaming
       ? hasContent
-        ? '内容将实时写入文档'
-        : '正在实时输出创作思路'
+        ? translateGlobal('components.supporting.utils.story.script.agent.document.view.00fa32b8')
+        : translateGlobal('components.supporting.utils.story.script.agent.document.view.f3f828a3')
       : isStopped
-        ? '本次生成已停止'
-        : isError ? '本次生成未完成，请查看错误信息后重试' : '可展开预览并带入当前剧本',
-    bodyText: hasRenderableContent ? content : isError ? '暂无内容' : '',
+        ? translateGlobal('components.supporting.utils.story.script.agent.document.view.9520116b')
+        : isError ? translateGlobal('components.supporting.utils.story.script.agent.document.view.2359591a') : translateGlobal('components.supporting.utils.story.script.agent.document.view.96a6eda1'),
+    bodyText: hasRenderableContent ? content : isError ? translateGlobal('components.supporting.utils.story.script.agent.document.view.3f187044') : '',
     bodyIsPlaceholder,
     showBody,
     showActions: !isStreaming && !isError && hasContent && input.actionsAllowed !== false
@@ -49,15 +51,15 @@ export function resolveStoryScriptAgentDocumentView(
   if (input.responseMode === 'DIAGNOSTIC' && isStopped) {
     return {
       ...view,
-      title: '诊断已停止',
-      subtitle: '本次诊断已停止'
+      title: translateGlobal('components.supporting.utils.story.script.agent.document.view.a2e5c9af'),
+      subtitle: translateGlobal('components.supporting.utils.story.script.agent.document.view.8d2e2e10')
     }
   }
   if (input.responseMode === 'DIAGNOSTIC' && !isStreaming && !isError && !isStopped) {
     return {
       ...view,
-      title: '剧本诊断',
-      subtitle: '分析内容不会覆盖当前剧本'
+      title: translateGlobal('components.supporting.utils.story.script.agent.document.view.d91dfe8e'),
+      subtitle: translateGlobal('components.supporting.utils.story.script.agent.document.view.54c435ce')
     }
   }
   return view

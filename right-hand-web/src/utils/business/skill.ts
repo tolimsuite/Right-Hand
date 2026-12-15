@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { ApiEnvelope } from '@/types/business-api'
 import type {
   UserSkillDefinition,
@@ -32,7 +33,7 @@ function runMutationOnce<T>(
   if (existing) {
     return existing.fingerprint === fingerprint
       ? existing.promise
-      : Promise.reject(new Error('同一请求标识不能用于不同参数'))
+      : Promise.reject(new Error(translateGlobal('components.supporting.utils.business.skill.b6868f98')))
   }
   const holder: { promise?: Promise<T> } = {}
   const pending = task().finally(() => {
@@ -69,7 +70,7 @@ export function userSkillRuntimeInvoke(
       '/api/user/skill/execution/invoke',
       body
     )
-    if (!response.data?.runId) throw new Error(response.msg || '创建 Skill 运行失败')
+    if (!response.data?.runId) throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.5a42d154'))
     return response.data
   })
 }
@@ -83,7 +84,7 @@ export function userSkillRuntimeRespondInput(
       '/api/user/skill/execution/input/respond',
       body
     )
-    if (!response.data?.runId) throw new Error(response.msg || '提交创作信息失败')
+    if (!response.data?.runId) throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.983ad6a5'))
     return response.data
   })
 }
@@ -95,7 +96,7 @@ export function userSkillRuntimeRunDetail(runId: number): Promise<UserSkillRunti
     '/api/user/skill/execution/run/detail',
     { runId }
   ).then((response) => {
-    if (!response.data?.runId) throw new Error(response.msg || 'Skill 运行不存在')
+    if (!response.data?.runId) throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.81ac8ed4'))
     return response.data
   }).finally(() => {
     if (runtimeDetailInflight.get(runId) === pending) runtimeDetailInflight.delete(runId)
@@ -131,7 +132,7 @@ export function userSkillRuntimeRunEvents(
     '/api/user/skill/execution/run/events',
     { runId, afterSeq }
   ).then((response) => {
-    if (!response.data?.run?.runId) throw new Error(response.msg || '读取 Skill 事件失败')
+    if (!response.data?.run?.runId) throw new Error(response.msg || translateGlobal('components.supporting.utils.business.skill.3d206bc3'))
     return {
       data: Array.isArray(response.data.data) ? response.data.data : [],
       run: response.data.run

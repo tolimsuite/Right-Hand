@@ -1,14 +1,51 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantOperationApproval, AssistantSessionSnapshot } from '@/types/assistant-api'
 import type { AssistantRunBudgetPolicy } from '@/types/assistant-budget'
 import { assistantBudgetUnits } from './assistant-budget'
 
-const statuses: Record<string, string> = { PROPOSED: '待确认', APPROVED: '已确认', SUPERSEDED: '已被新计划替代', REVOKED: '已撤回', PREPARING: '准备中', AWAITING_APPROVAL: '等待确认', WAITING_APPROVAL: '等待确认', PAUSING: '正在暂停', STOPPING: '正在停止', PROCESSING: '处理中', RETRY_WAIT: '等待重试', READY: '等待执行', SUBMITTING: '提交中', INFLIGHT: '已受理', RUNNING: '运行中', RECONCILING: '正在核实结果', DECISION_READY: '决策就绪，待执行', SUCCEEDED: '已完成', COMPLETED: '已完成', FAILED: '执行失败', FAILED_PRETASK: '准备失败（未生成）', CANCELLED_PRETASK: '已取消（未提交）', CANCELLED: '已取消', PAUSED: '已暂停', STOPPED: '已停止', WAITING_TASK: '等待生成任务', WAITING_SKILL: '等待创作方法', QUOTED: '等待确认', ACCEPTED: '已授权', INVALIDATED: '已失效', PENDING: '等待处理', QUEUED: '排队中' }
-export function assistantExecutionStatus(status: string): string { return statuses[status] || '状态待确认' }
+const statusKeys: Record<string, string> = {
+  PROPOSED: 'components.supporting.assistant.execution.status.proposed',
+  APPROVED: 'components.supporting.assistant.execution.status.approved',
+  SUPERSEDED: 'components.supporting.assistant.execution.status.superseded',
+  REVOKED: 'components.supporting.assistant.execution.status.revoked',
+  PREPARING: 'components.supporting.assistant.execution.status.preparing',
+  AWAITING_APPROVAL: 'components.supporting.assistant.execution.status.awaiting_approval',
+  WAITING_APPROVAL: 'components.supporting.assistant.execution.status.awaiting_approval',
+  PAUSING: 'components.supporting.assistant.execution.status.pausing',
+  STOPPING: 'components.supporting.assistant.execution.status.stopping',
+  PROCESSING: 'components.supporting.assistant.execution.status.processing',
+  RETRY_WAIT: 'components.supporting.assistant.execution.status.retry_wait',
+  READY: 'components.supporting.assistant.execution.status.ready',
+  SUBMITTING: 'components.supporting.assistant.execution.status.submitting',
+  INFLIGHT: 'components.supporting.assistant.execution.status.inflight',
+  RUNNING: 'components.supporting.assistant.execution.status.running',
+  RECONCILING: 'components.supporting.assistant.execution.status.reconciling',
+  DECISION_READY: 'components.supporting.assistant.execution.status.decision_ready',
+  SUCCEEDED: 'components.supporting.assistant.execution.status.succeeded',
+  COMPLETED: 'components.supporting.assistant.execution.status.succeeded',
+  FAILED: 'components.supporting.assistant.execution.status.failed',
+  FAILED_PRETASK: 'components.supporting.assistant.execution.status.failed_pretask',
+  CANCELLED_PRETASK: 'components.supporting.assistant.execution.status.cancelled_pretask',
+  CANCELLED: 'components.supporting.assistant.execution.status.cancelled',
+  PAUSED: 'components.supporting.assistant.execution.status.paused',
+  STOPPED: 'components.supporting.assistant.execution.status.stopped',
+  WAITING_TASK: 'components.supporting.assistant.execution.status.waiting_task',
+  WAITING_SKILL: 'components.supporting.assistant.execution.status.waiting_skill',
+  QUOTED: 'components.supporting.assistant.execution.status.awaiting_approval',
+  ACCEPTED: 'components.supporting.assistant.execution.status.accepted',
+  INVALIDATED: 'components.supporting.assistant.execution.status.invalidated',
+  PENDING: 'components.supporting.assistant.execution.status.pending',
+  QUEUED: 'components.supporting.assistant.execution.status.queued'
+}
+export function assistantExecutionStatus(status: string): string {
+  const key = statusKeys[status]
+  return key ? translateGlobal(key) : translateGlobal('components.supporting.utils.assistant.assistant.execution.c72eab4e')
+}
 export function assistantSavedArtifactCount(refs: readonly string[]): number {
   return new Set(refs.filter((ref) => /^artifact:.+:[1-9][0-9]*$/.test(ref))).size
 }
 export function assistantOperationTitle(operationKind?: string): string {
-  return ({ ASSISTANT_ITERATION: '助手分析', ASSISTANT_DECISION: '助手分析与决策', MAIN_AGENT: '助手分析与决策', ASSISTANT_TOOL: '工具操作', ASSISTANT_SKILL: '创作方法', TOOL: '工具操作', TOOL_EXECUTE: '工具操作', SKILL: '创作方法', SKILL_INVOKE: '创作方法', TEXT_GENERATION: '生成文本', TEXT_GENERATE: '生成文本', IMAGE_GENERATE: '生成图片', VIDEO_GENERATE: '生成视频', AUDIO_GENERATE: '生成音频', MUSIC_GENERATE: '生成音乐', ARTIFACT_ADOPT: '采用产物' } as Record<string, string>)[operationKind || ''] || '计划操作'
+  return ({ ASSISTANT_ITERATION: translateGlobal('components.supporting.utils.assistant.assistant.execution.c255d3bd'), ASSISTANT_DECISION: translateGlobal('components.supporting.utils.assistant.assistant.execution.c3cc061a'), MAIN_AGENT: translateGlobal('components.supporting.utils.assistant.assistant.execution.c3cc061a'), ASSISTANT_TOOL: translateGlobal('components.supporting.utils.assistant.assistant.execution.a3bc44a9'), ASSISTANT_SKILL: translateGlobal('components.supporting.utils.assistant.assistant.execution.dce5ccd8'), TOOL: translateGlobal('components.supporting.utils.assistant.assistant.execution.a3bc44a9'), TOOL_EXECUTE: translateGlobal('components.supporting.utils.assistant.assistant.execution.a3bc44a9'), SKILL: translateGlobal('components.supporting.utils.assistant.assistant.execution.dce5ccd8'), SKILL_INVOKE: translateGlobal('components.supporting.utils.assistant.assistant.execution.dce5ccd8'), TEXT_GENERATION: translateGlobal('components.supporting.utils.assistant.assistant.execution.352b7ac1'), TEXT_GENERATE: translateGlobal('components.supporting.utils.assistant.assistant.execution.352b7ac1'), IMAGE_GENERATE: translateGlobal('components.supporting.utils.assistant.assistant.execution.33c5f831'), VIDEO_GENERATE: translateGlobal('components.supporting.utils.assistant.assistant.execution.9d70f727'), AUDIO_GENERATE: translateGlobal('components.supporting.utils.assistant.assistant.execution.692d932f'), MUSIC_GENERATE: translateGlobal('components.supporting.utils.assistant.assistant.execution.4da848e4'), ARTIFACT_ADOPT: translateGlobal('components.supporting.utils.assistant.assistant.execution.c6fc1833') } as Record<string, string>)[operationKind || ''] || translateGlobal('components.supporting.utils.assistant.assistant.execution.c8c29cd4')
 }
 export function assistantOperationWithinApprovedScope(approval: AssistantOperationApproval, budget: AssistantRunBudgetPolicy | null, now: number): boolean {
   const charge = assistantBudgetUnits(approval.maxCharge), remaining = budget ? assistantBudgetUnits(budget.remaining) : null, perCall = budget ? assistantBudgetUnits(budget.perCallMaxCharge) : null

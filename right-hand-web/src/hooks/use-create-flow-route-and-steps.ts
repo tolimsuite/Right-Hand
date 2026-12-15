@@ -1,6 +1,7 @@
 'use client'
 
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useReducer, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { message } from 'antd'
@@ -124,6 +125,7 @@ export function useCreateFlowRouteAndSteps(
   openExtractAgentModalIfNeeded: (context?: ExtractModalAutoOpenContext) => void,
   onStepNavigationStart?: (step: CreationStep) => void
 ) {
+  const translate = useTranslation()
   const router = useRouter()
   const navigator = useRouteLikeNavigator()
   const route = useRouteLike()
@@ -258,7 +260,7 @@ export function useCreateFlowRouteAndSteps(
     )
   }, [])
 
-  const toolbarPrimaryLabel = flowStepIndex >= steps.length - 1 ? '提交审核' : '下一步'
+  const toolbarPrimaryLabel = flowStepIndex >= steps.length - 1 ? translate('components.supporting.hooks.use.create.flow.route.and.steps.50b697e3') : translate('components.supporting.hooks.use.create.flow.route.and.steps.47f4f00a')
   const toolbarPrimaryDisabled =
     storyboardAdvanceBlocked || (flowStepIndex >= steps.length - 1 && !canSubmit)
   const toolbarPrimaryTooltip = storyboardAdvanceBlocked
@@ -429,10 +431,10 @@ export function useCreateFlowRouteAndSteps(
     store.updateSceneCharacterData({
       characters: [
         ...store.formData.sceneCharacter.characters,
-        `新角色${store.formData.sceneCharacter.characters.length + 1}`
+        translate('components.supporting.hooks.use.create.flow.route.and.steps.ba74128a', { p0: store.formData.sceneCharacter.characters.length + 1 })
       ]
     })
-  }, [])
+  }, [translate])
 
   useCreateFlowRouteStepEffects({
     ctx,

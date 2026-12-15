@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import type {
   ScriptDetailByProjectRequest,
   ScriptDetailRow,
@@ -179,7 +180,7 @@ function errorMessage(error: unknown): string {
     response?: { data?: { msg?: string; message?: string } }
   }
   return String(
-    err?.msg || err?.response?.data?.msg || err?.message || err?.response?.data?.message || '自动保存失败'
+    err?.msg || err?.response?.data?.msg || err?.message || err?.response?.data?.message || translateGlobal('components.supporting.utils.story.script.persistence.3912b4b3')
   )
 }
 
@@ -347,7 +348,7 @@ export class StoryScriptAutoSaveCoordinator {
           saveStoryScriptLocalSnapshot(this.context, this.currentText, this.dependencies.now())
           this.emit({
             status: 'conflict',
-            errorMessage: '内容冲突',
+            errorMessage: translateGlobal('components.supporting.utils.story.script.persistence.2358907b'),
             conflict: { localText: this.currentText, server: latest }
           })
           return 'conflict'

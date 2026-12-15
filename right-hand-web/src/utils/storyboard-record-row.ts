@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { StoryboardRecordRow } from '@/types/business-api'
 
 export const STORYBOARD_ORIGINAL_VIDEO_GEN_TYPES = [
@@ -55,8 +56,8 @@ export function resolveStoryboardVideoSourceLabel(video: {
   const gt = normalizeStoryboardRecordGenType(
     video?._serverRow?.genType ?? video?.genType
   )
-  if (gt === 'upload_video') return '本地上传'
-  if (gt === 'i2v' || gt === 'multi' || gt === 'edge' || gt === 'grid') return '生成记录'
-  if (video?._fromServer) return '生成记录'
-  return '生成记录'
+  if (gt === 'upload_video') return translateGlobal('components.supporting.utils.storyboard.record.row.d4c70a95')
+  if (gt === 'i2v' || gt === 'multi' || gt === 'edge' || gt === 'grid') return translateGlobal('components.supporting.utils.storyboard.record.row.170e4628')
+  if (video?._fromServer) return translateGlobal('components.supporting.utils.storyboard.record.row.170e4628')
+  return translateGlobal('components.supporting.utils.storyboard.record.row.170e4628')
 }

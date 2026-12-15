@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { diagnosticFetch } from '@/utils/error-diagnostics'
 import { withAppBasePath } from '@/utils/app-base-path'
 
@@ -75,11 +76,11 @@ async function decodeBlobToImage(blob: Blob): Promise<HTMLImageElement> {
     const img = new Image()
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve()
-      img.onerror = () => reject(new Error('图片解析失败'))
+      img.onerror = () => reject(new Error(translateGlobal('components.supporting.utils.scene.image.split.57523a41')))
       img.src = objectUrl
     })
     if (img.naturalWidth < 2 || img.naturalHeight < 2) {
-      throw new Error('图片尺寸无效')
+      throw new Error(translateGlobal('components.supporting.utils.scene.image.split.6d3a029b'))
     }
     return img
   } finally {
@@ -91,11 +92,11 @@ async function loadImageFromUrl(url: string): Promise<HTMLImageElement> {
   const img = new Image()
   await new Promise<void>((resolve, reject) => {
     img.onload = () => resolve()
-    img.onerror = () => reject(new Error('图片解析失败'))
+    img.onerror = () => reject(new Error(translateGlobal('components.supporting.utils.scene.image.split.57523a41')))
     img.src = url
   })
   if (img.naturalWidth < 2 || img.naturalHeight < 2) {
-    throw new Error('图片尺寸无效')
+    throw new Error(translateGlobal('components.supporting.utils.scene.image.split.6d3a029b'))
   }
   return img
 }
@@ -123,21 +124,21 @@ async function loadImageWithCrossOrigin(imageUrl: string): Promise<HTMLImageElem
   img.referrerPolicy = 'no-referrer'
   await new Promise<void>((resolve, reject) => {
     img.onload = () => resolve()
-    img.onerror = () => reject(new Error('图片加载失败'))
+    img.onerror = () => reject(new Error(translateGlobal('components.supporting.utils.scene.image.split.14e1b846')))
     img.src = url
   })
   if (img.naturalWidth < 2 || img.naturalHeight < 2) {
-    throw new Error('图片尺寸无效')
+    throw new Error(translateGlobal('components.supporting.utils.scene.image.split.6d3a029b'))
   }
   if (!(await canExportImageToCanvas(img))) {
-    throw new Error('图片跨域限制，无法用于切图')
+    throw new Error(translateGlobal('components.supporting.utils.scene.image.split.70f2d53e'))
   }
   return img
 }
 
 async function fetchImageBlobDirect(imageUrl: string): Promise<Blob> {
   const url = resolveAbsoluteImageUrl(imageUrl)
-  if (!url) throw new Error('图片地址为空')
+  if (!url) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.ad97a528'))
 
   const sameOrigin =
     typeof window !== 'undefined' && new URL(url).origin === window.location.origin
@@ -147,9 +148,9 @@ async function fetchImageBlobDirect(imageUrl: string): Promise<Blob> {
     credentials: 'omit',
     referrerPolicy: 'no-referrer'
   })
-  if (!res.ok) throw new Error(`图片加载失败（${res.status}）`)
+  if (!res.ok) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.279759d5', { p0: (res.status) ?? '' }))
   const blob = await res.blob()
-  if (blob.size === 0) throw new Error('图片内容为空')
+  if (blob.size === 0) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.36d7e013'))
   return blob
 }
 
@@ -162,10 +163,10 @@ async function fetchImageBlobViaSameOriginProxy(imageUrl: string): Promise<Blob>
   })
   if (!res.ok) {
     const errText = await res.text().catch(() => '')
-    throw new Error(errText || `图片代理拉取失败（${res.status}）`)
+    throw new Error(errText || translateGlobal('components.supporting.utils.scene.image.split.7184e2a5', { p0: (res.status) ?? '' }))
   }
   const blob = await res.blob()
-  if (blob.size === 0) throw new Error('图片内容为空')
+  if (blob.size === 0) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.36d7e013'))
   return blob
 }
 
@@ -174,7 +175,7 @@ async function resolveImageForCanvas(
   options?: SplitSceneImageOptions
 ): Promise<HTMLImageElement> {
   const url = imageUrl.trim()
-  if (!url) throw new Error('图片地址为空')
+  if (!url) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.ad97a528'))
 
   if (isBlobOrDataUrl(url)) {
     if (options?.sourceImg instanceof HTMLImageElement && (await canExportImageToCanvas(options.sourceImg))) {
@@ -216,11 +217,11 @@ async function resolveImageForCanvas(
     try {
       return await strategy()
     } catch (e: unknown) {
-      errors.push(String((e as Error)?.message || '未知错误'))
+      errors.push(String((e as Error)?.message || translateGlobal('components.supporting.utils.scene.image.split.afc437c3')))
     }
   }
 
-  throw new Error(errors[errors.length - 1] || '图片加载失败，请稍后重试')
+  throw new Error(errors[errors.length - 1] || translateGlobal('components.supporting.utils.scene.image.split.34a4021f'))
 }
 
 function canvasToPngFile(canvas: HTMLCanvasElement, name: string): Promise<File> {
@@ -228,7 +229,7 @@ function canvasToPngFile(canvas: HTMLCanvasElement, name: string): Promise<File>
     canvas.toBlob(
       (blob) => {
         if (!blob) {
-          reject(new Error('图片导出失败'))
+          reject(new Error(translateGlobal('components.supporting.utils.scene.image.split.d3f0ff3d')))
           return
         }
         resolve(new File([blob], name, { type: 'image/png' }))
@@ -245,7 +246,7 @@ export async function splitLoadedImageIntoFourFiles(
 ): Promise<File[]> {
   const w = img.naturalWidth
   const h = img.naturalHeight
-  if (w < 2 || h < 2) throw new Error('图片尺寸过小，无法拆分')
+  if (w < 2 || h < 2) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.1c8813aa'))
 
   const hw = Math.floor(w / 2)
   const hh = Math.floor(h / 2)
@@ -266,7 +267,7 @@ export async function splitLoadedImageIntoFourFiles(
     canvas.width = sw
     canvas.height = sh
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('无法创建画布')
+    if (!ctx) throw new Error(translateGlobal('components.supporting.utils.scene.image.split.80340357'))
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh)
     const label = SCENE_SPLIT_QUADRANT_LABELS[i] ?? `part${i + 1}`
     files.push(await canvasToPngFile(canvas, `${safeBase}_${label}.png`))

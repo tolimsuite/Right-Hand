@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {PrevizProject} from '@/types/previz';
 import {createPrevizWorkspaceApi} from './remote-workspace';
 import {createProject} from './core';
@@ -12,9 +13,9 @@ export async function createServerProject(project:PrevizProject,guard:()=>void):
  let version=current.documentVersion;
  if(version){
   const existing=await api.documentRead(metadata.id,version);guard();
-  if(assistantDigest(existing.document)!==assistantDigest(document))throw new Error('此创建操作已有不同的服务器场景，请从项目列表打开核对；未覆盖已有内容');
+  if(assistantDigest(existing.document)!==assistantDigest(document))throw new Error(translateGlobal('components.supporting.utils.previz.create.server.project.83a57e23'));
  }else{
-  if(current.currentSourceVersion)throw new Error('项目已经开始生成，请从项目列表打开；未覆盖源码');
+  if(current.currentSourceVersion)throw new Error(translateGlobal('components.supporting.utils.previz.create.server.project.46895593'));
   const saved=await api.documentSave(metadata.id,null,null,document);guard();version=saved.documentVersion;
  }
  return {...project,remoteWorkspaceId:metadata.id,remoteDocumentVersion:version,remoteSourceVersion:current.currentSourceVersion,remoteRole:metadata.accessRole??'OWNER'};

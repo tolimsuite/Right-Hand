@@ -9,10 +9,9 @@ import { findStudioImageOrdinals } from './composer-image-order'
 
 const TOKEN_END = /[\s，。、；：！？,.;:!?(\[{'"\u3000@]/
 
-const DEFAULT_TITLES = new Set([
-  STUDIO_NODE_META.image.label,
-  STUDIO_NODE_META.video.label
-])
+function isDefaultAutoLinkTitle(title: string): boolean {
+  return title === STUDIO_NODE_META.image.label || title === STUDIO_NODE_META.video.label
+}
 
 export function isStudioAutoLinkEnabled(
   options: { autoLink?: boolean } | undefined,
@@ -116,7 +115,7 @@ function resolveUniqueCandidates(
   const byTitle = new Map<string, StudioAutoLinkCandidate[]>()
   for (const c of candidates) {
     const title = c.title.trim()
-    if (title.length < 2 || DEFAULT_TITLES.has(title)) continue
+    if (title.length < 2 || isDefaultAutoLinkTitle(title)) continue
     if (!c.previewUrl?.trim()) continue
     const list = byTitle.get(title) ?? []
     list.push({ ...c, title })
@@ -224,7 +223,7 @@ export function collectStudioAutoLinkCandidates(args: {
     if (studioReferencePickDisabledReason(args.target as StudioCanvasNode, node)) continue
     if (!node.data.mediaUrl?.trim()) continue
     const title = node.data.title?.trim() ?? ''
-    if (title.length < 2 || DEFAULT_TITLES.has(title)) continue
+    if (title.length < 2 || isDefaultAutoLinkTitle(title)) continue
     const size = nodeSize(node)
     const ref = studioNodeToComposerRef(node)
     out.push({

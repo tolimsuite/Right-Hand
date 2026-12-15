@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import ImagePreviewViewer from '@/components/share/media/image-preview-viewer'
 import { Modal } from 'antd'
 import { resolveStackedModalZIndex } from '@/utils/stacked-modal-z-index'
@@ -11,7 +12,7 @@ export interface OpenImagePreviewModalOptions {
 export function openImagePreviewModal(options: OpenImagePreviewModalOptions) {
   const url = String(options.url || '').trim()
   if (!url) return
-  const title = options.title?.trim() || '预览'
+  const title = options.title?.trim() || translateGlobal('components.supporting.utils.open.image.preview.modal.16a0a9b0')
   Modal.info({
     icon: null,
     width: options.width ?? '100%',

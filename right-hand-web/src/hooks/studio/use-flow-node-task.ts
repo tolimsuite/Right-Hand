@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback } from 'react'
 import { message } from 'antd'
 import { useStudioFlowRuntime } from '@/components/studio/flow/studio-flow-runtime-provider'
@@ -25,6 +26,7 @@ type FlowTaskExecuteResult = {
 }
 
 export function useStudioFlowNodeTask(nodeId: string, nodeTitle: string) {
+  const translate = useTranslation()
   const runtime = useStudioFlowRuntime()
 
   const runOnNode = useCallback(async (input: {
@@ -49,7 +51,7 @@ export function useStudioFlowNodeTask(nodeId: string, nodeTitle: string) {
             const task = createStudioTask(`${nodeTitle} · ${input.label}`, {
               nodeId,
               remoteTaskId: taskId,
-              stage: '任务已提交',
+              stage: translate('components.supporting.hooks.studio.use.flow.node.task.a1888caf'),
               progress: 0,
               status: 'running'
             })
@@ -66,10 +68,10 @@ export function useStudioFlowNodeTask(nodeId: string, nodeTitle: string) {
       } catch (error: unknown) {
         const store = useStudioUiStore.getState()
         if (store.scopeKey !== scopeKey || !store.nodes.some((item) => item.id === nodeId)) return false
-        const errorMessage = safeFlowTaskError(error, `${input.label}任务异常，请重试`)
+        const errorMessage = safeFlowTaskError(error, translate('components.supporting.hooks.studio.use.flow.node.task.3c826057', { p0: (input.label) ?? '' }))
         clearNodeSurfaceError(store, nodeId)
         if (studioTaskId) {
-          store.patchTask(studioTaskId, { status: 'failed', stage: '任务异常终止', errorMessage })
+          store.patchTask(studioTaskId, { status: 'failed', stage: translate('components.supporting.hooks.studio.use.flow.node.task.83accba1'), errorMessage })
         }
         message.error(errorMessage)
         openRechargeModalFromInsufficientBalance(errorMessage)
@@ -83,14 +85,14 @@ export function useStudioFlowNodeTask(nodeId: string, nodeTitle: string) {
         if (result.deferred) {
           store.updateNodeData(nodeId, {
             status: 'generating',
-            resultSummary: '任务仍在后台执行，请在任务中心查看'
+            resultSummary: translate('components.supporting.hooks.studio.use.flow.node.task.b2ec53b7')
           })
-          if (studioTaskId) store.patchTask(studioTaskId, { status: 'waiting', stage: '后台执行中' })
+          if (studioTaskId) store.patchTask(studioTaskId, { status: 'waiting', stage: translate('components.supporting.hooks.studio.use.flow.node.task.56884456') })
           return false
         }
-        const errorMessage = result.errorMessage || `${input.label}失败`
+        const errorMessage = result.errorMessage || translate('components.supporting.hooks.studio.use.flow.node.task.e4124a8e', { p0: (input.label) ?? '' })
         clearNodeSurfaceError(store, nodeId)
-        if (studioTaskId) store.patchTask(studioTaskId, { status: 'failed', stage: '执行失败', errorMessage })
+        if (studioTaskId) store.patchTask(studioTaskId, { status: 'failed', stage: translate('components.supporting.hooks.studio.use.flow.node.task.dff35996'), errorMessage })
         message.error(errorMessage)
         openRechargeModalFromInsufficientBalance(errorMessage)
         return false
@@ -105,23 +107,23 @@ export function useStudioFlowNodeTask(nodeId: string, nodeTitle: string) {
           status: 'success',
           mediaKind: input.mediaKind ?? (result.videoUrl ? 'video' : 'image'),
           mediaUrl,
-          resultSummary: `${input.label}完成`,
+          resultSummary: translate('components.supporting.hooks.studio.use.flow.node.task.ef2212d9', { p0: (input.label) ?? '' }),
           errorMessage: undefined,
           ...(recordId ? { genRecordId: Number(recordId) } : {})
         })
       } else {
         store.updateNodeData(nodeId, {
           status: 'success',
-          resultSummary: `${input.label}完成`,
+          resultSummary: translate('components.supporting.hooks.studio.use.flow.node.task.ef2212d9', { p0: (input.label) ?? '' }),
           errorMessage: undefined
         })
       }
-      if (studioTaskId) store.patchTask(studioTaskId, { status: 'succeeded', stage: '已完成', progress: 100 })
-      message.success(`${input.label}完成`)
+      if (studioTaskId) store.patchTask(studioTaskId, { status: 'succeeded', stage: translate('components.supporting.hooks.studio.use.flow.node.task.5e7b376a'), progress: 100 })
+      message.success(translate('components.supporting.hooks.studio.use.flow.node.task.ef2212d9', { p0: (input.label) ?? '' }))
       void runtime?.refresh({ taskIntent: 'mutate' })
       return true
     })
-  }, [nodeId, nodeTitle, runtime])
+  }, [nodeId, nodeTitle, runtime, translate])
 
   return { runOnNode }
 }

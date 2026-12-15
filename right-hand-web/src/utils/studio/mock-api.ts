@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { DEFAULT_STUDIO_ZONES } from './catalog'
 import type {
   DirectorSceneData,
@@ -34,7 +35,7 @@ function wait(ms: number, signal?: AbortSignal): Promise<void> {
     const timer = globalThis.setTimeout(() => finish(resolve), ms)
     const abort = () => {
       globalThis.clearTimeout(timer)
-      finish(() => reject(new DOMException('任务已取消', 'AbortError')))
+      finish(() => reject(new DOMException(translateGlobal('components.utils.studio.mock.api.44e60ec3'), 'AbortError')))
     }
     if (signal?.aborted) {
       abort()
@@ -84,7 +85,7 @@ function readRevisionEnvelope(storage: Storage | null, scopeKey: string): Worksp
 
 export class WorkspaceConflictError extends Error {
   constructor(public readonly expectedRevision: number, public readonly actualRevision: number) {
-    super('检测到其他标签页已更新当前画布，请刷新后再继续编辑')
+    super(translateGlobal('components.utils.studio.mock.api.54ce9d08'))
     this.name = 'StudioWorkspaceConflictError'
   }
 }
@@ -119,7 +120,7 @@ export function createEmptyWorkspace(
     version: 3,
     scopeKey,
     canvasMode,
-    title: 'Right-Hand · 未命名作品',
+    title: translateGlobal('components.utils.studio.mock.api.338aac11'),
     nodes: [],
     edges: [],
     zones: canvasMode === 'flow' ? structuredClone(DEFAULT_STUDIO_ZONES) : [],
@@ -130,7 +131,7 @@ export function createEmptyWorkspace(
       {
         id: 'welcome',
         role: 'assistant',
-        content: '我是 Studio Agent。你可以让我先搭结构，也可以从模板或任意节点开始。',
+        content: translateGlobal('components.utils.studio.mock.api.46ad2897'),
         createdAt: new Date().toISOString()
       }
     ],
@@ -214,7 +215,7 @@ export const mockApi = {
                   status: 'failed' as const,
                   operationRunId: undefined,
                   audioRunId: undefined,
-                  errorMessage: '预览任务因页面刷新暂停，可重新生成'
+                  errorMessage: translateGlobal('components.utils.studio.mock.api.04fdd608')
                 }
               }
             : node
@@ -228,14 +229,14 @@ export const mockApi = {
             ? {
                 ...task,
                 status: 'failed' as const,
-                errorMessage: '预览任务因页面刷新暂停，可在任务区局部重试',
+                errorMessage: translateGlobal('components.utils.studio.mock.api.8c1b3e36'),
                 updatedAt: new Date().toISOString()
               }
             : !flowMode && task.remoteTaskId && (task.status === 'running' || task.status === 'queued')
               ? {
                   ...task,
                   status: 'waiting' as const,
-                  stage: '正在恢复真实任务状态',
+                  stage: translateGlobal('components.utils.studio.mock.api.58db7c49'),
                   updatedAt: new Date().toISOString()
                 }
               : task
@@ -245,7 +246,7 @@ export const mockApi = {
             ? {
                 ...item,
                 status: 'failed' as const,
-                content: item.content || '本次画布生成因页面刷新中断，请重新发送。'
+                content: item.content || translateGlobal('components.utils.studio.mock.api.8f91e451')
               }
             : item
         ),
@@ -308,7 +309,7 @@ export const mockApi = {
   ): Promise<GenerationResult> {
     await wait(MOCK_DELAY_MS + Math.round(Math.random() * 420), signal)
     if (/失败|fail/i.test(node.data.prompt)) {
-      throw new Error('Mock 模型未能生成有效结果，请修改描述后局部重试')
+      throw new Error(translateGlobal('components.utils.studio.mock.api.8df6be0a'))
     }
     const mediaKind = node.data.mediaKind
     return {
@@ -321,8 +322,8 @@ export const mockApi = {
 
   async planPipeline(prompt: string, signal?: AbortSignal): Promise<{ summary: string }> {
     await wait(680, signal)
-    if (/失败|fail/i.test(prompt)) throw new Error('结构规划失败，请缩短输入后重试')
-    return { summary: `已根据“${prompt.slice(0, 32)}”搭建标准短剧结构` }
+    if (/失败|fail/i.test(prompt)) throw new Error(translateGlobal('components.utils.studio.mock.api.2bdbe04d'))
+    return { summary: translateGlobal('components.utils.studio.mock.api.bdaf7008', { p0: (prompt.slice(0, 32)) ?? '' }) }
   },
 
   async saveDirectorScene(scene: DirectorSceneData): Promise<DirectorSceneData> {
@@ -344,10 +345,10 @@ export const mockApi = {
 }
 
 function generationSummary(title: string, mediaKind?: MediaKind): string {
-  if (mediaKind === 'video') return `${title} 已完成 5 秒镜头预演（Mock）`
-  if (mediaKind === 'audio') return `${title} 已完成对白与环境声预演（Mock）`
-  if (mediaKind === 'text') return `${title} 已完成文本草案（Mock）`
-  return `${title} 已完成视觉草图（Mock）`
+  if (mediaKind === 'video') return translateGlobal('components.utils.studio.mock.api.951cfb3f', { p0: (title) ?? '' })
+  if (mediaKind === 'audio') return translateGlobal('components.utils.studio.mock.api.2bfda755', { p0: (title) ?? '' })
+  if (mediaKind === 'text') return translateGlobal('components.utils.studio.mock.api.35fa7e76', { p0: (title) ?? '' })
+  return translateGlobal('components.utils.studio.mock.api.52bcee31', { p0: (title) ?? '' })
 }
 
 function createMockMediaDataUrl(title: string, mediaKind: 'image' | 'video'): string {

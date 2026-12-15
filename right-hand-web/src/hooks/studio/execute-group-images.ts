@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import type { CanvasProjectWorkspaceRuntime } from '@/hooks/studio/use-canvas-project-workspace'
 import {
@@ -36,14 +37,14 @@ export async function executeGroupImages(input: {
   const { scopeKey, groupId, nodes, runtime, onUpdate } = input
   const readNode = (id: string) => {
     const store = useUiStore.getState()
-    if (store.scopeKey !== scopeKey) throw new Error('已切换画布，未提交此节点')
+    if (store.scopeKey !== scopeKey) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.886a8b10'))
     const node = store.nodes.find(item => item.id === id)
-    if (!node) throw new Error('节点已删除')
+    if (!node) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.97ce2822'))
     if (!store.groups.some(group => group.id === groupId && group.childIds.includes(id))) {
-      throw new Error('节点已移出此分组')
+      throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.b1c0ee85'))
     }
-    if (!isNodeBatchExecutable(node)) throw new Error('节点已变更，无法执行图片生成')
-    if (runtime.isNodeBusy(id)) throw new Error('该节点已有进行中的生成任务')
+    if (!isNodeBatchExecutable(node)) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.b2e1cb30'))
+    if (runtime.isNodeBusy(id)) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.f6bab239'))
     return node
   }
 
@@ -52,19 +53,19 @@ export async function executeGroupImages(input: {
     try {
       let node = readNode(entry.id)
       if (!runtime.canEdit || !runtime.canUseFeature('canvas.generate')) {
-        throw new Error('当前账号没有画布生成权限')
+        throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.ee5e93f1'))
       }
-      if (!runtime.canMutate) throw new Error('画布协作连接尚未就绪，请稍后重试')
+      if (!runtime.canMutate) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.396a4714'))
 
       if (!node.data.model?.trim()) {
         const mode = imageMode(node.data)
         const models = await canvasUserModelList({ modelType: 'image', generateMode: mode })
         node = readNode(entry.id)
         if (!node.data.model?.trim()) {
-          if (imageMode(node.data) !== mode) throw new Error('参考图片已变化，请重新执行此节点')
+          if (imageMode(node.data) !== mode) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.825826a5'))
           const available = compatibleCanvasGenerationModels(models, 'image', mode === 'image_to_image')
           const model = pickComposerDefaultModel(available)
-          if (!model) throw new Error(mode === 'image_to_image' ? '暂无可用的图生图模型' : '暂无可用的文生图模型')
+          if (!model) throw new Error(mode === 'image_to_image' ? translateGlobal('components.supporting.hooks.studio.execute.group.images.1e7994bd') : translateGlobal('components.supporting.hooks.studio.execute.group.images.b9d042fb'))
           useUiStore.getState().updateNodeData(entry.id,
             explicitModelSelection('image', model, node.data.generationOptions ?? {}))
         }
@@ -76,13 +77,13 @@ export async function executeGroupImages(input: {
         if ('error' in plan) throw new Error(plan.error)
         prompt = plan.finalPrompt
       }
-      if (!prompt.trim()) throw new Error('请输入生成提示词')
+      if (!prompt.trim()) throw new Error(translateGlobal('components.supporting.hooks.studio.execute.group.images.a0b61bdc'))
 
       const result = await runtime.generateNodeResult('image', entry.id, prompt)
       if (result.status === 'blocked') throw new Error(result.reason)
       onUpdate({ ...entry, status: result.status, reason: result.status === 'accepted' ? result.reason : undefined })
     } catch (error: unknown) {
-      onUpdate({ ...entry, status: 'failed', reason: canvasErrorMessage(error, '图片生成失败') })
+      onUpdate({ ...entry, status: 'failed', reason: canvasErrorMessage(error, translateGlobal('components.supporting.hooks.studio.execute.group.images.b3b13e5d')) })
     }
   }
 }
@@ -91,15 +92,15 @@ export async function executeLegacyGroupImages(childIds: string[]): Promise<numb
   const store = useUiStore.getState()
   const ids = listGroupExecutableNodeIds(store.nodes, childIds)
   if (!ids.length) {
-    message.warning('没有可执行的节点')
+    message.warning(translateGlobal('components.supporting.hooks.studio.execute.group.images.edb011b7'))
     return 0
   }
-  message.info(`开始整组执行（${ids.length} 个节点）`)
+  message.info(translateGlobal('components.supporting.hooks.studio.execute.group.images.2d22bde7', { p0: (ids.length) ?? '' }))
   let pools
   try {
     pools = await loadImageSubmitPools()
   } catch {
-    message.error('读取模型池失败')
+    message.error(translateGlobal('components.supporting.hooks.studio.execute.group.images.8b794c87'))
     return 0
   }
   let ok = 0
@@ -109,7 +110,7 @@ export async function executeLegacyGroupImages(childIds: string[]): Promise<numb
     } catch {
     }
   }
-  if (ok) message.success(`整组执行完成：成功 ${ok}/${ids.length}`)
-  else message.warning('整组执行未成功提交任何节点')
+  if (ok) message.success(translateGlobal('components.supporting.hooks.studio.execute.group.images.4e7e2ce3', { p0: (ok) ?? '', p1: (ids.length) ?? '' }))
+  else message.warning(translateGlobal('components.supporting.hooks.studio.execute.group.images.012c374a'))
   return ok
 }

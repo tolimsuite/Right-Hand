@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserGenerationKind } from '@/types/generation-api'
 
 export type DesktopNotificationPermission = NotificationPermission | 'unsupported'
@@ -31,9 +32,9 @@ function clipNoticeText(value: string, max: number): string {
 }
 
 function generationKindLabel(kind: GenerationNoticeTask['kind']): string {
-  if (kind === 'director_space') return '空间'
-  if (kind === 'previz_scene') return '三维场景'
-  return kind === 'text' ? '文本' : kind === 'video' ? '视频' : kind === 'audio' ? '音频' : '图片'
+  if (kind === 'director_space') return translateGlobal('components.utils.studio.desktop.notification.83ccd3e1')
+  if (kind === 'previz_scene') return translateGlobal('components.utils.studio.desktop.notification.129bdcad')
+  return kind === 'text' ? translateGlobal('components.utils.studio.desktop.notification.2a405997') : kind === 'video' ? translateGlobal('components.utils.studio.desktop.notification.f0387568') : kind === 'audio' ? translateGlobal('components.utils.studio.desktop.notification.4ff8df03') : translateGlobal('components.utils.studio.desktop.notification.1f7ddfb7')
 }
 
 export function generationCompleteNotice(task: GenerationNoticeTask): {
@@ -42,16 +43,18 @@ export function generationCompleteNotice(task: GenerationNoticeTask): {
   toastTitle: string
 } {
   const label = generationKindLabel(task.kind)
-  const toastTitle = task.operation === 'upscale' ? '高清处理完成' : `${label}生成完成`
+  const toastTitle = task.operation === 'upscale' ? translateGlobal('components.utils.studio.desktop.notification.f610555b') : translateGlobal('components.utils.studio.desktop.notification.25c481fd', { p0: (label) ?? '' })
   const spatial = task.kind === 'director_space' || task.kind === 'previz_scene'
-  const project = clipNoticeText(task.projectName || '', 20) || (task.kind === 'director_space' ? '3D预演' : task.kind === 'previz_scene' ? '3D预演' : '自由画布')
+  const project = clipNoticeText(task.projectName || '', 20) || (task.kind === 'director_space' ? translateGlobal('components.utils.studio.desktop.notification.2c6bdb8a') : task.kind === 'previz_scene' ? translateGlobal('components.utils.studio.desktop.notification.2c6bdb8a') : translateGlobal('components.utils.studio.desktop.notification.b27936bf'))
   const nodeTitle = clipNoticeText(task.nodeTitle || '', 24)
-  const named = nodeTitle ? `「${nodeTitle}」` : ''
+  const named = nodeTitle
+    ? translateGlobal('components.utils.studio.desktop.notification.b963d0d3', { p0: nodeTitle })
+    : ''
   const prompt = clipNoticeText(task.prompt || '', 80)
-  const headline = `${project} · ${label}${spatial ? '' : '节点'}${named}`
+  const headline = `${project} · ${label}${spatial ? '' : translateGlobal('components.utils.studio.desktop.notification.89061bf1')}${named}`
   return {
-    title: `Right-Hand · ${toastTitle}`,
-    body: prompt ? `${headline}\n${prompt}` : `${headline}已完成`,
+    title: translateGlobal('components.utils.studio.desktop.notification.5b6b3e3b', { p0: toastTitle }),
+    body: prompt ? `${headline}\n${prompt}` : translateGlobal('components.utils.studio.desktop.notification.604bfdfb', { p0: (headline) ?? '' }),
     toastTitle
   }
 }

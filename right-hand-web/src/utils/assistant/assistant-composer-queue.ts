@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { assistantCommandId, assistantCommandRejectionIsFinal } from './assistant-request-coordinator'
 import { assistantContextWire } from './assistant-context'
 import type { AssistantContextRef } from '@/types/assistant-api'
@@ -56,9 +57,9 @@ export class AssistantComposerQueue {
         || item.contextRefs !== undefined && !validReferences(item.contextRefs)
         || item.body != null && (!item.commandId || !this.validBody(item.body, item.commandId, item.text, item.contextRefs || [])))
         || new Set(parsed.map(item => item.id)).size !== parsed.length
-        || parsed.reduce((total, item) => total + item.text.length, 0) > 200000) throw new Error('待发送消息恢复记录无效，请保留现场并重新打开会话')
+        || parsed.reduce((total, item) => total + item.text.length, 0) > 200000) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.composer.queue.76dbafbe'))
       this.publish({ items: parsed, loaded: true, error: null })
-    } catch (cause) { this.publish({ ...this.state, loaded: true, error: cause instanceof Error ? cause.message : '待发送消息无法恢复' }) }
+    } catch (cause) { this.publish({ ...this.state, loaded: true, error: cause instanceof Error ? cause.message : translateGlobal('components.supporting.utils.assistant.assistant.composer.queue.cce52719') }) }
   }
   private validId(value: unknown) { return typeof value === 'string' && /^asst-[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value) }
   private validBody(value: unknown, commandId: string, text: string, refs: AssistantContextRef[]): value is Record<string, unknown> {
@@ -86,27 +87,27 @@ export class AssistantComposerQueue {
     return () => window.removeEventListener('storage', changed)
   }
   private write(items: AssistantQueuedMessage[]) {
-    if (!this.state.loaded || this.state.error) throw new Error(this.state.error || '待发送消息仍在恢复')
+    if (!this.state.loaded || this.state.error) throw new Error(this.state.error || translateGlobal('components.supporting.utils.assistant.assistant.composer.queue.a76ee8b9'))
     const raw = localStorage.getItem(this.key)
     if (JSON.stringify(raw ? JSON.parse(raw) : []) !== JSON.stringify(this.state.items)) {
-      this.read(); throw new Error('待发送消息已在另一页面更新，请核对后重试')
+      this.read(); throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.composer.queue.a2b89631'))
     }
     localStorage.setItem(this.key, JSON.stringify(items))
     this.publish({ items, loaded: true, error: null })
   }
   enqueue = (text: string, contextRefs: AssistantContextRef[] = []) => {
-    if (!text.trim() || text.length > 100000) throw new Error('消息需为 1 到 100000 个字符')
-    if (this.state.items.length >= 20 || this.state.items.reduce((n, item) => n + item.text.length, 0) + text.length > 200000) throw new Error('待发送消息已满，请先引导或删除部分消息')
-    if (!validReferences(contextRefs)) throw new Error('引用快照不完整，未加入待发送队列')
+    if (!text.trim() || text.length > 100000) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.composer.queue.af6a490f'))
+    if (this.state.items.length >= 20 || this.state.items.reduce((n, item) => n + item.text.length, 0) + text.length > 200000) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.composer.queue.ab2b57b0'))
+    if (!validReferences(contextRefs)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.composer.queue.c69da75d'))
     this.write([...this.state.items, { id: assistantCommandId(), text, ...(contextRefs.length ? { contextRefs: structuredClone(contextRefs) } : {}) }])
   }
   remove = (id: string) => {
-    if (this.state.items.some(item => item.id === id && item.commandId)) throw new Error('此消息已提交核实，不能按未发送消息删除')
+    if (this.state.items.some(item => item.id === id && item.commandId)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.composer.queue.b7ac1966'))
     this.write(this.state.items.filter(item => item.id !== id))
   }
   begin = (id: string): AssistantQueuedMessage & { commandId: string } => {
     const item = this.state.items.find(row => row.id === id)
-    if (!item) throw new Error('此消息不存在，请重新核对')
+    if (!item) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.composer.queue.efcfe062'))
     if (item.commandId) return { ...item, commandId: item.commandId }
     const commandId = assistantCommandId()
     this.write(this.state.items.map(row => row.id === id ? { ...row, commandId } : row))
@@ -114,9 +115,9 @@ export class AssistantComposerQueue {
   }
   attachBody = (commandId: string, body: Record<string, unknown>) => {
     const item = this.state.items.find(row => row.commandId === commandId)
-    if (!item || !this.validBody(body, commandId, item.text, item.contextRefs || [])) throw new Error('待发送消息的原操作正文无效，未发送请求')
+    if (!item || !this.validBody(body, commandId, item.text, item.contextRefs || [])) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.composer.queue.b57c057c'))
     const canonical = JSON.parse(JSON.stringify(body)) as Record<string, unknown>
-    if (item.body && JSON.stringify(item.body) !== JSON.stringify(canonical)) throw new Error('原消息正文已固定，请先核实原操作')
+    if (item.body && JSON.stringify(item.body) !== JSON.stringify(canonical)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.composer.queue.1727c801'))
     this.write(this.state.items.map(row => row.commandId === commandId ? { ...row, body: canonical } : row))
   }
   rejected = (commandId: string) => this.write(this.state.items.map(item => item.commandId === commandId ? { id: item.id, text: item.text, ...(item.contextRefs?.length ? { contextRefs: item.contextRefs } : {}) } : item))

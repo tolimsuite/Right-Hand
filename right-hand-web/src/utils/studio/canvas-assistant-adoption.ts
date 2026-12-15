@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantAdoptionAdapter, AssistantAdoptionReceipt, AssistantAdoptionTarget } from '@/types/assistant-artifact'
 import type { CanvasProjectWorkspaceRuntime } from '@/hooks/studio/use-canvas-project-workspace'
 import { useUiStore as useStudioUiStore } from '@/stores/canvas/ui'
@@ -21,7 +22,7 @@ export function createCanvasAssistantAdoption(getRuntime: () => CanvasProjectWor
     },
     prepare: async (target) => {
       const runtime = getRuntime()
-      if (!runtime || !supports(target)) throw new Error('请选中一个可编辑的文本节点作为采用目标')
+      if (!runtime || !supports(target)) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.adoption.2e46dde5'))
       const id = target.targetObjectId, fingerprint = canvasAssistantSelectionFingerprint([id])
       await resolveCanvasAssistantContext(runtime, scopeKey, [id])
       const held = await runtime.acquireNodeMutationLease(id)
@@ -30,13 +31,13 @@ export function createCanvasAssistantAdoption(getRuntime: () => CanvasProjectWor
       const release = async () => { if (released) return; released = true; clearInterval(timer); await held.lease.release() }
       try {
         const token = held.lease.locks.find((lock) => lock.objectId === id)?.lockToken
-        if (!token) throw new Error('未取得采用目标的编辑租约')
+        if (!token) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.adoption.372a598e'))
         const dirtyRevision = useStudioUiStore.getState().dirtyRevision
         const assertUnchanged = () => {
           const current = getRuntime()
           if (released || leaseError || !supports(target) || !current?.canMutate || current.isNodeBusy(id)
             || useStudioUiStore.getState().dirtyRevision !== dirtyRevision
-            || current.getNodeVersion(id) !== held.objectVersion || canvasAssistantSelectionFingerprint([id]) !== fingerprint) throw new Error('目标节点、选区或编辑租约已变化，请重新检查后采用')
+            || current.getNodeVersion(id) !== held.objectVersion || canvasAssistantSelectionFingerprint([id]) !== fingerprint) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.adoption.1dbeda06'))
         }
         assertUnchanged()
         timer = setInterval(() => { if (renewing) return; renewing = true; void held.lease.renew().catch(() => { leaseError = true; clearInterval(timer) }).finally(() => { renewing = false }) }, 5000)
@@ -47,12 +48,12 @@ export function createCanvasAssistantAdoption(getRuntime: () => CanvasProjectWor
     applied: async (result, command) => {
       const runtime = getRuntime(), state = useStudioUiStore.getState(), receipt = result.receipt
       if (result.status !== 'SUCCEEDED' || result.targetKind !== 'FREE_CANVAS' || state.scopeKey !== scopeKey
-        || String(receipt.workspaceId) !== String(runtime?.project?.workspace.workspaceId)) return '采用已保存，当前画布已切换；请从目标画布查看。'
+        || String(receipt.workspaceId) !== String(runtime?.project?.workspace.workspaceId)) return translateGlobal('components.utils.studio.canvas.assistant.adoption.9d921922')
       if (result.targetObjectId !== command.targetObjectId || receipt.objectId !== command.targetObjectId
         || receipt.artifactId !== command.artifactId || receipt.contentHash !== command.contentHash
-        || receipt.previousVersion !== command.expectedTargetRevision || receipt.newVersion !== result.targetRevision) throw new Error('采用回执与目标不一致，请核对服务器状态')
+        || receipt.previousVersion !== command.expectedTargetRevision || receipt.newVersion !== result.targetRevision) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.adoption.4f956106'))
       onReceipt(result)
-      return state.dirtyRevision > 0 ? '采用已保存；当前手改已保留，保存并核对后再刷新画布。' : '采用已保存，正在读取画布最新版本。'
+      return state.dirtyRevision > 0 ? translateGlobal('components.utils.studio.canvas.assistant.adoption.3df472af') : translateGlobal('components.utils.studio.canvas.assistant.adoption.0a01a6e9')
     }
   }
 }

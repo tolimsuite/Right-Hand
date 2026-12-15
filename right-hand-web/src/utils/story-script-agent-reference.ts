@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { EditorTextSelection } from '@/utils/quill/editor-text-selection'
 
 const LEGACY_REFERENCE_START = '[[STUDIO_SCRIPT_SELECTION_V1]]'
@@ -68,30 +69,30 @@ export function buildStoryScriptAgentPrompt(
   if (normalizedReferences.length === 0) return normalizedInstruction
   if (normalizedReferences.length === 1) {
     return [
-      '请只处理下面给出的剧本选段，并结合相邻上下文理解人物、情节与语气。不要扩写或重写未选中的剧本内容。',
+      translateGlobal('components.supporting.utils.story.script.agent.reference.268243e6'),
       LEGACY_REFERENCE_START,
       JSON.stringify(normalizedReferences[0]),
       LEGACY_REFERENCE_END,
       INSTRUCTION_START,
       normalizedInstruction,
       INSTRUCTION_END,
-      '请仅返回可直接替换所选原文的修改结果，不要重复定位信息，也不要附加解释。'
+      translateGlobal('components.supporting.utils.story.script.agent.reference.502f9ebc')
     ].join('\n')
   }
   return [
-    `请分别处理下面给出的 ${normalizedReferences.length} 个剧本选段，并结合每段相邻上下文理解人物、情节与语气。不要扩写或重写未选中的剧本内容。`,
+    translateGlobal('components.supporting.utils.story.script.agent.reference.fa9aaa6f', { p0: (normalizedReferences.length) ?? '' }),
     REFERENCES_START,
     JSON.stringify(normalizedReferences),
     REFERENCES_END,
     INSTRUCTION_START,
     normalizedInstruction,
     INSTRUCTION_END,
-    '请为每个选段返回一份可直接替换原文的完整修改结果。必须严格使用以下格式，不要遗漏选段、不要附加格式之外的解释：',
+    translateGlobal('components.supporting.utils.story.script.agent.reference.6201cc67'),
     REPLACEMENTS_START,
     JSON.stringify(
       normalizedReferences.map((_, referenceIndex) => ({
         referenceIndex,
-        replacement: `第${referenceIndex + 1}个选段的修改结果`
+        replacement: translateGlobal('components.supporting.utils.story.script.agent.reference.dd8d7282', { p0: referenceIndex + 1 })
       }))
     ),
     REPLACEMENTS_END
@@ -210,7 +211,7 @@ export function storyScriptAgentResponseForDisplay(
   if (replacements) {
     return {
       text: replacements
-        .map((item) => `批注 ${item.referenceIndex + 1}\n${item.replacement}`)
+        .map((item) => translateGlobal('components.supporting.utils.story.script.agent.reference.b41d620b', { p0: item.referenceIndex + 1, p1: item.replacement }))
         .join('\n\n'),
       placeholder: false,
       applicable: true
@@ -218,7 +219,7 @@ export function storyScriptAgentResponseForDisplay(
   }
   if (content.includes(REPLACEMENTS_START) && !content.includes(REPLACEMENTS_END)) {
     return {
-      text: '正在整理多个选段的修改结果…',
+      text: translateGlobal('components.supporting.utils.story.script.agent.reference.f34daffc'),
       placeholder: true,
       applicable: false
     }

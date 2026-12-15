@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export interface TaskChainFailure {
   message: string
   childTaskType?: string
@@ -21,7 +23,7 @@ export function parseTaskResultPayload(payload: unknown): Record<string, unknown
 export function parseTaskChainFailure(payload: unknown): TaskChainFailure | null {
   const data = parseTaskResultPayload(payload)
   if (!data || data.chainFailed !== true) return null
-  const message = String(data.chainMessage ?? '').trim() || '下一步提交失败'
+  const message = String(data.chainMessage ?? '').trim() || translateGlobal('components.supporting.utils.task.chain.outcome.f7a3b9a7')
   const childTaskType = String(data.chainChildTaskType ?? '').trim()
   return {
     message,

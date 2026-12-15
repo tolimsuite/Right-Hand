@@ -1,3 +1,4 @@
+import { i18n, translate as translateGlobal } from '@/locales'
 import type { MediaKind } from '@/types'
 
 const FALLBACK_COST: Record<MediaKind, number> = {
@@ -26,22 +27,22 @@ export function creditPresentation(
 ): { visible: string; ariaLabel: string } {
   if (options?.isFree) {
     return {
-      visible: '免费',
-      ariaLabel: '当前模型免费'
+      visible: translateGlobal('components.utils.studio.credit.estimate.1cbbbe94'),
+      ariaLabel: translateGlobal('components.utils.studio.credit.estimate.3933927d')
     }
   }
-  const amount = new Intl.NumberFormat('zh-CN', {
+  const amount = i18n.formatNumber(Math.max(0, credits), {
     useGrouping: false,
     maximumFractionDigits: 4
-  }).format(Math.max(0, credits))
+  })
   if (options?.authoritative) {
     return {
       visible: String(amount),
-      ariaLabel: `服务端报价 ${amount} 积分`
+      ariaLabel: translateGlobal('components.utils.studio.credit.estimate.17befbea', { p0: (amount) ?? '' })
     }
   }
   return {
-    visible: `约 ${amount}`,
-    ariaLabel: `本地预计约 ${amount} 积分，以提交前服务端报价为准`
+    visible: translateGlobal('components.utils.studio.credit.estimate.b1b0970e', { p0: (amount) ?? '' }),
+    ariaLabel: translateGlobal('components.utils.studio.credit.estimate.7169bd78', { p0: (amount) ?? '' })
   }
 }

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { StoryboardReferenceImageSnapshot } from '@/types/business-api'
 
 export function normalizeStoryboardReferenceImages(
@@ -34,5 +35,5 @@ export function getPreviewableStoryboardReferenceImages(
 export function resolveStoryboardReferenceImageTitle(
   img: StoryboardReferenceImageSnapshot
 ): string {
-  return String(img.name ?? '').trim() || String(img.assetName ?? '').trim() || '参考图'
+  return String(img.name ?? '').trim() || String(img.assetName ?? '').trim() || translateGlobal('components.supporting.utils.storyboard.reference.images.044b17cd')
 }

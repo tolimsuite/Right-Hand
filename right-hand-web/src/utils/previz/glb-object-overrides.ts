@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import * as THREE from "three";
 import type { PrevizNode } from "@/types/previz";
 
@@ -47,7 +48,7 @@ export function applyGlbObjectSubset(root: THREE.Object3D, ids?: string[]) {
   if(!ids)return;
   const state=capture(root), allowed=new Set<THREE.Object3D>([root]);
   for(const id of ids){
-    const object=state.objects.get(id)?.object;if(!object)throw new Error("增量模型缺少约定的对象，未采用生成结果");
+    const object=state.objects.get(id)?.object;if(!object)throw new Error(translateGlobal('components.supporting.utils.previz.glb.object.overrides.2dd783d3'));
     object.traverse(child=>allowed.add(child));
     for(let parent=object.parent;parent;parent=parent.parent)allowed.add(parent);
   }
@@ -58,7 +59,7 @@ export function applyGlbObjectSubset(root: THREE.Object3D, ids?: string[]) {
 }
 export function glbObjectTransformDelta(root: THREE.Object3D, id: string, transform: import("@/types/previz").PrevizTransform): Patch {
   const base = capture(root).objects.get(id);
-  if (!base) throw new Error("所选内部对象已不存在");
+  if (!base) throw new Error(translateGlobal('components.supporting.utils.previz.glb.object.overrides.e76776c3'));
   const rotation = base.rotation.clone().invert().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...transform.rotation)));
   const angles = new THREE.Euler().setFromQuaternion(rotation);
   return { positionOffset: new THREE.Vector3(...transform.position).sub(base.position).toArray(),
@@ -67,7 +68,7 @@ export function glbObjectTransformDelta(root: THREE.Object3D, id: string, transf
 export function validateGlbObjectOverrides(root: THREE.Object3D, overrides: PrevizNode["assetOverrides"]) {
   const state = capture(root);
   for (const id of Object.keys(overrides || {})) if (!state.knownIds.has(id))
-    throw new Error("模型版本已变化，内部对象编辑无法匹配，请核对后再采用");
+    throw new Error(translateGlobal('components.supporting.utils.previz.glb.object.overrides.d2824326'));
 }
 
 export function resetGlbObjectOverrides(root: THREE.Object3D, overrides: PrevizNode["assetOverrides"]) {

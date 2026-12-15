@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { useCreationStore,type CreationStoreState } from '@/stores/canvas/creation'
 import type {
 EpisodeSegmentVideosResult,
@@ -49,7 +50,7 @@ export async function loadEpisodeTimeline(
 ): Promise<{ result: EpisodeTimelineResult; ui: PreviewTimelineUiState }> {
   const store = opts.store ?? useCreationStore.getState()
   const ctx = await resolveStoryScriptSaveContext(store, opts.route)
-  if (!ctx) throw new Error('缺少作品信息，请从作品库重新进入')
+  if (!ctx) throw new Error(translateGlobal('components.supporting.hooks.use.episode.timeline.448acf10'))
 
   const editorId = Number(opts.episodeEditorId ?? store.currentEpisodeEditorId)
   const body =
@@ -74,7 +75,7 @@ export async function saveEpisodeTimelineFromUi(opts: {
 }): Promise<EpisodeTimelineResult> {
   const store = opts.store ?? useCreationStore.getState()
   const ctx = await resolveStoryScriptSaveContext(store, opts.route)
-  if (!ctx) throw new Error('缺少作品信息，请从作品库重新进入')
+  if (!ctx) throw new Error(translateGlobal('components.supporting.hooks.use.episode.timeline.448acf10'))
 
   const timeline = mapUiTimelineToServer(opts.ui, {
     resolution: opts.ui.resolution,
@@ -143,7 +144,7 @@ export async function fetchEpisodeExportSegmentsForContext(opts: {
 }): Promise<EpisodeSegmentVideosResult> {
   const store = opts.store ?? useCreationStore.getState()
   const ctx = await resolveStoryScriptSaveContext(store, opts.route)
-  if (!ctx) throw new Error('缺少作品信息，请从作品库重新进入')
+  if (!ctx) throw new Error(translateGlobal('components.supporting.hooks.use.episode.timeline.448acf10'))
   return userEpisodeExportSegments({
     projectId: ctx.projectId,
     episodeId: ctx.episodeId
@@ -164,8 +165,8 @@ export async function downloadEpisodeSegmentsZipForContext(
 ): Promise<{ filename: string }> {
   const store = opts.store ?? useCreationStore.getState()
   const ctx = await resolveStoryScriptSaveContext(store, opts.route)
-  if (!ctx) throw new Error('缺少作品信息，请从作品库重新进入')
-  onProgress?.('正在打包分段素材…')
+  if (!ctx) throw new Error(translateGlobal('components.supporting.hooks.use.episode.timeline.448acf10'))
+  onProgress?.(translateGlobal('components.supporting.hooks.use.episode.timeline.d8ddf8d9'))
   const { blob, filename } = await userEpisodeExportSegmentsZip({
     projectId: ctx.projectId,
     episodeId: ctx.episodeId,
@@ -174,7 +175,7 @@ export async function downloadEpisodeSegmentsZipForContext(
     includeAudios: opts.includeAudios ?? true,
     includeSubtitles: opts.includeSubtitles ?? true
   })
-  onProgress?.('正在保存 ZIP…')
+  onProgress?.(translateGlobal('components.supporting.hooks.use.episode.timeline.6d381751'))
   triggerBrowserBlobDownload(blob, filename)
   return { filename }
 }
@@ -210,7 +211,7 @@ export async function downloadEpisodeSegmentFiles(
     const audio = String(item.audioUrl || '').trim()
 
     if (video) {
-      onProgress?.(`下载分段 ${order}/${items.length}…`)
+      onProgress?.(translateGlobal('components.supporting.hooks.use.episode.timeline.81961215', { p0: (order) ?? '', p1: (items.length) ?? '' }))
       trigger(video)
       downloaded += 1
       if (audio) {

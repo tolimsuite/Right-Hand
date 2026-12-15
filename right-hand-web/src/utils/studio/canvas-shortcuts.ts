@@ -1,4 +1,5 @@
 import type { Mode } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 
 export const CANVAS_PAN_KEY = 'Space'
 export const CANVAS_SELECTION_KEY = 'Shift'
@@ -65,123 +66,126 @@ export interface CanvasShortcutItem {
   hintOrder?: number
 }
 
-const ITEMS: CanvasShortcutItem[] = [
+const copy = (key: string) => translateGlobal(`components.utils.studio.canvas.shortcuts.${key}`)
+
+function buildShortcutItems(): CanvasShortcutItem[] {
+  return [
   {
     id: 'copy',
-    label: '复制节点',
+    label: copy('0430b6dd'),
     group: 'create',
     chords: [[{ kind: 'command' }, { kind: 'text', text: 'C' }]]
   },
   {
     id: 'paste',
-    label: '粘贴',
+    label: copy('98713386'),
     group: 'create',
     chords: [[{ kind: 'command' }, { kind: 'text', text: 'V' }]]
   },
   {
     id: 'duplicate',
-    label: '创建副本',
+    label: copy('eb62bb5a'),
     group: 'create',
     chords: [[{ kind: 'command' }, { kind: 'text', text: 'D' }]]
   },
   {
     id: 'add',
-    label: '新建节点',
+    label: copy('0346fba7'),
     group: 'create',
     modes: ['free'],
-    chords: [[{ kind: 'text', text: '双击空白处' }]]
+    chords: [[{ kind: 'text', text: copy('3037f2b2') }]]
   },
   {
     id: 'edge-flow',
-    label: '流程连线',
+    label: copy('0caabd19'),
     group: 'create',
     chords: [[{ kind: 'text', text: '1' }]]
   },
   {
     id: 'edge-reference',
-    label: '引用连线',
+    label: copy('1570ef20'),
     group: 'create',
     chords: [[{ kind: 'text', text: '2' }]]
   },
   {
     id: 'edge-sequence',
-    label: '镜头顺序',
+    label: copy('5f4ea3f8'),
     group: 'create',
     chords: [[{ kind: 'text', text: '3' }]]
   },
   {
     id: 'zoom-in',
-    label: '放大',
+    label: copy('cba98657'),
     group: 'zoom',
-    hint: '+/- 缩放',
+    hint: copy('c672a2f5'),
     hintOrder: 6,
     chords: [[{ kind: 'text', text: '+' }]]
   },
   {
     id: 'zoom-out',
-    label: '缩小',
+    label: copy('e808632c'),
     group: 'zoom',
     chords: [[{ kind: 'text', text: '−' }]]
   },
   {
     id: 'zoom-wheel',
-    label: '滚轮缩放',
+    label: copy('f56cb5d9'),
     group: 'zoom',
-    hint: 'Ctrl+滚轮缩放',
+    hint: copy('a32d3afd'),
     hintOrder: 5,
     chords: [[{ kind: 'text', text: 'Ctrl' }, { kind: 'wheel' }]]
   },
   {
     id: 'zoom-pinch',
-    label: '触控板缩放',
+    label: copy('f3344508'),
     group: 'zoom',
     chords: [[{ kind: 'pinch' }]]
   },
   {
     id: 'temporary-pan',
-    label: '临时抓手',
+    label: copy('90f4fde5'),
     group: 'move',
-    hint: 'Space 临时抓手',
+    hint: copy('3fd8b276'),
     hintOrder: 2,
     chords: [[{ kind: 'text', text: 'Space' }]]
   },
   {
     id: 'middle-pan',
-    label: '中键平移',
+    label: copy('9d8d1c9c'),
     group: 'move',
     chords: [[{ kind: 'pointer' }]]
   },
   {
     id: 'wheel-pan',
-    label: '滚轮上下平移',
+    label: copy('aca1ce26'),
     group: 'move',
-    hint: '滚轮上下平移',
+    hint: copy('aca1ce26'),
     hintOrder: 4,
     chords: [[{ kind: 'wheel' }]]
   },
   {
     id: 'trackpad-pan',
-    label: '触控板上下滑动',
+    label: copy('17d01d76'),
     group: 'move',
     chords: [[{ kind: 'trackpad' }]]
   },
   {
     id: 'marquee',
-    label: '框选',
+    label: copy('5eef35ca'),
     group: 'move',
-    hint: '选择工具拖拽框选',
+    hint: copy('64818835'),
     hintOrder: 1,
-    chords: [[{ kind: 'text', text: '拖拽' }]]
+    chords: [[{ kind: 'text', text: copy('0079e754') }]]
   },
   {
     id: 'undo',
-    label: '撤销',
+    label: copy('041da4d4'),
     group: 'other',
     chords: [[{ kind: 'command' }, { kind: 'text', text: 'Z' }]]
   },
   {
     id: 'redo',
-    label: '重做',
+    label: copy('57d02f90'),
     group: 'other',
     chords: [
       [{ kind: 'command' }, { kind: 'text', text: 'Shift' }, { kind: 'text', text: 'Z' }],
@@ -190,32 +194,35 @@ const ITEMS: CanvasShortcutItem[] = [
   },
   {
     id: 'delete',
-    label: '删除',
+    label: copy('274c0925'),
     group: 'other',
     chords: [[{ kind: 'text', text: 'Delete' }], [{ kind: 'text', text: 'Backspace' }]]
   },
   {
     id: 'append-select',
-    label: '追加框选',
+    label: copy('656a974c'),
     group: 'other',
-    hint: 'Shift 追加框选',
+    hint: copy('c629fcb3'),
     hintOrder: 3,
     chords: [[{ kind: 'text', text: 'Shift' }]]
   },
   {
     id: 'dismiss',
-    label: '取消选择',
+    label: copy('e29f35a7'),
     group: 'other',
     chords: [[{ kind: 'text', text: 'Esc' }]]
   }
-]
+  ]
+}
 
-const GROUPS = [
-  { id: 'create', title: '创作' },
-  { id: 'zoom', title: '缩放' },
-  { id: 'move', title: '移动画布' },
-  { id: 'other', title: '其他' }
-] as const
+function buildShortcutGroups() {
+  return [
+    { id: 'create', title: copy('5f0a8e26') },
+    { id: 'zoom', title: copy('36701c52') },
+    { id: 'move', title: copy('5cbece18') },
+    { id: 'other', title: copy('aa90484c') }
+  ] as const
+}
 
 export function canvasShortcutPlatform(): 'mac' | 'win' {
   if (typeof navigator === 'undefined') return 'win'
@@ -223,14 +230,15 @@ export function canvasShortcutPlatform(): 'mac' | 'win' {
 }
 
 export function canvasShortcutSections(mode: Mode) {
-  return GROUPS.map((group) => ({
+  const items = buildShortcutItems()
+  return buildShortcutGroups().map((group) => ({
     ...group,
-    items: ITEMS.filter((item) => item.group === group.id && (!item.modes || item.modes.includes(mode)))
+    items: items.filter((item) => item.group === group.id && (!item.modes || item.modes.includes(mode)))
   })).filter((group) => group.items.length > 0)
 }
 
 export function canvasShortcutHints(): string[] {
-  return ITEMS
+  return buildShortcutItems()
     .flatMap((item) => item.hint ? [{ hint: item.hint, order: item.hintOrder ?? 0 }] : [])
     .sort((left, right) => left.order - right.order)
     .map((item) => item.hint)

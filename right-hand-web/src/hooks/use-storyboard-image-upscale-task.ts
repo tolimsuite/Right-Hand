@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 fetchUserTaskDetailOnce,
 normalizeTaskStatus,
@@ -74,13 +75,13 @@ function resultFromTaskDetail(
   if (st === 'SUCCEEDED') {
     const hit = buildUpscaleSuccess(parseUpscaleResult(d.resultData))
     if (hit) return hit
-    return { ok: false, errorMessage: '任务成功但未解析到图片地址' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.2725359e') }
   }
   if (st === 'CANCELLED') {
-    return { ok: false, errorMessage: '任务已取消' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.44e60ec3') }
   }
   if (st === 'FAILED') {
-    return { ok: false, errorMessage: String(d.errorMessage || '高清任务失败') }
+    return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.be14e1d4')) }
   }
   return null
 }
@@ -106,7 +107,7 @@ export async function followStoryboardImageUpscaleTask(payload: {
     if (terminal.kind === 'timeout') {
       const recovered = resultFromTaskDetail(await fetchUserTaskDetailOnce(taskId))
       if (recovered) return recovered
-      return { ok: false, errorMessage: '高清任务超时，请在任务中心查看进度' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.db37d53b') }
     }
 
     const r = terminal.event
@@ -123,7 +124,7 @@ export async function followStoryboardImageUpscaleTask(payload: {
     if (recovered) return recovered
 
     if (r.type === 'error') {
-      const msg = r.errorMessage || '高清任务失败'
+      const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.be14e1d4')
       if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
         return { ok: false, errorMessage: msg, deferred: true }
       }
@@ -132,12 +133,12 @@ export async function followStoryboardImageUpscaleTask(payload: {
     }
 
     if (r.type === 'cancelled') {
-      return { ok: false, errorMessage: r.message || '任务已取消' }
+      return { ok: false, errorMessage: r.message || translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.44e60ec3') }
     }
 
-    return { ok: false, errorMessage: '高清任务未完成' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.7ea7711b') }
   } catch (e: unknown) {
-    const msg = String((e as Error)?.message || '高清任务异常')
+    const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.27ac9c01'))
     if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
       return { ok: false, errorMessage: msg, deferred: true }
     }
@@ -171,12 +172,12 @@ export async function runStoryboardImageUpscaleTask(payload: {
     const submitted = await userStoryboardGenerateUpscale(reqBody)
     taskId = Number(submitted.taskId)
     if (!Number.isFinite(taskId) || taskId <= 0) {
-      return { ok: false, errorMessage: '未返回有效任务ID' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.74aebc4d') }
     }
     onSubmitted?.({ taskId })
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    const msg = String(err?.msg || err?.message || '提交高清任务失败')
+    const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.storyboard.image.upscale.task.8e647f41'))
     openRechargeModalFromInsufficientBalance(msg)
     return { ok: false, errorMessage: msg }
   }

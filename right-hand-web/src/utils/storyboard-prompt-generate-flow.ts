@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
   fetchUserTaskDetailOnce,
   normalizeTaskStatus,
@@ -195,7 +196,7 @@ function outcomeFromPromptTaskDetail(
 ): StoryboardPromptGenerateTaskOutcome {
   const status = normalizeTaskStatus(detail?.status ?? 'SUCCEEDED')
   if (status === 'FAILED') {
-    return { ok: false as const, errorMessage: String(detail?.errorMessage || '生成提示词失败') }
+    return { ok: false as const, errorMessage: String(detail?.errorMessage || translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.c8c15ebe')) }
   }
   if (status === 'PARTIAL_FAILED') {
     const parsed = parseTaskPartialFailedData(
@@ -207,7 +208,7 @@ function outcomeFromPromptTaskDetail(
       taskId,
       partialWarning: formatPartialFailedMessage(
         parsed,
-        String(detail?.errorMessage || '部分提示词生成失败，可续生')
+        String(detail?.errorMessage || translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.9a6df9bc'))
       )
     }
   }
@@ -227,12 +228,12 @@ export async function awaitStoryboardPromptGenerateTask(
         return outcomeFromPromptTaskDetail(taskId, detail)
       }
       if (status === 'CANCELLED') {
-        return { ok: false as const, errorMessage: '任务已取消' }
+        return { ok: false as const, errorMessage: translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.44e60ec3') }
       }
       if (status === 'FAILED') {
         return {
           ok: false as const,
-          errorMessage: String(detail?.errorMessage || '生成提示词失败')
+          errorMessage: String(detail?.errorMessage || translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.c8c15ebe'))
         }
       }
     } catch {
@@ -240,23 +241,23 @@ export async function awaitStoryboardPromptGenerateTask(
     return {
       ok: false as const,
       deferred: true as const,
-      errorMessage: '任务仍在后台进行中'
+      errorMessage: translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.505cf7ae')
     }
   }
 
   const res = terminal.event
   if (res.type === 'cancelled') {
-    return { ok: false as const, errorMessage: res.message || '任务已取消' }
+    return { ok: false as const, errorMessage: res.message || translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.44e60ec3') }
   }
   if (res.type === 'error') {
-    return { ok: false as const, errorMessage: res.errorMessage || '生成提示词失败' }
+    return { ok: false as const, errorMessage: res.errorMessage || translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.c8c15ebe') }
   }
   if (res.type === 'partial_failed') {
     return {
       ok: true as const,
       partial: true as const,
       taskId,
-      partialWarning: formatPartialFailedMessage(res.data, '部分提示词生成失败，可续生')
+      partialWarning: formatPartialFailedMessage(res.data, translateGlobal('components.supporting.utils.storyboard.prompt.generate.flow.9a6df9bc'))
     }
   }
 

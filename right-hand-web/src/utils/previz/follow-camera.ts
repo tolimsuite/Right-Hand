@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { Vector3 } from 'three'
 import type { PrevizCommand, PrevizNode, PrevizScene, Vec3 } from '@/types/previz'
 import { applyCommands, aspectNumber, createNode, uid } from './core'
@@ -27,7 +28,7 @@ export function followCameraSubjects(scene: PrevizScene, node: PrevizNode, selec
     while (current) { renderable.add(current.id); current = current.parentId ? byId.get(current.parentId) : undefined }
   }
   const choices = parts.filter(part => !part.bone && renderable.has(part.id))
-  const items: { key: string; label: string; objectId?: string }[] = [{ key: '@whole', label: `整个对象 · ${node.name}` }, ...choices.map(part => ({ key: `part:${part.id}`, label: part.name, objectId: part.id }))]
+  const items: { key: string; label: string; objectId?: string }[] = [{ key: '@whole', label: translateGlobal('components.supporting.utils.previz.follow.camera.1d4551f4', { p0: (node.name) ?? '' }) }, ...choices.map(part => ({ key: `part:${part.id}`, label: part.name, objectId: part.id }))]
   if (selectedObjectId && choices.some(part => part.id === selectedObjectId)) return { items, suggested: `part:${selectedObjectId}` }
   if (node.kind !== 'GLB' || !asset) return { items, suggested: '@whole' }
   if (scene.timeline.tracks.some(track => track.nodeId === node.id && !track.objectId && track.channel === 'position')) return { items, suggested: '@whole' }
@@ -54,25 +55,25 @@ export async function createFollowCamera(scene: PrevizScene, options: FollowCame
   const check = () => { options.signal.throwIfAborted(); options.assertCurrent?.() }
   check()
   const source = scene.nodes.find(node => node.id === options.subject.nodeId)
-  if (!source || ['CAMERA', 'LIGHT', 'PLANE'].includes(source.kind)) throw new Error('请先选择需要跟随的模型或角色')
-  if (scene.timeline.frameCount > 1800) throw new Error('跟随机位支持最长 60 秒，请先调整预演时长')
-  if (options.subject.objectId && !followCameraSubjects(scene, source).items.some(item => item.objectId === options.subject.objectId)) throw new Error('跟随对象已变化或不在当前模型范围内')
+  if (!source || ['CAMERA', 'LIGHT', 'PLANE'].includes(source.kind)) throw new Error(translateGlobal('components.supporting.utils.previz.follow.camera.179d9299'))
+  if (scene.timeline.frameCount > 1800) throw new Error(translateGlobal('components.supporting.utils.previz.follow.camera.313a7804'))
+  if (options.subject.objectId && !followCameraSubjects(scene, source).items.some(item => item.objectId === options.subject.objectId)) throw new Error(translateGlobal('components.supporting.utils.previz.follow.camera.7ae1700b'))
   const runtime = await buildRuntime(scene, { batch: false, skipEnvironment: true })
   try {
     check()
     const root = runtime.objects.get(source.id)!
     const subject = options.subject.objectId ? glbObject(root, options.subject.objectId) : root
-    if (!subject) throw new Error('无法读取所选模型内部对象，请重新选择')
+    if (!subject) throw new Error(translateGlobal('components.supporting.utils.previz.follow.camera.ca286907'))
     const centers: Vec3[] = []
     let radius = 0
     for (let frame = 0; frame < scene.timeline.frameCount; frame++) {
       check()
       runtime.frame(frame)
-      for (let ancestor = subject; ancestor; ancestor = ancestor.parent!) if (!ancestor.visible) throw new Error('跟随对象已隐藏，请先显示该对象')
+      for (let ancestor = subject; ancestor; ancestor = ancestor.parent!) if (!ancestor.visible) throw new Error(translateGlobal('components.supporting.utils.previz.follow.camera.5003fd9f'))
       const bounds = visibleObjectBounds(subject)
-      if (bounds.isEmpty()) throw new Error('所选对象没有可见模型，请选择角色或物体')
+      if (bounds.isEmpty()) throw new Error(translateGlobal('components.supporting.utils.previz.follow.camera.01bc2095'))
       const center = bounds.getCenter(new Vector3()), size = bounds.getSize(new Vector3())
-      if (![...center.toArray(), ...size.toArray()].every(Number.isFinite)) throw new Error('模型运动坐标无效，无法生成跟随机位')
+      if (![...center.toArray(), ...size.toArray()].every(Number.isFinite)) throw new Error(translateGlobal('components.supporting.utils.previz.follow.camera.e58c3d8b'))
       centers.push(center.toArray())
       radius = Math.max(radius, size.length() / 2)
       if (frame % 12 === 0) {
@@ -82,7 +83,7 @@ export async function createFollowCamera(scene: PrevizScene, options: FollowCame
     }
     check()
     const first = new Vector3(...centers[0])
-    if (!centers.some(center => first.distanceToSquared(new Vector3(...center)) > 0.000001)) throw new Error('当前时长内未检测到位移，请选择实际移动的角色或内部对象')
+    if (!centers.some(center => first.distanceToSquared(new Vector3(...center)) > 0.000001)) throw new Error(translateGlobal('components.supporting.utils.previz.follow.camera.1f949d3b'))
     const direction = options.view?.camera
       ? new Vector3(...options.view.localTransform.position).sub(new Vector3(...options.view.camera.target))
       : new Vector3(1, 0.6, 1.5)
@@ -90,10 +91,10 @@ export async function createFollowCamera(scene: PrevizScene, options: FollowCame
     const fov = Math.max(15, Math.min(90, options.view?.camera?.fov ?? 45))
     const halfFov = Math.min(fov * Math.PI / 360, Math.atan(Math.tan(fov * Math.PI / 360) * aspectNumber(scene.aspectRatio)))
     const distance = Math.max(1, radius / Math.sin(halfFov) * 1.15)
-    if (!Number.isFinite(distance) || distance + radius >= 10000) throw new Error('模型尺寸超出机位范围，请先检查模型单位和缩放')
+    if (!Number.isFinite(distance) || distance + radius >= 10000) throw new Error(translateGlobal('components.supporting.utils.previz.follow.camera.ce35d8dd'))
     const offset = direction.normalize().multiplyScalar(distance)
     const label = options.subject.objectId ? glbObjectsForNode(source, scene.assets.find(asset => asset.id === source.assetId)).find(part => part.id === options.subject.objectId)?.name : source.name
-    const camera = createNode('CAMERA', `${label || source.name} · 跟随机位`.slice(0, 120))
+    const camera = createNode('CAMERA', translateGlobal('components.supporting.utils.previz.follow.camera.fdb0f9a2', { p0: (label || source.name) ?? '' }).slice(0, 120))
     camera.camera = { ...camera.camera!, fov, far: Math.min(10000, Math.max(200, (distance + radius) * 4)), target: centers[0] }
     camera.localTransform.position = first.add(offset).toArray()
     const tracks = (['position', 'target'] as const).map(channel => ({

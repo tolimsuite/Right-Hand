@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { createTaskStream } from '@/hooks/use-task-stream'
 import { handleSseErrorRecharge, openRechargeModalFromInsufficientBalance } from '@/utils/api'
 import type { TaskSseProgressInput } from '@/utils/task-sse-progress-text'
@@ -20,12 +21,12 @@ export async function waitStudioFlowTaskStreamDone(
     const result = await stream.done
     if (result.type === 'complete') return { ok: true }
     if (result.type === 'partial_failed') {
-      return { ok: false, partial: true, message: '部分任务失败，可稍后重试' }
+      return { ok: false, partial: true, message: translateGlobal('components.utils.studio.flow.auto.pipeline.task.7a552c40') }
     }
     if (result.type === 'cancelled') {
-      return { ok: false, message: result.message || '任务已取消' }
+      return { ok: false, message: result.message || translateGlobal('components.utils.studio.flow.auto.pipeline.task.44e60ec3') }
     }
-    const errorMessage = result.errorMessage || '任务失败'
+    const errorMessage = result.errorMessage || translateGlobal('components.utils.studio.flow.auto.pipeline.task.df100508')
     handleSseErrorRecharge(result.errorData, errorMessage)
     return { ok: false, message: errorMessage }
   } finally {

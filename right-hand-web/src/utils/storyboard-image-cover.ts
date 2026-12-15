@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export function isStoryboardImageSelected(img: {
   isSelected?: boolean
   _serverRow?: { isSelected?: number | null }
@@ -18,7 +20,7 @@ export function resolveStoryboardPanelCoverImage(panel: {
   if (fromImages?.url || fromImages?.thumbnail) return fromImages
   const url = (panel?.finalImageUrl ?? '').trim()
   if (!url) return null
-  return { url, thumbnail: url, title: '分镜图' }
+  return { url, thumbnail: url, title: translateGlobal('components.supporting.utils.storyboard.image.cover.69249bbd') }
 }
 
 export function sortStoryboardImagesForParent(images: any[]): any[] {

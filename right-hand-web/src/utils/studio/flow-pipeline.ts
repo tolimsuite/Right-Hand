@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export type StudioFlowPipelineStageId =
   | 'p0-create'
   | 'p1-config'
@@ -23,14 +25,46 @@ export const STUDIO_FLOW_PIPELINE_STAGES: Array<{
   title: string
   summary: string
 }> = [
-  { id: 'p0-create', title: '创建项目', summary: '确认作品类型与名称' },
-  { id: 'p1-config', title: '项目配置', summary: '确认风格、模型与比例' },
-  { id: 'p2-script', title: '剧本', summary: '生成或确认剧本正文' },
-  { id: 'p3-rps', title: '形态', summary: '提取角色/场景/道具形态' },
-  { id: 'p4-rps-image', title: '形态图', summary: '批量生成形态参考图' },
-  { id: 'p5-storyboard', title: '分镜脚本', summary: '自动生成分镜脚本' },
-  { id: 'p6-video', title: '分镜视频', summary: '批量生成分镜视频' },
-  { id: 'p7-delivery', title: '交付', summary: '预览、导出与发布' }
+  {
+    id: 'p0-create',
+    get title() { return translateGlobal('components.utils.studio.flow.pipeline.51238f93') },
+    get summary() { return translateGlobal('components.utils.studio.flow.pipeline.fd87cdc5') }
+  },
+  {
+    id: 'p1-config',
+    get title() { return translateGlobal('components.utils.studio.flow.pipeline.2a17fedd') },
+    get summary() { return translateGlobal('components.utils.studio.flow.pipeline.b712bbec') }
+  },
+  {
+    id: 'p2-script',
+    get title() { return translateGlobal('components.utils.studio.flow.pipeline.39fb1497') },
+    get summary() { return translateGlobal('components.utils.studio.flow.pipeline.b799a4fd') }
+  },
+  {
+    id: 'p3-rps',
+    get title() { return translateGlobal('components.utils.studio.flow.pipeline.7b514666') },
+    get summary() { return translateGlobal('components.utils.studio.flow.pipeline.09b3cb0d') }
+  },
+  {
+    id: 'p4-rps-image',
+    get title() { return translateGlobal('components.utils.studio.flow.pipeline.47e90a46') },
+    get summary() { return translateGlobal('components.utils.studio.flow.pipeline.13d8ea92') }
+  },
+  {
+    id: 'p5-storyboard',
+    get title() { return translateGlobal('components.utils.studio.flow.pipeline.e84170b9') },
+    get summary() { return translateGlobal('components.utils.studio.flow.pipeline.915c71a9') }
+  },
+  {
+    id: 'p6-video',
+    get title() { return translateGlobal('components.utils.studio.flow.pipeline.201273e6') },
+    get summary() { return translateGlobal('components.utils.studio.flow.pipeline.dd84ad78') }
+  },
+  {
+    id: 'p7-delivery',
+    get title() { return translateGlobal('components.utils.studio.flow.pipeline.25af97b6') },
+    get summary() { return translateGlobal('components.utils.studio.flow.pipeline.041c03ad') }
+  }
 ]
 
 export function studioFlowPipelineStorageKey(projectId: number, episodeId: number): string {

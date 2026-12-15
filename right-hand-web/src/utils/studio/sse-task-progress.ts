@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { Task } from '@/types'
 import {
   withTaskSseDisplayTiming,
@@ -10,7 +11,7 @@ export interface SseTaskProgressInput extends TaskSseProgressInput {
 }
 
 function stripTrailingProgressPercent(text: string): string {
-  return text.replace(/(?:[·，,]\s*|\s+)\d{1,3}%\s*$/u, '').trim()
+  return text.replace(/(?:[·\uFF0C,]\s*|\s+)\d{1,3}%\s*$/u, '').trim()
 }
 
 function resolveDisplayProgress(input: SseTaskProgressInput): number | undefined {
@@ -32,7 +33,7 @@ export function sseTaskProgressPatch(
   const display = withTaskSseDisplayTiming(input)
   const stage =
     stripTrailingProgressPercent(String(display.message || display.stepTitle || '').trim()) ||
-    '任务执行中'
+    translateGlobal('components.utils.studio.sse.task.progress.18ccce72')
   const progress = resolveDisplayProgress({ ...input, eta: display.eta ?? input.eta })
   if (progress == null) return { stage }
   return { stage, progress }

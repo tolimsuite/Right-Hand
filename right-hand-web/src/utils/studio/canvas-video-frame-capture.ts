@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { resolveVideoFilmstripSource } from '@/utils/media-fetch'
 import { clampVideoFrameTime } from '@/utils/video-frame-capture'
 import { diagnosticFetch } from '@/utils/error-diagnostics'
@@ -8,11 +9,11 @@ export type FrameCapturePhase = 'reading' | 'seeking' | 'encoding'
 export async function captureCanvasVideoFrame(sourceUrl: string, targetSeconds: number, fileName: string,
   onPhase?: (phase: FrameCapturePhase, progress?: number) => void): Promise<File> {
   const source = resolveVideoFilmstripSource(sourceUrl)
-  if (!source.src) throw new Error('视频地址无效')
+  if (!source.src) throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.6610390c'))
   const deadline = Date.now() + 180_000
   const prepared = await prepareFrameSource(source.src, source.crossOrigin, targetSeconds <= 0, deadline - Date.now(), onPhase)
   try {
-    if (Date.now() >= deadline) throw new Error('截帧超时，请检查视频是否可以读取后重试')
+    if (Date.now() >= deadline) throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.edadfabd'))
     return await captureDecodedFrame(prepared.url, prepared.crossOrigin,
       targetSeconds, fileName, deadline - Date.now(), onPhase)
   } finally {
@@ -25,12 +26,12 @@ async function prepareFrameSource(url: string, crossOrigin: 'anonymous' | undefi
   if (url.startsWith('blob:') || url.startsWith('data:')) return { url, crossOrigin }
   const controller = new AbortController()
   const abort = (detail: string) => controller.abort(new Error(detail))
-  const timer = setTimeout(() => abort('截帧超时，请检查视频是否可以读取后重试'), Math.max(1, timeoutMs))
+  const timer = setTimeout(() => abort(translateGlobal('components.utils.studio.canvas.video.frame.capture.edadfabd')), Math.max(1, timeoutMs))
   let idleTimer: ReturnType<typeof setTimeout> | undefined
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   const keepAlive = () => {
     clearTimeout(idleTimer)
-    idleTimer = setTimeout(() => abort('视频读取长时间没有进展，请重试'), 30_000)
+    idleTimer = setTimeout(() => abort(translateGlobal('components.utils.studio.canvas.video.frame.capture.e2e843a3')), 30_000)
   }
   try {
     keepAlive()
@@ -38,13 +39,13 @@ async function prepareFrameSource(url: string, crossOrigin: 'anonymous' | undefi
     const response = await diagnosticFetch(url, { headers: { Range: 'bytes=0-65535' }, signal: controller.signal,
       credentials: crossOrigin ? 'omit' : 'same-origin' })
     keepAlive()
-    if (!response.ok) throw new Error('视频读取失败，请检查源视频后重试')
+    if (!response.ok) throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.803ee57e'))
     if (response.status === 206) {
       await response.body?.cancel()
       return { url, crossOrigin }
     }
     if (isRejectedMediaContentType(response.headers.get('content-type')) || !response.body) {
-      throw new Error('视频服务未返回可读取的视频')
+      throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.e19da3ae'))
     }
     reader = response.body.getReader()
     const chunks: BlobPart[] = []
@@ -76,7 +77,7 @@ async function prepareFrameSource(url: string, crossOrigin: 'anonymous' | undefi
       }
     }
     const blob = new Blob(chunks, { type: response.headers.get('content-type') || 'video/mp4' })
-    if (!(await isUsableMediaBlob(blob))) throw new Error('视频内容无效，请检查源文件')
+    if (!(await isUsableMediaBlob(blob))) throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.04f89cab'))
     controller.signal.throwIfAborted()
     const localUrl = URL.createObjectURL(blob)
     return { url: localUrl, release: () => URL.revokeObjectURL(localUrl) }
@@ -115,11 +116,11 @@ function captureDecodedFrame(url: string, crossOrigin: 'anonymous' | undefined,
     if (crossOrigin) video.crossOrigin = crossOrigin
     let settled = false
     let positioned = false
-    const timer = setTimeout(() => finish(new Error('截帧超时，请检查视频是否可以读取后重试')), Math.max(1, timeoutMs))
+    const timer = setTimeout(() => finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.edadfabd'))), Math.max(1, timeoutMs))
     let idleTimer: ReturnType<typeof setTimeout> | undefined
     const keepAlive = () => {
       clearTimeout(idleTimer)
-      idleTimer = setTimeout(() => finish(new Error('视频读取长时间没有进展，请重试')), 30_000)
+      idleTimer = setTimeout(() => finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.e2e843a3'))), 30_000)
     }
     const finish = (error?: Error, file?: File) => {
       if (settled) return
@@ -136,30 +137,30 @@ function captureDecodedFrame(url: string, crossOrigin: 'anonymous' | undefined,
       video.load()
       if (error) reject(error)
       else if (file) resolve(file)
-      else reject(new Error('截帧没有返回图像'))
+      else reject(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.30845a99')))
     }
     const capture = () => {
       if (settled || !positioned || video.readyState < 2) return
-      if (!video.videoWidth || !video.videoHeight) { finish(new Error('视频画面尺寸无效')); return }
+      if (!video.videoWidth || !video.videoHeight) { finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.aff36265'))); return }
       const canvas = document.createElement('canvas')
       canvas.width = video.videoWidth
       canvas.height = video.videoHeight
       try {
         const context = canvas.getContext('2d')
-        if (!context) throw new Error('当前浏览器无法读取视频画面')
+        if (!context) throw new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.1e6e8502'))
         context.drawImage(video, 0, 0)
         positioned = false
         onPhase?.('encoding')
         canvas.toBlob(blob => {
           if (settled) return
-          if (!blob) { finish(new Error('视频画面编码失败')); return }
+          if (!blob) { finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.9dbf2854'))); return }
           const name = /\.png$/i.test(fileName) ? fileName : `${fileName}.png`
           finish(undefined, new File([blob], name, { type: 'image/png' }))
         }, 'image/png')
-      } catch (error) { finish(error instanceof Error ? error : new Error('视频跨域读取失败')) }
+      } catch (error) { finish(error instanceof Error ? error : new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.75a5f659'))) }
     }
     video.onloadedmetadata = () => {
-      if (!Number.isFinite(video.duration) || video.duration <= 0) { finish(new Error('视频时长无效')); return }
+      if (!Number.isFinite(video.duration) || video.duration <= 0) { finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.8393a8f5'))); return }
       const target = clampVideoFrameTime(targetSeconds, video.duration)
       keepAlive()
       onPhase?.('seeking')
@@ -168,7 +169,7 @@ function captureDecodedFrame(url: string, crossOrigin: 'anonymous' | undefined,
     }
     video.onseeked = () => { positioned = true; capture() }
     video.onloadeddata = capture
-    video.onerror = () => finish(new Error('视频解码失败，请检查源视频'))
+    video.onerror = () => finish(new Error(translateGlobal('components.utils.studio.canvas.video.frame.capture.150f1926')))
     video.onprogress = keepAlive
     keepAlive()
     onPhase?.('reading')

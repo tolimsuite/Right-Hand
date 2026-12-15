@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 fetchUserTaskDetailOnce,
 normalizeTaskStatus,
@@ -56,14 +57,14 @@ export async function runStoryboardMultiViewGridImageTask(payload: {
   const { storyboardId, imageUrl, angles, modelCode, aspectRatio, onProgress, onSubmitted } = payload
   const trimmedAngles = angles.map((a) => String(a || '').trim()).filter(Boolean)
   if (trimmedAngles.length !== 1 && trimmedAngles.length !== 9) {
-    return { ok: false, errorMessage: '机位必须1或9个' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.9bab7720') }
   }
   if (trimmedAngles.length !== angles.length) {
-    return { ok: false, errorMessage: '机位不能空' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.f7d8ac40') }
   }
 
   const isNineGrid = trimmedAngles.length === 9
-  const taskLabel = isNineGrid ? '九宫格' : '多机位'
+  const taskLabel = isNineGrid ? translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.033303a1') : translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.681dbb1a')
   const timeoutMs = TASK_SSE_TIMEOUT_MS
 
   let taskId: number
@@ -78,12 +79,12 @@ export async function runStoryboardMultiViewGridImageTask(payload: {
     const submitted = await userStoryboardGenerateMultiViewGridImage(reqBody)
     taskId = Number(submitted.taskId)
     if (!Number.isFinite(taskId) || taskId <= 0) {
-      return { ok: false, errorMessage: '未返回有效任务ID' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.74aebc4d') }
     }
     onSubmitted?.({ taskId })
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    const msg = String(err?.msg || err?.message || `${taskLabel}生图提交失败`)
+    const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.4815509a', { p0: (taskLabel) ?? '' }))
     openRechargeModalFromInsufficientBalance(msg)
     return { ok: false, errorMessage: msg }
   }
@@ -117,13 +118,13 @@ function resultFromTaskDetail(
   if (st === 'SUCCEEDED') {
     const hit = buildGridSuccess(parseResultData(d.resultData))
     if (hit) return hit
-    return { ok: false, errorMessage: '任务成功但未解析到图片地址' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.2725359e') }
   }
   if (st === 'CANCELLED') {
-    return { ok: false, errorMessage: '任务已取消' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.44e60ec3') }
   }
   if (st === 'FAILED') {
-    return { ok: false, errorMessage: String(d.errorMessage || `${taskLabel}生图失败`) }
+    return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.05bb8501', { p0: (taskLabel) ?? '' })) }
   }
   return null
 }
@@ -146,7 +147,7 @@ export async function followStoryboardMultiViewGridImageTask(payload: {
     if (terminal.kind === 'timeout') {
       const recovered = resultFromTaskDetail(await fetchUserTaskDetailOnce(taskId), taskLabel)
       if (recovered) return recovered
-      return { ok: false, errorMessage: `${taskLabel}生图任务超时，请在任务中心查看进度` }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.5dac0ef6', { p0: (taskLabel) ?? '' }) }
     }
 
     const r = terminal.event
@@ -163,7 +164,7 @@ export async function followStoryboardMultiViewGridImageTask(payload: {
     if (recovered) return recovered
 
     if (r.type === 'error') {
-      const msg = r.errorMessage || `${taskLabel}生图失败`
+      const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.05bb8501', { p0: (taskLabel) ?? '' })
       if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
         return { ok: false, errorMessage: msg, deferred: true }
       }
@@ -172,12 +173,12 @@ export async function followStoryboardMultiViewGridImageTask(payload: {
     }
 
     if (r.type === 'cancelled') {
-      return { ok: false, errorMessage: r.message || '任务已取消' }
+      return { ok: false, errorMessage: r.message || translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.44e60ec3') }
     }
 
-    return { ok: false, errorMessage: `${taskLabel}任务未完成` }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.9ac85893', { p0: (taskLabel) ?? '' }) }
   } catch (e: unknown) {
-    const msg = String((e as Error)?.message || `${taskLabel}任务异常`)
+    const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.multi.view.grid.image.task.2687bdd8', { p0: (taskLabel) ?? '' }))
     if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
       return { ok: false, errorMessage: msg, deferred: true }
     }

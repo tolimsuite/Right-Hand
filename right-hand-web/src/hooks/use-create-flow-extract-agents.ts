@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { message } from 'antd'
 import type { ExtractAgents, ExtractModalScope } from '@/components/steps/extract-agent-modal'
@@ -36,6 +37,7 @@ function store() {
 }
 
 export function useCreateFlowExtractAgents() {
+  const translate = useTranslation()
   const route = useRouteLike()
   const routeRef = useRef<RouteLikeLocation>(route)
   routeRef.current = route
@@ -258,14 +260,14 @@ export function useCreateFlowExtractAgents() {
   const handleOpenExtractModalFromScp = useCallback(
     (scope: Exclude<ExtractModalScope, 'all'>) => {
       if (!hasStoryScript()) {
-        message.warning('请先添加剧本故事')
+        message.warning(translate('components.supporting.hooks.use.create.flow.extract.agents.adb45e5f'))
         return
       }
       setExtractModalScope(scope)
       store().setExtractModalActionMode('start')
       useCreationStore.setState({ showExtractAgentModal: true })
     },
-    [hasStoryScript, setExtractModalScope]
+    [hasStoryScript, setExtractModalScope, translate]
   )
 
   const updateExtractAgents = useCallback((v: ExtractAgents) => {

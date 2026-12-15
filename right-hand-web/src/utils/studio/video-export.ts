@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { InputAudioTrack, InputVideoTrack } from 'mediabunny'
 import type { LayerSplitRect, VideoClipRange } from '@/types'
 import { fetchMediaBlob } from '@/utils/media-fetch'
@@ -12,7 +13,7 @@ async function extractWavAudio(track: InputAudioTrack, name: string, range: Rang
   const { AudioSampleSink } = await import('mediabunny')
   const [sampleRate, channels] = await Promise.all([track.getSampleRate(), track.getNumberOfChannels()])
   if (channels < 1 || channels > 2 || sampleRate <= 0 || range.duration > 300) {
-    throw new VideoExportCompatibilityError('音轨超出浏览器支持的声道数或五分钟处理上限')
+    throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.e960260a'))
   }
 
   const frames = Math.round(range.duration * sampleRate)
@@ -55,8 +56,8 @@ async function extractWavAudio(track: InputAudioTrack, name: string, range: Rang
       sample.close()
     }
   }
-  if (!copied) throw new VideoExportCompatibilityError('选定区间没有可提取的音频样本')
-  return new File([buffer], name + '-音轨.wav', { type: 'audio/wav' })
+  if (!copied) throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.412f2482'))
+  return new File([buffer], name + translateGlobal('components.utils.studio.video.export.4b7d0868'), { type: 'audio/wav' })
 }
 
 async function finishMp4(buffer: ArrayBuffer, duration: number, signal: AbortSignal) {
@@ -65,7 +66,7 @@ async function finishMp4(buffer: ArrayBuffer, duration: number, signal: AbortSig
   try {
     const video = await input.getPrimaryVideoTrack()
     const audio = await input.getPrimaryAudioTrack()
-    if (!video) throw new Error('导出文件没有视频轨道')
+    if (!video) throw new Error(translateGlobal('components.utils.studio.video.export.a83e530a'))
     const videoEnd = await video.computeDuration()
     const audioEnd = audio ? await audio.computeDuration() : 0
     if (atMicrosecond(Math.max(videoEnd, audioEnd)) === duration && atMicrosecond(videoEnd) === duration) return buffer
@@ -82,7 +83,7 @@ async function finishMp4(buffer: ArrayBuffer, duration: number, signal: AbortSig
     async function copyTrack(track: InputVideoTrack | InputAudioTrack, limit: number) {
       const sink = new EncodedPacketSink(track)
       const decoderConfig = await track.getDecoderConfig()
-      if (!decoderConfig) throw new Error('导出轨道缺少解码参数')
+      if (!decoderConfig) throw new Error(translateGlobal('components.utils.studio.video.export.4ef944fd'))
       const isVideo = track.isVideoTrack()
       const lastFrame = isVideo && videoEnd < limit ? await sink.getPacket(videoEnd - 0.000001) : null
       for await (const packet of sink.packets()) {
@@ -106,10 +107,10 @@ async function finishMp4(buffer: ArrayBuffer, duration: number, signal: AbortSig
       ])
       await output.finalize()
       signal.throwIfAborted()
-      if (!target.buffer?.byteLength) throw new Error('导出的视频为空')
+      if (!target.buffer?.byteLength) throw new Error(translateGlobal('components.utils.studio.video.export.c7777d1a'))
       const result = new Input({ formats: [MP4], source: new BlobSource(new Blob([target.buffer])) })
       try {
-        if (Math.abs(await result.computeDuration() - duration) > 0.00001) throw new Error('导出文件的实际时长与选区不一致')
+        if (Math.abs(await result.computeDuration() - duration) > 0.00001) throw new Error(translateGlobal('components.utils.studio.video.export.a8a0945a'))
       } finally {
         result.dispose()
       }
@@ -137,7 +138,7 @@ export async function exportVideo(input: {
   const { signal, onProgress } = input
   signal.throwIfAborted()
   if (!globalThis.VideoEncoder || !globalThis.VideoDecoder || !globalThis.OffscreenCanvas) {
-    throw new VideoExportCompatibilityError('当前浏览器需要云端视频处理支持')
+    throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.f903f55e'))
   }
   const { BlobSource, BufferTarget, Conversion, Input, MP4, QTFF, WEBM, Mp4OutputFormat, Output } = await import('mediabunny')
   try {
@@ -145,12 +146,12 @@ export async function exportVideo(input: {
     const blob = await fetchMediaBlob(input.url, signal)
     signal.throwIfAborted()
     if (!blob || blob.size > 256 * 1024 * 1024) {
-      throw new VideoExportCompatibilityError('视频无法读取或超过浏览器 256 MB 处理上限')
+      throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.b2cad782'))
     }
     const source = new Input({ formats: [MP4, QTFF, WEBM], source: new BlobSource(blob) })
     try {
       const video = await source.getPrimaryVideoTrack()
-      if (!video) throw new Error('无有效视频轨道')
+      if (!video) throw new Error(translateGlobal('components.utils.studio.video.export.acfeb063'))
       const audio = await source.getPrimaryAudioTrack()
       const [width, height, sourceEnd] = await Promise.all([
         video.getDisplayWidth(), video.getDisplayHeight(), source.computeDuration(audio ? [video, audio] : [video])
@@ -159,9 +160,9 @@ export async function exportVideo(input: {
       const end = Math.min(atMicrosecond(sourceEnd), atMicrosecond(input.range?.endSeconds ?? sourceEnd))
       const duration = atMicrosecond(end - start)
       if (!Number.isFinite(duration) || start < 0 || !Number.isFinite(start) || duration <= 0 || width < 2 || height < 2) {
-        throw new Error('截取区间无效')
+        throw new Error(translateGlobal('components.utils.studio.video.export.54dee370'))
       }
-      if (input.splitAudio && !audio) throw new VideoExportCompatibilityError('源视频没有可提取的音轨')
+      if (input.splitAudio && !audio) throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.bb70506e'))
       const audioFile = input.splitAudio && audio
         ? await extractWavAudio(audio, input.name, { start, end, duration }, signal, onProgress)
         : undefined
@@ -184,7 +185,7 @@ export async function exportVideo(input: {
       })
       if (!conversion.isValid || !conversion.utilizedTracks.some(track => track.id === video.id)
         || (audio && !input.splitAudio && !conversion.utilizedTracks.some(track => track.id === audio.id))) {
-        throw new Error('当前环境无法完整处理选定的音视频轨道')
+        throw new Error(translateGlobal('components.utils.studio.video.export.ef3b10f0'))
       }
       const cancel = () => { void conversion.cancel().catch(() => undefined) }
       const minimum = audioFile ? 25 : 5
@@ -194,7 +195,7 @@ export async function exportVideo(input: {
         signal.throwIfAborted()
         await conversion.execute()
         signal.throwIfAborted()
-        if (!target.buffer?.byteLength) throw new Error('导出的视频为空')
+        if (!target.buffer?.byteLength) throw new Error(translateGlobal('components.utils.studio.video.export.c7777d1a'))
         const buffer = await finishMp4(target.buffer, duration, signal)
         onProgress(100)
         return { file: new File([buffer], input.name + '.mp4', { type: 'video/mp4' }), audioFile, width: crop.width, height: crop.height }
@@ -207,6 +208,6 @@ export async function exportVideo(input: {
   } catch (error) {
     signal.throwIfAborted()
     if (error instanceof VideoExportCompatibilityError) throw error
-    throw new VideoExportCompatibilityError('此视频无法在当前设备导出，需要云端处理支持', { cause: error })
+    throw new VideoExportCompatibilityError(translateGlobal('components.utils.studio.video.export.978800a1'), { cause: error })
   }
 }

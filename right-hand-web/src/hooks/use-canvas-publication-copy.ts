@@ -1,4 +1,5 @@
 'use client'
+import { useTranslation } from '@/locales'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CanvasCopyJob } from '@/types/canvas-api'
 import {
@@ -12,6 +13,7 @@ import { useUserStore } from '@/stores/canvas/user'
 
 const terminal = new Set(['SUCCEEDED', 'FAILED', 'CANCELLED'])
 export function useCanvasPublicationCopy(publicationId: string) {
+  const translate = useTranslation()
   const userId = useUserStore((s) => s.user?.id || ''),
     token = useUserStore((s) => s.token)
   const [job, setJob] = useState<CanvasCopyJob | null>(null),
@@ -54,7 +56,7 @@ export function useCanvasPublicationCopy(publicationId: string) {
         }
       } catch (e) {
         if (!cancelled && version === actionVersion.current)
-          setError(apiErrorMessage(e, '复制状态暂时不可用，正在核实原请求'))
+          setError(apiErrorMessage(e, translate('components.supporting.hooks.use.canvas.publication.copy.0524d42e')))
       }
       if (!cancelled)
         timer = setTimeout(() => void poll(), document.hidden ? 5000 : 1500)
@@ -88,7 +90,7 @@ export function useCanvasPublicationCopy(publicationId: string) {
       setJob(next)
     } catch (e) {
       if (active.current && expectedIdentity === identity.current)
-        setError(apiErrorMessage(e, '复制结果暂未确认，正在核实原请求'))
+        setError(apiErrorMessage(e, translate('components.supporting.hooks.use.canvas.publication.copy.26d0bc87')))
     } finally {
       request.current = false
       if (active.current && expectedIdentity === identity.current) {

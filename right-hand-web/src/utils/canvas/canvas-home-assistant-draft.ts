@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantMode, AssistantModelSelection } from '@/types/assistant-api'
 import type { CanvasAssistantAttachment } from './canvas-assistant-attachment'
 import { assistantCommandId } from '@/utils/assistant/assistant-request-coordinator'
@@ -53,7 +54,7 @@ function accountId() {
 
 export function writeCanvasHomeAssistantDraft(storage: Storage, projectId: string, prompt: string) {
   const identity = accountId()
-  if (!identity) throw new Error('登录状态已失效，草稿仍保留在首页')
+  if (!identity) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.de91eefb'))
   storage.setItem(KEY, JSON.stringify({ projectId, prompt, accountId: identity, createdAt: Date.now() }))
 }
 
@@ -91,14 +92,14 @@ async function withLaunchFiles<T>(mode: IDBTransactionMode, operation: (store: I
       const tx = db.transaction('attachments', mode)
       const request = operation(tx.objectStore('attachments'))
       tx.oncomplete = () => resolve(request.result)
-      tx.onabort = () => reject(tx.error || request.error || new Error('浏览器未能暂存画布素材'))
+      tx.onabort = () => reject(tx.error || request.error || new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.1539760e')))
     })
   } finally { db.close() }
 }
 
 export async function prepareCanvasHomeAssistantLaunch(projectId: string, input: CanvasHomeAssistantInput): Promise<CanvasHomeAssistantLaunch> {
   const identity = accountId()
-  if (!identity) throw new Error('登录状态已失效，内容仍保留在首页')
+  if (!identity) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.dd95dfca'))
   const { attachments, ...choices } = input
   const launch: CanvasHomeAssistantLaunch = { ...choices, id: assistantCommandId(), projectId, accountId: identity,
     createdAt: Date.now(), attachmentCount: attachments.length, phase: 'pending' }
@@ -116,7 +117,7 @@ export async function prepareCanvasHomeAssistantLaunch(projectId: string, input:
 }
 
 export function writeCanvasHomeAssistantLaunch(storage: Storage, launch: CanvasHomeAssistantLaunch) {
-  if (launch.accountId !== accountId()) throw new Error('登录状态已变化，内容仍保留在首页')
+  if (launch.accountId !== accountId()) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.e473418b'))
   storage.setItem(LAUNCH_KEY, JSON.stringify(launch))
 }
 
@@ -158,7 +159,7 @@ export async function readCanvasHomeAssistantFiles(launch: CanvasHomeAssistantLa
   })
   if (!record || record.accountId !== accountId() || record.projectId !== launch.projectId
     || record.createdAt !== launch.createdAt || record.attachments.length !== launch.attachmentCount) {
-    throw new Error('首页素材已过期，请在画布中重新选择')
+    throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.home.assistant.draft.e001184b'))
   }
   return record.attachments
 }

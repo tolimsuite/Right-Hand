@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   UserDiscoveryResubmitRequest,
   UserDiscoverySubmitRequest
@@ -26,8 +27,6 @@ export interface DiscoverySubmissionMediaValidation {
   focus: 'cover' | 'video' | null
 }
 
-const MEDIA_REQUIRED_ERROR = '请至少上传封面或视频'
-
 function hasText(value: string | null | undefined): boolean {
   return Boolean(String(value || '').trim())
 }
@@ -41,10 +40,13 @@ export function validateDiscoverySubmissionMedia(
   const hasCover = hasText(fields.coverUrl)
   const hasVideo = hasText(fields.mediaUrl)
   if (!hasCover && !hasVideo) {
+    const mediaRequiredError = translateGlobal(
+      'components.supporting.utils.discovery.submission.payload.36e5cc7f'
+    )
     return {
       valid: false,
-      coverError: MEDIA_REQUIRED_ERROR,
-      videoError: MEDIA_REQUIRED_ERROR,
+      coverError: mediaRequiredError,
+      videoError: mediaRequiredError,
       focus: 'cover'
     }
   }
@@ -52,14 +54,14 @@ export function validateDiscoverySubmissionMedia(
     return {
       valid: false,
       coverError: '',
-      videoError: '请重新上传可读取尺寸的视频',
+      videoError: translateGlobal('components.supporting.utils.discovery.submission.payload.fe195985'),
       focus: 'video'
     }
   }
   if (hasCover && (fields.mediaWidth <= 0 || fields.mediaHeight <= 0)) {
     return {
       valid: false,
-      coverError: '请重新上传可读取尺寸的封面',
+      coverError: translateGlobal('components.supporting.utils.discovery.submission.payload.825c89cd'),
       videoError: '',
       focus: 'cover'
     }
@@ -90,7 +92,7 @@ export function resolveDiscoverySubmissionAspectRatio(
   const width = Math.round(Number(fields.mediaWidth))
   const height = Math.round(Number(fields.mediaHeight))
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    throw new RangeError('媒体宽高必须为正数')
+    throw new RangeError(translateGlobal('components.supporting.utils.discovery.submission.payload.3b360cbe'))
   }
 
   const actual = width / height

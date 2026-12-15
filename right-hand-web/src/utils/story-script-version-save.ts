@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { Modal } from 'antd'
 import type { ScriptDetailByProjectRequest, ScriptDetailRow } from '@/types/business-api'
 import { userScriptDetailByProject, userScriptSave } from '@/utils/business-api'
@@ -14,10 +15,10 @@ import {
 function chooseConflictResolution(): Promise<'keep-local' | 'use-server'> {
   return new Promise((resolve) => {
     Modal.confirm({
-      title: '剧本内容冲突',
-      content: '服务器上的剧本已在其他页面更新，请选择保留当前内容重新保存，或加载服务器内容。',
-      okText: '保留本地并重试',
-      cancelText: '加载服务器内容',
+      title: translateGlobal('components.supporting.utils.story.script.version.save.978ffac3'),
+      content: translateGlobal('components.supporting.utils.story.script.version.save.0e818d64'),
+      okText: translateGlobal('components.supporting.utils.story.script.version.save.3b614400'),
+      cancelText: translateGlobal('components.supporting.utils.story.script.version.save.81e1f99b'),
       closable: false,
       maskClosable: false,
       onOk: () => resolve('keep-local'),
@@ -33,7 +34,7 @@ export async function saveStoryScriptAsNewVersion(
 ): Promise<ScriptDetailRow | null> {
   const flushResult = await flushStoryScriptAutoSave(ctx)
   if (flushResult === 'conflict') return null
-  if (flushResult === 'error') throw new Error('当前修改尚未同步')
+  if (flushResult === 'error') throw new Error(translateGlobal('components.supporting.utils.story.script.version.save.87beb31f'))
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
@@ -63,5 +64,5 @@ export async function saveStoryScriptAsNewVersion(
       }
     }
   }
-  throw new Error('剧本内容持续冲突')
+  throw new Error(translateGlobal('components.supporting.utils.story.script.version.save.8f931b19'))
 }

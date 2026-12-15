@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 buildStyleLibraryCardId,
 type StyleLibraryCard
@@ -30,7 +31,7 @@ export function mapMergedAssetsToStyleCards(
     const imageUrl = String(row.imageUrl || '').trim()
     const card: StyleLibraryCard = {
       id,
-      name: row.assetName || `风格${index + 1}`,
+      name: row.assetName || translateGlobal('components.supporting.utils.map.merged.style.assets.a693ec95', { p0: index + 1 }),
       assetId: row.id,
       sourceFlag,
       assetName: row.assetName || '',

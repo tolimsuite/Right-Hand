@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { canvasResourceDisplayUrl } from './canvas-publication-files'
 import type {
   CanvasCurrentResult,
@@ -200,7 +201,7 @@ function resourceIdsFromNode(data: NodeData): string[] {
     ...(data.layerSeparation?.layers || []).map((layer) => layer.resourceId).filter((id): id is string => Boolean(id))
   ]
   const unique = [...new Set(ids.map(String).filter((id) => /^\d+$/.test(id) && id !== '0'))]
-  if (data.kind === 'smart_edit' && unique.length > 25) throw new Error('剪辑成片最多引用 24 个素材，请移除多余素材后重试')
+  if (data.kind === 'smart_edit' && unique.length > 25) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.55f80a56'))
   return unique.slice(0, 25)
 }
 
@@ -249,7 +250,7 @@ export function serializeCanvasWorkspace(workspace: WorkspaceData): CanvasSerial
     objectType: 'NODE',
     payload: {
       nodeType: String(node.data.kind || 'note').toUpperCase(),
-      title: node.data.title || '未命名节点',
+      title: node.data.title || translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.be96c6a3'),
       position: { x: finite(node.position.x, 0), y: finite(node.position.y, 0) },
       size: nodeSize(node),
       prompt: node.data.prompt || '',
@@ -326,8 +327,8 @@ function hydrateTasks(tasks: CanvasTaskProjection[], nodes: CanvasNode[]): Task[
     id: task.taskId != null ? String(task.taskId) : `canvas-pending:${String(task.operationId)}`,
     nodeId: String(task.objectId),
     targetNodeIds: [String(task.objectId)],
-    title: nodeKinds.get(String(task.objectId)) === 'voice' ? '音频生成'
-      : task.mediaType === 'TEXT' ? '文本生成' : task.mediaType === 'VIDEO' ? '视频生成' : '图片生成',
+    title: nodeKinds.get(String(task.objectId)) === 'voice' ? translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.dc5a75bc')
+      : task.mediaType === 'TEXT' ? translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.988a3632') : task.mediaType === 'VIDEO' ? translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.e8651a35') : translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.6e18e986'),
     stage: canvasTaskState(task).stage,
     progress: canvasTaskProgress(task) ?? 0,
     canvasProgress: canvasTaskProgress(task),
@@ -478,7 +479,7 @@ export function hydrateCanvasWorkspace(input: {
           ? { composerHidden: true } : {}),
         ...(kind === 'voice' ? { mediaKind: 'audio' as const,
           canvasAudioSelectionVersion: Number(current?.selectionVersion ?? 0) } : {}),
-        title: String(content.title || stored.title || '未命名节点'),
+        title: String(content.title || stored.title || translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.be96c6a3')),
         prompt: String(content.prompt ?? stored.prompt ?? ''),
         ...(kind === 'text' ? { documentContent: String(content.textContent ?? stored.documentContent ?? '') } : kind === 'voice' ? { documentContent: audioTextCurrent ? String(content.textContent ?? '') : undefined } : {}),
         negativePrompt: content.negativePrompt == null ? undefined : String(content.negativePrompt),
@@ -491,7 +492,7 @@ export function hydrateCanvasWorkspace(input: {
             ? 'failed'
             : kind === 'smart_edit' && stored.status === 'failed' ? 'failed' : (mediaUrl || smartEdit?.timeline.videoClips.length || smartEdit?.timeline.texts.length || gridStoryboard?.cells.some((cell) => Boolean(record(cell).mediaUrl)) || content.textContent || stored.documentContent) ? 'success' : 'empty',
         ...(awaitingCurrentResult
-          ? { errorMessage: '任务已完成，正在同步画布结果' }
+          ? { errorMessage: translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.a5fbd1af') }
           : !mediaUrl && (latestTask?.errorMessage || latestTask?.userMessage)
             ? { errorMessage: latestTask.userMessage || latestTask.errorMessage || undefined }
             : {}),
@@ -542,7 +543,7 @@ export function hydrateCanvasWorkspace(input: {
       const style = record(content.style)
       groups.push({
         id: String(object.objectId),
-        title: String(content.title || '分组'),
+        title: String(content.title || translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.a0fd9032')),
         position: { x: finite(position.x, 0), y: finite(position.y, 0) },
         width: finite(size.width, 640),
         height: finite(size.height, 420),
@@ -580,7 +581,7 @@ export function hydrateCanvasWorkspace(input: {
   })
   return {
     ...empty,
-    title: input.projectName || '未命名画布',
+    title: input.projectName || translateGlobal('components.supporting.utils.canvas.canvas.workspace.adapter.f54f751b'),
     nodes: seedLegacySmartEditDismissals(invalidateMissingSmartEditSources(hydratedNodes), edges),
     edges,
     groups,

@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export interface DiscoveryVideoDimensions {
   mediaWidth: number
   mediaHeight: number
@@ -9,7 +11,7 @@ export function readDiscoveryVideoDimensions(
 ): Promise<DiscoveryVideoDimensions> {
   return new Promise((resolve, reject) => {
     if (typeof document === 'undefined' || typeof URL === 'undefined') {
-      reject(new Error('当前环境无法读取视频信息'))
+      reject(new Error(translateGlobal('components.supporting.utils.discovery.video.metadata.fc169595')))
       return
     }
 
@@ -29,7 +31,7 @@ export function readDiscoveryVideoDimensions(
       else reject(result.error)
     }
     const timer = window.setTimeout(
-      () => finish({ ok: false, error: new Error('读取视频信息超时，请重新选择') }),
+      () => finish({ ok: false, error: new Error(translateGlobal('components.supporting.utils.discovery.video.metadata.c9194c8c')) }),
       timeoutMs
     )
 
@@ -39,13 +41,13 @@ export function readDiscoveryVideoDimensions(
       const mediaWidth = Math.round(video.videoWidth)
       const mediaHeight = Math.round(video.videoHeight)
       if (mediaWidth <= 0 || mediaHeight <= 0) {
-        finish({ ok: false, error: new Error('无法识别视频尺寸，请更换文件') })
+        finish({ ok: false, error: new Error(translateGlobal('components.supporting.utils.discovery.video.metadata.7d9c682f')) })
         return
       }
       finish({ ok: true, dimensions: { mediaWidth, mediaHeight } })
     }
     video.onerror = () =>
-      finish({ ok: false, error: new Error('视频文件无法读取，请更换文件') })
+      finish({ ok: false, error: new Error(translateGlobal('components.supporting.utils.discovery.video.metadata.62032233')) })
     video.src = objectUrl
   })
 }

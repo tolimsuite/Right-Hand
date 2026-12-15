@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasNode, NodeData } from '@/types'
 
 export const DEPTH_CAPTURE_ENABLED = process.env.NEXT_PUBLIC_STUDIO_DEPTH_CAPTURE_ENABLED === 'true'
@@ -26,8 +27,8 @@ export function acknowledgeDepthIntro(userId: string | number | undefined): void
 export function createDepthNodeData(source: CanvasNode): Partial<NodeData> {
   const recordId = Number(source.data.recordId ?? source.data.genRecordId)
   return {
-    title: `深度动作捕捉-${source.data.title}`,
-    subtitle: `由 ${source.data.title} 发起`,
+    title: translateGlobal('components.utils.studio.video.depth.c3317601', { p0: (source.data.title) ?? '' }),
+    subtitle: translateGlobal('components.utils.studio.video.depth.9ff1ba15', { p0: (source.data.title) ?? '' }),
     zoneId: source.data.zoneId,
     storyboardId: source.data.storyboardId,
     status: 'empty',
@@ -40,7 +41,7 @@ export function createDepthNodeData(source: CanvasNode): Partial<NodeData> {
       ...(Number.isFinite(recordId) && recordId > 0 ? { sourceRecordId: recordId } : {}),
       depthResolution: '480'
     },
-    resultSummary: '选择清晰度后确认提取'
+    resultSummary: translateGlobal('components.utils.studio.video.depth.fde3e48a')
   }
 }
 

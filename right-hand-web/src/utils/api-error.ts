@@ -1,4 +1,14 @@
+import { i18n, translate } from '@/locales'
+
 type ApiErrorRecord = Record<string, unknown>
+const HAN_TEXT = /\p{Script=Han}/u
+
+function knownErrorText(text: string): string {
+  if (text.toLowerCase() === 'timestamp instructions must use integer seconds') {
+    return translate('common.error.timestamp_integer_seconds')
+  }
+  return ''
+}
 
 function asRecord(value: unknown): ApiErrorRecord | null {
   return value !== null && typeof value === 'object' ? value as ApiErrorRecord : null
@@ -10,25 +20,32 @@ function nonEmptyText(value: unknown): string {
 
 export function localizedErrorText(value: unknown): string {
   const text = nonEmptyText(value)
-  if (text.toLowerCase() === 'timestamp instructions must use integer seconds') {
-    return '提示词时间戳须为整数秒'
-  }
-  return /\p{Script=Han}/u.test(text) ? text : ''
+  return knownErrorText(text) || (HAN_TEXT.test(text) ? text : '')
 }
 
-export function apiErrorMessage(error: unknown, fallback = '请求失败'): string {
-  const safeFallback = localizedErrorText(fallback) || '请求失败'
+function payloadMessage(value: unknown): string {
+  const text = nonEmptyText(value)
+  if (!text) return ''
+  const known = knownErrorText(text)
+  if (known) return known
+  const hasHan = HAN_TEXT.test(text)
+  return i18n.locale === 'zh-CN' ? (hasHan ? text : '') : (hasHan ? '' : text)
+}
+
+export function apiErrorMessage(error: unknown, fallback?: string): string {
+  const safeFallback = nonEmptyText(fallback) || translate('common.error.request_failed')
   if (typeof error === 'string') return localizedErrorText(error) || safeFallback
 
   const detail = asRecord(error)
   if (!detail) return safeFallback
 
-  const directMessage = localizedErrorText(detail.msg)
+  const directMessage = payloadMessage(detail.msg)
   if (directMessage) return directMessage
 
   const response = asRecord(detail.response)
   const responseData = asRecord(response?.data)
-  const responseMessage = localizedErrorText(responseData?.msg) || localizedErrorText(responseData?.message)
+  const responseMessage =
+    payloadMessage(responseData?.msg) || payloadMessage(responseData?.message)
   if (responseMessage) return responseMessage
 
   return localizedErrorText(detail.message) || safeFallback

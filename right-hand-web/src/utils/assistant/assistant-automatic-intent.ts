@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantPlanningApproval, AssistantSessionSnapshot } from '@/types/assistant-api'
 import type { AssistantApi } from '@/utils/business/assistant'
 import type { AssistantCommandReceipt, AssistantRecoveryScope } from '@/types/assistant-recovery'
@@ -64,12 +65,12 @@ export class AssistantAutomaticIntent {
   }
   private save(value: Intent | null) {
     try {
-    if (!this.storage) throw new Error('当前页面不能可靠保存执行意图，请明确确认本次操作')
+    if (!this.storage) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.automatic.intent.b830e42d'))
     if (value) {
       const raw = JSON.stringify({ version: 2, value })
-      if (raw.length > 1000000) throw new Error('当前页面的执行恢复记录过大，未发起新的操作')
+      if (raw.length > 1000000) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.automatic.intent.3ecbac25'))
       this.storage.setItem(this.storageKey, raw)
-      if (this.storage.getItem(this.storageKey) !== raw) throw new Error('当前页面的执行意图未可靠保存，未发起新的操作')
+      if (this.storage.getItem(this.storageKey) !== raw) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.automatic.intent.c3947b88'))
     } else this.storage.removeItem(this.storageKey)
     this.value = value; this.blocked = false
     } catch (error) { this.blocked = true; throw error }

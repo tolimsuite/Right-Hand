@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
 ApiEnvelope,
 RoleVoiceBindingVO,
@@ -254,7 +255,7 @@ export async function userAssetRpsDeleteBatchByIds(
       parts.push(await userAssetRpsDelete({ ids: chunk }))
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      const reason = String(err?.msg || err?.message || '删除失败').trim() || '删除失败'
+      const reason = String(err?.msg || err?.message || translateGlobal('components.supporting.utils.business.rps.808279a7')).trim() || translateGlobal('components.supporting.utils.business.rps.808279a7')
       parts.push({
         total: chunk.length,
         successCount: 0,

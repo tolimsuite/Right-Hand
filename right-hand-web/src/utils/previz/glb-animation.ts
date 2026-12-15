@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import * as THREE from "three";
 import type { PrevizNode } from "@/types/previz";
 type State = { mixer: THREE.AnimationMixer; clips: THREE.AnimationClip[]; key?: string; actions: THREE.AnimationAction[] };
@@ -13,7 +14,7 @@ export function validateGlbPlayback(root: THREE.Object3D, playback: PrevizNode["
   if (!playback) return;
   const state = states.get(root), clip = state?.clips[playback.clipIndex];
   if (!clip || playback.clipName !== undefined && playback.clipName !== clip.name)
-    throw new Error("模型动画片段已变化，请重新选择后再采用");
+    throw new Error(translateGlobal('components.supporting.utils.previz.glb.animation.e6582c4f'));
 }
 
 export function evaluateGlbAnimation(root: THREE.Object3D, playback: PrevizNode["assetPlayback"], seconds: number) {

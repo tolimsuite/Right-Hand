@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { User } from '@/types/creation';
 import type { LoginData,UserInfoFromApi } from '@/types/business-api';
 
@@ -7,7 +8,7 @@ export function mapUserInfoFromApiToUser(
 ): User {
   return {
     id: String(u.userId),
-    username: u.userName || u.nickName || '用户',
+    username: u.userName || u.nickName || translateGlobal('components.supporting.utils.user.profile.71e58efe'),
     email: u.email || options?.fallbackEmail || '',
     avatar: u.avatar,
     role: options?.role ?? 'user',

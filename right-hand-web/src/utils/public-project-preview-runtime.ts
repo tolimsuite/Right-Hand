@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   ProjectSnapshotFlowNode,
   ProjectSnapshotPreviewData
@@ -172,7 +173,7 @@ function buildStepState(snapshot: ProjectSnapshotPreviewData) {
 }
 
 function readonlyError(endpoint: string): Error {
-  return Object.assign(new Error('公开工程为只读预览，不能执行编辑或生成操作'), {
+  return Object.assign(new Error(translateGlobal('components.supporting.utils.public.project.preview.runtime.6f9507b0')), {
     code: 'PUBLIC_PROJECT_READONLY',
     endpoint
   })

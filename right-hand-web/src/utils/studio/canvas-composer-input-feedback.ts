@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 interface InputFeedback {
   ruleError?: string | null
   referenceError?: string | null
@@ -9,17 +11,18 @@ interface InputFeedback {
   loading: boolean
 }
 
-const unsupportedInputs: Record<string, string> = {
-  '模型不支持视频': '当前模式下，该模型不支持参考视频。请移除参考视频，或切换到支持视频输入的模型。',
-  '模型不支持图片': '当前模式下，该模型不支持参考图片。请移除参考图片，或切换到支持图片输入的模型。',
-  '模型不支持音频': '当前模式下，该模型不支持参考音频。请移除参考音频，或切换到支持音频输入的模型。'
+const UNSUPPORTED_INPUT_KEYS: Record<string, string> = {
+  '\u6a21\u578b\u4e0d\u652f\u6301\u89c6\u9891': 'components.utils.studio.canvas.composer.input.feedback.d1dd98d8',
+  '\u6a21\u578b\u4e0d\u652f\u6301\u56fe\u7247': 'components.utils.studio.canvas.composer.input.feedback.60bc89ab',
+  '\u6a21\u578b\u4e0d\u652f\u6301\u97f3\u9891': 'components.utils.studio.canvas.composer.input.feedback.d723a8fe'
 }
 
 export function canvasComposerInputFeedback(input: InputFeedback) {
   if (input.ruleError) return input.ruleError
   if (input.loading) return ''
   const reason = input.referenceError || input.quoteError || input.disabledReason
-    || (input.unmatched ? '当前参数没有可用计费规则' : '')
-    || (input.missingPrompt ? '请输入生成内容。' : '') || input.idleReason || ''
-  return unsupportedInputs[reason] ?? reason
+    || (input.unmatched ? translateGlobal('components.utils.studio.canvas.composer.input.feedback.33e56812') : '')
+    || (input.missingPrompt ? translateGlobal('components.utils.studio.canvas.composer.input.feedback.cd63afa6') : '') || input.idleReason || ''
+  const unsupportedKey = UNSUPPORTED_INPUT_KEYS[reason]
+  return unsupportedKey ? translateGlobal(unsupportedKey) : reason
 }

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantAdoptionAdapter, AssistantAdoptionTarget } from '@/types/assistant-artifact'
 import { useCreationStore } from '@/stores/canvas/creation'
 import { mainAssistantTransport } from '@/utils/business/assistant'
@@ -17,40 +18,40 @@ export function createAssistantScriptAdoption(projectId: number, episodeId: numb
   return {
     supports,
     prepare: async (target) => {
-      if (!supports(target) || !sameScope()) throw new Error('采用目标不属于当前打开的剧本')
+      if (!supports(target) || !sameScope()) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.script.adoption.e9b21e6e'))
       const content = useCreationStore.getState().formData.storyScript.content
       const assertUnchanged = () => {
-        if (!sameScope() || useCreationStore.getState().formData.storyScript.content !== content) throw new Error('当前剧本已改变，请重新检查后采用')
+        if (!sameScope() || useCreationStore.getState().formData.storyScript.content !== content) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.script.adoption.464143c7'))
       }
       const result = await flushStoryScriptAutoSave(context)
       assertUnchanged()
-      if (result === 'error' || result === 'conflict') throw new Error('当前剧本尚未保存成功，请先处理编辑器提示')
+      if (result === 'error' || result === 'conflict') throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.script.adoption.23dd0f48'))
       const baseline = getStoryScriptServerBaseline(context)
-      if (storyScriptOriginalTextForApi(content) !== baseline.originalText) throw new Error('当前编辑尚未保存，请稍后重试')
+      if (storyScriptOriginalTextForApi(content) !== baseline.originalText) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.script.adoption.8966fa9f'))
       return { context: {}, targetRevision: 'script:' + baseline.scriptId + ':v' + baseline.comicVersion + ':' + baseline.contentHash, assertUnchanged }
     },
     applied: async (result, command) => {
       if (result.status !== 'SUCCEEDED' || result.targetKind !== 'SCRIPT'
         || result.targetObjectId !== 'project:' + projectId + ':episode:' + episodeId) return
-      if (!sameScope()) return '剧本已在服务端采用；当前页面已切换，请从目标作品查看。'
+      if (!sameScope()) return translateGlobal('components.supporting.utils.assistant.assistant.script.adoption.6ae36e11')
       const content = useCreationStore.getState().formData.storyScript.content
       const baseline = getStoryScriptServerBaseline(context)
       const baselineRevision = 'script:' + baseline.scriptId + ':v' + baseline.comicVersion + ':' + baseline.contentHash
       if (storyScriptOriginalTextForApi(content) !== baseline.originalText
         || (baselineRevision !== command.expectedTargetRevision && baselineRevision !== result.targetRevision)) {
-        return '服务端已采用；当前新修改已保留，请在编辑器核对服务器版本后继续。'
+        return translateGlobal('components.supporting.utils.assistant.assistant.script.adoption.51d1467d')
       }
       const identity = mainAssistantTransport.identityKey()
       const row = await userScriptDetailByProject(context, { force: true })
       if (identity !== mainAssistantTransport.identityKey()) return
-      if (!sameScope() || useCreationStore.getState().formData.storyScript.content !== content) return '服务端已采用；读取期间的新修改已保留。'
+      if (!sameScope() || useCreationStore.getState().formData.storyScript.content !== content) return translateGlobal('components.supporting.utils.assistant.assistant.script.adoption.036963e9')
       const revision = row ? 'script:' + row.id + ':v' + row.comicVersion + ':' + row.contentHash : ''
-      if (!row || revision !== result.targetRevision) return '剧本已采用，目标又有更新；请从编辑器历史版本核对。'
+      if (!row || revision !== result.targetRevision) return translateGlobal('components.supporting.utils.assistant.assistant.script.adoption.af42535e')
       getStoryScriptAutoSaveCoordinator(context).updateContent(String(row.originalText ?? ''), false)
       setStoryScriptServerBaseline(context, row)
       useCreationStore.getState().updateFormData({ storyScript: { content: resolveStoryScriptEditorHtmlAfterApiLoad(String(row.originalText ?? ''), content) } })
       await afterRefresh?.()
-      return '已采用到当前剧本。'
+      return translateGlobal('components.supporting.utils.assistant.assistant.script.adoption.40e7e02c')
     }
   }
 }

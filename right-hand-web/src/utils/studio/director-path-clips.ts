@@ -1,4 +1,5 @@
 import { Euler, Quaternion } from 'three'
+import { translate as translateGlobal } from '@/locales'
 import type {
   DirectorPathClip,
   DirectorPathWaypoint,
@@ -112,7 +113,7 @@ export function createDirectorPath(
     start < 0 ||
     !points.every(validVec) ||
     (typeof cameraHeightOrOptions === 'number' && !Number.isFinite(cameraHeightOrOptions))
-  ) throw new Error('路径坐标或开始时间无效')
+  ) throw new Error(translateGlobal('components.studio.director.director.path.clips.c23b3032'))
   const sampled =
     points.length > 500
       ? Array.from({ length: 500 }, (_, i) => points[Math.round((i * (points.length - 1)) / 499)])
@@ -124,7 +125,9 @@ export function createDirectorPath(
     .filter((p, i, all) => i === 0 || distance(p, all[i - 1]) > 0.000001)
   const lengths = grounded.map((p, i) => (i ? distance(p, grounded[i - 1]) : 0))
   const length = lengths.reduce((a, b) => a + b, 0)
-  if (grounded.length < 2 || length < 0.01) throw new Error('路径过短，请继续绘制')
+  if (grounded.length < 2 || length < 0.01) {
+    throw new Error(translateGlobal('components.studio.director.director.path.clips.6e78ec7b'))
+  }
   const end = start + Math.max(1, length / (targetKind === 'object' ? 1.2 : 2))
   let traveled = 0
   return {

@@ -1,10 +1,11 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AudioClientContract, AudioFileContract, AudioSchema } from '@/types/audio-model'
 import { audioConstraints, audioGet, audioSchema } from '@/utils/audio-model-contract'
 
 export interface StudioAudioUploadTarget { path: string; label: string; rule: AudioFileContract }
-const FILE_LABELS: Record<string, string> = { reference_id: '曲风参考音频', melody_id: '旋律参考', instrumental_id: '伴奏参考',
-  upload_audio_id: '编辑原音频', audio_url: '参考音频', url: '原音频', files: '音频素材', audio: '音频素材',
-  image_url: '参考图片', image: '参考图片', image_id: '配乐图片', video_url: '配乐视频', video: '配乐视频', video_id: '配乐视频' }
+const FILE_LABELS: Record<string, string> = { reference_id: 'components.utils.studio.audio.input.112e4190', melody_id: 'components.utils.studio.audio.input.12034147', instrumental_id: 'components.utils.studio.audio.input.1e5c0e48',
+  upload_audio_id: 'components.utils.studio.audio.input.e795ab6f', audio_url: 'components.utils.studio.audio.input.af088f31', url: 'components.utils.studio.audio.input.9ef3c6cd', files: 'components.utils.studio.audio.input.2d29f91c', audio: 'components.utils.studio.audio.input.2d29f91c',
+  image_url: 'components.utils.studio.audio.input.c3f52033', image: 'components.utils.studio.audio.input.c3f52033', image_id: 'components.utils.studio.audio.input.4d2b4893', video_url: 'components.utils.studio.audio.input.5315fbcf', video: 'components.utils.studio.audio.input.5315fbcf', video_id: 'components.utils.studio.audio.input.5315fbcf' }
 
 function schemaAt(contract: AudioClientContract, parts: string[]): AudioSchema {
   let schema = contract.schema
@@ -26,7 +27,9 @@ export function studioAudioUploadTargets(contract: AudioClientContract, values: 
         if (constraints.get(`options.${field}`)?.forbidden) return
         const name = path.filter(part => !/^\d+$/.test(part)).at(-1) ?? field
         const position = path.filter(part => /^\d+$/.test(part)).map(part => Number(part) + 1).join(' · ')
-        result.push({ path: field, rule, label: `${FILE_LABELS[name] ?? schemaAt(contract, path).title ?? '参考音频'}${position ? ` ${position}` : ''}` })
+        const labelKey = FILE_LABELS[name]
+        const baseLabel = labelKey ? translateGlobal(labelKey) : schemaAt(contract, path).title ?? translateGlobal('components.utils.studio.audio.input.af088f31')
+        result.push({ path: field, rule, label: `${baseLabel}${position ? ` ${position}` : ''}` })
         return
       }
       if (parts[index] !== '*') { visit(index + 1, [...path, parts[index]]); return }
@@ -44,7 +47,7 @@ export function validateStudioAudioAttachment(file: File, rule: AudioFileContrac
   const formats = rule.formats?.map(format => format.replace(/^\./, '').toLowerCase())
   if (rule.mediaType === 'AUDIO') {
     const audioFormats = formats ?? ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg', 'opus', 'aiff', 'aif', 'wma']
-    if (!audioFormats.includes(extension)) throw new Error(`支持音频格式：${audioFormats.join('、')}`)
-  } else if (formats?.length && !formats.includes(extension)) throw new Error(`支持格式：${formats.join('、')}`)
-  if (rule.maxFileSizeMb != null && file.size > rule.maxFileSizeMb * 1024 * 1024) throw new Error(`文件不能超过 ${rule.maxFileSizeMb} MB`)
+    if (!audioFormats.includes(extension)) throw new Error(translateGlobal('components.utils.studio.audio.input.07a3d5fd', { p0: (audioFormats.join(translateGlobal('common.list.separator'))) ?? '' }))
+  } else if (formats?.length && !formats.includes(extension)) throw new Error(translateGlobal('components.utils.studio.audio.input.09431f4a', { p0: (formats.join(translateGlobal('common.list.separator'))) ?? '' }))
+  if (rule.maxFileSizeMb != null && file.size > rule.maxFileSizeMb * 1024 * 1024) throw new Error(translateGlobal('components.utils.studio.audio.input.51627c3d', { p0: (rule.maxFileSizeMb) ?? '' }))
 }

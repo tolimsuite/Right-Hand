@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 fetchUserTaskDetailOnce,
 normalizeTaskStatus
@@ -142,8 +143,6 @@ export type StoryboardImageBatchGenerateResult =
   | { ok: true; taskId: number; partial?: boolean; submitWarning?: string }
   | { ok: false; errorMessage: string; deferred?: boolean }
 
-export const TASK_BACKGROUND_RUNNING_MESSAGE = '任务仍在后台执行，请稍候或刷新页面自动恢复进度'
-
 export function isStoryboardImageTaskOngoingStatus(status: unknown): boolean {
   const st = String(status ?? '').trim().toUpperCase()
   return (
@@ -282,8 +281,8 @@ export function emitStoryboardImageCompleteProgress(
     totalCount: parsed.totalCount,
     recordId,
     items,
-    message: '生成完成',
-    stepTitle: '生成完成'
+    message: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.b3e8f1f6'),
+    stepTitle: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.b3e8f1f6')
   }
   onProgress?.(progress)
   dispatchStoryboardImageGenSseComplete({
@@ -314,15 +313,15 @@ export async function resultFromTaskDetail(
       return buildStoryboardImageSuccess({ parsed, ...ctx })
     }
     if (st === 'PARTIAL_FAILED') {
-      return { ok: false, errorMessage: String(d.errorMessage || '部分分镜图生成失败') }
+      return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.99eefc06')) }
     }
-    return { ok: false, errorMessage: '任务成功但未解析到图片' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.cc8e5e60') }
   }
   if (st === 'CANCELLED') {
-    return { ok: false, errorMessage: '任务已取消' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.44e60ec3') }
   }
   if (st === 'FAILED') {
-    return { ok: false, errorMessage: String(d.errorMessage || '生成失败') }
+    return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.f133f05a')) }
   }
   return null
 }
@@ -333,7 +332,7 @@ export function validateSubmitItems(submitted: StoryboardGenerateImageData): str
   const accepted = items.filter((item) => item.accepted)
   const rejected = items.filter((item) => !item.accepted)
   if (accepted.length === 0) {
-    return rejected.map((item) => item.reason).filter(Boolean).join('；') || '全部失败'
+    return rejected.map((item) => item.reason).filter(Boolean).join('；') || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.38a7a2a9')
   }
   return null
 }
@@ -376,7 +375,7 @@ export async function submitAndFollowStoryboardImageBatchTask(payload: {
       .map((item) => item.reason)
       .filter(Boolean)
       .join('；')
-    return { ok: false, errorMessage: reason || '提交失败：未返回任务ID' }
+    return { ok: false, errorMessage: reason || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.d8affc76') }
   }
 
   onSubmitted?.({ taskId })
@@ -393,7 +392,7 @@ export async function submitAndFollowStoryboardImageBatchTask(payload: {
     return { ok: true, taskId, partial: true, ...(submitWarning ? { submitWarning } : {}) }
   }
   if (submitStatus === 'FAILED') {
-    return { ok: false, errorMessage: '分镜图生成失败' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.core.02dd55a3') }
   }
 
   const followed = await payload.followTask({ taskId, onProgress })

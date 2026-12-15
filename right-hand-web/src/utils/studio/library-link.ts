@@ -1,4 +1,5 @@
 import type { CanvasNode, ComposerRef, FlowEdge, Mode, NodeData, NodeKind } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 import { canvasVideoReferenceAddDisabledReason } from './canvas-video-linked-nodes'
 import { isMaterialNodeKind, NODE_KIND_ORDER } from './node-kind'
 
@@ -12,11 +13,13 @@ export function allowedKindsFromSource(sourceKind?: NodeKind): NodeKind[] {
 }
 
 export function manualConnectionDisabledReason(sourceKind: NodeKind, targetKind: NodeKind, mode: Mode = 'free'): string | undefined {
-  if (mode === 'free' && isMaterialNodeKind(targetKind)) return '素材节点只向图片节点提供参考'
-  if (mode === 'free' && targetKind === 'voice') return '音频节点不接收连线'
-  if (mode === 'free' && sourceKind === 'voice' && targetKind !== 'video' && targetKind !== 'smart_edit') return '音频节点只能连接视频或剪辑成片节点'
+  if (mode === 'free' && isMaterialNodeKind(targetKind)) return translateGlobal('components.utils.studio.library-link.3d48c894')
+  if (mode === 'free' && targetKind === 'voice') return translateGlobal('components.utils.studio.library-link.75b87ba4')
+  if (mode === 'free' && sourceKind === 'voice' && targetKind !== 'video' && targetKind !== 'smart_edit') return translateGlobal('components.utils.studio.library-link.e8729c75')
   if (canConnectNodes(sourceKind, targetKind)) return undefined
-  return targetKind === 'smart_edit' ? '剪辑成片只接收图片、视频或音频节点' : '风格库与官方素材只能连接图片节点'
+  return targetKind === 'smart_edit'
+    ? translateGlobal('components.utils.studio.library-link.3d7f5903')
+    : translateGlobal('components.utils.studio.library-link.1c5b3497')
 }
 
 type ConnectionEndpoint = { id?: string; data: Pick<NodeData, 'kind' | 'mediaKind' | 'composerRefs'> }

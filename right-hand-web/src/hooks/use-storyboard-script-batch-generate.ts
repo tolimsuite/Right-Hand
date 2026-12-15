@@ -1,6 +1,7 @@
 'use client'
 
 
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import {
 captureCreationLiveGenScope,
@@ -142,7 +143,7 @@ function createStoryboardScriptBatchGenerate() {
         return {
           ok: false,
           panels: workingPanels,
-          message: '任务仍在后台执行，请稍候或刷新页面自动恢复进度'
+          message: translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.bfdaaaa7')
         }
       }
       if (typeof window !== 'undefined') {
@@ -165,14 +166,14 @@ function createStoryboardScriptBatchGenerate() {
         panels = await refreshPanelsFromApi(isCurrent)
       } catch (e: unknown) {
         if (isCurrent() && outcome.ok) {
-          const text = `分镜已生成，但同步列表失败：${bizErr(e)}`
+          const text = translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.6744f4c1', { p0: (bizErr(e)) ?? '' })
           syncActiveTaskIdToStore(null)
           applyStoryboardScriptFailedOutcome(text, workingPanels)
           return { ok: false, panels: workingPanels, message: text }
         }
       }
       if (!isCurrent()) {
-        return { ok: false, panels: workingPanels, message: '任务仍在后台执行，请稍候或刷新页面自动恢复进度' }
+        return { ok: false, panels: workingPanels, message: translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.bfdaaaa7') }
       }
       if (!outcome.partial) syncActiveTaskIdToStore(null)
 
@@ -189,7 +190,7 @@ function createStoryboardScriptBatchGenerate() {
       if (outcome.partial && taskId) {
         applyStoryboardScriptPartialFailedOutcome(
           taskId,
-          outcome.message || '部分场次生成失败，可点击续生重试失败项',
+          outcome.message || translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.622836f1'),
           outcome.partialData ?? null,
           panels
         )
@@ -201,7 +202,7 @@ function createStoryboardScriptBatchGenerate() {
       }
 
       applyStoryboardScriptFailedOutcome(
-        outcome.message || '分镜生成失败，请稍后重试。',
+        outcome.message || translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.4ca22df3'),
         panels
       )
       return {
@@ -263,7 +264,7 @@ function createStoryboardScriptBatchGenerate() {
     stopRequested = false
     taskProgressMessage.value = ''
     const scope = captureCreationLiveGenScope()
-    const switched = { ok: false, panels: currentPanels, message: '已切换作品，任务仍在后台执行' }
+    const switched = { ok: false, panels: currentPanels, message: translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.889af8ca') }
     const submitBody = await buildStoryboardScriptSubmitBody({
       store: getStore(),
       route: getRouteLikeSnapshot(),
@@ -274,7 +275,7 @@ function createStoryboardScriptBatchGenerate() {
     })
     if (!matchesCreationLiveGenScope(scope)) return switched
     if (!submitBody) {
-      return { ok: false, panels: currentPanels, message: '缺少项目信息，请从「我的作品」打开作品后再操作' }
+      return { ok: false, panels: currentPanels, message: translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.7465eb32') }
     }
     const ctx = { projectId: submitBody.projectId, episodeId: submitBody.episodeId }
     const selectiveSceneIds = submitBody.sceneIds ?? []
@@ -321,7 +322,7 @@ function createStoryboardScriptBatchGenerate() {
     if (!matchesCreationLiveGenScope(scope)) return switched
     const taskId = parseTaskId(submitted.taskId)
     if (!taskId) {
-      return { ok: false, panels: currentPanels, message: '提交失败：未返回任务ID' }
+      return { ok: false, panels: currentPanels, message: translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.d8affc76') }
     }
 
     syncActiveTaskIdToStore(taskId)
@@ -353,7 +354,7 @@ function createStoryboardScriptBatchGenerate() {
   ): Promise<{ ok: boolean; panels: StoryboardPanel[]; message?: string }> {
     const id = parseTaskId(taskId)
     if (!id) {
-      return { ok: false, panels: currentPanels, message: '任务ID无效' }
+      return { ok: false, panels: currentPanels, message: translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.1865e4e0') }
     }
     stopRequested = false
     taskProgressMessage.value = ''
@@ -366,7 +367,7 @@ function createStoryboardScriptBatchGenerate() {
       return { ok: false, panels: currentPanels, message: bizErr(e) }
     }
     if (!matchesCreationLiveGenScope(scope)) {
-      return { ok: false, panels: currentPanels, message: '已切换作品，任务仍在后台进行' }
+      return { ok: false, panels: currentPanels, message: translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.b06df085') }
     }
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('create-flow-global-tasks-updated'))
@@ -389,7 +390,7 @@ function createStoryboardScriptBatchGenerate() {
   ): Promise<{ ok: boolean; panels: StoryboardPanel[]; message?: string }> {
     const id = parseTaskId(taskId)
     if (!id) {
-      return { ok: false, panels: currentPanels, message: '任务ID无效' }
+      return { ok: false, panels: currentPanels, message: translateGlobal('components.supporting.hooks.use.storyboard.script.batch.generate.1865e4e0') }
     }
     getStore().removePausedTaskFollow(id)
     getStore().setStoryboardGenerating(true)

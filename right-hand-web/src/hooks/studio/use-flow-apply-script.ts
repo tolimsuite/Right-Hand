@@ -1,5 +1,6 @@
 'use client'
 
+import { useI18n, useTranslation } from '@/locales'
 import { useScriptLimits } from '@/hooks/use-script-limits'
 import { useCallback } from 'react'
 import { message, Modal } from 'antd'
@@ -17,25 +18,27 @@ import { dispatchStudioFlowAutoPipelinePrepare } from '@/utils/studio/flow-auto-
 import { useStudioFlowRuntime } from '@/components/studio/flow/studio-flow-runtime-provider'
 
 export function useStudioFlowApplyScript(projectId: number | null, episodeId: number | null) {
+  const i18n = useI18n()
+  const translate = useTranslation()
   const scriptLimits = useScriptLimits()
   const runtime = useStudioFlowRuntime()
 
   return useCallback(
     (raw: string, _references?: EditorTextSelection[]) => {
       if (!projectId) {
-        message.warning('缺少项目信息，无法带入剧本')
+        message.warning(translate('components.supporting.hooks.studio.use.flow.apply.script.03bbb419'))
         return
       }
       const nextHtml = scriptApiTextToEditorHtml(raw)
       if (!nextHtml) {
-        message.warning('Agent 文档暂无可带入内容')
+        message.warning(translate('components.supporting.hooks.studio.use.flow.apply.script.9ce2fc59'))
         return
       }
       const store = useCreationStore.getState()
       const projectType = store.currentProjectType
       const maxLength = projectType === 'series' ? scriptLimits?.episodeMaxChars : scriptLimits?.movieMaxChars
       if (maxLength !== undefined && htmlPureTextCharCount(nextHtml) > maxLength) {
-        message.warning(`生成内容超过当前剧本 ${maxLength.toLocaleString('zh-CN')} 字上限，请先精简`)
+        message.warning(translate('components.supporting.hooks.studio.use.flow.apply.script.88525bf7', { p0: i18n.formatNumber(maxLength) }))
         return
       }
 
@@ -62,9 +65,9 @@ export function useStudioFlowApplyScript(projectId: number | null, episodeId: nu
             projectId,
             episodeId: scopeEpisodeId
           })
-          message.success('剧本已带入画布，请在对话面板确认后开始全流程创作')
+          message.success(translate('components.supporting.hooks.studio.use.flow.apply.script.a5b8d7d7'))
         } catch (error) {
-          message.error(error instanceof Error ? error.message : '剧本保存失败，请重试')
+          message.error(error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.flow.apply.script.9eac4215'))
         }
       }
 
@@ -74,14 +77,14 @@ export function useStudioFlowApplyScript(projectId: number | null, episodeId: nu
         return
       }
       Modal.confirm({
-        title: '替换当前剧本？',
-        content: '带入 Agent 文档会覆盖当前集/作品的剧本内容，并在画布上创建或更新剧本节点。',
-        okText: '确认带入',
-        cancelText: '取消',
+        title: translate('components.supporting.hooks.studio.use.flow.apply.script.a28aa848'),
+        content: translate('components.supporting.hooks.studio.use.flow.apply.script.0aa2cdfb'),
+        okText: translate('components.supporting.hooks.studio.use.flow.apply.script.9d5c4bd1'),
+        cancelText: translate('components.supporting.hooks.studio.use.flow.apply.script.000894d0'),
         className: 'create-flow-modal',
         onOk: () => apply()
       })
     },
-    [episodeId, projectId, runtime, scriptLimits]
+    [episodeId, i18n, projectId, runtime, scriptLimits, translate]
   )
 }

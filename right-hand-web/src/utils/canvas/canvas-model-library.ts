@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { canvasApiBaseUrl, canvasApiPost, canvasApiReadPost } from './canvas-api-client'
 import { unwrap } from '@/utils/business/shared'
 import type { CanvasModelUploadResult, CanvasResource } from '@/types/canvas-api'
@@ -18,7 +19,7 @@ function register(request: { workspaceId: string; operationId: string; id?: stri
   if (running) return running
   const promise = canvasApiPost<CanvasModelUploadResult>('/api/user/canvas/model/use', request).then(unwrap)
     .then(result => {
-      if (identity() !== scope) throw new Error('登录身份或模型服务已变化，请重试原请求')
+      if (identity() !== scope) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.library.8e259ae4'))
       return result
     }).finally(() => { if (registrations.get(key) === promise) registrations.delete(key) })
   registrations.set(key, promise)
@@ -28,6 +29,6 @@ export const canvasModelUse = (workspaceId: string, id: string, operationId: str
 export async function canvasModelUseByHash(workspaceId: string, contentHash: string, operationId: string): Promise<CanvasResource & CanvasModelUploadResult> {
   const result = await register({ workspaceId, contentHash, operationId })
   const root = result.bundle.files.find(file => file.path === result.bundle.rootPath)
-  if (String(result.workspaceId) !== workspaceId || !root?.resourceUrl || String(root.resourceId) !== String(result.resourceId)) throw new Error('模型登记回执不完整，请重试原请求')
+  if (String(result.workspaceId) !== workspaceId || !root?.resourceUrl || String(root.resourceId) !== String(result.resourceId)) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.library.0f8a56c3'))
   return { ...result, mediaType: 'MODEL', resourceUrl: root.resourceUrl }
 }

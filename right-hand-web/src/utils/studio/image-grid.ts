@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { fetchMediaBlob } from '@/utils/media-fetch'
 import type { GridCellCoord } from '@/types'
 
@@ -49,7 +50,7 @@ export async function cropImageGridCells(
   const rows = Math.max(1, Math.floor(options.rows))
   const columns = Math.max(1, Math.floor(options.columns))
   if (rows * columns > GRID_MAX_PARTS) {
-    throw new Error(`单次最多切分 ${GRID_MAX_PARTS} 张图片`)
+    throw new Error(translateGlobal('components.utils.studio.image-grid.e157bfd2', { p0: GRID_MAX_PARTS }))
   }
   const selected = options.selected?.length
     ? options.selected
@@ -58,11 +59,11 @@ export async function cropImageGridCells(
         col: index % columns
       }))
   if (selected.length > GRID_MAX_PARTS) {
-    throw new Error(`单次最多切分 ${GRID_MAX_PARTS} 张图片`)
+    throw new Error(translateGlobal('components.utils.studio.image-grid.e157bfd2', { p0: GRID_MAX_PARTS }))
   }
 
   const blob = await fetchMediaBlob(sourceUrl)
-  if (!blob) throw new Error('图片读取失败，请检查媒体代理或 CDN 跨域配置')
+  if (!blob) throw new Error(translateGlobal('components.utils.studio.image-grid.94cf9d28'))
 
   const source = await decodeGridImage(blob)
   try {
@@ -81,7 +82,7 @@ export async function cropImageGridCells(
       canvas.width = width
       canvas.height = height
       const context = canvas.getContext('2d', { alpha: false })
-      if (!context) throw new Error('浏览器无法创建图片裁切画布')
+      if (!context) throw new Error(translateGlobal('components.utils.studio.image-grid.cb2e66cc'))
       context.drawImage(source.drawable, sourceLeft, sourceTop, width, height, 0, 0, width, height)
       const part = await canvasToBlob(canvas)
       files.push({
@@ -109,10 +110,10 @@ export async function stitchGridCellUrls(
   fileBaseName: string,
   targetMaxEdge = 2048
 ): Promise<File> {
-  if (!cells.length) throw new Error('没有可拼接的图片')
+  if (!cells.length) throw new Error(translateGlobal('components.utils.studio.image-grid.a4b30aa3'))
   const decoded = await Promise.all(cells.map(async (cell) => {
     const blob = await fetchMediaBlob(cell.mediaUrl)
-    if (!blob) throw new Error('拼接图片读取失败')
+    if (!blob) throw new Error(translateGlobal('components.utils.studio.image-grid.e2b267b5'))
     const source = await decodeGridImage(blob)
     return { ...cell, source }
   }))
@@ -130,7 +131,7 @@ export async function stitchGridCellUrls(
     canvas.width = outW
     canvas.height = outH
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('无法创建拼接画布')
+    if (!ctx) throw new Error(translateGlobal('components.utils.studio.image-grid.444ccc31'))
     ctx.fillStyle = '#111318'
     ctx.fillRect(0, 0, outW, outH)
     for (const item of decoded) {
@@ -163,14 +164,14 @@ async function decodeGridImage(blob: Blob): Promise<GridImageSource> {
     }
   }
   if (typeof document === 'undefined' || typeof URL === 'undefined') {
-    throw new Error('当前环境不支持浏览器图片解码')
+    throw new Error(translateGlobal('components.utils.studio.image-grid.7d67c5b7'))
   }
   const objectUrl = URL.createObjectURL(blob)
   const image = document.createElement('img')
   try {
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve()
-      image.onerror = () => reject(new Error('图片格式无法解码'))
+      image.onerror = () => reject(new Error(translateGlobal('components.utils.studio.image-grid.e29f4940')))
       image.src = objectUrl
     })
     return {
@@ -181,16 +182,19 @@ async function decodeGridImage(blob: Blob): Promise<GridImageSource> {
     }
   } catch {
     URL.revokeObjectURL(objectUrl)
-    throw new Error('浏览器无法解码该图片，请转换为 JPEG、PNG 或 WebP 后重试')
+    throw new Error(translateGlobal('components.utils.studio.image-grid.9b1731db'))
   }
 }
 
 function validateGridImageSize(width: number, height: number): void {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
-    throw new Error('图片尺寸无效')
+    throw new Error(translateGlobal('components.utils.studio.image-grid.6d3a029b'))
   }
   if (width > MAX_SOURCE_DIMENSION || height > MAX_SOURCE_DIMENSION || width * height > MAX_SOURCE_PIXELS) {
-    throw new Error(`图片尺寸过大，最长边不能超过 ${MAX_SOURCE_DIMENSION}px，且总像素不能超过 ${MAX_SOURCE_PIXELS / 1_000_000}MP`)
+    throw new Error(translateGlobal('components.utils.studio.image-grid.e5b6caa1', {
+      p0: MAX_SOURCE_DIMENSION,
+      p1: MAX_SOURCE_PIXELS / 1_000_000
+    }))
   }
 }
 
@@ -198,11 +202,11 @@ function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob?.size) resolve(blob)
-      else reject(new Error('图片裁切结果为空'))
+      else reject(new Error(translateGlobal('components.utils.studio.image-grid.c4a0f1e9')))
     }, 'image/png')
   })
 }
 
 function safeFileBase(value: string): string {
-  return (value.trim() || '宫格切片').replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+  return (value.trim() || translateGlobal('components.utils.studio.image-grid.aab63da3')).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
 }

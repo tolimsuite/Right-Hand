@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserProjectType } from '@/types/business-api'
 import type { RouteLikeLocation } from '@/types/route-like'
 import { userEpisodeCreate,userEpisodeList } from '@/utils/business-api'
@@ -67,7 +68,7 @@ export async function ensureScriptSaveContextForUpload(
 
   const created = await userEpisodeCreate({
     projectId,
-    comicTitle: '第1集'
+    comicTitle: translateGlobal('components.supporting.utils.ensure.series.script.context.0edf187d')
   })
   store.setCurrentProjectContext({ episodeId: created.id })
   return { projectId, episodeId: created.id, projectType }

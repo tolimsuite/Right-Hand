@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { message } from 'antd'
 import { runStoryboardImageGenerateTask } from '@/hooks/use-storyboard-image-generate-task'
@@ -17,6 +18,7 @@ import { buildStoryboardImageSubmission as buildStudioStoryboardImageSubmission 
 import { useStudioFlowNodeTask } from './use-flow-node-task'
 
 export function useStudioFlowStoryboardImageActions(node: StudioCanvasNode) {
+  const translate = useTranslation()
   const panels = useCreationStore((state) => state.formData.storyboardScript.panels)
   const projectId = useCreationStore((state) => state.currentProjectId)
   const episodeId = useCreationStore((state) => state.currentEpisodeId)
@@ -46,11 +48,11 @@ export function useStudioFlowStoryboardImageActions(node: StudioCanvasNode) {
   }, [episodeId, projectId])
 
   const submitDisabledReason = useMemo(() => {
-    if (!binding.storyboardId) return '未绑定服务端分镜，请刷新流程画布'
-    if (modelsLoading) return '正在读取分镜生图模型池'
-    if (!storyboardModels.length) return '分镜生图模型池暂无可用模型'
+    if (!binding.storyboardId) return translate('components.supporting.hooks.studio.use.flow.storyboard.image.actions.5b7e8537')
+    if (modelsLoading) return translate('components.supporting.hooks.studio.use.flow.storyboard.image.actions.bb3fb202')
+    if (!storyboardModels.length) return translate('components.supporting.hooks.studio.use.flow.storyboard.image.actions.c37ecb3f')
     return null
-  }, [binding.storyboardId, modelsLoading, storyboardModels.length])
+  }, [binding.storyboardId, modelsLoading, storyboardModels.length, translate])
 
   const resolveSubmission = useCallback((prompt: string) => {
     if (submitDisabledReason || !binding.storyboardId) return null
@@ -80,7 +82,7 @@ export function useStudioFlowStoryboardImageActions(node: StudioCanvasNode) {
     const pid = Number(projectId)
     const eid = Number(episodeId)
     return runOnNode({
-      label: '分镜生图',
+      label: translate('components.supporting.hooks.studio.use.flow.storyboard.image.actions.3b597472'),
       mediaKind: 'image',
       execute: (callbacks) => runStoryboardImageGenerateTask({
         body: submission.body,
@@ -90,7 +92,7 @@ export function useStudioFlowStoryboardImageActions(node: StudioCanvasNode) {
         ...callbacks
       })
     })
-  }, [episodeId, projectId, resolveSubmission, runOnNode, submitDisabledReason])
+  }, [episodeId, projectId, resolveSubmission, runOnNode, submitDisabledReason, translate])
 
   useEffect(() => {
     const run = () => {

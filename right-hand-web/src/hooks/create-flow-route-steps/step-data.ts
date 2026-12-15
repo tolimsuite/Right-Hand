@@ -1,6 +1,7 @@
 'use client'
 
 
+import { translate as translateGlobal } from '@/locales'
 import { message,Modal } from 'antd'
 import { applyStoryboardScriptPanelsFromApi } from '@/hooks/use-create-flow-storyboard-sync'
 import {
@@ -42,10 +43,10 @@ export function isStoryScriptContentFilled(content: unknown): boolean {
 function shouldRestoreStoryScriptLocalSnapshot(): Promise<boolean> {
   return new Promise((resolve) => {
     Modal.confirm({
-      title: '发现未同步的剧本',
-      content: '本机保留了尚未同步到服务器的剧本内容，是否恢复并继续编辑？',
-      okText: '恢复本地内容',
-      cancelText: '采用服务器内容',
+      title: translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.43d01e88'),
+      content: translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.9b752906'),
+      okText: translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.7db47811'),
+      cancelText: translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.4a86a1c4'),
       closable: false,
       maskClosable: false,
       onOk: () => resolve(true),
@@ -128,7 +129,7 @@ export async function loadStoryScriptFromApi(ctx: RouteStepsCtx): Promise<void> 
     })
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    message.error(err?.msg || err?.message || '加载剧本失败')
+    message.error(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.717bc973'))
   } finally {
     setBox(ctx, ctx.storyScriptDetailLoading, false)
     if (ctx.storyScriptDetailInFlightKey.value === fetchKey) {
@@ -228,7 +229,7 @@ export async function loadStoryboardListFromApi(ctx: RouteStepsCtx): Promise<voi
     setBox(ctx, ctx.storyboardListFetchedKey, fetchKey)
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    message.error(err?.msg || err?.message || '加载分镜列表失败')
+    message.error(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.6e3be556'))
   } finally {
     if (ctx.storyboardListInFlightKey.value === requestKey) {
       setBox(ctx, ctx.storyboardListInFlightKey, null)
@@ -241,7 +242,7 @@ export async function loadStoryboardListFromApi(ctx: RouteStepsCtx): Promise<voi
 export async function saveStoryScriptToServer(ctx: RouteStepsCtx): Promise<boolean> {
   const saveCtx = await resolveStoryScriptSaveContext(useCreationStore.getState(), ctx.getRoute())
   if (!saveCtx) {
-    message.warning('缺少项目信息，请从「我的作品」打开作品后再编辑剧本')
+    message.warning(translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.9f66fe5a'))
     return false
   }
   const originalText = storyScriptOriginalTextForApi(
@@ -265,7 +266,7 @@ export async function saveStoryScriptToServer(ctx: RouteStepsCtx): Promise<boole
     return true
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    message.error(err?.msg || err?.message || '保存剧本失败')
+    message.error(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.data.cfd01331'))
     return false
   }
 }

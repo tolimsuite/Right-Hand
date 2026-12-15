@@ -1,4 +1,5 @@
 import type { DirectorActionAsset } from '@/types/director-previz'
+import { translate as translateGlobal } from '@/locales'
 import { createId } from './graph'
 
 export const DIRECTOR_ACTION_JOINTS = new Set([
@@ -72,7 +73,7 @@ export function validateDirectorActionLibrary(value: unknown): DirectorActionAss
     !value.every(validDirectorActionAsset) ||
     new Set(value.map((a) => a.id)).size !== value.length
   )
-    throw new Error('动作库数据无效，最多32条、每条60秒')
+    throw new Error(translateGlobal('components.utils.studio.director-action-library.20f192dc'))
   return value
 }
 export function sampleDirectorImportedAction(
@@ -99,13 +100,13 @@ export function sampleDirectorImportedAction(
   )
 }
 export async function readDirectorActionFile(file: File): Promise<DirectorActionAsset> {
-  if (!file.size || file.size > 8 * 1024 * 1024) throw new Error('请选择8MB以内的BVH或Studio动作JSON文件')
+  if (!file.size || file.size > 8 * 1024 * 1024) throw new Error(translateGlobal('components.utils.studio.director-action-library.ff1eae55'))
   const text = await file.text()
   if (/\.bvh$/i.test(file.name)) return importBvh(text, file.name)
-  if (!/\.json$/i.test(file.name)) throw new Error('支持BVH与Studio动作JSON；不支持直接导入FBX')
+  if (!/\.json$/i.test(file.name)) throw new Error(translateGlobal('components.utils.studio.director-action-library.468e0c30'))
   const data = JSON.parse(text)
   if (data.kind !== 'director-action' || data.version !== 1)
-    throw new Error('请选择Studio动作文件；可下载模板查看关节格式')
+    throw new Error(translateGlobal('components.utils.studio.director-action-library.3d0e8e71'))
   const result = {
     id: createId('motion'),
     source: 'studio',
@@ -114,7 +115,7 @@ export async function readDirectorActionFile(file: File): Promise<DirectorAction
     loop: data.action?.loop,
     frames: data.action?.frames
   }
-  if (!validDirectorActionAsset(result)) throw new Error('动作帧、关节或时长无效（2–1801帧，最长60秒）')
+  if (!validDirectorActionAsset(result)) throw new Error(translateGlobal('components.utils.studio.director-action-library.0469c2d4'))
   return result
 }
 async function importBvh(text: string, name: string): Promise<DirectorActionAsset> {
@@ -125,7 +126,7 @@ async function importBvh(text: string, name: string): Promise<DirectorActionAsse
   for (const c of text) {
     if (c === '{') maxDepth = Math.max(maxDepth, ++depth)
     if (c === '}') depth--
-    if (depth < 0) throw new Error('BVH层级无效')
+    if (depth < 0) throw new Error(translateGlobal('components.utils.studio.director-action-library.cc560ead'))
   }
   if (
     depth !== 0 ||
@@ -138,7 +139,7 @@ async function importBvh(text: string, name: string): Promise<DirectorActionAsse
     step <= 0 ||
     (count - 1) * step > 60
   )
-    throw new Error('BVH须为60秒以内的人形骨架，最多128个关节')
+    throw new Error(translateGlobal('components.utils.studio.director-action-library.1b44ec5a'))
   const [{ BVHLoader }, THREE] = await Promise.all([
     import('three/examples/jsm/loaders/BVHLoader.js'),
     import('three')
@@ -147,7 +148,7 @@ async function importBvh(text: string, name: string): Promise<DirectorActionAsse
   try {
     parsed = new BVHLoader().parse(text)
   } catch {
-    throw new Error('BVH格式不完整，请使用标准分行的人形BVH文件')
+    throw new Error(translateGlobal('components.utils.studio.director-action-library.3af1b771'))
   }
   const { clip, skeleton } = parsed
   const root = skeleton.bones[0],
@@ -183,7 +184,7 @@ async function importBvh(text: string, name: string): Promise<DirectorActionAsse
     !mapped.some((v) => v.key === 'leftHip') ||
     !mapped.some((v) => v.key === 'rightHip')
   )
-    throw new Error('未识别到标准人形BVH骨架，请使用Hips/LeftUpLeg等命名')
+    throw new Error(translateGlobal('components.utils.studio.director-action-library.2a64b239'))
   const duration = (count - 1) * step,
     frames = []
   const clamp = (v: number, min = -180, max = 180) => Math.max(min, Math.min(max, v))
@@ -212,13 +213,13 @@ async function importBvh(text: string, name: string): Promise<DirectorActionAsse
   mixer.uncacheRoot(root)
   const asset: DirectorActionAsset = {
     id: createId('motion'),
-    name: name.replace(/\.bvh$/i, '').slice(0, 80) || '导入动作',
+    name: name.replace(/\.bvh$/i, '').slice(0, 80) || translateGlobal('components.utils.studio.director-action-library.b4ffa165'),
     source: 'bvh',
     duration,
     loop: true,
     frames
   }
-  if (!validDirectorActionAsset(asset)) throw new Error('BVH动作转换失败')
+  if (!validDirectorActionAsset(asset)) throw new Error(translateGlobal('components.utils.studio.director-action-library.56760509'))
   return asset
 }
 export function downloadDirectorActionTemplate() {
@@ -230,7 +231,7 @@ export function downloadDirectorActionTemplate() {
             kind: 'director-action',
             version: 1,
             action: {
-              name: '缓慢点头',
+              name: translateGlobal('components.utils.studio.director-action-library.527de003'),
               duration: 3,
               loop: true,
               frames: [
@@ -249,7 +250,7 @@ export function downloadDirectorActionTemplate() {
   )
   const a = document.createElement('a')
   a.href = url
-  a.download = '点头.action.json'
+  a.download = translateGlobal('components.utils.studio.director-action-library.54d3312b')
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

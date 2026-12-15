@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { HomeBannerVO } from '@/types/business-api'
 
 export interface HomeAnnouncementItem {
@@ -48,7 +49,7 @@ export function mapHomeBannersToAnnouncements(
       : ''
     const link = href && (external || href.startsWith('/')) ? { href, external } : null
     if (!/^\d+$/.test(id) || items.has(id) || (!title && !summary && !media)) continue
-    items.set(id, { id, title: title || '首页公告', summary, media, link })
+    items.set(id, { id, title: title || translateGlobal('components.supporting.utils.home.announcement.banners.4dccfc08'), summary, media, link })
   }
   return Array.from(items.values())
 }

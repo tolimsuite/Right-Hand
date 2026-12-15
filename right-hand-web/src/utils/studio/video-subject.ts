@@ -1,37 +1,38 @@
+import { translate as translateGlobal } from '@/locales'
 import type { VideoOperation } from '@/types/business-api'
 import type { ComposerRef } from '@/types'
 import type { VideoSubjectEdit, VideoSubjectMark, VideoSubjectMode, SubjectCandidate } from '@/types/video-subject'
 
 export const SUBJECT_MODES: Record<VideoSubjectMode, { label: string; operation: VideoOperation }> = {
-  remove: { label: '主体消除', operation: 'SUBJECT_REMOVE' },
-  modify: { label: '主体修改', operation: 'SUBJECT_MODIFY' },
-  replace: { label: '主体替换', operation: 'SUBJECT_REPLACE' },
-  matting: { label: '智能抠图', operation: 'SUBJECT_MATTING' }
+  remove: { get label() { return translateGlobal('components.utils.studio.video.subject.f796f69a') }, operation: 'SUBJECT_REMOVE' },
+  modify: { get label() { return translateGlobal('components.utils.studio.video.subject.246283f8') }, operation: 'SUBJECT_MODIFY' },
+  replace: { get label() { return translateGlobal('components.utils.studio.video.subject.55b07adf') }, operation: 'SUBJECT_REPLACE' },
+  matting: { get label() { return translateGlobal('components.utils.studio.video.subject.ecfd940e') }, operation: 'SUBJECT_MATTING' }
 }
 export const SUBJECT_LIMIT = 4
 export function selectedSubject(mark: VideoSubjectMark): SubjectCandidate | undefined {
   return mark.candidates.find((candidate) => candidate.id === mark.candidateId)
 }
 export function subjectEditProblem(edit: VideoSubjectEdit): string | null {
-  if (!edit.marks.length || edit.marks.length > SUBJECT_LIMIT) return '请确认 1–4 个主体'
+  if (!edit.marks.length || edit.marks.length > SUBJECT_LIMIT) return translateGlobal('components.utils.studio.video.subject.db96d93d')
   if (![edit.range.startSeconds, edit.range.endSeconds, edit.range.durationSeconds].every(Number.isFinite)
     || edit.range.startSeconds < 0 || edit.range.endSeconds > edit.range.durationSeconds
-    || edit.range.endSeconds <= edit.range.startSeconds) return '请选择有效的视频片段'
+    || edit.range.endSeconds <= edit.range.startSeconds) return translateGlobal('components.utils.studio.video.subject.3b148fda')
   for (const mark of edit.marks) {
-    if (!mark.confirmed || !selectedSubject(mark)) return '请先确认所有主体标记'
-    if (!Number.isFinite(mark.frameSeconds) || mark.frameSeconds < edit.range.startSeconds || mark.frameSeconds > edit.range.endSeconds) return '所选片段需要包含所有标记帧'
-    if (edit.mode === 'modify' && !mark.instruction.trim()) return '请填写每个主体的修改内容'
-    if (edit.mode === 'replace' && !mark.replacementUrl) return '请为每个主体选择替换图片'
+    if (!mark.confirmed || !selectedSubject(mark)) return translateGlobal('components.utils.studio.video.subject.70682e9e')
+    if (!Number.isFinite(mark.frameSeconds) || mark.frameSeconds < edit.range.startSeconds || mark.frameSeconds > edit.range.endSeconds) return translateGlobal('components.utils.studio.video.subject.f1380109')
+    if (edit.mode === 'modify' && !mark.instruction.trim()) return translateGlobal('components.utils.studio.video.subject.5285a398')
+    if (edit.mode === 'replace' && !mark.replacementUrl) return translateGlobal('components.utils.studio.video.subject.f76c4cab')
   }
   return null
 }
 export function subjectEditPrompt(edit: VideoSubjectEdit): string {
-  return `${edit.sourceTitle} 的 ${edit.range.startSeconds.toFixed(2)}–${edit.range.endSeconds.toFixed(2)} 秒片段中，` + edit.marks.map((mark, index) => {
-    const name = selectedSubject(mark)?.label || '主体'
-    if (edit.mode === 'modify') return `将主体 ${index + 1}（${name}）修改为：${mark.instruction.trim()}`
-    if (edit.mode === 'replace') return `将主体 ${index + 1}（${name}）替换为对应参考图片`
-    return `${edit.mode === 'matting' ? '保留并提取' : '消除'}主体 ${index + 1}（${name}）`
-  }).join('；')
+  return translateGlobal('components.utils.studio.video.subject.72fcdda2', { p0: (edit.sourceTitle) ?? '', p1: (edit.range.startSeconds.toFixed(2)) ?? '', p2: (edit.range.endSeconds.toFixed(2)) ?? '' }) + edit.marks.map((mark, index) => {
+    const name = selectedSubject(mark)?.label || translateGlobal('components.utils.studio.video.subject.16d5991e')
+    if (edit.mode === 'modify') return translateGlobal('components.utils.studio.video.subject.104d6c05', { p0: index + 1, p1: (name) ?? '', p2: (mark.instruction.trim()) ?? '' })
+    if (edit.mode === 'replace') return translateGlobal('components.utils.studio.video.subject.75d993e3', { p0: index + 1, p1: (name) ?? '' })
+    return translateGlobal('components.utils.studio.video.subject.569eb647', { p0: edit.mode === 'matting' ? translateGlobal('components.utils.studio.video.subject.515c7489') : translateGlobal('components.utils.studio.video.subject.82ae3d75'), p1: index + 1, p2: (name) ?? '' })
+  }).join(translateGlobal('common.sentence.separator'))
 }
 export function subjectEditRequestPrompt(edit: VideoSubjectEdit, prompt: string): string {
   return (prompt.trim() || subjectEditPrompt(edit)).replace(`@${edit.sourceTitle}`, edit.sourceTitle)
@@ -41,9 +42,9 @@ export function subjectEditRefs(edit: VideoSubjectEdit): ComposerRef[] {
     title: edit.sourceTitle, mediaKind: 'video', previewUrl: edit.sourceVideoUrl }]
   edit.marks.forEach((mark, index) => {
     const candidate = selectedSubject(mark)
-    if (candidate?.thumbnailUrl) refs.push({ id: `subject-${mark.id}`, kind: 'frame', title: `主体 ${index + 1} · ${candidate.label}`,
+    if (candidate?.thumbnailUrl) refs.push({ id: `subject-${mark.id}`, kind: 'frame', title: translateGlobal('components.utils.studio.video.subject.ca202761', { p0: index + 1, p1: (candidate.label) ?? '' }),
       previewUrl: candidate.thumbnailUrl, mediaKind: 'image' })
-    if (mark.replacementUrl) refs.push({ id: `replacement-${mark.id}`, kind: 'asset', title: `主体 ${index + 1} 替换图`,
+    if (mark.replacementUrl) refs.push({ id: `replacement-${mark.id}`, kind: 'asset', title: translateGlobal('components.utils.studio.video.subject.c323cce2', { p0: index + 1 }),
       nodeId: mark.replacementNodeId, previewUrl: mark.replacementUrl, mediaKind: 'image' })
   })
   return refs

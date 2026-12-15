@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { useCallback } from 'react'
 import { message } from 'antd'
 import { STUDIO_NODE_META, STUDIO_SKILLS, STUDIO_TEMPLATES } from '@/utils/studio/catalog'
@@ -25,7 +26,7 @@ import { layoutStudioPipelineTemplate, studioPipelineAppendOffset } from '@/util
 import { selectFlowStepNode as selectStudioFlowStepNode } from '@/utils/studio/flow-node-selection'
 import {
   isStudioLocalDemoEnabled,
-  STUDIO_LOCAL_DEMO_UNAVAILABLE_MESSAGE
+  STUDIO_LOCAL_DEMO_UNAVAILABLE_MESSAGE_KEY
 } from '@/utils/studio/runtime-capabilities'
 
 const taskControllers = new Map<string, AbortController>()
@@ -36,7 +37,7 @@ export function cancelAllStudioMockTasks(): void {
 }
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : '任务执行失败，请重试'
+  return error instanceof Error ? error.message : translateGlobal('components.supporting.hooks.studio.use.commands.88c05774')
 }
 
 function isAbortError(error: unknown): boolean {
@@ -44,6 +45,7 @@ function isAbortError(error: unknown): boolean {
 }
 
 export function useStudioCommands() {
+  const translate = useTranslation()
   const smartEditGenerate = useSmartEditGeneration()
   const canvasRuntime = useCanvasProjectRuntime()
   const generateNode = useCallback(async (nodeId: string, runId?: string): Promise<boolean> => {
@@ -52,30 +54,30 @@ export function useStudioCommands() {
     const node = store.nodes.find((item) => item.id === nodeId)
     if (node?.data.flowBinding) {
       selectStudioFlowStepNode(node.data.flowBinding.step)
-      message.info('请在节点对话框中使用真实生成能力')
+      message.info(translate('components.supporting.hooks.studio.use.commands.87700afa'))
       return false
     }
     if (!isStudioLocalDemoEnabled()) {
-      message.info(STUDIO_LOCAL_DEMO_UNAVAILABLE_MESSAGE)
+      message.info(translate(STUDIO_LOCAL_DEMO_UNAVAILABLE_MESSAGE_KEY))
       return false
     }
     if (!canGenerateStudioNode(node)) {
-      message.info('该节点用于组织与引用，不需要生成')
+      message.info(translate('components.supporting.hooks.studio.use.commands.8b1a7a39'))
       return false
     }
     if (!node?.data.prompt.trim()) {
-      message.warning('请先填写生成描述')
+      message.warning(translate('components.supporting.hooks.studio.use.commands.f928386f'))
       return false
     }
     if (node.data.status === 'generating' || node.data.status === 'queued') {
-      message.info('该节点正在生成中，可在任务区查看或取消')
+      message.info(translate('components.supporting.hooks.studio.use.commands.4d62ab0d'))
       return false
     }
 
-    const task = createStudioTask(`生成 · ${node.data.title}`, {
+    const task = createStudioTask(translate('components.supporting.hooks.studio.use.commands.fcd95f09', { p0: (node.data.title) ?? '' }), {
       nodeId,
       runId,
-      stage: '模型生成中',
+      stage: translate('components.supporting.hooks.studio.use.commands.98626550'),
       progress: 18,
       status: 'running'
     })
@@ -86,14 +88,14 @@ export function useStudioCommands() {
 
     try {
       const latestNode = useStudioUiStore.getState().nodes.find((item) => item.id === nodeId)
-      if (!latestNode) throw new Error('目标节点已被移除')
+      if (!latestNode) throw new Error(translate('components.supporting.hooks.studio.use.commands.992795bf'))
       const result = await mockStudioApi.generateNode(latestNode, controller.signal)
       const currentStore = useStudioUiStore.getState()
       if (currentStore.scopeKey !== scopeKey) return false
       if (!currentStore.nodes.some((item) => item.id === nodeId)) {
         currentStore.patchTask(task.id, {
           status: 'cancelled',
-          stage: '目标节点已移除',
+          stage: translate('components.supporting.hooks.studio.use.commands.536ed71e'),
           progress: 0
         })
         return false
@@ -122,18 +124,18 @@ export function useStudioCommands() {
       currentStore.updateNodeData(nodeId, patch)
       currentStore.patchTask(task.id, {
         status: 'succeeded',
-        stage: '已完成',
+        stage: translate('components.supporting.hooks.studio.use.commands.5e7b376a'),
         progress: 100,
         errorMessage: undefined
       })
-      message.success(`${node.data.title} 生成完成`)
+      message.success(translate('components.supporting.hooks.studio.use.commands.c4db258e', { p0: (node.data.title) ?? '' }))
       return true
     } catch (error: unknown) {
       const currentStore = useStudioUiStore.getState()
       if (currentStore.scopeKey !== scopeKey) return false
       if (isAbortError(error)) {
         currentStore.updateNodeData(nodeId, { status: 'empty', errorMessage: undefined })
-        currentStore.patchTask(task.id, { status: 'cancelled', stage: '已取消', progress: 0 })
+        currentStore.patchTask(task.id, { status: 'cancelled', stage: translate('components.supporting.hooks.studio.use.commands.212e800b'), progress: 0 })
         return false
       }
       const detail = errorMessage(error)
@@ -145,7 +147,7 @@ export function useStudioCommands() {
       })
       currentStore.patchTask(task.id, {
         status: 'failed',
-        stage: '生成失败',
+        stage: translate('components.supporting.hooks.studio.use.commands.f133f05a'),
         errorMessage: detail
       })
       message.error(`${node.data.title}：${detail}`)
@@ -153,16 +155,16 @@ export function useStudioCommands() {
     } finally {
       taskControllers.delete(task.id)
     }
-  }, [])
+  }, [translate])
 
   const continuePipeline = useCallback(async (task: StudioTask) => {
     const store = useStudioUiStore.getState()
     if (store.canvasMode === 'flow') {
-      message.info('流程画布任务由七步流程运行时接管')
+      message.info(translate('components.supporting.hooks.studio.use.commands.2ec9fed9'))
       return
     }
     const scopeKey = store.scopeKey
-    store.patchTask(task.id, { status: 'running', stage: '生成段执行中', progress: 48 })
+    store.patchTask(task.id, { status: 'running', stage: translate('components.supporting.hooks.studio.use.commands.cd6b7c3b'), progress: 48 })
     const targets = store.nodes.filter(
       (node) => canGenerateStudioNode(node) && node.data.status !== 'success'
     )
@@ -190,14 +192,14 @@ export function useStudioCommands() {
     if (task.autonomyMode === 'ask' && remaining.length) {
       currentStore.patchTask(task.id, {
         status: 'waiting',
-        stage: `等待确认下一步 · ${remaining[0].data.title}`,
+        stage: translate('components.supporting.hooks.studio.use.commands.c917b50c', { p0: (remaining[0].data.title) ?? '' }),
         completedNodeIds
       })
       currentStore.addMessage({
         role: 'assistant',
         content: lastAttemptSucceeded
-          ? `“${batch[0].data.title}”已完成。下一步将处理“${remaining[0].data.title}”，你可以先调整节点参数，再到任务区确认继续。`
-          : `“${batch[0]?.data.title ?? '当前节点'}”未完成。你可以调整参数后在任务区重试，成功前不会推进到下一步。`,
+          ? translate('components.supporting.hooks.studio.use.commands.eb2accf0', { p0: (batch[0].data.title) ?? '', p1: (remaining[0].data.title) ?? '' })
+          : translate('components.supporting.hooks.studio.use.commands.9cffef42', { p0: (batch[0]?.data.title ?? translate('components.supporting.hooks.studio.use.commands.41c2c9c0')) ?? '' }),
         actionable: true
       })
       return
@@ -207,37 +209,37 @@ export function useStudioCommands() {
     )
     currentStore.patchTask(task.id, {
       status: hasFailure ? 'failed' : 'succeeded',
-      stage: hasFailure ? '部分完成，可局部修复' : '管线完成',
+      stage: hasFailure ? translate('components.supporting.hooks.studio.use.commands.d094f2d6') : translate('components.supporting.hooks.studio.use.commands.351445ed'),
       progress: 100,
-      errorMessage: hasFailure ? '部分节点生成失败，已保留成功结果' : undefined
+      errorMessage: hasFailure ? translate('components.supporting.hooks.studio.use.commands.781b8a20') : undefined
     })
     currentStore.addMessage({
       role: 'assistant',
       content: hasFailure
-        ? '管线部分完成。我保留了成功节点，可运行画布体检后仅修复失败项。'
-        : '管线已完成。你可以继续调整任意节点，或进入导演台补充构图参考。',
+        ? translate('components.supporting.hooks.studio.use.commands.c9960290')
+        : translate('components.supporting.hooks.studio.use.commands.7ccf0ecf'),
       actionable: true
     })
-  }, [generateNode])
+  }, [generateNode, translate])
 
   const runPipeline = useCallback(async (prompt: string, mode: StudioAutonomyMode) => {
     const trimmed = prompt.trim()
     if (!trimmed) {
-      message.warning('先描述你想创作的内容')
+      message.warning(translate('components.supporting.hooks.studio.use.commands.a6fe752a'))
       return false
     }
     if (useStudioUiStore.getState().canvasMode === 'flow') {
       selectStudioFlowStepNode('story-script')
-      message.info('请在流程对话向导或对应流程编辑器中启动真实任务')
+      message.info(translate('components.supporting.hooks.studio.use.commands.912015ec'))
       return false
     }
     if (!isStudioLocalDemoEnabled()) {
-      message.info(STUDIO_LOCAL_DEMO_UNAVAILABLE_MESSAGE)
+      message.info(translate(STUDIO_LOCAL_DEMO_UNAVAILABLE_MESSAGE_KEY))
       return false
     }
-    const task = createStudioTask('Agent · 短剧管线', {
+    const task = createStudioTask(translate('components.supporting.hooks.studio.use.commands.657d6916'), {
       id: studioId('run'),
-      stage: '分析输入',
+      stage: translate('components.supporting.hooks.studio.use.commands.38fa7ea0'),
       progress: 8,
       status: 'running',
       autonomyMode: mode,
@@ -265,13 +267,13 @@ export function useStudioCommands() {
           status: 'waiting',
           stage:
             mode === 'structure'
-              ? '等待确认画布结构'
+              ? translate('components.supporting.hooks.studio.use.commands.b60c8fa0')
               : mode === 'ask'
-                ? '等待确认下一步'
-                : '等待确认生成阶段',
+                ? translate('components.supporting.hooks.studio.use.commands.72232bcf')
+                : translate('components.supporting.hooks.studio.use.commands.5c79e49c'),
           progress: 38
         })
-        message.info('结构已落到画布，确认后才进入生成段')
+        message.info(translate('components.supporting.hooks.studio.use.commands.dccb5dad'))
         return true
       }
       await continuePipeline(task)
@@ -280,17 +282,17 @@ export function useStudioCommands() {
       const currentStore = useStudioUiStore.getState()
       if (currentStore.scopeKey !== scopeKey) return
       if (isAbortError(error)) {
-        currentStore.patchTask(task.id, { status: 'cancelled', stage: '已取消', progress: 0 })
+        currentStore.patchTask(task.id, { status: 'cancelled', stage: translate('components.supporting.hooks.studio.use.commands.212e800b'), progress: 0 })
         return
       }
       const detail = errorMessage(error)
-      currentStore.patchTask(task.id, { status: 'failed', stage: '规划失败', errorMessage: detail })
+      currentStore.patchTask(task.id, { status: 'failed', stage: translate('components.supporting.hooks.studio.use.commands.9e836e63'), errorMessage: detail })
       message.error(detail)
       return false
     } finally {
       taskControllers.delete(task.id)
     }
-  }, [continuePipeline])
+  }, [continuePipeline, translate])
 
   const confirmPipeline = useCallback(async (taskId: string) => {
     const store = useStudioUiStore.getState()
@@ -298,7 +300,7 @@ export function useStudioCommands() {
     const task = store.tasks.find((item) => item.id === taskId)
     if (!task || task.status !== 'waiting') return
     if (!isStudioLocalDemoEnabled()) {
-      message.info(STUDIO_LOCAL_DEMO_UNAVAILABLE_MESSAGE)
+      message.info(translate(STUDIO_LOCAL_DEMO_UNAVAILABLE_MESSAGE_KEY))
       return
     }
     if (task.autonomyMode === 'ask') {
@@ -326,7 +328,7 @@ export function useStudioCommands() {
   const cancelTask = useCallback((taskId: string) => {
     const store = useStudioUiStore.getState()
     if (store.canvasMode === 'flow') {
-      message.info('流程画布只允许通过真实任务入口取消')
+      message.info(translate('components.supporting.hooks.studio.use.commands.3c3ba3b0'))
       return
     }
     const task = store.tasks.find((item) => item.id === taskId)
@@ -334,10 +336,10 @@ export function useStudioCommands() {
     taskControllers.get(taskId)?.abort()
     for (const child of store.tasks.filter((item) => item.runId === taskId)) {
       taskControllers.get(child.id)?.abort()
-      store.patchTask(child.id, { status: 'cancelled', stage: '随管线取消' })
+      store.patchTask(child.id, { status: 'cancelled', stage: translate('components.supporting.hooks.studio.use.commands.27cff254') })
       if (child.nodeId) store.updateNodeData(child.nodeId, { status: 'empty', errorMessage: undefined })
     }
-    store.patchTask(taskId, { status: 'cancelled', stage: '已取消', progress: 0 })
+    store.patchTask(taskId, { status: 'cancelled', stage: translate('components.supporting.hooks.studio.use.commands.212e800b'), progress: 0 })
     if (task.autonomyMode === 'ask') {
       const latest = useStudioUiStore.getState()
       latest.setConversation({
@@ -346,25 +348,25 @@ export function useStudioCommands() {
         updatedAt: new Date().toISOString()
       })
     }
-  }, [])
+  }, [translate])
 
   const runSkill = useCallback((skill: StudioSkill) => {
     const store = useStudioUiStore.getState()
     if (store.canvasMode === 'flow') {
-      message.info('流程画布不运行自由画布 Skill，请打开对应流程节点')
+      message.info(translate('components.supporting.hooks.studio.use.commands.361239dc'))
       return
     }
     if (skill.action === 'diagnose' || skill.action === 'quality_check') {
       const diagnostics = store.runDiagnostics()
-      message.info(diagnostics.length ? `发现 ${diagnostics.length} 项可改进内容` : '画布状态良好')
+      message.info(diagnostics.length ? translate('components.supporting.hooks.studio.use.commands.18c07024', { p0: diagnostics.length }) : translate('components.supporting.hooks.studio.use.commands.6acbd296'))
       return
     }
     if (skill.action === 'gen_assets') {
       store.applyTemplate(STUDIO_TEMPLATES[1], { x: store.nodes.length ? 90 : 0, y: 120 })
     } else if (skill.action === 'gen_unit_chain') {
-      addStudioUnitChain(`镜头 ${store.nodes.filter(
+      addStudioUnitChain(translate('components.supporting.hooks.studio.use.commands.71f26509', { p0: store.nodes.filter(
         (node) => node.data.kind === 'image' && node.data.imagePurpose === 'storyboard'
-      ).length + 1}`)
+      ).length + 1 }))
     } else {
       const template = STUDIO_TEMPLATES[0]
       store.applyTemplate({
@@ -375,22 +377,22 @@ export function useStudioCommands() {
         edges: []
       })
     }
-    store.addMessage({ role: 'assistant', content: `Skill「${skill.name}」已应用，仅搭建可编辑结构。` })
-    message.success(`${skill.name} 已应用到画布`)
-  }, [])
+    store.addMessage({ role: 'assistant', content: translate('components.supporting.hooks.studio.use.commands.18254795', { p0: (skill.name) ?? '' }) })
+    message.success(translate('components.supporting.hooks.studio.use.commands.e56f387a', { p0: (skill.name) ?? '' }))
+  }, [translate])
 
   const sendChat = useCallback(async (content: string) => {
     const trimmed = content.trim()
     const store = useStudioUiStore.getState()
     if (store.canvasMode === 'flow') {
-      message.info('流程对话由真实流程向导处理，不会运行本地 Mock')
+      message.info(translate('components.supporting.hooks.studio.use.commands.d2bff315'))
       return []
     }
     const editTarget = store.nodes.find((node) => node.id === store.activeNodeId && node.data.kind === 'smart_edit')
       ?? (store.chatContextNodeIds.length === 1 ? store.nodes.find((node) => node.id === store.chatContextNodeIds[0] && node.data.kind === 'smart_edit') : undefined)
     if (editTarget?.data.kind === 'smart_edit') return submitStudioAgentPrompt(trimmed, undefined, { smartEdit: { generateNode: smartEditGenerate, canEdit: !canvasRuntime || (canvasRuntime.canEdit && canvasRuntime.canMutate && !canvasRuntime.nodeEditLockOwner(editTarget.id)) } })
     if (!isStudioLocalDemoEnabled()) {
-      message.info(STUDIO_LOCAL_DEMO_UNAVAILABLE_MESSAGE)
+      message.info(translate(STUDIO_LOCAL_DEMO_UNAVAILABLE_MESSAGE_KEY))
       return []
     }
     const waitingPipeline = store.tasks.find(
@@ -407,10 +409,10 @@ export function useStudioCommands() {
         (node) => canGenerateStudioNode(node) && node.data.status !== 'success'
       )
       if (!nextNode) {
-        store.addMessage({ role: 'assistant', content: '当前没有待执行节点，可以发起新的创作目标。' })
+        store.addMessage({ role: 'assistant', content: translate('components.supporting.hooks.studio.use.commands.5f19b18d') })
         return []
       }
-      const adjustment = `调整要求：${trimmed}`
+      const adjustment = translate('components.supporting.hooks.studio.use.commands.f705a66d', { p0: (trimmed) ?? '' })
       store.updateNodeData(nextNode.id, {
         prompt: nextNode.data.prompt.trim()
           ? `${nextNode.data.prompt.trim()}\n${adjustment}`
@@ -418,43 +420,43 @@ export function useStudioCommands() {
       })
       store.addMessage({
         role: 'assistant',
-        content: `已把调整写入下一步“${nextNode.data.title}”。你可以继续修改，或发送“继续”执行该步骤。`,
+        content: translate('components.supporting.hooks.studio.use.commands.3ed9a715', { p0: (nextNode.data.title) ?? '' }),
         actionable: true
       })
       return []
     }
     return submitStudioAgentPrompt(trimmed, generateNode, { smartEdit: { generateNode: smartEditGenerate, canEdit: !canvasRuntime || (canvasRuntime.canEdit && canvasRuntime.canMutate) } })
-  }, [confirmPipeline, generateNode, smartEditGenerate, canvasRuntime])
+  }, [confirmPipeline, generateNode, smartEditGenerate, canvasRuntime, translate])
 
   const applyChatToActiveNode = useCallback((content: string) => {
     const store = useStudioUiStore.getState()
     const node = store.nodes.find((item) => item.id === store.activeNodeId)
     if (!node) {
-      message.warning('请先在画布中选择一个节点')
+      message.warning(translate('components.supporting.hooks.studio.use.commands.0be7d1bc'))
       return
     }
     if (node.data.flowBinding) {
       selectStudioFlowStepNode(node.data.flowBinding.step)
-      message.info('流程实体请在对应流程编辑器中修改')
+      message.info(translate('components.supporting.hooks.studio.use.commands.5967b630'))
       return
     }
     if (!STUDIO_NODE_META[node.data.kind].generatable) {
-      message.info('当前节点没有生成器，可将内容发送为备注节点')
+      message.info(translate('components.supporting.hooks.studio.use.commands.10e9b849'))
       return
     }
     store.updateNodeData(node.id, { prompt: content })
-    message.success(`已应用到「${node.data.title}」`)
-  }, [])
+    message.success(translate('components.supporting.hooks.studio.use.commands.5308f4ec', { p0: (node.data.title) ?? '' }))
+  }, [translate])
 
   const sendChatToCanvas = useCallback((content: string) => {
     const store = useStudioUiStore.getState()
     store.addNode('note', { x: 120 + store.nodes.length * 12, y: 420 }, {
-      title: 'Agent 建议',
+      title: translate('components.supporting.hooks.studio.use.commands.90c9e7e6'),
       subtitle: content,
       zoneId: 'input'
     })
-    message.success('已发送为备注节点')
-  }, [])
+    message.success(translate('components.supporting.hooks.studio.use.commands.3b618817'))
+  }, [translate])
 
   return {
     generateNode,

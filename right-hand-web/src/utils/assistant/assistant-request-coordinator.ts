@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { createRandomUuid } from '@/utils/client-id'
 type Slot = { digest: string; promise: Promise<unknown> }
 const inflight = new Map<string, Slot>()
@@ -20,7 +21,7 @@ export function coordinateAssistantRequest<T>(input: {
   if (running) {
     return running.digest === digest
       ? running.promise as Promise<T>
-      : Promise.reject(new Error('同一请求标识不能用于不同内容'))
+      : Promise.reject(new Error(translateGlobal('components.supporting.utils.assistant.assistant.request.coordinator.4818b19d')))
   }
   const cached = cache.get(input.key)
   if (!input.force && cached && cached.expires > Date.now()) return Promise.resolve(cached.value as T)
@@ -54,11 +55,11 @@ export function assistantErrorMessage(error: unknown): string {
       } catch {   }
     }
     if (nativeTimeout && !record.userMessage && !record.msg && record.response == null && record.status == null && record.errorCode == null) {
-      return '请求超时，暂未获取结果；请重新同步，已提交的操作需先核实原结果。'
+      return translateGlobal('components.supporting.utils.assistant.assistant.request.coordinator.3ac05892')
     }
-    return String(record.userMessage || record.msg || record.message || '操作未完成，请重试')
+    return String(record.userMessage || record.msg || record.message || translateGlobal('components.supporting.utils.assistant.assistant.request.coordinator.2d851a0b'))
   }
-  return '操作未完成，请重试'
+  return translateGlobal('components.supporting.utils.assistant.assistant.request.coordinator.2d851a0b')
 }
 
 export function assistantErrorEnvelope(error: unknown): Record<string, unknown> {

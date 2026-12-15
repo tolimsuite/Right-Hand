@@ -1,4 +1,5 @@
 import type { UserModelListItem } from '@/types/business-api'
+import { translate as translateGlobal } from '@/locales'
 import {
   buildAspectRatioSelectOptions,
   buildCountSelectOptions,
@@ -28,13 +29,25 @@ export function aspectRatioOptions(mode: 'free' | 'flow') {
 
 export const VIDEO_DURATION_OPTIONS = [3, 5, 8].map((value) => ({
   value,
-  label: `${value} 秒`
+  get label() {
+    return translateGlobal('components.utils.studio.generation-options.276bfdc0', { p0: value })
+  }
 }))
 
-export const VOICE_OPTIONS = ['自然叙事', '克制电影感', '轻快对白'].map((value) => ({
-  value,
-  label: value
-}))
+export const VOICE_OPTIONS = [
+  {
+    value: 'natural',
+    get label() { return translateGlobal('components.utils.studio.generation-options.5939ab35') }
+  },
+  {
+    value: 'cinematic',
+    get label() { return translateGlobal('components.utils.studio.generation-options.cabd12cb') }
+  },
+  {
+    value: 'light',
+    get label() { return translateGlobal('components.utils.studio.generation-options.5dd996af') }
+  }
+]
 
 const VIDEO_FALLBACK_SIZES = ['720p', '1080p'] as const
 

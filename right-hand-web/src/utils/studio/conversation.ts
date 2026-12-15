@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { ConversationPlanStep, ConversationState } from '@/types'
 
 export const DEFAULT_CONVERSATION: ConversationState = {
@@ -8,12 +9,21 @@ export const DEFAULT_CONVERSATION: ConversationState = {
   updatedAt: new Date(0).toISOString()
 }
 
-const STANDARD_PLAN: ConversationPlanStep[] = [
-  { id: 'screenplay', label: '剧本结构与场次', status: 'pending', credits: 2 },
-  { id: 'assets', label: '角色、场景与道具', status: 'pending', credits: 18 },
-  { id: 'storyboard', label: '分镜图与导演调度', status: 'pending', credits: 12 },
-  { id: 'video', label: '镜头视频', status: 'pending', credits: 40 }
+const STANDARD_PLAN_KEYS: Array<{ id: ConversationPlanStep['id']; labelKey: string; credits: number }> = [
+  { id: 'screenplay', labelKey: 'components.utils.studio.conversation.3aca53b9', credits: 2 },
+  { id: 'assets', labelKey: 'components.utils.studio.conversation.161ab797', credits: 18 },
+  { id: 'storyboard', labelKey: 'components.utils.studio.conversation.5e65b445', credits: 12 },
+  { id: 'video', labelKey: 'components.utils.studio.conversation.051470c8', credits: 40 }
 ]
+
+function standardPlan(): ConversationPlanStep[] {
+  return STANDARD_PLAN_KEYS.map(({ id, labelKey, credits }) => ({
+    id,
+    label: translateGlobal(labelKey),
+    status: 'pending',
+    credits
+  }))
+}
 
 export function beginConversation(goal: string): ConversationState {
   return {
@@ -27,11 +37,15 @@ export function beginConversation(goal: string): ConversationState {
 }
 
 export function parseDuration(value: string): number | null {
-  const match = value.match(/(\d+(?:\.\d+)?)\s*(分钟|分|秒)/)
+  const chineseMinutes = value.match(/(\d+(?:\.\d+)?)\s*(?:\u5206\u949f|\u5206)/)
+  const chineseSeconds = chineseMinutes ? null : value.match(/(\d+(?:\.\d+)?)\s*\u79d2/)
+  const englishMinutes = chineseMinutes || chineseSeconds ? null : value.match(/(\d+(?:\.\d+)?)\s*(?:min(?:ute)?s?|m)\b/i)
+  const englishSeconds = chineseMinutes || chineseSeconds || englishMinutes ? null : value.match(/(\d+(?:\.\d+)?)\s*(?:sec(?:ond)?s?|s)\b/i)
+  const match = chineseMinutes ?? chineseSeconds ?? englishMinutes ?? englishSeconds
   if (!match) return null
   const amount = Number(match[1])
   if (!Number.isFinite(amount) || amount <= 0) return null
-  return Math.round(amount * (match[2] === '秒' ? 1 : 60))
+  return Math.round(amount * (chineseSeconds || englishSeconds ? 1 : 60))
 }
 
 export function answerConversation(
@@ -54,7 +68,7 @@ export function answerConversation(
       phase: 'awaiting_confirmation',
       parameters: { ...current.parameters, style: answer.trim() },
       pendingField: undefined,
-      planSteps: STANDARD_PLAN.map((step) => ({ ...step })),
+      planSteps: standardPlan(),
       updatedAt: new Date().toISOString()
     }
   }

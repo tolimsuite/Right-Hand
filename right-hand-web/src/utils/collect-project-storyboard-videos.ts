@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 isComposeStoryboardVideoRecord,
 isOriginalStoryboardVideoRecord,
@@ -47,7 +48,7 @@ export function collectOriginalStoryboardVideosFromPanels(
   const result: StoryboardVideoPick[] = []
   panels.forEach((panel, panelIndex) => {
     const panelId = String(panel?.id ?? '').trim()
-    const label = String(panel?.title ?? '').trim() || `分镜${panelIndex + 1}`
+    const label = String(panel?.title ?? '').trim() || translateGlobal('components.supporting.utils.collect.project.storyboard.videos.46227906', { p0: panelIndex + 1 })
     const videos = Array.isArray(panel?.videos) ? panel.videos : []
     videos.forEach((video, videoIndex) => {
       const url = String(video?.url ?? '').trim()

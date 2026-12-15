@@ -12,6 +12,7 @@ import { applyLayerSplitSuccess } from './layer-split-submit'
 import { sseTaskProgressPatch } from './sse-task-progress'
 import { isOperationInputCurrent } from './operation-run'
 import { remoteMediaUrlProblem } from '@/utils/media-url-policy'
+import { translate as translateGlobal } from '@/locales'
 
 type UnknownRecord = Record<string, unknown>
 
@@ -140,7 +141,11 @@ function applyMediaResult(task: Task, payload: unknown): boolean {
     if (resultMediaKind === 'image') {
       const items = records.flatMap((record) => typeof record.imageUrl === 'string' ? [{ imageUrl: record.imageUrl,
         recordId: Number(record.recordId ?? record.imageId) || undefined }] : [])
-      if (items.length && applyImageResults(node.id, items, '真实任务已恢复')) { applied = true; continue }
+      if (items.length && applyImageResults(
+        node.id,
+        items,
+        translateGlobal('components.utils.studio.remote-task-recovery.9df898d7')
+      )) { applied = true; continue }
     }
     const url = mediaResultUrl(records, resultMediaKind)
     if (!url || remoteMediaUrlProblem(url)) continue
@@ -152,7 +157,7 @@ function applyMediaResult(task: Task, payload: unknown): boolean {
       operationRunId: undefined,
       audioRunId: undefined,
       errorMessage: undefined,
-      resultSummary: '真实任务已恢复',
+      resultSummary: translateGlobal('components.utils.studio.remote-task-recovery.9df898d7'),
       ...(recordIdValue ? resultMediaKind === 'image'
         ? { genRecordId: recordIdValue }
         : { recordId: recordIdValue } : {})
@@ -183,7 +188,10 @@ export async function recoverRemoteTask(task: Task): Promise<void> {
   if (!liveTask()) return
   let eventPayload: unknown = null
   if (outcome.kind === 'ongoing') {
-    useUiStore.getState().patchTask(task.id, { status: 'running', stage: '已恢复真实任务连接' })
+    useUiStore.getState().patchTask(task.id, {
+      status: 'running',
+      stage: translateGlobal('components.utils.studio.remote-task-recovery.4b48068e')
+    })
     const terminal = await waitUserTaskSseTerminal({
       taskId: remoteTaskId,
       timeoutMs: TASK_SSE_TIMEOUT_MS,
@@ -203,19 +211,35 @@ export async function recoverRemoteTask(task: Task): Promise<void> {
   if (!liveTask()) return
   const store = useUiStore.getState()
   if (outcome.kind === 'ongoing') {
-    store.patchTask(task.id, { status: 'waiting', stage: '后台执行中，可稍后返回恢复' })
+    store.patchTask(task.id, {
+      status: 'waiting',
+      stage: translateGlobal('components.utils.studio.remote-task-recovery.71264891')
+    })
     return
   }
   if (outcome.kind === 'failed' || outcome.kind === 'partial_failed') {
-    const errorMessage = outcome.kind === 'failed' ? outcome.errorMessage : '任务部分失败，请在任务中心查看'
-    store.patchTask(task.id, { status: 'failed', stage: '真实任务失败', errorMessage })
+    const errorMessage = outcome.kind === 'failed'
+      ? outcome.errorMessage
+      : translateGlobal('components.utils.studio.remote-task-recovery.88c5402f')
+    store.patchTask(task.id, {
+      status: 'failed',
+      stage: translateGlobal('components.utils.studio.remote-task-recovery.552fb75b'),
+      errorMessage
+    })
     return
   }
   if (outcome.kind === 'cancelled') {
-    store.patchTask(task.id, { status: 'cancelled', stage: '服务端已取消', progress: 0, errorMessage: undefined })
+    store.patchTask(task.id, {
+      status: 'cancelled',
+      stage: translateGlobal('components.utils.studio.remote-task-recovery.9d44fb70'),
+      progress: 0,
+      errorMessage: undefined
+    })
     for (const nodeId of [...(task.targetNodeIds ?? []), ...(task.nodeId ? [task.nodeId] : [])]) {
       const node = store.nodes.find((item) => item.id === nodeId)
-      if (node && matchesPendingRun(node, task)) clearUnresolvedTarget(node, '已取消')
+      if (node && matchesPendingRun(node, task)) {
+        clearUnresolvedTarget(node, translateGlobal('components.utils.studio.remote-task-recovery.212e800b'))
+      }
     }
     return
   }
@@ -224,12 +248,16 @@ export async function recoverRemoteTask(task: Task): Promise<void> {
   store.patchTask(task.id, {
     status: 'succeeded',
     progress: 100,
-    stage: applied ? '已恢复并写入画布' : '已完成，结果未覆盖当前编辑'
+    stage: applied
+      ? translateGlobal('components.utils.studio.remote-task-recovery.746a9b9d')
+      : translateGlobal('components.utils.studio.remote-task-recovery.a034e97d')
   })
   if (!applied) {
     for (const nodeId of [...(task.targetNodeIds ?? []), ...(task.nodeId ? [task.nodeId] : [])]) {
       const node = store.nodes.find((item) => item.id === nodeId)
-      if (node && matchesPendingRun(node, task)) clearUnresolvedTarget(node, '任务已完成，请从任务中心查看结果')
+      if (node && matchesPendingRun(node, task)) {
+        clearUnresolvedTarget(node, translateGlobal('components.utils.studio.remote-task-recovery.0dee445f'))
+      }
     }
   }
 }

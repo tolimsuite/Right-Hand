@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasNode, SmartEditState } from '@/types'
 import { applySmartEditCommand, SMART_EDIT_LANES } from './smart-edit-commands'
 import { readSmartEditMediaDuration } from './smart-edit-job'
@@ -35,7 +36,7 @@ export async function prepareSmartEditSourceTimeline(
   sources: CanvasNode[], signal: AbortSignal, readDuration = readSmartEditMediaDuration
 ) {
   const media = sources.filter((source) => source.data.kind === 'video' || source.data.kind === 'voice')
-  if (media.length > SMART_EDIT_SOURCE_LIMIT) throw new Error('剪辑成片最多引用 24 个素材')
+  if (media.length > SMART_EDIT_SOURCE_LIMIT) throw new Error(translateGlobal('components.utils.studio.smart.edit.source.timeline.891a8212'))
   const ready: SmartEditAppendSource[] = []
   for (const node of media) {
     signal.throwIfAborted()

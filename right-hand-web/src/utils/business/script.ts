@@ -23,6 +23,8 @@ import type {
 const scriptDetailInflight = new Map<string, Promise<ScriptDetailRow | null>>()
 const scriptDetailBurst: ListBurstSlot<ScriptDetailRow | null> = { current: null }
 
+export const DEFAULT_SCRIPT_EPISODE_KEYWORD = '\u7b2c\u4e00\u96c6'
+
 function scriptDetailDedupeKey(body: ScriptDetailByProjectRequest): string {
   const pid = body.projectId != null && Number.isFinite(Number(body.projectId)) ? Number(body.projectId) : 0
   const eid = body.episodeId != null && Number.isFinite(Number(body.episodeId)) ? Number(body.episodeId) : 0

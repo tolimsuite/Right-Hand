@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import axios, { type AxiosRequestConfig } from 'axios'
 import type { ApiEnvelope, BillingQuoteRequest, BillingQuoteVO, BillingQuoteWire } from '@/types/business-api'
 import { request } from '@/utils/api'
@@ -22,7 +23,7 @@ function canonical(value: unknown): unknown {
 function subscribe(quote: Promise<BillingQuoteVO>, signal?: AxiosRequestConfig['signal']): Promise<BillingQuoteVO> {
   if (!signal) return quote.then((value) => structuredClone(value))
   return new Promise((resolve, reject) => {
-    const cancel = () => reject(new axios.CanceledError('报价请求已取消'))
+    const cancel = () => reject(new axios.CanceledError(translateGlobal('components.supporting.utils.business.billing.de3db05a')))
     if (signal.aborted) cancel()
     else signal.addEventListener?.('abort', cancel, { once: true })
     quote.then((value) => {
@@ -35,7 +36,7 @@ export async function userBillingQuote(
   body: BillingQuoteRequest,
   config?: Pick<AxiosRequestConfig, 'signal'> & { force?: boolean }
 ): Promise<BillingQuoteVO> {
-  if (config?.signal?.aborted) throw new axios.CanceledError('报价请求已取消')
+  if (config?.signal?.aborted) throw new axios.CanceledError(translateGlobal('components.supporting.utils.business.billing.de3db05a'))
   const token = useUserStore.getState().token
   if (token !== authScope) { settled.clear(); authScope = token }
   const key = JSON.stringify([token, canonical(body)])

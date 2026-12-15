@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasNode, Group } from '@/types'
 import { createId } from './graph'
 import { nodeDimensions } from './node-lod'
@@ -91,20 +92,20 @@ export function projectGroupCornerResize(
 }
 
 export const GROUP_COLOR_PRESETS: ReadonlyArray<{ id: string; color: string | null; label: string }> = [
-  { id: 'none', color: null, label: '无色' },
-  { id: 'red', color: '#f5222d', label: '红' },
-  { id: 'orange', color: '#fa8c16', label: '橙' },
-  { id: 'yellow', color: '#fadb14', label: '黄' },
-  { id: 'green', color: '#52c41a', label: '绿' },
-  { id: 'cyan', color: '#13c2c2', label: '青' },
-  { id: 'blue', color: '#1677ff', label: '蓝' },
-  { id: 'purple', color: '#722ed1', label: '紫' },
-  { id: 'pink', color: '#eb2f96', label: '粉' },
-  { id: 'gray', color: '#8c8c8c', label: '灰' }
+  { id: 'none', color: null, get label() { return translateGlobal('components.utils.studio.group.a278df09') } },
+  { id: 'red', color: '#f5222d', get label() { return translateGlobal('components.utils.studio.group.c602841f') } },
+  { id: 'orange', color: '#fa8c16', get label() { return translateGlobal('components.utils.studio.group.7b419210') } },
+  { id: 'yellow', color: '#fadb14', get label() { return translateGlobal('components.utils.studio.group.438a5c6a') } },
+  { id: 'green', color: '#52c41a', get label() { return translateGlobal('components.utils.studio.group.7e0dfda7') } },
+  { id: 'cyan', color: '#13c2c2', get label() { return translateGlobal('components.utils.studio.group.e220c6df') } },
+  { id: 'blue', color: '#1677ff', get label() { return translateGlobal('components.utils.studio.group.4becbb52') } },
+  { id: 'purple', color: '#722ed1', get label() { return translateGlobal('components.utils.studio.group.37aea664') } },
+  { id: 'pink', color: '#eb2f96', get label() { return translateGlobal('components.utils.studio.group.be5dd30a') } },
+  { id: 'gray', color: '#8c8c8c', get label() { return translateGlobal('components.utils.studio.group.5cc07c87') } }
 ]
 
 export function formatGroupTitle(childCount: number): string {
-  return `分组 ${childCount} 个节点`
+  return translateGlobal('components.utils.studio.group.b3380db8', { p0: childCount })
 }
 
 export function setGroupColor(

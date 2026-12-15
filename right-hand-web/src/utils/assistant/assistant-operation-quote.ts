@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantOperationQuote, AssistantSessionSnapshot } from '@/types/assistant-api'
 import type { AssistantRunBudgetPolicy } from '@/types/assistant-budget'
 import { assistantBudgetUnits } from './assistant-budget'
@@ -68,11 +69,11 @@ export function assistantOperationQuoteSourceRecord(value: unknown): AssistantOp
     || !['QUOTED', 'INVALIDATED'].includes(String(value.status)) || !text(value.quoteId) || !(value.modelCode === null || text(value.modelCode)) || !date(value.expiresAt)
     || typeof value.quotedUpperBound !== 'string' || assistantBudgetUnits(value.quotedUpperBound) === null
     || value.referenceRevalidation !== undefined && !revalidation(value.referenceRevalidation)
-    || Object.keys(value).filter(key => key !== 'referenceRevalidation').sort().join(',') !== ['sessionId', 'runId', 'runRevision', 'sessionRevision', 'lastEventSeq', 'approvalId', 'approvalRevision', 'status', 'stepId', 'planRevision', 'quoteId', 'modelCode', 'quotedUpperBound', 'expiresAt'].sort().join(',')) throw new Error('原操作报价恢复记录不完整，请核实原请求')
+    || Object.keys(value).filter(key => key !== 'referenceRevalidation').sort().join(',') !== ['sessionId', 'runId', 'runRevision', 'sessionRevision', 'lastEventSeq', 'approvalId', 'approvalRevision', 'status', 'stepId', 'planRevision', 'quoteId', 'modelCode', 'quotedUpperBound', 'expiresAt'].sort().join(',')) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.7a1becd2'))
   return value as unknown as AssistantOperationQuoteSource
 }
 export function assistantOperationQuoteFromAck(source: AssistantOperationQuoteSource, body: Record<string, unknown>, value: unknown): AssistantOperationQuoteRecord {
-  const fail = (): never => { throw new Error('操作报价回执尚不完整，请核实原请求；不会确认费用或重新提交执行') }
+  const fail = (): never => { throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.5f1ccbc6')) }
   if (!text(body.clientRequestId) || assistantDigest(body) !== assistantDigest(assistantOperationQuoteBody(source, body.clientRequestId))
     || !object(value) || value.runId !== source.runId || !integer(value.runRevision) || !id(value.approvalId)
     || !integer(value.approvalRevision) || value.stepId !== source.stepId || value.planRevision !== source.planRevision
@@ -106,23 +107,23 @@ export function assistantOperationQuoteFromAck(source: AssistantOperationQuoteSo
 }
 export function assistantOperationQuoteRecords(value: unknown): AssistantOperationQuoteRecord[] {
   if (value === undefined) return []
-  if (!Array.isArray(value) || value.length > ASSISTANT_OPERATION_QUOTE_LIMIT) throw new Error('操作报价恢复记录容量或格式异常')
+  if (!Array.isArray(value) || value.length > ASSISTANT_OPERATION_QUOTE_LIMIT) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.d583edaa'))
   return value.map(row => {
-    if (!object(row) || Object.keys(row).sort().join(',') !== ['source', 'clientRequestId', 'bodyDigest', 'result'].sort().join(',')) throw new Error('操作报价恢复记录不完整')
+    if (!object(row) || Object.keys(row).sort().join(',') !== ['source', 'clientRequestId', 'bodyDigest', 'result'].sort().join(',')) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.9cf0b1de'))
     const source = assistantOperationQuoteSourceRecord(row.source)
-    if (!text(row.clientRequestId)) throw new Error('操作报价恢复标识不完整')
+    if (!text(row.clientRequestId)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.275db3aa'))
     const projected = assistantOperationQuoteFromAck(source, assistantOperationQuoteBody(source, row.clientRequestId), row.result)
-    if (projected.bodyDigest !== row.bodyDigest || assistantDigest(projected.result) !== assistantDigest(row.result)) throw new Error('操作报价恢复回执不一致')
+    if (projected.bodyDigest !== row.bodyDigest || assistantDigest(projected.result) !== assistantDigest(row.result)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.eef14c06'))
     return projected
   })
 }
 export function assistantOperationQuoteAdd(records: AssistantOperationQuoteRecord[], record: AssistantOperationQuoteRecord): AssistantOperationQuoteRecord[] {
   const same = records.find(row => row.source.sessionId === record.source.sessionId && row.clientRequestId === record.clientRequestId)
   if (same) {
-    if (assistantDigest(same) !== assistantDigest(record)) throw new Error('原操作报价回执不一致，请核实原请求')
+    if (assistantDigest(same) !== assistantDigest(record)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.65608a75'))
     return records
   }
-  if (records.length >= ASSISTANT_OPERATION_QUOTE_LIMIT) throw new Error('操作报价恢复记录已满，请先同步原操作')
+  if (records.length >= ASSISTANT_OPERATION_QUOTE_LIMIT) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.10f30d03'))
   return [...records, record]
 }
 export function assistantOperationQuoteCurrent(records: AssistantOperationQuoteRecord[], snapshot: AssistantSessionSnapshot): AssistantOperationQuoteRecord | null {
@@ -210,12 +211,12 @@ function originalSource(source: AssistantOperationQuoteSource): AssistantOperati
 }
 export function assistantOperationReferenceRecords(value: unknown): AssistantOperationReferenceChallenge[] {
   if (value === undefined) return []
-  if (!Array.isArray(value) || value.length > ASSISTANT_OPERATION_QUOTE_LIMIT) throw new Error('素材核对恢复记录容量或格式异常')
+  if (!Array.isArray(value) || value.length > ASSISTANT_OPERATION_QUOTE_LIMIT) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.462ca726'))
   return value.map(row => {
     if (!object(row) || Object.keys(row).sort().join(',') !== 'expiresAt,referenceRevalidationToken,resources,source'
-      || !token(row.referenceRevalidationToken) || !date(row.expiresAt)) throw new Error('素材核对恢复记录不完整')
+      || !token(row.referenceRevalidationToken) || !date(row.expiresAt)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.daf1afa7'))
     const source = assistantOperationQuoteSourceRecord(row.source), resources = referenceResources(row.resources)
-    if (source.referenceRevalidation || !resources?.length) throw new Error('素材核对恢复范围不完整')
+    if (source.referenceRevalidation || !resources?.length) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.c662d39d'))
     return { source, referenceRevalidationToken: row.referenceRevalidationToken, expiresAt: row.expiresAt, resources }
   })
 }
@@ -246,7 +247,7 @@ export function assistantOperationReferenceFromError(error: unknown, source: Ass
 }
 export function assistantOperationReferenceAdd(records: AssistantOperationReferenceChallenge[], record: AssistantOperationReferenceChallenge): AssistantOperationReferenceChallenge[] {
   const next = records.filter(row => assistantDigest(row.source) !== assistantDigest(record.source))
-  if (next.length >= ASSISTANT_OPERATION_QUOTE_LIMIT) throw new Error('素材核对恢复记录已满，请先同步原操作')
+  if (next.length >= ASSISTANT_OPERATION_QUOTE_LIMIT) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.operation.quote.04813565'))
   return [...next, record]
 }
 export function assistantOperationReferenceObserve(records: AssistantOperationReferenceChallenge[], snapshot: AssistantSessionSnapshot): AssistantOperationReferenceChallenge[] {

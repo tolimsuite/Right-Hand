@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { getRouteLikeSnapshot } from '@/hooks/use-route-like'
 import { useCreationStore } from '@/stores/canvas/creation'
 import type { StoryboardPanel } from '@/types/creation'
@@ -13,9 +14,6 @@ userStoryboardUpdate
 import { htmlToPlainPreserveLineBreaks } from '@/utils/html-plain'
 import { buildStoryboardCreateRequest } from '@/utils/storyboard-create-request'
 import { resolveStoryScriptSaveContext } from '@/utils/story-script-save-context'
-export const STORYBOARD_WORKBENCH_NEED_PROJECT_MSG =
-  '缺少项目信息，请从「我的作品」打开作品后再操作分镜'
-
 export const STORYBOARD_DELETE_MAX_BATCH = 200
 
 export function parseServerStoryboardId(panelId: string): number | null {
@@ -32,6 +30,7 @@ export function scriptHtmlToStoryScriptApi(html: string | undefined): string | u
 }
 
 export function useStoryboardWorkbenchMutations() {
+  const translate = useTranslation()
   async function getProjectEpisodeContext() {
     return resolveStoryScriptSaveContext(useCreationStore.getState(), getRouteLikeSnapshot())
   }
@@ -51,7 +50,7 @@ export function useStoryboardWorkbenchMutations() {
   async function deleteRemoteBatch(panelIds: string[]): Promise<number> {
     const parsedIds = panelIds.map(parseServerStoryboardId)
     if (parsedIds.some((id) => id == null)) {
-      throw new Error('存在未同步的分镜，请刷新后重试')
+      throw new Error(translate('components.supporting.hooks.use.storyboard.workbench.mutations.077a1db4'))
     }
     const ids = [...new Set(parsedIds.filter((id): id is number => id != null))]
     if (ids.length === 0) return 0

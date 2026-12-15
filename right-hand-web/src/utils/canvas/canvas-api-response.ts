@@ -1,13 +1,14 @@
+import { translate as translateGlobal } from '@/locales'
 import { parseCanvasApiJson } from '@/utils/canvas/parse-canvas-api-json'
 
 export class CanvasResponseFormatError extends Error {
   readonly apiResponseFormatInvalid = true
   constructor(readonly status: number) {
     super(status === 413
-      ? '上传或提交内容超过服务端大小限制，请缩小后重试'
+      ? translateGlobal('components.supporting.utils.canvas.canvas.api.response.3749defa')
       : status >= 500
-      ? '画布服务暂时不可用，请稍后核实上次操作结果'
-      : '画布服务返回异常，请核实上次操作结果')
+      ? translateGlobal('components.supporting.utils.canvas.canvas.api.response.e708cbed')
+      : translateGlobal('components.supporting.utils.canvas.canvas.api.response.ce395cc2'))
     this.name = 'CanvasResponseFormatError'
   }
 }

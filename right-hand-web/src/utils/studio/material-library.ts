@@ -6,14 +6,15 @@ import type { MergedAssetVO } from '@/types/business-api'
 import type { ComposerRef, NodeData } from '@/types'
 import { buildStyleLibraryCardId } from '@/hooks/use-prompt-dictionary'
 import { styleSelectionToNodeData, type StyleSelection } from '@/utils/studio/style-library-node'
+import { translate as translateGlobal } from '@/locales'
 
 export const MATERIAL_OFFICIAL_FALLBACK = [
-  { code: 'reference_character', name: '角色' },
-  { code: 'reference_scene', name: '场景' },
-  { code: 'reference_prop', name: '道具' },
-  { code: 'pose', name: '姿势' },
-  { code: 'expression', name: '表情' },
-  { code: 'effect', name: '特效' }
+  { code: 'reference_character', get name() { return translateGlobal('components.utils.studio.material-library.f07d3c17') } },
+  { code: 'reference_scene', get name() { return translateGlobal('components.utils.studio.material-library.9b3f6f21') } },
+  { code: 'reference_prop', get name() { return translateGlobal('components.utils.studio.material-library.fc405cb4') } },
+  { code: 'pose', get name() { return translateGlobal('components.utils.studio.material-library.c60656d5') } },
+  { code: 'expression', get name() { return translateGlobal('components.utils.studio.material-library.b3612673') } },
+  { code: 'effect', get name() { return translateGlobal('components.utils.studio.material-library.f924b7b9') } }
 ] as const
 
 export function materialAssetKey(asset: Pick<MergedAssetVO, 'id' | 'sourceFlag' | 'assetType'>): string {
@@ -40,14 +41,14 @@ export function materialOfficialTypes(types: Array<{ code: string; name: string 
 export function officialAssetToNodeData(asset: Pick<MergedAssetVO, 'assetName' | 'imageUrl'>): Partial<NodeData> | null {
   const mediaUrl = String(asset.imageUrl || '').trim()
   if (!mediaUrl) return null
-  const title = asset.assetName || '官方素材'
+  const title = asset.assetName || translateGlobal('components.utils.studio.material-library.dd1b191c')
   return {
     title,
     status: 'success',
     mediaKind: 'image',
     mediaUrl,
     composerHidden: true,
-    resultSummary: `官方素材：${title}`
+    resultSummary: translateGlobal('components.utils.studio.material-library.ab16c09f', { p0: title })
   }
 }
 
@@ -82,7 +83,7 @@ export async function resolveCatalogMaterial(
   const resource = await resolveReference(pick.ref, { isCurrent })
   const resourceId = String(resource.resourceId || '')
   if (!/^\d+$/.test(resourceId) || resourceId === '0' || !resource.resourceUrl || resource.mediaType !== 'IMAGE') {
-    throw new Error('素材图片暂时无法使用，请重新选择')
+    throw new Error(translateGlobal('components.utils.studio.material-library.966c5967'))
   }
   const mediaUrl = canvasResourceDisplayUrl(resource)
   return {

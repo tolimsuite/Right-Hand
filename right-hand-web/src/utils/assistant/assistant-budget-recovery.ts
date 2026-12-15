@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantPlanningApproval, AssistantSessionSnapshot } from '@/types/assistant-api'
 import type { AssistantRunBudgetPolicy } from '@/types/assistant-budget'
 import type { AssistantSessionStore, AssistantSessionState } from './assistant-session-store'
@@ -38,7 +39,7 @@ function key(store: AssistantSessionStore, snapshot: AssistantSessionSnapshot): 
 function hold(store: AssistantSessionStore, snapshot: AssistantSessionSnapshot): RecoveryHold | null {
   const value = readAssistantDurable<RecoveryHold>(key(store, snapshot))
   if (value && (value.sessionId !== snapshot.sessionId || value.runId !== snapshot.activeRun?.runId
-    || typeof value.renewalKey !== 'string' || typeof value.renewalDigest !== 'string')) throw new Error('授权恢复记录待核实；原对话仍保留')
+    || typeof value.renewalKey !== 'string' || typeof value.renewalDigest !== 'string')) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.budget.recovery.9344ee57'))
   return value
 }
 export function assistantBudgetApprovalAccepted(store: AssistantSessionStore, approval: AssistantPlanningApproval | null): boolean {
@@ -85,15 +86,15 @@ export function assistantBudgetRenewalAccepted(store: AssistantSessionStore, sna
 export function assistantBudgetRenewalBlockReason(budget: AssistantRunBudgetPolicy | null): string {
   switch (budget?.renewBlockReason) {
     case 'NOT_EXPIRED': return assistantBudgetExpired(budget)
-      ? '费用确认期限已到，请重新同步核实当前状态；对话与历史仍保留。'
-      : '消费授权尚未到期，可按当前范围修改授权。'
-    case 'RUN_TERMINAL': return '本轮已结束，可以在当前对话发送新的需求；历史不会重放。'
-    case 'RUN_NOT_ACTIVE': return '当前运行已变化，请重新同步当前对话。'
-    case 'STOP_REQUESTED': return '正在核实停止请求与原任务，请先确认其权威状态。'
+      ? translateGlobal('components.supporting.utils.assistant.assistant.budget.recovery.e126a513')
+      : translateGlobal('components.supporting.utils.assistant.assistant.budget.recovery.7373a1a8')
+    case 'RUN_TERMINAL': return translateGlobal('components.supporting.utils.assistant.assistant.budget.recovery.868e1dc6')
+    case 'RUN_NOT_ACTIVE': return translateGlobal('components.supporting.utils.assistant.assistant.budget.recovery.82f1f9de')
+    case 'STOP_REQUESTED': return translateGlobal('components.supporting.utils.assistant.assistant.budget.recovery.f835017b')
     case 'RUN_BUSY': case 'RESERVATION_PENDING': case 'RUN_RECOVERY_REQUIRED':
-      return '原操作或费用仍待核实，请先使用原请求核实结果；对话与草稿仍保留。'
+      return translateGlobal('components.supporting.utils.assistant.assistant.budget.recovery.55965c26')
     case 'POLICY_INACTIVE': case 'AUTHORIZATION_INACTIVE':
-      return '当前消费授权已关闭或撤销，不能续用；历史仍保留，请核对当前授权权限。'
-    default: return '消费授权状态暂不能确认，请重新同步并核实权限或原操作；对话与草稿仍保留。'
+      return translateGlobal('components.supporting.utils.assistant.assistant.budget.recovery.3d47cb72')
+    default: return translateGlobal('components.supporting.utils.assistant.assistant.budget.recovery.5eebb9ba')
   }
 }

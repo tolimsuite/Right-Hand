@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import { useCreationStore } from '@/stores/canvas/creation'
 import { getRouteLikeSnapshot } from '@/hooks/use-route-like'
 import {
@@ -223,7 +224,7 @@ export function createStoryboardVideoBatchCore(state: StoryboardVideoBatchState)
     for (const pair of pairs) {
       if (!targets.has(pair.storyboardId)) continue
       if (limit != null && pair.index >= limit) continue
-      const panelTitle = pair.video?.title || pair.script.title || `分镜视频${pair.index + 1}`
+      const panelTitle = pair.video?.title || pair.script.title || translateGlobal('components.supporting.utils.storyboard.video.batch.follow.core.0338f0fa', { p0: pair.index + 1 })
       try {
         if (panelHasPersistedVideoFailure(getStore(), pair.storyboardId)) {
           continue
@@ -259,7 +260,7 @@ export function createStoryboardVideoBatchCore(state: StoryboardVideoBatchState)
     for (const pair of pairs) {
       const hit = bySid.get(pair.storyboardId)
       if (!hit) continue
-      const panelTitle = pair.video?.title || pair.script.title || `分镜视频${pair.index + 1}`
+      const panelTitle = pair.video?.title || pair.script.title || translateGlobal('components.supporting.utils.storyboard.video.batch.follow.core.0338f0fa', { p0: pair.index + 1 })
       const videoItem = {
         id: String(hit.recordId),
         url: hit.videoUrl,
@@ -301,7 +302,7 @@ export function createStoryboardVideoBatchCore(state: StoryboardVideoBatchState)
     for (const pair of pairs) {
       if (!targets.has(pair.storyboardId)) continue
       if (failedStoryboardIds?.has(pair.storyboardId)) {
-        const message = '视频生成失败'
+        const message = translateGlobal('components.supporting.utils.storyboard.video.batch.follow.core.574ce1f3')
         next[pair.index] = {
           ...next[pair.index]!,
           generating: false,
@@ -323,10 +324,10 @@ export function createStoryboardVideoBatchCore(state: StoryboardVideoBatchState)
         videoByStoryboardId = outcome.videoByStoryboardId
         for (const [sid, ok] of outcome.results) {
           if (ok) markStoryboardVideoPanelSucceeded(sid)
-          else markStoryboardVideoPanelFailed(sid, '设置主视频失败')
+          else markStoryboardVideoPanelFailed(sid, translateGlobal('components.supporting.utils.storyboard.video.batch.follow.core.da725b60'))
         }
       } catch (e: unknown) {
-        const message = bizErr(e) || '设置主视频失败'
+        const message = bizErr(e) || translateGlobal('components.supporting.utils.storyboard.video.batch.follow.core.da725b60')
         for (const sid of successIds) {
           markStoryboardVideoPanelFailed(sid, message)
         }
@@ -346,7 +347,7 @@ export function createStoryboardVideoBatchCore(state: StoryboardVideoBatchState)
     for (const pair of pairs) {
       if (!targets.has(pair.storyboardId)) continue
       if (failedStoryboardIds?.has(pair.storyboardId)) continue
-      const panelTitle = pair.video?.title || pair.script.title || `分镜视频${pair.index + 1}`
+      const panelTitle = pair.video?.title || pair.script.title || translateGlobal('components.supporting.utils.storyboard.video.batch.follow.core.0338f0fa', { p0: pair.index + 1 })
       const key = String(pair.storyboardId)
       const wasBatchGenerating =
         getStore().storyboardPanelVideoGenStatusByStoryboardId[key] === 'generating' ||
@@ -393,7 +394,7 @@ export function createStoryboardVideoBatchCore(state: StoryboardVideoBatchState)
         const err =
           String(
             getStore().storyboardPanelVideoGenErrorByStoryboardId[String(pair.storyboardId)] ?? ''
-          ).trim() || '视频生成失败'
+          ).trim() || translateGlobal('components.supporting.utils.storyboard.video.batch.follow.core.574ce1f3')
         next[pair.index] = {
           ...next[pair.index]!,
           generating: false,
@@ -401,7 +402,7 @@ export function createStoryboardVideoBatchCore(state: StoryboardVideoBatchState)
           videos: []
         }
       } else {
-        const message = '视频生成完成，但未获取到视频文件'
+        const message = translateGlobal('components.supporting.utils.storyboard.video.batch.follow.core.ebee0a88')
         next[pair.index] = {
           ...next[pair.index]!,
           generating: false,

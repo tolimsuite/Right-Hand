@@ -1,6 +1,7 @@
 'use client'
 
 
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import type { ExtractModalScope } from '@/components/steps/extract-agent-modal'
 import { useCreationStore } from '@/stores/canvas/creation'
@@ -177,15 +178,15 @@ export async function syncExtractedAssetsFromServer(
   for (const { type, rows } of listByType) {
     if (type === 'scene') {
       store().updateSceneCharacterData({
-        scenes: rows.map((r, i) => (r.assetName || '').trim() || `场景${i + 1}`)
+        scenes: rows.map((r, i) => (r.assetName || '').trim() || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.af63fe21', { p0: i + 1 }))
       })
     } else if (type === 'character') {
       store().updateSceneCharacterData({
-        characters: rows.map((r, i) => (r.assetName || '').trim() || `角色${i + 1}`)
+        characters: rows.map((r, i) => (r.assetName || '').trim() || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.457d1a09', { p0: i + 1 }))
       })
     } else {
       store().updateSceneCharacterData({
-        props: rows.map((r, i) => (r.assetName || '').trim() || `道具${i + 1}`)
+        props: rows.map((r, i) => (r.assetName || '').trim() || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.48ee80d6', { p0: i + 1 }))
       })
     }
 
@@ -196,7 +197,7 @@ export async function syncExtractedAssetsFromServer(
       if (hasAnyForm) continue
       const id = Number(row.id)
       if (!Number.isFinite(id) || id <= 0) continue
-      const title = String(row.assetName || '').trim() || '未命名'
+      const title = String(row.assetName || '').trim() || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.e62776b1')
       out.push({ assetId: id, assetType: type, title })
     }
   }
@@ -244,13 +245,13 @@ export async function stopExtractAssets(runtime: ExtractAgentsRuntime) {
   if (cancelTaskId) {
     try {
       await requestCancelUserTaskById(cancelTaskId)
-      message.success('已请求停止提取任务')
+      message.success(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.eb3b4937'))
     } catch (e: unknown) {
       const err = e as { msg?: string; message?: string }
-      message.warning(err?.msg || err?.message || '停止请求失败，已断开本页进度')
+      message.warning(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.4ddec492'))
     }
   } else {
-    message.info('任务尚未提交或已结束，已关闭本页提取状态')
+    message.info(translateGlobal('components.supporting.hooks.create.flow.extract.agents.extract.runtime.0cd02fc5'))
   }
 
   close?.()

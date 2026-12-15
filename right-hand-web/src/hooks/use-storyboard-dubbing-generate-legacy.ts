@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { fetchComposeDubbingResultOnce,followStoryboardDubbingComposeJob,runStoryboardDubbingGenerateTask,type StoryboardDubbingGenerateParams,type StoryboardDubbingGenerateProgress,type StoryboardDubbingGenerateResult } from '@/hooks/use-storyboard-dubbing-generate'
 export async function requestStoryboardDubbingGenerate(
   params: StoryboardDubbingGenerateParams
@@ -32,8 +33,8 @@ export async function pollComposeVoiceoverResult(payload: {
 }): Promise<string> {
   payload.onProgress?.({
     audioRecordId: payload.audioRecordId,
-    message: '配音生成中…',
-    stepTitle: '配音生成中…'
+    message: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.legacy.965e7a1b'),
+    stepTitle: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.generate.legacy.965e7a1b')
   })
   return fetchComposeDubbingResultOnce(payload)
 }

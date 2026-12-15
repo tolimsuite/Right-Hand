@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 fetchUserTaskDetailOnce,
 normalizeTaskStatus,
@@ -139,15 +140,15 @@ export function resolveFormImageGenerateCardResultFromTaskDetail(
     const single = buildSingleSuccessResult(parseResultData(d.resultData))
     if (single) return single
     if (st === 'PARTIAL_FAILED') {
-      return { ok: false, errorMessage: String(d.errorMessage || '部分设定卡生成失败') }
+      return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.e4682fa2')) }
     }
-    return { ok: false, errorMessage: '设定卡任务成功但未解析到图片' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.38f945e0') }
   }
   if (st === 'FAILED') {
-    return { ok: false, errorMessage: String(d.errorMessage || '设定卡生成失败') }
+    return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.c211f90d')) }
   }
   if (st === 'CANCELLED') {
-    return { ok: false, errorMessage: String(d.errorMessage || '任务已取消') }
+    return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.44e60ec3')) }
   }
   return null
 }
@@ -175,7 +176,7 @@ export async function runFormImageGenerateCardTask(payload: {
     .map((id) => Number(id))
     .filter((id) => Number.isFinite(id) && id > 0)
   if (!imageIds.length) {
-    return { ok: false, errorMessage: '图片ID不能为空' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.e0dcab5c') }
   }
 
   const manualAgent = String(payload.agentCode || '').trim()
@@ -196,7 +197,7 @@ export async function runFormImageGenerateCardTask(payload: {
 
   const agentCode = genFields.agentCode
   if (!agentCode) {
-    return { ok: false, errorMessage: '请先在「生成配置」中为「角色设定卡」配置智能体' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.cf1cabec') }
   }
 
   const body: UserAssetExtractFormGenerateCardImageRequest = {
@@ -212,11 +213,11 @@ export async function runFormImageGenerateCardTask(payload: {
     const submitted = await userAssetExtractFormGenerateCardImage(body)
     taskId = Number(submitted.taskId)
     if (!Number.isFinite(taskId) || taskId <= 0) {
-      return { ok: false, errorMessage: '未返回有效任务ID' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.74aebc4d') }
     }
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    const msg = String(err?.msg || err?.message || '提交设定卡任务失败')
+    const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.46ea74e7'))
     openRechargeModalFromInsufficientBalance(msg)
     return { ok: false, errorMessage: msg }
   }
@@ -244,7 +245,7 @@ export async function submitFormImageGenerateCardBatchTask(payload: {
 }): Promise<{ ok: true; taskId: number } | { ok: false; errorMessage: string }> {
   const firstId = payload.imageIds.find((id) => Number.isFinite(id) && id > 0)
   if (firstId == null) {
-    return { ok: false, errorMessage: '图片ID不能为空' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.e0dcab5c') }
   }
 
   let taskId = 0
@@ -268,7 +269,7 @@ export async function submitFormImageGenerateCardBatchTask(payload: {
   if (result.ok === false) {
     return { ok: false, errorMessage: result.errorMessage }
   }
-  return { ok: false, errorMessage: '未返回有效任务ID' }
+  return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.74aebc4d') }
 }
 
 export async function runFormImageGenerateCardBatchTask(payload: {
@@ -283,7 +284,7 @@ export async function runFormImageGenerateCardBatchTask(payload: {
 }): Promise<FormImageGenerateCardResult> {
   const firstId = payload.imageIds.find((id) => Number.isFinite(id) && id > 0)
   if (firstId == null) {
-    return { ok: false, errorMessage: '图片ID不能为空' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.e0dcab5c') }
   }
   return runFormImageGenerateCardTask({
     imageId: firstId,
@@ -305,7 +306,7 @@ export async function followFormImageGenerateCardTask(payload: {
   const taskId = Number(payload.taskId)
   const { onProgress } = payload
   if (!Number.isFinite(taskId) || taskId <= 0) {
-    return { ok: false, errorMessage: '任务ID无效' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.1865e4e0') }
   }
 
   try {
@@ -322,7 +323,7 @@ export async function followFormImageGenerateCardTask(payload: {
     if (terminal.kind === 'timeout') {
       const recovered = await recoverFormImageGenerateCardResultFromDetail(taskId)
       if (recovered) return recovered
-      return { ok: false, errorMessage: '设定卡任务超时，请在任务中心查看进度' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.4bc74477') }
     }
 
     const r = terminal.event
@@ -339,7 +340,7 @@ export async function followFormImageGenerateCardTask(payload: {
     if (recovered) return recovered
 
     if (r.type === 'error') {
-      const msg = r.errorMessage || '设定卡生成失败'
+      const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.c211f90d')
       if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
         return { ok: false, errorMessage: msg, deferred: true }
       }
@@ -348,12 +349,12 @@ export async function followFormImageGenerateCardTask(payload: {
     }
 
     if (r.type === 'cancelled') {
-      return { ok: false, errorMessage: r.message || '任务已取消' }
+      return { ok: false, errorMessage: r.message || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.44e60ec3') }
     }
 
-    return { ok: false, errorMessage: '设定卡任务未完成' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.802fd218') }
   } catch (e: unknown) {
-    const msg = String((e as Error)?.message || '设定卡任务异常')
+    const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.form.image.generate.card.task.5a55663b'))
     if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
       return { ok: false, errorMessage: msg, deferred: true }
     }

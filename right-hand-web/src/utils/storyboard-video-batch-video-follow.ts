@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import { followStoryboardVideoGenerateTask } from '@/hooks/use-storyboard-video-generate-task'
 import { fetchUserTaskDetailOnce } from '@/hooks/use-task-sse-follow'
 import type { StoryboardVideoPanel } from '@/types/creation'
@@ -165,12 +166,12 @@ export function createStoryboardVideoBatchVideoFollow(
             videoTaskId: taskId
           })
         )
-        return { ok: false, message: '已切换作品，任务仍在后台进行' }
+        return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.b06df085') }
       }
 
       if (!result.ok) {
         const failMsg =
-          'errorMessage' in result ? result.errorMessage || '视频生成失败' : '视频生成失败'
+          'errorMessage' in result ? result.errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.574ce1f3') : translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.574ce1f3')
         if (shouldKeepVideoBatchLoadingAfterFollowMessage(failMsg)) {
           core.keepVideoBatchLoadingForScope(routeCtx, {
             promptTaskId: getStore().storyboardVideoBatchActivePromptTaskId,
@@ -225,8 +226,8 @@ export function createStoryboardVideoBatchVideoFollow(
         ...(result.partial
           ? { partial: true, message: formatPartialFailedMessage(
               parseTaskPartialFailedData(result.data),
-              '部分分镜视频生成失败，可点击重新生成重试',
-              '可点击重新生成重试'
+              translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.3af0b424'),
+              translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.8a7a6cac')
             ) }
           : {})
       }
@@ -289,20 +290,20 @@ export function createStoryboardVideoBatchVideoFollow(
     const preferredVideoTaskIdAtEntry = getStore().storyboardVideoBatchActiveVideoTaskId
     const storyboardIds = pairs.map((p) => p.storyboardId)
     if (!storyboardIds.length) {
-      return { ok: false, message: '分镜尚未保存到服务器，请先生成分镜脚本' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.ec954d41') }
     }
 
     const ctx = await resolveStoryScriptSaveContext(getStore(), core.getRoute())
     if (!ctx) {
-      return { ok: false, message: '缺少项目信息' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.404f67c8') }
     }
     if (core.isVideoBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
       core.keepVideoBatchLoadingForScope(scopeAtEntry)
-      return { ok: false, message: '已切换作品，任务仍在后台进行' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.b06df085') }
     }
 
     if (state.stopRequested) {
-      return { ok: false, message: '已停止生成' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.1658ca94') }
     }
 
     core.setVideoBatchTargetIds(storyboardIds)
@@ -336,7 +337,7 @@ export function createStoryboardVideoBatchVideoFollow(
       const coveredStoryboardIds = new Set<number>()
       for (const childId of preferredChildIds) {
         if (state.stopRequested) {
-          return { ok: false, message: '已停止生成', taskId: lastTaskId }
+          return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.1658ca94'), taskId: lastTaskId }
         }
         const childDetail = await fetchUserTaskDetailOnce(childId).catch(() => null)
         let childTargetIds = extractStoryboardIdsFromTaskSnapshot(childDetail?.inputSnapshot)
@@ -360,7 +361,7 @@ export function createStoryboardVideoBatchVideoFollow(
         for (const storyboardId of childTargetIds) coveredStoryboardIds.add(storyboardId)
         if (core.isVideoBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
           core.keepVideoBatchLoadingForScope(scopeAtEntry, { videoTaskId: childId })
-          return { ok: false, message: '已切换作品，任务仍在后台进行', taskId: childId }
+          return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.b06df085'), taskId: childId }
         }
         lastTaskId = childId
         if (!outcome.ok) {
@@ -384,7 +385,7 @@ export function createStoryboardVideoBatchVideoFollow(
         ok: true,
         taskId: lastTaskId,
         coveredStoryboardIds,
-        ...(anyPartial ? { partial: true, message: partialMessage || '部分分镜视频生成失败，请查看任务详情' } : {})
+        ...(anyPartial ? { partial: true, message: partialMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.d8633101') } : {})
       }
     }
 
@@ -394,7 +395,7 @@ export function createStoryboardVideoBatchVideoFollow(
         if (attempt > 0) await sleep(800)
         if (core.isVideoBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
           core.keepVideoBatchLoadingForScope(scopeAtEntry)
-          return { ok: false, message: '已切换作品，任务仍在后台进行' }
+          return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.b06df085') }
         }
         ongoingVideoId = await resolveOngoingVideoGenerateTaskId(ctx, preferredVideoTaskIdAtEntry)
       }
@@ -402,7 +403,7 @@ export function createStoryboardVideoBatchVideoFollow(
 
     if (core.isVideoBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
       core.keepVideoBatchLoadingForScope(scopeAtEntry)
-      return { ok: false, message: '已切换作品，任务仍在后台进行' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.b06df085') }
     }
 
     if (ongoingVideoId != null) {
@@ -414,7 +415,7 @@ export function createStoryboardVideoBatchVideoFollow(
       )
       if (core.isVideoBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
         core.keepVideoBatchLoadingForScope(scopeAtEntry, { videoTaskId: ongoingVideoId })
-        return { ok: false, message: '已切换作品，任务仍在后台进行' }
+        return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.b06df085') }
       }
       return outcome.ok
         ? {
@@ -425,7 +426,7 @@ export function createStoryboardVideoBatchVideoFollow(
         : { ok: false, message: outcome.message }
     }
 
-    return { ok: false, message: '视频出片任务未就绪，请稍后重试' }
+    return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.batch.video.follow.6edf0686') }
   }
 
   return {

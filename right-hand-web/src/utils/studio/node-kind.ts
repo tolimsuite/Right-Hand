@@ -1,4 +1,5 @@
 import type { NodeKind } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 
 export type MaterialNodeKind = 'official_asset' | 'style_library'
 
@@ -8,37 +9,68 @@ export function isMaterialNodeKind(kind: NodeKind): kind is MaterialNodeKind {
 
 export interface AddMenuItem {
   kind: NodeKind
+  labelKey: string
   label: string
 }
 
 export interface AddMenuGroup {
   id: 'library'
-  label: '素材库'
+  labelKey: string
+  descriptionKey: string
+  label: string
   description: string
   children: AddMenuItem[]
 }
 
 export type AddMenuEntry = AddMenuItem | AddMenuGroup
 
-export const ADD_MENU: AddMenuEntry[] = [
-  { kind: 'image', label: '图片' },
-  { kind: 'video', label: '视频' },
-  { kind: 'frame_breakdown', label: '逐帧拉片' },
-  { kind: 'smart_edit', label: '剪辑成片' },
-  { kind: 'text', label: '文本' },
-  { kind: 'storyboard_script', label: '分镜脚本' },
-  { kind: 'director', label: '3D预演' },
-  {
+function addMenuItem(kind: NodeKind, labelKey: string): AddMenuItem {
+  return {
+    kind,
+    labelKey,
+    get label() {
+      return translateGlobal(labelKey)
+    }
+  }
+}
+
+function addMenuGroup(
+  labelKey: string,
+  descriptionKey: string,
+  children: AddMenuItem[]
+): AddMenuGroup {
+  return {
     id: 'library',
-    label: '素材库',
-    description: '风格与官方创作素材',
-    children: [
-      { kind: 'style_library', label: '风格库' },
-      { kind: 'official_asset', label: '官方素材' }
+    labelKey,
+    descriptionKey,
+    children,
+    get label() {
+      return translateGlobal(labelKey)
+    },
+    get description() {
+      return translateGlobal(descriptionKey)
+    }
+  }
+}
+
+export const ADD_MENU: AddMenuEntry[] = [
+  addMenuItem('image', 'components.utils.studio.catalog.1f7ddfb7'),
+  addMenuItem('video', 'components.utils.studio.catalog.f0387568'),
+  addMenuItem('frame_breakdown', 'components.utils.studio.catalog.dbe2873e'),
+  addMenuItem('smart_edit', 'components.utils.studio.catalog.61bbce2a'),
+  addMenuItem('text', 'components.utils.studio.catalog.2a405997'),
+  addMenuItem('storyboard_script', 'components.utils.studio.catalog.e84170b9'),
+  addMenuItem('director', 'components.utils.studio.catalog.2c6bdb8a'),
+  addMenuGroup(
+    'components.utils.studio.node.kind.ae26058f',
+    'components.utils.studio.node.kind.f08876fc',
+    [
+      addMenuItem('style_library', 'components.utils.studio.catalog.5b74deba'),
+      addMenuItem('official_asset', 'components.utils.studio.catalog.dd1b191c')
     ]
-  },
-  { kind: 'voice', label: '音频' },
-  { kind: 'note', label: '备注' }
+  ),
+  addMenuItem('voice', 'components.utils.studio.catalog.4ff8df03'),
+  addMenuItem('note', 'components.utils.studio.catalog.593cfdc4')
 ]
 
 export function isAddMenuGroup(entry: AddMenuEntry): entry is AddMenuGroup {

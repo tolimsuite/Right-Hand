@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useRouter } from 'next/navigation'
 import { useCallback,useRef,useState } from 'react'
@@ -14,11 +15,12 @@ import { resetProjectDetailHydrateCache } from '@/utils/hydrate-creation-store-f
 import { isProjectPublicLockError,projectPublicLockUserHint } from '@/utils/project-audit'
 
 export function useCreateFlowGlobalSettingModal() {
+  const translate = useTranslation()
   const router = useRouter()
 
   const [showGlobalSettingModal, setShowGlobalSettingModalState] = useState(false)
   const [globalSettingConfirmLoading, setGlobalSettingConfirmLoading] = useState(false)
-  const [creationTitleDraft, setCreationTitleDraftState] = useState('未命名作品')
+  const [creationTitleDraft, setCreationTitleDraftState] = useState(translate('components.supporting.hooks.use.create.flow.global.setting.modal.9a5f9082'))
   const [globalSettingProjectTypeDraft, setGlobalSettingProjectTypeDraftState] = useState<
     'movie' | 'series'
   >('movie')
@@ -53,7 +55,7 @@ export function useCreateFlowGlobalSettingModal() {
 
   const syncGlobalSettingDraftFromStore = useCallback(() => {
     const store = useCreationStore.getState()
-    setCreationTitleDraft(store.workTitle || '未命名作品')
+    setCreationTitleDraft(store.workTitle || translate('components.supporting.hooks.use.create.flow.global.setting.modal.9a5f9082'))
     const nextDraft = JSON.parse(
       JSON.stringify(store.formData.globalSetting)
     ) as GlobalSettingData
@@ -64,7 +66,7 @@ export function useCreateFlowGlobalSettingModal() {
     } else {
       setGlobalSettingProjectTypeDraft(nextDraft.scriptType === 'monologue' ? 'series' : 'movie')
     }
-  }, [setCreationTitleDraft, setDraft, setGlobalSettingProjectTypeDraft])
+  }, [setCreationTitleDraft, setDraft, setGlobalSettingProjectTypeDraft, translate])
 
   const openGlobalSettingModal = useCallback(() => {
     syncGlobalSettingDraftFromStore()
@@ -114,7 +116,7 @@ export function useCreateFlowGlobalSettingModal() {
       setGlobalSettingConfirmLoading(true)
       const creationStore = useCreationStore.getState()
       try {
-        const finalTitle = (titleDraftRef.current || '').trim() || '未命名作品'
+        const finalTitle = (titleDraftRef.current || '').trim() || translate('components.supporting.hooks.use.create.flow.global.setting.modal.9a5f9082')
         const finalGlobalSetting: GlobalSettingData = {
           ...draftRef.current,
           title: finalTitle,
@@ -126,20 +128,20 @@ export function useCreateFlowGlobalSettingModal() {
           : buildProjectVideoStyleFields(finalGlobalSetting.selectedStyle, finalGlobalSetting.style)
         if (!contentConfigLocked) {
           if (!videoStylePayload) {
-            message.warning('请选择主题风格')
+            message.warning(translate('components.supporting.hooks.use.create.flow.global.setting.modal.01f4e241'))
             return false
           }
           if (
             finalGlobalSetting.styleSelectionTouched === true &&
             (!videoStylePayload.styleSource || !videoStylePayload.styleAssetId)
           ) {
-            message.warning('请选择有效风格')
+            message.warning(translate('components.supporting.hooks.use.create.flow.global.setting.modal.1aae1710'))
             return false
           }
         }
         const pid = creationStore.currentProjectId
         if (!pid) {
-          message.error('缺少项目信息，无法保存')
+          message.error(translate('components.supporting.hooks.use.create.flow.global.setting.modal.818ab621'))
           return false
         }
 
@@ -187,7 +189,7 @@ export function useCreateFlowGlobalSettingModal() {
         storeNow.updateFormData({ globalSetting: savedGlobalSetting })
         resetProjectDetailHydrateCache()
         setShowGlobalSettingModalState(false)
-        message.success('已保存')
+        message.success(translate('components.supporting.hooks.use.create.flow.global.setting.modal.3301b8f9'))
         if (options?.navigateAfterSave) {
           storeNow.setCurrentStepIndex(1)
           const route = getRouteLikeSnapshot()
@@ -206,14 +208,14 @@ export function useCreateFlowGlobalSettingModal() {
           return false
         }
         const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || '保存失败，请稍后重试')
+        message.error(err?.msg || err?.message || translate('components.supporting.hooks.use.create.flow.global.setting.modal.c7344e55'))
         return false
       } finally {
         confirmLoadingRef.current = false
         setGlobalSettingConfirmLoading(false)
       }
     },
-    [router]
+    [router, translate]
   )
 
   return {

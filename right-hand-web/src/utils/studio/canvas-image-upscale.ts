@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserModelListItem } from '@/types/business-api'
 import type { ImageHdScale } from '@/types'
 import { findModelCapability, modelForCapability } from '@/utils/model-capability'
@@ -19,12 +20,12 @@ export function canvasImageUpscaleScales(model: UserModelListItem): ImageHdScale
 }
 
 export function canvasImageUpscaleSettings(model: UserModelListItem, width: number, height: number, scale: ImageHdScale) {
-  if (!canvasImageUpscaleScales(model).includes(scale)) throw new Error('所选模型不支持当前放大倍数')
+  if (!canvasImageUpscaleScales(model).includes(scale)) throw new Error(translateGlobal('components.utils.studio.canvas.image.upscale.0d06b857'))
   const { projected, factorPath } = upscaleContract(model)
   const presentation = findModelCapability(model, 'image_upscale')?.presentation
   const supportsText = presentation?.supportsTextInput ?? projected.supportsTextInput
   const prompt = supportsText === false || projected.capability?.promptOptional === true
-    ? '' : `将原图放大${scale}倍，增强清晰度并保持原图内容、构图和比例。`
+    ? '' : translateGlobal('components.utils.studio.canvas.image.upscale.2fddc58a', { p0: (scale) ?? '' })
   const parameters = factorPath === 'options.parameters.upscale_factor' ? { parameters: { upscale_factor: scale } }
     : factorPath ? { upscale_factor: scale } : undefined
   const hasSize = projected.parameterSchema?.some(parameter => parameter.name === 'size')

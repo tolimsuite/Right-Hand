@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { useCreationStore } from '@/stores/canvas/creation'
 import { parseServerStoryboardId } from '@/hooks/use-storyboard-workbench-mutations'
 import { matchesCreationLiveGenScope, type CreationLiveGenScopeCtx } from '@/hooks/use-creation-live-gen-scope-guard'
@@ -36,7 +37,7 @@ export function createStoryboardVideoBatchPanelState(opts: {
     if (!Number.isFinite(id) || id <= 0) return
     getStore().clearStoryboardPanelVideoGenStatus(id)
     getStore().setStoryboardPanelVideoGenStatus(id, 'failed')
-    getStore().setStoryboardPanelVideoGenError(id, errorMessage || '视频生成失败')
+    getStore().setStoryboardPanelVideoGenError(id, errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3'))
   }
   const markStoryboardVideoPanelSucceeded = (storyboardId: number) => {
     const id = Number(storyboardId)
@@ -83,7 +84,7 @@ export function createStoryboardVideoBatchPanelState(opts: {
     targetStoryboardIds: number[]
     onPanelsUpdate: (panels: StoryboardVideoPanel[]) => void
   }) => {
-    const errorMessage = String(input.message || '').trim() || '视频提交失败'
+    const errorMessage = String(input.message || '').trim() || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.50aaabb5')
     state.activePromptTaskId.value = null
     closePromptStream()
     clearVideoBatchTargetIdsSession(getStore())
@@ -130,7 +131,7 @@ export function createStoryboardVideoBatchPanelState(opts: {
     if (!targets.size) return
     for (const pair of pairs) {
       if (targets.has(pair.storyboardId)) {
-        markStoryboardVideoPanelFailed(pair.storyboardId, errorMessage || '视频生成失败')
+        markStoryboardVideoPanelFailed(pair.storyboardId, errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3'))
       }
     }
   }
@@ -222,7 +223,7 @@ export function createStoryboardVideoBatchPanelState(opts: {
     errorMessage?: string
   ): StoryboardVideoPanel[] => {
     const targets = new Set(targetIds)
-    const message = String(errorMessage || '视频生成失败').trim() || '视频生成失败'
+    const message = String(errorMessage || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3')).trim() || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.state.574ce1f3')
     return videos.map((panel, index) => {
       const storyboardId = parseServerStoryboardId(scripts[index]?.id)
       if (storyboardId == null || !targets.has(storyboardId)) {

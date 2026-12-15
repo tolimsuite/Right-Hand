@@ -1,12 +1,18 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantCapabilities, AssistantModule } from '@/types/assistant-api'
 
-const unavailable = '当前助手暂不可用，请稍后重试。'
-const executionUnavailable = '当前创作服务暂不可用。'
-const safeReasons = new Map([
-  ['MODULE_AGENT_UNAVAILABLE', '当前助手未绑定或暂不可用。'],
-  ['MODULE_EXECUTOR_UNAVAILABLE', '当前助手的执行能力暂不可用。'],
-  ['SPATIAL_ENGINE_UNAVAILABLE', '空间预演引擎尚未接通。']
+const unavailableKey = 'components.supporting.assistant.capabilities.unavailable'
+const executionUnavailableKey = 'components.supporting.assistant.capabilities.execution_unavailable'
+const safeReasonKeys = new Map([
+  ['MODULE_AGENT_UNAVAILABLE', 'components.supporting.assistant.capabilities.module_agent_unavailable'],
+  ['MODULE_EXECUTOR_UNAVAILABLE', 'components.supporting.assistant.capabilities.module_executor_unavailable'],
+  ['SPATIAL_ENGINE_UNAVAILABLE', 'components.supporting.assistant.capabilities.spatial_engine_unavailable']
 ])
+
+function safeReason(code: string): string | undefined {
+  const key = safeReasonKeys.get(code)
+  return key ? translateGlobal(key) : undefined
+}
 
 export function assistantCapabilitiesForModule(value: AssistantCapabilities, moduleCode: AssistantModule): AssistantCapabilities {
   if (value.transport === 'MAIN' && value.moduleCapabilities === undefined) return value
@@ -17,12 +23,14 @@ export function assistantCapabilitiesForModule(value: AssistantCapabilities, mod
     || selected?.operationMode === 'GUIDANCE_ONLY' && selected.engineAvailable === false
   const planningAvailable = operationPolicyReady && selected?.planningAvailable === true
   const executionAvailable = planningAvailable && selected?.executionAvailable === true
+  const unavailable = translateGlobal(unavailableKey)
+  const executionUnavailable = translateGlobal(executionUnavailableKey)
   return {
     ...value,
     planningAvailable,
     executionAvailable,
-    planningUnavailableReason: planningAvailable ? undefined : safeReasons.get(selected?.planningUnavailableReasonCode || '') || unavailable,
-    executionUnavailableReason: executionAvailable ? undefined : safeReasons.get(selected?.executionUnavailableReasonCode || '')
-      || (!planningAvailable ? safeReasons.get(selected?.planningUnavailableReasonCode || '') : undefined) || executionUnavailable
+    planningUnavailableReason: planningAvailable ? undefined : safeReason(selected?.planningUnavailableReasonCode || '') || unavailable,
+    executionUnavailableReason: executionAvailable ? undefined : safeReason(selected?.executionUnavailableReasonCode || '')
+      || (!planningAvailable ? safeReason(selected?.planningUnavailableReasonCode || '') : undefined) || executionUnavailable
   }
 }

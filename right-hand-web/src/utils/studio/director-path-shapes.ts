@@ -1,5 +1,8 @@
 import type { DirectorPathClip, DirectorTransformTuple as Vec } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 import { createDirectorPath } from './director-path-clips'
+
+const PATH_TOO_SHORT_KEY = 'components.studio.director.director.path.shapes.6e78ec7b'
 
 function decorateCameraPath(
   clip: DirectorPathClip,
@@ -22,7 +25,7 @@ export function createCircleCameraPath(
   start: number,
   lookKeep?: Vec,
 ): DirectorPathClip {
-  if (!Number.isFinite(radius) || radius < 0.05) throw new Error('路径过短，请继续绘制')
+  if (!Number.isFinite(radius) || radius < 0.05) throw new Error(translateGlobal(PATH_TOO_SHORT_KEY))
   const points = Array.from({ length: 49 }, (_, index) => {
     const angle = (index / 48) * Math.PI * 2
     return [center[0] + Math.cos(angle) * radius, y, center[2] + Math.sin(angle) * radius] as Vec
@@ -56,7 +59,7 @@ export function createRectCameraPath(
 ): DirectorPathClip {
   const width = Math.abs(maxX - minX)
   const depth = Math.abs(maxZ - minZ)
-  if (width < 0.05 || depth < 0.05) throw new Error('路径过短，请继续绘制')
+  if (width < 0.05 || depth < 0.05) throw new Error(translateGlobal(PATH_TOO_SHORT_KEY))
   const perimeter = 2 * (width + depth)
   const count = Math.max(48, Math.round((perimeter / 2) * 30))
   const points: Vec[] = Array.from({ length: count + 1 }, (_, index) => {
@@ -87,7 +90,7 @@ export function bakeBezierCameraPath(
   start: number,
   lookAt: Vec,
 ): DirectorPathClip {
-  if (anchors.length < 2) throw new Error('路径过短，请继续绘制')
+  if (anchors.length < 2) throw new Error(translateGlobal(PATH_TOO_SHORT_KEY))
   const points: Vec[] = []
   for (let index = 0; index < anchors.length - 1; index += 1) {
     const current = anchors[index]

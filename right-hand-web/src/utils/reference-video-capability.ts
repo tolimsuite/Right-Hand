@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { resolveCapabilityRecord } from '@/utils/model-capability'
 import type { UserModelListItem } from '@/types/business-api'
 
@@ -58,7 +59,7 @@ export function validateReferenceVideoSelection(opts: {
   const max = opts.capability.maxReferenceVideos
   const incoming = Math.max(1, Math.floor(Number(opts.incomingCount) || 1))
   if (max > 0 && opts.existingCount + incoming > max) {
-    return { ok: false, message: `当前模型最多支持 ${max} 个参考视频` }
+    return { ok: false, message: translateGlobal('components.supporting.utils.reference.video.capability.f54e4817', { p0: (max) ?? '' }) }
   }
   return { ok: true }
 }
@@ -75,7 +76,7 @@ export function validateReferenceVideoCount(
   if (capability.maxReferenceVideos > 0 && total > capability.maxReferenceVideos) {
     return {
       ok: false,
-      message: `当前模型最多支持 ${capability.maxReferenceVideos} 个参考视频`
+      message: translateGlobal('components.supporting.utils.reference.video.capability.f54e4817', { p0: (capability.maxReferenceVideos) ?? '' })
     }
   }
   return { ok: true }

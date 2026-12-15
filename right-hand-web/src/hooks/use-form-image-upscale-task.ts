@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 fetchUserTaskDetailOnce,
 normalizeTaskStatus,
@@ -56,10 +57,10 @@ function resultFromTaskDetail(d: Awaited<ReturnType<typeof fetchUserTaskDetailOn
     return url ? { ok: true, imageUrl: url } : null
   }
   if (st === 'FAILED') {
-    return { ok: false, errorMessage: String(d.errorMessage || '高清任务失败') }
+    return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.be14e1d4')) }
   }
   if (st === 'CANCELLED') {
-    return { ok: false, errorMessage: String(d.errorMessage || '任务已取消') }
+    return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.44e60ec3')) }
   }
   return null
 }
@@ -75,7 +76,7 @@ export async function runFormImageUpscaleTask(payload: {
   const { imageId, modelCode, onProgress } = payload
   const code = String(modelCode || '').trim()
   if (!code) {
-    return { ok: false, errorMessage: '请选择模型' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.upscale.task.5fbcbf3f') }
   }
 
   const explicit = String(payload.resolution || '').trim()
@@ -88,11 +89,11 @@ export async function runFormImageUpscaleTask(payload: {
     const submitted = await userAssetRpsFormImageUpscale({ imageId, modelCode: code, resolution })
     taskId = Number(submitted.taskId)
     if (!Number.isFinite(taskId) || taskId <= 0) {
-      return { ok: false, errorMessage: '未返回有效任务ID' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.upscale.task.74aebc4d') }
     }
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    const msg = String(err?.msg || err?.message || '提交高清任务失败')
+    const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.8e647f41'))
     openRechargeModalFromInsufficientBalance(msg)
     return { ok: false, errorMessage: msg }
   }
@@ -113,7 +114,7 @@ export async function followFormImageUpscaleTask(payload: {
   const taskId = Number(payload.taskId)
   const { onProgress } = payload
   if (!Number.isFinite(taskId) || taskId <= 0) {
-    return { ok: false, errorMessage: '任务ID无效' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.upscale.task.1865e4e0') }
   }
 
   try {
@@ -130,7 +131,7 @@ export async function followFormImageUpscaleTask(payload: {
     if (terminal.kind === 'timeout') {
       const recovered = resultFromTaskDetail(await fetchUserTaskDetailOnce(taskId))
       if (recovered) return recovered
-      return { ok: false, errorMessage: '高清任务超时，请在任务中心查看进度' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.upscale.task.db37d53b') }
     }
 
     const r = terminal.event
@@ -147,7 +148,7 @@ export async function followFormImageUpscaleTask(payload: {
     if (recovered) return recovered
 
     if (r.type === 'error') {
-      const msg = r.errorMessage || '高清任务失败'
+      const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.be14e1d4')
       if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
         return { ok: false, errorMessage: msg, deferred: true }
       }
@@ -156,12 +157,12 @@ export async function followFormImageUpscaleTask(payload: {
     }
 
     if (r.type === 'cancelled') {
-      return { ok: false, errorMessage: r.message || '任务已取消' }
+      return { ok: false, errorMessage: r.message || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.44e60ec3') }
     }
 
-    return { ok: false, errorMessage: '高清任务未完成' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.form.image.upscale.task.7ea7711b') }
   } catch (e: unknown) {
-    const msg = String((e as Error)?.message || '高清任务异常')
+    const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.form.image.upscale.task.27ac9c01'))
     if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
       return { ok: false, errorMessage: msg, deferred: true }
     }

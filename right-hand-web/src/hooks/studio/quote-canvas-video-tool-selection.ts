@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { Modal } from 'antd'
 import type { BillingQuoteVO } from '@/types/business-api'
 import type { CanvasProjectWorkspaceRuntime } from './use-canvas-project-workspace'
@@ -16,7 +17,7 @@ export async function quoteCanvasVideoToolSelection(
   const route = canvasVideoToolRoute(input.operation)
   const projectId = runtime.project?.projectId
   const workspaceId = runtime.project?.workspace?.workspaceId
-  if (!route || !projectId || !workspaceId) throw new Error('画布视频工具或项目暂不可用')
+  if (!route || !projectId || !workspaceId) throw new Error(translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.f3204ba9'))
   const groups = await canvasUserModelListByFuncCodes([route.funcCode], String(projectId))
   const group = groups.find((item) => item.funcCode === route.funcCode)
   const models = (group?.models ?? []).filter((item) => modelSupportsCapability(item, route.capabilityCode))
@@ -24,15 +25,15 @@ export async function quoteCanvasVideoToolSelection(
   const selected = requested
     ? models.find((item) => item.modelCode === requested)
     : models.find((item) => item.modelCode === group?.defaultModelCode) ?? models[0]
-  if (!selected) throw new Error(requested ? '所选模型未绑定此视频工具，请重新选择' : '此视频工具暂无可用模型')
+  if (!selected) throw new Error(requested ? translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.5a5d0114') : translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.3dd5fe6d'))
   const source = await runtime.resolveResourceReference(nodeToComposerRef(input.source))
-  if (source.mediaType !== 'VIDEO') throw new Error('源视频资源类型错误')
+  if (source.mediaType !== 'VIDEO') throw new Error(translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.66983f32'))
   const replacementIds = input.operation === 'SUBJECT_REPLACE'
     ? (input.subjectEdits ?? []).map((mark) => mark.replacementResourceId) : []
-  if (replacementIds.some((id) => !id)) throw new Error('请重新登记主体替换参考图')
+  if (replacementIds.some((id) => !id)) throw new Error(translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.62a9c0fc'))
   const imageIds = [...new Set(replacementIds.filter((id): id is string => Boolean(id)))]
   const sourceExpectedVersion = runtime.getNodeVersion(input.source.id)
-  if (!sourceExpectedVersion) throw new Error('源视频节点尚未保存')
+  if (!sourceExpectedVersion) throw new Error(translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.dd3baffb'))
   const quote = await canvasQuoteVideoTool({
     workspaceId,
     resourceIds: [source.resourceId, ...imageIds],
@@ -44,7 +45,7 @@ export async function quoteCanvasVideoToolSelection(
     },
     request: await canvasVideoToolRequest(canvasVideoToolWithModelSettings(input, selected), selected.modelCode, route.capabilityCode, imageIds)
   })
-  if (canvasQuoteCredits(quote) == null) throw new Error('当前模型和参数没有可用计费规则')
+  if (canvasQuoteCredits(quote) == null) throw new Error(translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.5cb4edf3'))
   return { modelCode: selected.modelCode, modelName: selected.modelName || selected.modelCode, quote }
 }
 
@@ -54,12 +55,12 @@ export async function confirmCanvasVideoToolQuote(
 ): Promise<string | null> {
   const priced = await quoteCanvasVideoToolSelection(input, runtime)
   const credits = canvasQuoteCredits(priced.quote)
-  if (credits == null) throw new Error('当前模型和参数没有可用计费规则')
+  if (credits == null) throw new Error(translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.5cb4edf3'))
   return new Promise((resolve) => {
     Modal.confirm({
-      title: `确认${input.label}`,
-      content: `${priced.modelName} · 本次预计${credits === 0 ? '免费' : `消耗 ${credits} 积分`}。实际费用以任务结算为准。`,
-      okText: '确认处理', cancelText: '返回',
+      title: translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.b38cd19c', { p0: (input.label) ?? '' }),
+      content: translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.4d0e796d', { p0: (priced.modelName) ?? '', p1: (credits === 0 ? translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.1cbbbe94') : translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.386d662d', { p0: (credits) ?? '' })) ?? '' }),
+      okText: translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.c5fbf07a'), cancelText: translateGlobal('components.supporting.hooks.studio.quote.canvas.video.tool.selection.a10537c5'),
       onOk: () => resolve(priced.modelCode),
       onCancel: () => resolve(null)
     })

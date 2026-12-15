@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantSessionSnapshot } from '@/types/assistant-api'
 
 export function assistantOperationFailedPause(snapshot: AssistantSessionSnapshot | null): boolean {
@@ -13,9 +14,9 @@ export function assistantCanResume(snapshot: AssistantSessionSnapshot | null, co
 }
 
 export function assistantResumeCopy(nextAction?: string): string {
-  return nextAction === 'REPLANNING_REQUIRED' ? '本次流程已暂停，确认继续后重新规划。'
-    : nextAction === 'CONTINUE_AGENT_REQUIRED' ? '本次流程已暂停，确认继续后进入下一步确认。'
-      : '本次流程已暂停，可由你确认继续处理。'
+  return nextAction === 'REPLANNING_REQUIRED' ? translateGlobal('components.supporting.utils.assistant.assistant.paused.resume.7e7d39be')
+    : nextAction === 'CONTINUE_AGENT_REQUIRED' ? translateGlobal('components.supporting.utils.assistant.assistant.paused.resume.c7ee5e3d')
+      : translateGlobal('components.supporting.utils.assistant.assistant.paused.resume.40b73fb4')
 }
 
 export function assistantResumeStillCurrent(rendered: AssistantSessionSnapshot | null, latest: {

@@ -1,3 +1,5 @@
+import { i18n, translate as translateGlobal } from '@/locales'
+
 export type AssetKind = 'text' | 'image' | 'video' | 'audio' | 'model' | 'entity'
 
 export type AssetCategory = 'character' | 'environment' | 'prop' | 'material' | 'other'
@@ -79,35 +81,35 @@ export const LOCAL_ASSET_LIBRARY_STORAGE_KEY = 'right_hand:local_assets:v1'
 export const ASSET_CATEGORIES: readonly AssetCategory[] = ['character', 'environment', 'prop', 'material', 'other']
 
 export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = {
-  character: '角色',
-  environment: '场景',
-  prop: '道具',
-  material: '素材',
-  other: '其他',
+  get character() { return translateGlobal('components.utils.studio.local-asset-library.f07d3c17') },
+  get environment() { return translateGlobal('components.utils.studio.local-asset-library.9b3f6f21') },
+  get prop() { return translateGlobal('components.utils.studio.local-asset-library.fc405cb4') },
+  get material() { return translateGlobal('components.utils.studio.local-asset-library.87108ca8') },
+  get other() { return translateGlobal('components.utils.studio.local-asset-library.aa90484c') },
 }
 
 export const ASSET_CATEGORY_OPTIONS = ASSET_CATEGORIES.map((value) => ({
   value,
-  label: ASSET_CATEGORY_LABELS[value],
+  get label() { return ASSET_CATEGORY_LABELS[value] },
 }))
 
 export const LOCAL_ASSET_KIND_OPTIONS: Array<{ value: AssetKind | 'all'; label: string }> = [
-  { value: 'all', label: '全部' },
-  { value: 'text', label: '文本' },
-  { value: 'image', label: '图片' },
-  { value: 'video', label: '视频' },
-  { value: 'audio', label: '音频' },
-  { value: 'model', label: '模型' },
-  { value: 'entity', label: '角色卡' },
+  { value: 'all', get label() { return translateGlobal('components.utils.studio.local-asset-library.a163379e') } },
+  { value: 'text', get label() { return translateGlobal('components.utils.studio.local-asset-library.2a405997') } },
+  { value: 'image', get label() { return translateGlobal('components.utils.studio.local-asset-library.1f7ddfb7') } },
+  { value: 'video', get label() { return translateGlobal('components.utils.studio.local-asset-library.f0387568') } },
+  { value: 'audio', get label() { return translateGlobal('components.utils.studio.local-asset-library.4ff8df03') } },
+  { value: 'model', get label() { return translateGlobal('components.utils.studio.local-asset-library.17775bee') } },
+  { value: 'entity', get label() { return translateGlobal('components.utils.studio.local-asset-library.9f84498e') } },
 ]
 
 export const LOCAL_ASSET_KIND_LABELS: Record<AssetKind, string> = {
-  text: '文本',
-  image: '图片',
-  video: '视频',
-  audio: '音频',
-  model: '模型',
-  entity: '角色卡',
+  get text() { return translateGlobal('components.utils.studio.local-asset-library.2a405997') },
+  get image() { return translateGlobal('components.utils.studio.local-asset-library.1f7ddfb7') },
+  get video() { return translateGlobal('components.utils.studio.local-asset-library.f0387568') },
+  get audio() { return translateGlobal('components.utils.studio.local-asset-library.4ff8df03') },
+  get model() { return translateGlobal('components.utils.studio.local-asset-library.17775bee') },
+  get entity() { return translateGlobal('components.utils.studio.local-asset-library.9f84498e') },
 }
 
 const KINDS: readonly AssetKind[] = ['text', 'image', 'video', 'audio', 'model', 'entity']
@@ -248,7 +250,9 @@ function normalizeAsset(value: unknown): Asset | null {
     ...(typeof raw.folderId === 'string' && raw.folderId.trim() ? { folderId: raw.folderId } : {}),
     category: isCategory(raw.category) ? raw.category : 'material',
     status,
-    source: typeof raw.source === 'string' && raw.source.trim() ? raw.source.trim() : '本地工作区',
+    source: typeof raw.source === 'string' && raw.source.trim()
+      ? raw.source.trim()
+      : translateGlobal('components.utils.studio.local-asset-library.1a84034b'),
     ...(typeof raw.note === 'string' ? { note: raw.note } : {}),
     createdAt: typeof raw.createdAt === 'string' ? raw.createdAt : new Date(0).toISOString(),
     updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date(0).toISOString(),
@@ -298,7 +302,7 @@ export function writeLocalAssetLibrary(storage: Storage, library: LocalAssetLibr
   try {
     storage.setItem(LOCAL_ASSET_LIBRARY_STORAGE_KEY, JSON.stringify(library))
   } catch {
-    throw new Error('浏览器本地存储空间不足，素材未保存')
+    throw new Error(translateGlobal('components.utils.studio.local-asset-library.b9d6790c'))
   }
 }
 
@@ -340,7 +344,7 @@ export function createLocalAssetId(prefix: string): string {
 export function formatLocalAssetTime(value: string): string {
   const date = new Date(value)
   if (!Number.isFinite(date.getTime())) return ''
-  return new Intl.DateTimeFormat('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).format(date)
+  return i18n.formatDate(date, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
 export function assetMediaUrl(asset: Asset): string {

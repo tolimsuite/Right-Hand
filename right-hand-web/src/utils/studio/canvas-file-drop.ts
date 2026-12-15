@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { STUDIO_NODE_META } from './catalog'
 import type { CanvasProjectRole } from '@/types/canvas-api'
 import type { NodeData, NodeKind } from '@/types'
@@ -49,10 +50,10 @@ export function canvasFileImportBlockedReason(runtime: {
   collaborationError: string | null
 } | null | undefined): string | null {
   if (!runtime || runtime.canMutate) return null
-  if (runtime.role === 'VIEWER') return '当前账号只能查看画布'
+  if (runtime.role === 'VIEWER') return translateGlobal('components.utils.studio.canvas.file.drop.e1e2faed')
   return runtime.collaborationError || (runtime.role
-    ? '画布尚未连接，暂时不能导入素材'
-    : '画布权限尚未确认，暂时不能导入素材')
+    ? translateGlobal('components.utils.studio.canvas.file.drop.71ce7e30')
+    : translateGlobal('components.utils.studio.canvas.file.drop.91f10586'))
 }
 
 export function canvasDropKindToNodeKind(kind: CanvasDropFileKind): NodeKind {
@@ -92,7 +93,7 @@ export function importCanvasDropFile(
       mediaUrl: localPreviewUrl,
       mediaKind,
       ...(dropKind === 'image' || dropKind === 'video' ? { composerHidden: true } : {}),
-      resultSummary: '正在导入素材',
+      resultSummary: translateGlobal('components.utils.studio.canvas.file.drop.8619378b'),
       localPreviewUrl,
       finalizeUpload: async () => {
         const aspectRatio = dropKind === 'voice' ? null : await readMediaFileAspectRatio(file)
@@ -102,7 +103,7 @@ export function importCanvasDropFile(
         const mediaUrl = canvasUploader ? resource?.resourceUrl : dropKind === 'image'
             ? await uploadImageToOssWithToast(file)
             : dropKind === 'video' ? await uploadVideoToOssWithToast(file) : await uploadAudioToOssWithToast(file)
-        if (!mediaUrl) throw new Error('素材上传未返回有效地址，请重新选择文件')
+        if (!mediaUrl) throw new Error(translateGlobal('components.utils.studio.canvas.file.drop.0e675c7b'))
         return {
           mediaUrl, mediaKind, mediaAspectRatio: aspectRatio ?? undefined,
           ...(resource ? { canvasResourceIds: [String(resource.resourceId)], canvasPrimaryResourceId: String(resource.resourceId) } : {})
@@ -112,17 +113,17 @@ export function importCanvasDropFile(
   }
 
   if (file.size > 2 * 1024 * 1024) {
-    throw new Error('文本文件不能超过 2MB')
+    throw new Error(translateGlobal('components.utils.studio.canvas.file.drop.07c6f74b'))
   }
   return {
     title,
     status: 'generating',
     canvasTransient: true,
     mediaKind: 'text',
-    resultSummary: '正在读取文本',
+    resultSummary: translateGlobal('components.utils.studio.canvas.file.drop.85a085f2'),
     finalizeUpload: async () => {
       const content = (await file.text()).trim()
-      if (!content) throw new Error('文本文件没有可导入的内容')
+      if (!content) throw new Error(translateGlobal('components.utils.studio.canvas.file.drop.3c4bd4c7'))
       return { documentContent: content, mediaKind: 'text' }
     }
   }

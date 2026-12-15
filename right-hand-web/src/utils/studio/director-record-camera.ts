@@ -1,4 +1,5 @@
 import type { DirectorSceneData, DirectorPathClip } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 import { applyDirectorTimelineAt } from './director-timeline'
 
 export function resolveDirectorRecordCamera(scene: DirectorSceneData, time: number) {
@@ -12,7 +13,7 @@ export function resolveDirectorRecordCamera(scene: DirectorSceneData, time: numb
 }
 export function bakeDirectorFollow(scene: DirectorSceneData, clip: DirectorPathClip): DirectorPathClip {
   const count = Math.ceil((clip.end - clip.start) * 30)
-  if (count > 20000) throw new Error('运动关键帧过多，请缩短跟拍片段')
+  if (count > 20000) throw new Error(translateGlobal('components.utils.studio.director-record-camera.795b0dfb'))
   const waypoints = Array.from({ length: count + 1 }, (_, i) => {
     const time = Math.min(clip.end, clip.start + i / 30)
     const evaluated = applyDirectorTimelineAt(scene, time)

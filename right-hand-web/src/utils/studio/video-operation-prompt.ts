@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { VideoClipRange } from '@/types'
 import { formatVideoClipRange } from './video-clip'
 
@@ -7,10 +8,10 @@ export function videoOperationPromptLead(
   range?: VideoClipRange
 ): string {
   const source = `@${sourceTitle}`
-  if (purpose === 'continuation') return `从 ${source} 的结尾续写新片段；`
+  if (purpose === 'continuation') return translateGlobal('components.utils.studio.video.operation.prompt.35553e4d', { p0: (source) ?? '' })
   return range
-    ? `把 ${source} 的 ${formatVideoClipRange(range)} 片段进行重拍；`
-    : `把 ${source} 的所选片段进行重拍；`
+    ? translateGlobal('components.utils.studio.video.operation.prompt.ba4681e0', { p0: (source) ?? '', p1: (formatVideoClipRange(range)) ?? '' })
+    : translateGlobal('components.utils.studio.video.operation.prompt.1f821382', { p0: (source) ?? '' })
 }
 
 export function replaceVideoOperationPromptLead(

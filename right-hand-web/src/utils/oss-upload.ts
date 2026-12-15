@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { loadPublicConfig } from '@/hooks/use-auth-public-config'
 import { ossRemoteUploadImages,ossRemoteUploadSingle } from '@/utils/business-api'
@@ -36,14 +37,14 @@ export async function uploadImageToOssWithToast(
 ): Promise<string | null> {
   if (!(await guardUploadFiles([file]))) return null
   onProgress?.(0)
-  const close = options?.showLoading === false ? undefined : message.loading('正在上传图片…', 0)
+  const close = options?.showLoading === false ? undefined : message.loading(translateGlobal('components.supporting.utils.oss.upload.8efa411e'), 0)
   try {
     const r = await ossRemoteUploadSingle(file, OSS_DIR.images, onProgress)
     onProgress?.(100)
     return r.url
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    message.error(err?.msg || err?.message || '图片上传失败')
+    message.error(err?.msg || err?.message || translateGlobal('components.supporting.utils.oss.upload.ef0a9a40'))
     return null
   } finally {
     close?.()
@@ -53,12 +54,12 @@ export async function uploadImageToOssWithToast(
 export async function uploadImagesToOssWithToast(files: File[]): Promise<string[] | null> {
   if (!files.length) return []
   if (!(await guardUploadFiles(files))) return null
-  const close = message.loading(`正在上传 ${files.length} 张图片…`, 0)
+  const close = message.loading(translateGlobal('components.supporting.utils.oss.upload.527963d3', { p0: (files.length) ?? '' }), 0)
   try {
     return await ossRemoteUploadImages(files, OSS_DIR.images)
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    message.error(err?.msg || err?.message || '图片上传失败')
+    message.error(err?.msg || err?.message || translateGlobal('components.supporting.utils.oss.upload.ef0a9a40'))
     return null
   } finally {
     close()
@@ -71,14 +72,14 @@ export async function uploadVideoToOssWithToast(
 ): Promise<string | null> {
   if (!(await guardUploadFiles([file]))) return null
   onProgress?.(0)
-  const close = message.loading('正在上传视频…', 0)
+  const close = message.loading(translateGlobal('components.supporting.utils.oss.upload.fa9d2ab7'), 0)
   try {
     const r = await ossRemoteUploadSingle(file, OSS_DIR.video, onProgress)
     onProgress?.(100)
     return r.url
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    message.error(err?.msg || err?.message || '视频上传失败')
+    message.error(err?.msg || err?.message || translateGlobal('components.supporting.utils.oss.upload.2da8f3f1'))
     return null
   } finally {
     close()
@@ -87,13 +88,13 @@ export async function uploadVideoToOssWithToast(
 
 export async function uploadAudioToOssWithToast(file: File): Promise<string | null> {
   if (!(await guardUploadFiles([file]))) return null
-  const close = message.loading('正在上传音频…', 0)
+  const close = message.loading(translateGlobal('components.supporting.utils.oss.upload.778369d2'), 0)
   try {
     const r = await ossRemoteUploadSingle(file, OSS_DIR.audio)
     return r.url
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    message.error(err?.msg || err?.message || '音频上传失败')
+    message.error(err?.msg || err?.message || translateGlobal('components.supporting.utils.oss.upload.8ff42015'))
     return null
   } finally {
     close()
@@ -107,13 +108,13 @@ export async function uploadFileToOssWithToast(file: File, customDir: string = O
     message.error(check.message)
     return null
   }
-  const close = message.loading('正在上传文件…', 0)
+  const close = message.loading(translateGlobal('components.supporting.utils.oss.upload.814ede6e'), 0)
   try {
     const r = await ossRemoteUploadSingle(file, customDir)
     return r.url
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    message.error(err?.msg || err?.message || '文件上传失败')
+    message.error(err?.msg || err?.message || translateGlobal('components.supporting.utils.oss.upload.3d39386e'))
     return null
   } finally {
     close()

@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import { AUTH_TOKEN_STORAGE_KEY } from '@/stores/canvas/storage-keys'
 
 type Post = (path: string, body: unknown) => Promise<unknown>
@@ -88,8 +89,8 @@ function cleanText(value: string): string {
     } catch {   }
   }
   const unescaped = value.replace(/\\(["'])/g, '$1')
-  if (/["']role["']\s*:\s*["'](?:system|developer)["']/i.test(unescaped)) return '[已过滤包含系统提示词的非结构化内容]'
-  if (unescaped !== value && Array.from(unescaped.matchAll(/["']([\w-]+)["']\s*:/g)).some(([, key]) => PRIVATE_FIELD.test(key.replace(/[-_]/g, '')) || PROMPT_FIELD.test(key.replace(/[-_]/g, '')))) return '[已过滤包含转义秘密字段的非结构化内容]'
+  if (/["']role["']\s*:\s*["'](?:system|developer)["']/i.test(unescaped)) return translateGlobal('components.supporting.utils.error.diagnostics.f137392c')
+  if (unescaped !== value && Array.from(unescaped.matchAll(/["']([\w-]+)["']\s*:/g)).some(([, key]) => PRIVATE_FIELD.test(key.replace(/[-_]/g, '')) || PROMPT_FIELD.test(key.replace(/[-_]/g, '')))) return translateGlobal('components.supporting.utils.error.diagnostics.79c17aec')
   return value
     .replace(/^([ \t]*(?:authorization|proxy-authorization|cookie|set-cookie)\s*:\s*)[^\r\n]*/gim, '$1[已过滤]')
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/-]+=*/gi, '$1 [已过滤]')
@@ -113,7 +114,7 @@ export function sanitizeBrowserDiagnostic(value: unknown, seen = new WeakSet<obj
     return cleanText(value)
   }
   if (value == null || typeof value !== 'object') return value
-  if (seen.has(value)) return '[循环引用未采集]'
+  if (seen.has(value)) return translateGlobal('components.supporting.utils.error.diagnostics.6093526d')
   seen.add(value)
   try {
     if (value instanceof Error) return { name: value.name, message: cleanText(value.message), stack: cleanText(value.stack || '') }
@@ -128,8 +129,8 @@ export function sanitizeBrowserDiagnostic(value: unknown, seen = new WeakSet<obj
     const system = /^(system|developer)$/i.test(String(record.role || ''))
     return Object.fromEntries(Object.entries(record).map(([key, item]) => {
       const normalized = key.replace(/[-_]/g, '')
-      if (PRIVATE_FIELD.test(normalized)) return [key, '[已过滤秘密字段]']
-      if (PROMPT_FIELD.test(normalized) || (system && key === 'content')) return [key, '[已省略智能体提示词]']
+      if (PRIVATE_FIELD.test(normalized)) return [key, translateGlobal('components.supporting.utils.error.diagnostics.1101c0a2')]
+      if (PROMPT_FIELD.test(normalized) || (system && key === 'content')) return [key, translateGlobal('components.supporting.utils.error.diagnostics.b9bbd3da')]
       if (/^(base64|inlinedata|audiobase64|imagebase64|b64json)$/i.test(normalized)) return [key, { omitted: 'media' }]
       return [key, sanitizeBrowserDiagnostic(item, seen)]
     }))

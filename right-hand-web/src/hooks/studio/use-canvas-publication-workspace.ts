@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useState } from 'react'
 import { useUserStore } from '@/stores/canvas/user'
 import { useUiStore as useStudioUiStore } from '@/stores/canvas/ui'
@@ -16,6 +17,7 @@ export interface CanvasPublicationSource {
 }
 
 export function useCanvasPublicationWorkspace(scopeKey: string, source?: CanvasPublicationSource) {
+  const translate = useTranslation()
   const id = source?.publicationId
   const history = source?.history === true
   const token = useUserStore((state) => state.token)
@@ -38,11 +40,11 @@ export function useCanvasPublicationWorkspace(scopeKey: string, source?: CanvasP
       if (!current() || inflight) return
       inflight = true
       try {
-        if (!/^[1-9]\d*$/.test(id!)) throw new Error('作品编号无效')
+        if (!/^[1-9]\d*$/.test(id!)) throw new Error(translate('components.supporting.hooks.studio.use.canvas.publication.workspace.8be93f94'))
         const detail = await (history ? canvasPublicationVersionDetail(id!) : canvasPublicationDetail(id!))
         if (!current()) return
-        if (detail.publicationId !== id || !detail.canvas) throw new Error('作品版本与请求不一致')
-        if (!history && !canViewCanvasPublicationProcess(detail)) throw new Error('作品已停止公开或不可访问')
+        if (detail.publicationId !== id || !detail.canvas) throw new Error(translate('components.supporting.hooks.studio.use.canvas.publication.workspace.3dbee4c4'))
+        if (!history && !canViewCanvasPublicationProcess(detail)) throw new Error(translate('components.supporting.hooks.studio.use.canvas.publication.workspace.f9b560d7'))
         const nextFingerprint = stableCanvasJson(detail)
         if (fingerprint === nextFingerprint) return
         const nextAccess = createCanvasResourceAccess()
@@ -82,7 +84,7 @@ export function useCanvasPublicationWorkspace(scopeKey: string, source?: CanvasP
           access = createCanvasResourceAccess()
           fingerprint = ''
           useStudioUiStore.getState().beginLoad(scopeKey, { readOnly: true })
-          useStudioUiStore.getState().setLoadError(apiErrorMessage(error, '制作过程不可访问'))
+          useStudioUiStore.getState().setLoadError(apiErrorMessage(error, translate('components.supporting.hooks.studio.use.canvas.publication.workspace.a3c480c8')))
           setSettledKey(accessKey)
         }
       } finally {

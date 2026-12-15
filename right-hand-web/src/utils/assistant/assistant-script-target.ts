@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantTargetRef } from '@/types/assistant-effects'
 import { useCreationStore } from '@/stores/canvas/creation'
 import { getStoryScriptServerBaseline } from '@/utils/story-script-persistence'
@@ -20,15 +21,15 @@ export function createMainScriptEffectLocator(ports: MainScriptLocatePorts, scop
   return (target: AssistantTargetRef, isCurrent: () => boolean): void => {
     const opened = ports.opened()
     if (!isCurrent() || !opened || target.kind !== 'SCRIPT' || opened.actorKey !== scope.actorKey || opened.projectId !== scope.projectId || opened.episodeId !== scope.episodeId
-      || target.projectId !== scope.projectId || target.episodeId !== scope.episodeId || target.scriptId !== opened.scriptId) throw new Error('此目标不是当前打开的剧本，请从对应作品或集数查看')
-    if (target.version !== opened.comicVersion || target.contentHash !== opened.contentHash) throw new Error('编辑器当前版本尚未同步该目标，已保留本地内容，请核对版本后重试')
-    if (!ports.focusCurrentEditor()) throw new Error('当前剧本编辑器尚未就绪')
+      || target.projectId !== scope.projectId || target.episodeId !== scope.episodeId || target.scriptId !== opened.scriptId) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.script.target.d6219624'))
+    if (target.version !== opened.comicVersion || target.contentHash !== opened.contentHash) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.script.target.101a9c44'))
+    if (!ports.focusCurrentEditor()) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.script.target.e2d427da'))
   }
 }
 
 export function createAssistantScriptTarget(projectId: number, episodeId: number, focusCurrentEditor: () => boolean) {
   return (target: AssistantTargetRef, isCurrent: () => boolean): void => {
-    if (!Number.isSafeInteger(projectId) || projectId < 1 || !Number.isSafeInteger(episodeId) || episodeId < 0) throw new Error('当前剧本范围无效')
+    if (!Number.isSafeInteger(projectId) || projectId < 1 || !Number.isSafeInteger(episodeId) || episodeId < 0) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.script.target.68505dde'))
     const actorKey = mainAssistantTransport.identityKey()
     createMainScriptEffectLocator({ focusCurrentEditor, opened: () => {
       const state = useCreationStore.getState(), baseline = getStoryScriptServerBaseline({ projectId, episodeId })

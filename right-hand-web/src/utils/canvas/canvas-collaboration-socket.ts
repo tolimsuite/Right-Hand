@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { resolveCanvasApiUrl } from '@/utils/canvas/canvas-api-client'
 
 export interface CanvasCollaborationSocketEnv {
@@ -42,7 +43,7 @@ export function canvasCollaborationWebsocketUrl(
   env: CanvasCollaborationSocketEnv = {}
 ): string {
   const raw = String(websocketPath || '').trim()
-  if (!raw) throw new Error('协作通道地址为空')
+  if (!raw) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.collaboration.socket.fe7e4c89'))
   if (/^wss?:\/\//i.test(raw)) return raw
   if (/^https?:\/\//i.test(raw)) {
     const absolute = new URL(raw)

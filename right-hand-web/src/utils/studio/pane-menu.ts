@@ -1,4 +1,5 @@
 import type { NodeKind } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 import { isAddMenuGroup, ADD_MENU, shortcutLabel } from './node-kind'
 
 export const PANE_ADD_MENU = ADD_MENU.flatMap((entry) =>
@@ -26,10 +27,16 @@ export function paneMenuItems(input: {
   platform: 'mac' | 'win'
 }): PaneMenuItem[] {
   return [
-    { id: 'add', label: '添加', disabled: false },
-    { id: 'paste', label: '粘贴', shortcut: shortcutLabel('paste', input.platform), disabled: !input.canPaste },
-    { id: 'undo', label: '撤销', shortcut: shortcutLabel('undo', input.platform), disabled: !input.canUndo },
-    { id: 'upload', label: '上传', disabled: false },
-    { id: 'save', label: input.saving ? '保存中' : '保存', disabled: input.saving }
+    { id: 'add', label: translateGlobal('components.utils.studio.pane.menu.d6596101'), disabled: false },
+    { id: 'paste', label: translateGlobal('components.utils.studio.pane.menu.98713386'), shortcut: shortcutLabel('paste', input.platform), disabled: !input.canPaste },
+    { id: 'undo', label: translateGlobal('components.utils.studio.pane.menu.041da4d4'), shortcut: shortcutLabel('undo', input.platform), disabled: !input.canUndo },
+    { id: 'upload', label: translateGlobal('components.utils.studio.pane.menu.8394d9a1'), disabled: false },
+    {
+      id: 'save',
+      label: translateGlobal(input.saving
+        ? 'components.utils.studio.pane.menu.d461cee9'
+        : 'components.utils.studio.pane.menu.5b4f366c'),
+      disabled: input.saving
+    }
   ]
 }

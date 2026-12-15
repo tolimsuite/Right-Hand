@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { ApiEnvelope, AuthCryptoPublicConfig } from '@/types/business-api'
 import { buildUserApiAuthHeaders, handleSseErrorRecharge, redirectToLogin, request, resolveClientApiUrl } from '@/utils/api'
 import { maybeDecryptApiPayload, prepareEncryptedRequestForPublicConfig } from '@/utils/api-crypto'
@@ -28,7 +29,7 @@ function requestCanvasAuthentication(expectedToken?: string): boolean {
 
 export function canvasApiAuthHeaders(): Record<string, string> {
   const headers = buildUserApiAuthHeaders()
-  if (!headers.Authorization) throw Object.assign(new Error('当前工作区未连接画布服务'), { status: 401 })
+  if (!headers.Authorization) throw Object.assign(new Error(translateGlobal('components.supporting.utils.canvas.canvas.api.client.5e51cf74')), { status: 401 })
   return headers
 }
 
@@ -43,9 +44,9 @@ export async function canvasApiStreamPost(path: string, data: unknown, signal: A
   })
   if (response.status === 401) {
     requestCanvasAuthentication(headers.Authorization?.replace(/^Bearer\s+/i, ''))
-    throw Object.assign(new Error('工作区连接已失效，请重新打开画布'), { status: 401 })
+    throw Object.assign(new Error(translateGlobal('components.supporting.utils.canvas.canvas.api.client.e5c74f45')), { status: 401 })
   }
-  if (!response.ok) throw new Error(`文本生成连接失败 (${response.status})`)
+  if (!response.ok) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.api.client.82390461', { p0: (response.status) ?? '' }))
   return response
 }
 
@@ -68,7 +69,7 @@ export function canvasApiReadPost<T>(path: string, data: unknown = {}): Promise<
     snapshot => canvasApiPost<T>(path, snapshot, { requestTimeoutMs: 30_000 }))
     .catch(error => {
       if (error instanceof Error && error.name === 'TimeoutError') {
-        throw Object.assign(new Error('画布读取超时，请重试', { cause: error }), { code: 'CANVAS_READ_TIMEOUT' })
+        throw Object.assign(new Error(translateGlobal('components.supporting.utils.canvas.canvas.api.client.379bdecd'), { cause: error }), { code: 'CANVAS_READ_TIMEOUT' })
       }
       throw error
     })
@@ -78,7 +79,7 @@ async function fetchCanvas(input: RequestInfo | URL, init?: RequestInit): Promis
   try { return await fetch(input, init) }
   catch (cause) {
     if (!(cause instanceof TypeError)) throw cause
-    throw Object.assign(new Error('画布网络连接失败，请检查网络后重试', { cause }), { code: 'CANVAS_NETWORK_ERROR' })
+    throw Object.assign(new Error(translateGlobal('components.supporting.utils.canvas.canvas.api.client.c804a814'), { cause }), { code: 'CANVAS_NETWORK_ERROR' })
   }
 }
 
@@ -113,7 +114,7 @@ async function publicConfig(base: string): Promise<ConfigSnapshot> {
 export async function prepareCanvasApiPayload(data: unknown) {
   const config = await publicConfig(canvasApiBaseUrl())
   if (config.value.crypto?.enabled) {
-    if (!config.value.crypto.publicKey) throw new Error('画布加密公钥不可用，请检查接口加密配置')
+    if (!config.value.crypto.publicKey) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.api.client.bc5b00ce'))
     return prepareEncryptedRequestForPublicConfig({
       body: data,
       publicKey: config.value.crypto.publicKey,
@@ -140,7 +141,7 @@ export async function canvasApiPost<T>(path: string, data: unknown = {}, options
     const config = useLocalProxy ? null : await publicConfig(base)
     options.signal?.throwIfAborted()
     if (config?.value.crypto?.enabled) {
-      if (!config.value.crypto.publicKey) throw new Error('画布加密公钥不可用')
+      if (!config.value.crypto.publicKey) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.api.client.fe3920f0'))
       const encrypted = await prepareEncryptedRequestForPublicConfig({
         body: data,
         publicKey: config.value.crypto.publicKey,
@@ -160,14 +161,14 @@ export async function canvasApiPost<T>(path: string, data: unknown = {}, options
   const response = await fetchCanvas(resolveCanvasApiUrl(path), { method: 'POST', headers, body, ...(signal ? { signal } : {}) })
   if (!options.anonymous && response.status === 401) {
     if (!options.keepSessionOnUnauthorized) requestCanvasAuthentication(headers.Authorization?.replace(/^Bearer\s+/i, ''))
-    throw Object.assign(new Error('工作区连接已失效，请重新打开画布'), { status: 401 })
+    throw Object.assign(new Error(translateGlobal('components.supporting.utils.canvas.canvas.api.client.e5c74f45')), { status: 401 })
   }
   const raw = parseCanvasApiResponseBody(await response.text(), response.status)
   const envelope = await maybeDecryptApiPayload<ApiEnvelope<T>>(raw, aesKey, parseCanvasApiJson)
   assertCanvasApiEnvelope(envelope, response.status)
   if (!options.anonymous && (response.status === 401 || envelope.code === 401)) {
     if (!options.keepSessionOnUnauthorized) requestCanvasAuthentication(headers.Authorization?.replace(/^Bearer\s+/i, ''))
-    throw Object.assign(new Error('工作区连接已失效，请重新打开画布'), { status: 401 })
+    throw Object.assign(new Error(translateGlobal('components.supporting.utils.canvas.canvas.api.client.e5c74f45')), { status: 401 })
   }
   if (!response.ok || (envelope.code !== 200 && envelope.code !== 0)) {
     const recharge = envelope as ApiEnvelope<T> & {

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   CanvasNode,
   FrameBreakdownDimension
@@ -8,9 +9,21 @@ export const FRAME_BREAKDOWN_DIMENSIONS: ReadonlyArray<{
   label: string
   description: string
 }> = [
-  { id: 'storyboard', label: '分镜', description: '识别镜头边界、景别、构图与叙事段落' },
-  { id: 'motion', label: '动态', description: '分析主体动作、运镜、速度与转场变化' },
-  { id: 'music', label: '音乐', description: '提取节拍、情绪、音效与画面同步关系' }
+  {
+    id: 'storyboard',
+    get label() { return translateGlobal('components.utils.studio.frame-breakdown.47cee22c') },
+    get description() { return translateGlobal('components.utils.studio.frame-breakdown.c7a32dab') }
+  },
+  {
+    id: 'motion',
+    get label() { return translateGlobal('components.utils.studio.frame-breakdown.3dbf6eaa') },
+    get description() { return translateGlobal('components.utils.studio.frame-breakdown.ce4698e9') }
+  },
+  {
+    id: 'music',
+    get label() { return translateGlobal('components.utils.studio.frame-breakdown.7b9e8ccc') },
+    get description() { return translateGlobal('components.utils.studio.frame-breakdown.d9d30231') }
+  }
 ]
 
 export const DEFAULT_FRAME_BREAKDOWN_DIMENSIONS = FRAME_BREAKDOWN_DIMENSIONS.map(

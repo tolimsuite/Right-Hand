@@ -1,4 +1,5 @@
 import type { MediaKind, NodeKind } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 
 export function resolveNodeMediaKind(
   kind: NodeKind,
@@ -10,9 +11,9 @@ export function resolveNodeMediaKind(
 export function nodeMediaDownloadType(
   kind: NodeKind,
   mediaKind: MediaKind | undefined
-): '图片' | '视频' | '音频' {
+): string {
   const resolved = resolveNodeMediaKind(kind, mediaKind)
-  if (resolved === 'video') return '视频'
-  if (resolved === 'audio') return '音频'
-  return '图片'
+  if (resolved === 'video') return translateGlobal('components.utils.studio.node-media.f0387568')
+  if (resolved === 'audio') return translateGlobal('components.utils.studio.node-media.4ff8df03')
+  return translateGlobal('components.utils.studio.node-media.1f7ddfb7')
 }

@@ -1,9 +1,11 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useCallback,useEffect,useRef,useState } from 'react'
 
 export function useReferenceAudioPreview() {
+  const translate = useTranslation()
   const [playingId, setPlayingIdState] = useState<string | null>(null)
   const playingIdRef = useRef<string | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
@@ -48,7 +50,7 @@ export function useReferenceAudioPreview() {
     async (url: string, id: string) => {
       const src = String(url || '').trim()
       if (!src) {
-        message.warning('暂无可试听地址')
+        message.warning(translate('components.supporting.hooks.use.reference.audio.preview.7df0ad05'))
         return
       }
       if (playingIdRef.current === id) {
@@ -63,10 +65,10 @@ export function useReferenceAudioPreview() {
         await a.play()
       } catch {
         setPlayingId(null)
-        message.warning('试听加载失败，请检查网络或文件地址')
+        message.warning(translate('components.supporting.hooks.use.reference.audio.preview.49a41dcb'))
       }
     },
-    [ensureAudio, setPlayingId, stop]
+    [ensureAudio, setPlayingId, stop, translate]
   )
 
   const isPlaying = useCallback((id: string): boolean => {

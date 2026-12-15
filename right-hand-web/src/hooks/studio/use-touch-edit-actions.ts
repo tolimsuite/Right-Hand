@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useState } from 'react'
 import { message } from 'antd'
 import { useUiStore, createTask } from '@/stores/canvas/ui'
@@ -50,6 +51,7 @@ function pickImageUrl(raw: unknown): string {
 }
 
 export function useTouchEditActions(nodeId: string) {
+  const translate = useTranslation()
   const [busy, setBusy] = useState(false)
 
   const generate = useCallback(async () => {
@@ -57,16 +59,16 @@ export function useTouchEditActions(nodeId: string) {
     const session = store.touchEditSession
     const node = store.nodes.find((item) => item.id === nodeId)
     if (!session || session.nodeId !== nodeId || !node) {
-      message.warning('元素编辑会话已失效')
+      message.warning(translate('components.supporting.hooks.studio.use.touch.edit.actions.3f6cb468'))
       return false
     }
     if (!canSubmitTouchEdit(session.edits)) {
-      message.warning('请先添加编辑内容')
+      message.warning(translate('components.supporting.hooks.studio.use.touch.edit.actions.8afb1e5c'))
       return false
     }
     const image = String(node.data.mediaUrl || '').trim()
     if (!image) {
-      message.warning('请先上传或生成源图片')
+      message.warning(translate('components.supporting.hooks.studio.use.touch.edit.actions.9657b90a'))
       return false
     }
     const mediaProblem = remoteMediaUrlProblem(image)
@@ -88,7 +90,7 @@ export function useTouchEditActions(nodeId: string) {
         let keepRunForRecovery = false
         useUiStore.getState().updateNodeData(nodeId, {
           status: 'generating',
-          resultSummary: '元素编辑中',
+          resultSummary: translate('components.supporting.hooks.studio.use.touch.edit.actions.d295fa22'),
           errorMessage: undefined
         })
 
@@ -105,21 +107,21 @@ export function useTouchEditActions(nodeId: string) {
               mediaUrl: safeSyncUrl,
               operationRunId: undefined,
               mediaKind: 'image',
-              resultSummary: '元素编辑完成',
+              resultSummary: translate('components.supporting.hooks.studio.use.touch.edit.actions.6f8f3fa6'),
               errorMessage: undefined
             })
             useUiStore.getState().closeTouchEditSession(session)
-            message.success('元素编辑完成')
+            message.success(translate('components.supporting.hooks.studio.use.touch.edit.actions.6f8f3fa6'))
             return true
           }
 
           const taskId = Number(submitted.taskId ?? submitted.data?.taskId)
           if (!Number.isFinite(taskId) || taskId <= 0) {
-            throw new Error('未返回有效任务或图片地址')
+            throw new Error(translate('components.supporting.hooks.studio.use.touch.edit.actions.c3d54fb0'))
           }
 
           localTaskId = `touch-${taskId}`
-          const task = createTask(`${node.data.title} · 元素编辑`, {
+          const task = createTask(translate('components.supporting.hooks.studio.use.touch.edit.actions.e1d93601', { p0: (node.data.title) ?? '' }), {
             nodeId,
             targetNodeIds: [nodeId],
             runId: operationRunId,
@@ -127,7 +129,7 @@ export function useTouchEditActions(nodeId: string) {
             resultKind: 'touch_edit',
             inputSnapshotHash,
             inputNodeIds,
-            stage: '任务已提交',
+            stage: translate('components.supporting.hooks.studio.use.touch.edit.actions.a1888caf'),
             progress: 0,
             status: 'running'
           })
@@ -145,9 +147,9 @@ export function useTouchEditActions(nodeId: string) {
           if (terminal.kind === 'superseded') {
             useUiStore.getState().updateNodeData(nodeId, {
               status: 'generating',
-              resultSummary: '任务仍在后台执行，请在任务中心查看'
+              resultSummary: translate('components.supporting.hooks.studio.use.touch.edit.actions.b2ec53b7')
             })
-            useUiStore.getState().patchTask(localTaskId, { status: 'waiting', stage: '后台执行中' })
+            useUiStore.getState().patchTask(localTaskId, { status: 'waiting', stage: translate('components.supporting.hooks.studio.use.touch.edit.actions.56884456') })
             keepRunForRecovery = true
             return false
           }
@@ -162,18 +164,18 @@ export function useTouchEditActions(nodeId: string) {
             const st = normalizeTaskStatus(detail?.status)
             if (isOngoingUserTaskStatus(st)) {
               useUiStore.getState().patchTask(localTaskId, {
-                status: 'waiting', stage: '后台执行中，可稍后返回恢复'
+                status: 'waiting', stage: translate('components.supporting.hooks.studio.use.touch.edit.actions.71264891')
               })
               keepRunForRecovery = true
               return false
             }
             if (st === 'FAILED') {
-              throw new Error(String(detail?.errorMessage || '元素编辑失败'))
+              throw new Error(String(detail?.errorMessage || translate('components.supporting.hooks.studio.use.touch.edit.actions.566eae9b')))
             }
             imageUrl = pickImageUrl(detail?.resultData)
           }
           if (!imageUrl) {
-            throw new Error('任务已完成，但未恢复到图片地址')
+            throw new Error(translate('components.supporting.hooks.studio.use.touch.edit.actions.37e35c38'))
           }
           imageUrl = requireSafeMediaUrl(imageUrl)
 
@@ -182,21 +184,21 @@ export function useTouchEditActions(nodeId: string) {
             mediaUrl: imageUrl,
             operationRunId: undefined,
             mediaKind: 'image',
-            resultSummary: '元素编辑完成',
+            resultSummary: translate('components.supporting.hooks.studio.use.touch.edit.actions.6f8f3fa6'),
             errorMessage: undefined
           })
           useUiStore.getState().patchTask(localTaskId, {
             status: 'succeeded',
-            stage: '已完成',
+            stage: translate('components.supporting.hooks.studio.use.touch.edit.actions.5e7b376a'),
             progress: 100
           })
           useUiStore.getState().closeTouchEditSession(session)
-          message.success('元素编辑完成')
+          message.success(translate('components.supporting.hooks.studio.use.touch.edit.actions.6f8f3fa6'))
           return true
         } catch (error: unknown) {
           const errMsg = String((error as { msg?: string; message?: string })?.msg
             || (error as Error)?.message
-            || '元素编辑失败')
+            || translate('components.supporting.hooks.studio.use.touch.edit.actions.566eae9b'))
           openRechargeModalFromInsufficientBalance(errMsg)
           if (live()) useUiStore.getState().updateNodeData(nodeId, {
             status: 'failed',
@@ -206,7 +208,7 @@ export function useTouchEditActions(nodeId: string) {
           if (localTaskId) {
             useUiStore.getState().patchTask(localTaskId, {
               status: 'failed',
-              stage: '执行失败',
+              stage: translate('components.supporting.hooks.studio.use.touch.edit.actions.dff35996'),
               errorMessage: errMsg
             })
           }
@@ -216,7 +218,7 @@ export function useTouchEditActions(nodeId: string) {
           const task = localTaskId ? useUiStore.getState().tasks.find((item) => item.id === localTaskId) : null
           if (task?.status === 'running' && useUiStore.getState().scopeKey === scopeKey && !live()) {
             useUiStore.getState().patchTask(localTaskId, {
-              status: 'succeeded', stage: '结果基于旧输入，未覆盖当前节点', progress: 100
+              status: 'succeeded', stage: translate('components.supporting.hooks.studio.use.touch.edit.actions.2d0e5514'), progress: 100
             })
           }
           if (!keepRunForRecovery) settleOperationRun(scopeKey, operationRunId, [nodeId])
@@ -225,7 +227,7 @@ export function useTouchEditActions(nodeId: string) {
     } finally {
       setBusy(false)
     }
-  }, [nodeId])
+  }, [nodeId, translate])
 
   return { generate, busy }
 }

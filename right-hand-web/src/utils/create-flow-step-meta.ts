@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CreationStep } from '@/types/creation'
 import type { UserProjectType } from '@/types/business-api'
 export interface CreationFlowStepMeta {
@@ -7,54 +8,79 @@ export interface CreationFlowStepMeta {
   guide: string
 }
 
-export const CREATION_FLOW_STEPS: CreationFlowStepMeta[] = [
-  {
-    key: 'global-setting',
-    title: '项目配置',
-    description: '设定作品类型、画幅与创作策略',
-    guide: '填写作品名称、类型，并配置画面比例、剧本类型与模型策略'
-  },
-  {
-    key: 'story-script',
-    title: '剧本创作',
-    description: '撰写或导入剧本内容',
-    guide: '在编辑器中编写或粘贴剧本正文，也可导入 Word 等文档'
-  },
-  {
-    key: 'scene-character',
-    title: '素材准备',
-    description: '提取并完善场景、角色与道具',
-    guide: '从剧本智能提取资产，批量生成形态图与设定素材'
-  },
-  {
-    key: 'storyboard-script',
-    title: '分镜设计',
-    description: '规划镜头脚本与分镜画面',
-    guide: '根据剧本拆分镜头，生成分镜脚本与分镜图'
-  },
-  {
-    key: 'storyboard-video',
-    title: '视频生成',
-    description: '将分镜转为动态视频',
-    guide: '为每个镜头生成或上传视频，批量提交出片任务'
-  },
-  {
-    key: 'dubbing',
-    title: '音画同步',
-    description: '添加配音并实现音画对口',
-    guide: '为镜头配置旁白或对白，系统自动匹配口型'
-  },
-  {
-    key: 'preview',
-    title: '成品预览',
-    description: '预览成片并导出发布',
-    guide: '完整播放检查节奏与画面，导出完整视频后可发布至案例广场或保存本地'
+function createStepMeta(
+  key: CreationStep,
+  titleKey: string,
+  descriptionKey: string,
+  guideKey: string
+): CreationFlowStepMeta {
+  return {
+    key,
+    get title() {
+      return translateGlobal(titleKey)
+    },
+    get description() {
+      return translateGlobal(descriptionKey)
+    },
+    get guide() {
+      return translateGlobal(guideKey)
+    }
   }
+}
+
+export const CREATION_FLOW_STEPS: CreationFlowStepMeta[] = [
+  createStepMeta(
+    'global-setting',
+    'components.supporting.create_flow_step.global_setting.title',
+    'components.supporting.create_flow_step.global_setting.description',
+    'components.supporting.create_flow_step.global_setting.guide'
+  ),
+  createStepMeta(
+    'story-script',
+    'components.supporting.create_flow_step.story_script.title',
+    'components.supporting.create_flow_step.story_script.description',
+    'components.supporting.create_flow_step.story_script.guide'
+  ),
+  createStepMeta(
+    'scene-character',
+    'components.supporting.create_flow_step.scene_character.title',
+    'components.supporting.create_flow_step.scene_character.description',
+    'components.supporting.create_flow_step.scene_character.guide'
+  ),
+  createStepMeta(
+    'storyboard-script',
+    'components.supporting.create_flow_step.storyboard_script.title',
+    'components.supporting.create_flow_step.storyboard_script.description',
+    'components.supporting.create_flow_step.storyboard_script.guide'
+  ),
+  createStepMeta(
+    'storyboard-video',
+    'components.supporting.create_flow_step.storyboard_video.title',
+    'components.supporting.create_flow_step.storyboard_video.description',
+    'components.supporting.create_flow_step.storyboard_video.guide'
+  ),
+  createStepMeta(
+    'dubbing',
+    'components.supporting.create_flow_step.dubbing.title',
+    'components.supporting.create_flow_step.dubbing.description',
+    'components.supporting.create_flow_step.dubbing.guide'
+  ),
+  createStepMeta(
+    'preview',
+    'components.supporting.create_flow_step.preview.title',
+    'components.supporting.create_flow_step.preview.description',
+    'components.supporting.create_flow_step.preview.guide'
+  )
 ]
 
-export const CREATION_FLOW_STEP_TITLE_MAP = Object.fromEntries(
-  CREATION_FLOW_STEPS.map((step) => [step.key, step.title])
-) as Record<CreationStep, string>
+const stepTitleMap = {} as Record<CreationStep, string>
+for (const step of CREATION_FLOW_STEPS) {
+  Object.defineProperty(stepTitleMap, step.key, {
+    enumerable: true,
+    get: () => step.title
+  })
+}
+export const CREATION_FLOW_STEP_TITLE_MAP = stepTitleMap
 
 export function getCreateFlowDisplaySteps(
   projectType: UserProjectType | null | undefined

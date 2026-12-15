@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { create } from 'zustand'
 import { message } from 'antd'
 import type { Node, NodeChange } from '@xyflow/react'
@@ -67,8 +68,8 @@ export function dispatchSmartEdit(nodeId: string, command: SmartEditCommand, rec
   const previous = node.data.smartEdit ?? defaultSmartEditState()
   const next = applySmartEditCommand(previous, command)
   if (next === previous) return false
-  if (smartEditDistinctSourceCount(next.timeline) > SMART_EDIT_SOURCE_LIMIT) { notifySmartEdit(nodeId, 'warning', '智能剪辑最多引用 24 个素材'); return false }
-  if (Object.values(next.timeline).filter(Array.isArray).reduce((count, items) => count + items.length, 0) > 200 || new TextEncoder().encode(JSON.stringify(next.timeline, (key, value) => key === 'sourceUrl' ? undefined : value)).length > 110000) { notifySmartEdit(nodeId, 'warning', '时间轴内容已达单节点保存上限，请拆分为多个剪辑节点'); return false }
+  if (smartEditDistinctSourceCount(next.timeline) > SMART_EDIT_SOURCE_LIMIT) { notifySmartEdit(nodeId, 'warning', translateGlobal('components.supporting.stores.canvas.smart.edit.129f9cce')); return false }
+  if (Object.values(next.timeline).filter(Array.isArray).reduce((count, items) => count + items.length, 0) > 200 || new TextEncoder().encode(JSON.stringify(next.timeline, (key, value) => key === 'sourceUrl' ? undefined : value)).length > 110000) { notifySmartEdit(nodeId, 'warning', translateGlobal('components.supporting.stores.canvas.smart.edit.1324c904')); return false }
   const editor = useSmartEdit.getState()
   const histories = editor.scopeKey === workspace.scopeKey ? editor.histories : {}
   const history = histories[nodeId] || { past: [], future: [] }

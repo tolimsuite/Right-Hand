@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { digestSha256Hex } from '../sha256'
 import type {
   CanvasModelBundle,
@@ -68,7 +69,7 @@ export async function prepareCanvasSceneDocument(
     ),
   )
   const assertCurrent = () => {
-    if (!options.current()) throw new Error('画布已切换，未保存场景')
+    if (!options.current()) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.e2c0ed6e'))
   }
   const imageRequests = new Map<string, Promise<string | undefined>>()
   async function image(url: string | undefined): Promise<string | undefined> {
@@ -92,7 +93,7 @@ export async function prepareCanvasSceneDocument(
       const blob = await fetchCanvasPublicationFile(url)
       assertCurrent()
       if (!blob.type.startsWith('image/'))
-        throw new Error('场景图片不是有效图片素材')
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.13f7393f'))
       const extension = blob.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png'
       const result = (
         await canvasResourceUpload(options.workspaceId, [
@@ -103,7 +104,7 @@ export async function prepareCanvasSceneDocument(
         ])
       )[0]
       assertCurrent()
-      if (!result) throw new Error('场景图片登记失败')
+      if (!result) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.063db549'))
       byUrl.set(canvasPublicationFileUrl(url), result)
       options.resources.push({ ...result, ...(url.startsWith('data:') ? { sceneDataUrl: url } : {}) })
       preparedResources.set(key, result)
@@ -184,7 +185,7 @@ export async function prepareCanvasSceneDocument(
   const serializeScene = async (original: DirectorSceneData, historical = false): Promise<Record<string, unknown>> => {
     for (const key of Object.keys(original))
       if (key !== 'modeling' && !sceneFields.has(key) && !runtimeSceneFields.includes(key))
-        throw new Error(`场景字段尚不支持发布：${key}`)
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.9facb48a', { p0: (key) ?? '' }))
     const { modeling, ...base } = original
     const scene = structuredClone(base) as DirectorSceneData
     if (historical) {
@@ -229,7 +230,7 @@ export async function prepareCanvasSceneDocument(
           existing.format !== 'glb' ||
           existing.fileName !== DIRECTOR_MANNEQUIN_FILE_NAME)
       ) {
-        throw new Error('默认人体资源标识与现有模型冲突，请核对模型后保存')
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.60f458de'))
       }
       if (!existing) {
         const fileName = DIRECTOR_MANNEQUIN_FILE_NAME
@@ -276,7 +277,7 @@ export async function prepareCanvasSceneDocument(
         )
         const resourceId = r?.resourceId || (await image(node?.data.mediaUrl))
         if (!resourceId)
-          throw new Error('场景包来源图片尚未登记，请保留草稿并补齐素材')
+          throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.f3a6181f'))
         sourceImageResourceIds.push(resourceId)
       }
       savedPackages.push({
@@ -303,7 +304,7 @@ export async function prepareCanvasSceneDocument(
           result.referenceImageResourceId = await image(referenceImageUrl)
         if (scenery) {
           const resourceId = packageIds.get(scenery.scenePackageMediaId)
-          if (!resourceId) throw new Error('场景拆件缺少原始场景包')
+          if (!resourceId) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.7e2486c1'))
           const { scenePackageMediaId: _id, ...meta } = scenery
           result.scenery = { ...meta, scenePackageResourceId: resourceId }
         }
@@ -341,7 +342,7 @@ export async function prepareCanvasSceneDocument(
     if (scene.timeline) {
       const { keyframes, ...timeline } = scene.timeline
       if (keyframes?.length)
-        throw new Error('旧版平铺关键帧尚未转换，请打开3D预演并保存后重试')
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.a15d194b'))
       output.timeline = {
         ...timeline,
         pathClips: timeline.pathClips?.map(
@@ -352,7 +353,7 @@ export async function prepareCanvasSceneDocument(
     if (modeling) output.modeling = await prepareSceneModeling(modeling, scene, async (url, kind) => {
       if (kind === 'GLB') return model(url, 'model.glb', 'MODEL', undefined, undefined, true)
       const id = await image(url)
-      if (!id) throw new Error('建模图片缺少原始素材')
+      if (!id) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.75aac1d4'))
       return id
     }, history => serializeScene(history, true))
     return clean(output) as Record<string, unknown>
@@ -362,7 +363,7 @@ export async function prepareCanvasSceneDocument(
   const scenes: Record<string, unknown>[] = []
   for (const id of referenced) {
     const original = Object.hasOwn(workspace.directorScenes, id) ? workspace.directorScenes[id] : undefined
-    if (!original || original.id !== id) throw new Error('存在无法恢复的3D预演场景，暂不能提交场景文档')
+    if (!original || original.id !== id) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.766d4226'))
     scenes.push(options.preparedScenes?.get(id) ?? await serializeScene(original))
   }
   assertCurrent()
@@ -430,7 +431,7 @@ export function restoreCanvasScenes(
   )
   const resource = (id: string) => {
     const value = byId.get(String(id))
-    if (!value) throw new Error(`场景资源缺失：${id}`)
+    if (!value) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.f5d3621c', { p0: (id) ?? '' }))
     return value
   }
   const url = (id: string) => canvasResourceDisplayUrl(resource(id))
@@ -460,13 +461,13 @@ export function restoreCanvasScenes(
         ...(environment.weather !== 'clear' ? { weather: environment.weather } : {}),
         modelAssets: modelAssets.map((asset) => {
           const root = byId.get(String(asset.resourceId))
-          if (!root?.bundle) throw new Error('模型资源闭包缺失')
+          if (!root?.bundle) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.7fefd060'))
           return { ...asset, url: url(asset.resourceId), bundle: root.bundle }
         }),
         scenePackages: packages.map(
           ({ sourceImageResourceIds = [], ...pkg }) => {
             const root = resource(pkg.resourceId)
-            if (!root.bundle) throw new Error('场景包资源闭包缺失')
+            if (!root.bundle) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.54e6f0c1'))
             return {
               ...pkg,
               mediaId: pkg.resourceId,
@@ -521,7 +522,7 @@ export function restoreCanvasScenes(
       }
       if (modeling) scene.modeling = restoreSceneModeling(modeling, scene, (id) => {
         const data = resource(id).sceneDataUrl
-        if (!data) throw new Error(`建模资源未载入：${id}`)
+        if (!data) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.scene.document.45a5f7f4', { p0: (id) ?? '' }))
         return data
       }, restoreScene)
       return scene

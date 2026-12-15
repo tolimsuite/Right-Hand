@@ -1,10 +1,12 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef } from 'react'
 import { useUiStore as useStudioUiStore } from '@/stores/canvas/ui'
 import { recoverRemoteTask as recoverStudioRemoteTask } from '@/utils/studio/remote-task-recovery'
 
 export function useStudioRemoteTaskRecovery(enabled = true): void {
+  const translate = useTranslation()
   const hydrated = useStudioUiStore((state) => state.hydrated)
   const scopeKey = useStudioUiStore((state) => state.scopeKey)
   const canvasMode = useStudioUiStore((state) => state.canvasMode)
@@ -21,7 +23,7 @@ export function useStudioRemoteTaskRecovery(enabled = true): void {
         if (useStudioUiStore.getState().scopeKey === scopeKey) {
           useStudioUiStore.getState().patchTask(task.id, {
             status: 'waiting',
-            stage: '恢复连接失败，可稍后返回重试'
+            stage: translate('components.supporting.hooks.studio.use.remote.task.recovery.7482f740')
           })
         }
       })

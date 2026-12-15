@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useRef, useState } from 'react'
 import type { AssistantAnswerDraft, AssistantInputRequest } from '@/types/assistant-api'
 import type { AssistantSessionStore } from '@/utils/assistant/assistant-session-store'
@@ -15,6 +16,7 @@ function sameValue(a: AssistantAnswerDraft, b: AssistantAnswerDraft) {
 }
 
 export function useAssistantQuestionDrafts(input: AssistantInputRequest, store: AssistantSessionStore) {
+  const translate = useTranslation()
   const legacyKey = `right_hand:assistant:questions:${store.api.transport.kind}:${store.storageNamespace || store.api.transport.kind}:${store.actorId}:${input.requestId}:${input.schemaDigest}`
   const key = `${store.recoveryScopeKey}:questions:${store.getSnapshot().snapshot?.sessionId}:${input.runId}:${input.requestId}:${input.schemaDigest}`
   const writable = store.getSnapshot().writable
@@ -52,7 +54,7 @@ export function useAssistantQuestionDrafts(input: AssistantInputRequest, store: 
     }
     const saved = saveAssistantQuestionBackup(key, { savedAt: Date.now(), cursorQuestionId: cursorRef.current, pending: pending.current, suspendCommand: suspendCommand.current,
       ...(contextStale.current ? { contextErrorCode: 'ASSISTANT_CONTEXT_STALE', archivedAnswers: currentRequest.current.questions.map(question => pending.current[question.id]?.answer || server.current.get(question.id) || emptyAssistantAnswer(question.id)) } : {}) })
-    if (!saved && mounted.current) setError('本地草稿未能持久保存，未发送新的操作；请保持页面打开并释放存储空间')
+    if (!saved && mounted.current) setError(translate('components.supporting.hooks.assistant.use.assistant.question.drafts.47ba67aa'))
     return saved
   }
   const canWrite = () => store.getSnapshot().writable && durableReady
@@ -86,7 +88,7 @@ export function useAssistantQuestionDrafts(input: AssistantInputRequest, store: 
   useEffect(() => {
     if (contextConflict?.runId !== input.runId || contextConflict.requestId !== input.requestId) return
     contextStale.current = true; setStale(true)
-    setError('引用内容已更新，请更新引用后继续。你的回答已保留。')
+    setError(translate('components.supporting.hooks.assistant.use.assistant.question.drafts.1ec07b03'))
     persist()
   }, [contextConflict, input.runId])
 
@@ -189,7 +191,7 @@ export function useAssistantQuestionDrafts(input: AssistantInputRequest, store: 
           } else for (const entry of Object.values(pending.current)) entry.conflict = true
           await store.refresh()
         }
-        if (mounted.current) setError(contextStale.current ? '引用内容已更新，请更新引用后继续。你的回答已保留。' : assistantErrorMessage(cause))
+        if (mounted.current) setError(contextStale.current ? translate('components.supporting.hooks.assistant.use.assistant.question.drafts.1ec07b03') : assistantErrorMessage(cause))
         return false
       } finally {
         flushPromise.current = null
@@ -226,7 +228,7 @@ export function useAssistantQuestionDrafts(input: AssistantInputRequest, store: 
     catch (cause) {
       if (mounted.current && assistantErrorCode(cause) === 'ASSISTANT_CONTEXT_STALE' && assistantCommandWasRejected(cause)) { contextStale.current = true; setStale(true); store.reportContextConflict(cause, input); persist() }
       if (mounted.current) {
-        if (contextStale.current) setError('引用内容已更新，请更新引用后继续。你的回答已保留。')
+        if (contextStale.current) setError(translate('components.supporting.hooks.assistant.use.assistant.question.drafts.1ec07b03'))
         else setFailure({ source: 'VIEW', message: assistantErrorMessage(cause) })
       }
     }
@@ -291,7 +293,7 @@ export function useAssistantQuestionDrafts(input: AssistantInputRequest, store: 
     if (!canWrite() || store.getSnapshot().busy || action.current) return
     const pendingCommand = store.getSnapshot().pendingCommand
     if (pendingCommand && (pendingCommand.action !== 'suspendInput' || assistantDigest(pendingCommand.body) !== assistantDigest(command))) {
-      setError('另一个操作尚待核实，请先处理原操作')
+      setError(translate('components.supporting.hooks.assistant.use.assistant.question.drafts.31fb0a0f'))
       return
     }
     if (!pendingCommand) { await suspend(); return }

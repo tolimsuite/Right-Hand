@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {PrevizScene} from '@/types/previz';
 import {validateScene} from './core';
 
@@ -15,9 +16,9 @@ export function mergePublishedSceneEdit(base:PrevizScene,current:PrevizScene,pub
    if([...before,...local,...remote].every(v=>key(v)!==null)){
     const b=new Map(before.map(v=>[key(v),v])),l=new Map(local.map(v=>[key(v),v])),r=new Map(remote.map(v=>[key(v),v]));
     const result:unknown[]=[];
-    for(const item of local){const id=key(item)!;if(!r.has(id)){if(b.has(id)){if(!same(b.get(id),item))throw new Error('服务器与本机同时修改了已移除的对象，请核对工程');continue;}result.push(item);continue;}
+    for(const item of local){const id=key(item)!;if(!r.has(id)){if(b.has(id)){if(!same(b.get(id),item))throw new Error(translateGlobal('components.supporting.utils.previz.scene.edit.merge.b066b497'));continue;}result.push(item);continue;}
      const prior=b.get(id),published=r.get(id);
-     if(path.endsWith('.nodes')&&object(item)&&object(prior)&&!same(prior,published)&&(item.locked&&!prior.locked||item.parentId!==prior.parentId||item.assetId!==prior.assetId))throw new Error('对象已锁定、重新分组或替换，服务器编辑未覆盖本机工作副本');
+     if(path.endsWith('.nodes')&&object(item)&&object(prior)&&!same(prior,published)&&(item.locked&&!prior.locked||item.parentId!==prior.parentId||item.assetId!==prior.assetId))throw new Error(translateGlobal('components.supporting.utils.previz.scene.edit.merge.1f0d3f26'));
      const updated=merge(prior,item,published,`${path}[${id}]`);result.push(object(updated)&&object(item)&&path.endsWith('.tracks')?{...updated,id:item.id}:updated);
     }
     for(const item of remote){const id=key(item)!;if(!l.has(id)&&!b.has(id))result.push(item);}
@@ -34,7 +35,7 @@ export function mergePublishedSceneEdit(base:PrevizScene,current:PrevizScene,pub
   if(typeof before==='number'&&typeof local==='number'&&typeof remote==='number'){
    if(Math.abs(local-before)<=1e-6)return remote;if(Math.abs(remote-before)<=1e-6||Math.abs(local-remote)<=1e-6)return local;
   }
-  throw new Error('服务器与本机同时修改了同一属性；本机草稿保留，请先核对工程版本');
+  throw new Error(translateGlobal('components.supporting.utils.previz.scene.edit.merge.65e5947a'));
  }
  const result={...merge(base,current,published,'scene') as PrevizScene};
  const ids=new Set(result.nodes.map(n=>n.id));result.timeline={...result.timeline,tracks:result.timeline.tracks.filter(t=>ids.has(t.nodeId))};

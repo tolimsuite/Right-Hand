@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantContextRef } from './assistant-api'
 
 export type AssistantSourceImportStatus = 'UPLOADED' | 'DISCOVERING' | 'PARTIAL' | 'PARSING' | 'FINALIZING' | 'FINALIZED' | 'FAILED' | 'CANCELLED'
@@ -37,6 +38,6 @@ export type AssistantSourcePending = { kind: 'UPLOAD'; sessionId: string; client
   | { kind: 'ADVANCE' | 'CANCEL'; body: AssistantSourceAdvanceRequest }
 
 export function sourceDocumentContext(value: AssistantSourceImportSummary): AssistantContextRef {
-  if (value.status !== 'FINALIZED' || !value.version || !value.contentHash || !value.sourceRevisionId) throw new Error('文档尚未解析完成')
+  if (value.status !== 'FINALIZED' || !value.version || !value.contentHash || !value.sourceRevisionId) throw new Error(translateGlobal('components.supporting.types.assistant.source.import.361d448b'))
   return { kind: 'DOCUMENT', documentId: value.documentId, version: value.version, contentHash: value.contentHash, label: value.originalName }
 }

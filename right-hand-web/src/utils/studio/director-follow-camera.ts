@@ -1,5 +1,6 @@
 import { Vector3 } from 'three'
 import type { DirectorSceneData, DirectorPathClip } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 import { createDirectorCameraBookmark } from './director-scene'
 import { directorAnchor } from './director-follow-constraints'
 import { applyDirectorTimelineAt, normalizeDirectorTimeline } from './director-timeline'
@@ -11,7 +12,7 @@ export function createDirectorFollowCamera(scene: DirectorSceneData, actorId: st
   const actor =
     evaluated.objects.find((o) => o.id === actorId && o.kind === 'actor') ??
     evaluated.objects.find((o) => o.kind === 'actor')
-  if (!actor) throw new Error('请选择人物作为跟踪目标')
+  if (!actor) throw new Error(translateGlobal('components.utils.studio.director-follow-camera.84c0c560'))
   const active = evaluated.cameraBookmarks?.find((b) => b.id === scene.activeCameraId)
   const camera = active?.camera ?? evaluated.camera
   const bookmark = createDirectorCameraBookmark(

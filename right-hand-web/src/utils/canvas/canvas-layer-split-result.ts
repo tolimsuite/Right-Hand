@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { LayerSplitData } from '@/types/business-api'
 import type { CanvasTaskHistory } from '@/types/canvas-api'
 
@@ -48,12 +49,12 @@ export function canvasLayerSplitResult(history: CanvasTaskHistory, taskId: strin
   if (!task || String(task.status).toUpperCase() !== 'SUCCEEDED') return null
   if (!task.results.length || task.results.some((result) => result.persisting)) return null
   const ordered = [...task.results].sort((left, right) => (zIndex(left) ?? Infinity) - (zIndex(right) ?? Infinity))
-  if (ordered.length < 2 || zIndex(ordered[0]!) !== 0) throw new Error('图层分离结果缺少底图或透明图层')
+  if (ordered.length < 2 || zIndex(ordered[0]!) !== 0) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.layer.split.result.04ab5b03'))
   const seen = new Set<number>()
   for (const result of ordered) {
     const index = zIndex(result)
     if (index === null || seen.has(index) || !result.resourceId || !result.resultUrl) {
-      throw new Error('图层分离结果的顺序、资源或图片地址不完整')
+      throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.layer.split.result.95278ab5'))
     }
     seen.add(index)
   }
@@ -69,7 +70,7 @@ export function canvasLayerSplitResult(history: CanvasTaskHistory, taskId: strin
       id: `layer-${result.resultId}`,
       resourceId: String(result.resourceId),
       mediaUrl: result.resultUrl!,
-      label: String(result.metadata?.name || result.metadata?.description || `图层 ${zIndex(result)}`),
+      label: String(result.metadata?.name || result.metadata?.description || translateGlobal('components.supporting.utils.canvas.canvas.layer.split.result.aadc08ef', { p0: (zIndex(result)) ?? '' })),
       rect: layerRect(result.metadata?.boundingBox, canvasWidth, canvasHeight)
     }))
   }

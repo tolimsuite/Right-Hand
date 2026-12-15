@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { BillingQuoteWire } from '@/types/business-api'
 import type { CanvasResource } from '@/types/canvas-api'
 import { canvasApiPost } from './canvas-api-client'
@@ -13,7 +14,7 @@ export function canvasQuoteErrorData(reason: unknown): RecordValue | null {
 
 function current(identity: string, signal: AbortSignal) {
   signal.throwIfAborted()
-  if (!canvasQuoteConnected() || canvasQuoteIdentity() !== identity) throw new Error('画布账号或连接已变化，请重新报价')
+  if (!canvasQuoteConnected() || canvasQuoteIdentity() !== identity) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.4aa2f8f6'))
 }
 
 type PreparedMediaType = 'IMAGE' | 'VIDEO' | 'AUDIO'
@@ -38,7 +39,7 @@ function missingMetadataReferences(body: unknown, reason: unknown): MissingMetad
     const ids = error.resourceIds
     if (!Array.isArray(ids) || ids.length === 0) return null
     if (ids.some(id => typeof id !== 'string' || !id.trim() || !allowed.has(id))) {
-      throw new Error('服务端素材准备响应与当前引用不一致，请重新报价')
+      throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.0aac337f'))
     }
     return { workspaceId: input.workspaceId, resourceIds: [...new Set(ids as string[])], expectedMediaType: missingAudio ? 'AUDIO' : 'VIDEO' }
   }
@@ -52,7 +53,7 @@ function missingMetadataReferences(body: unknown, reason: unknown): MissingMetad
     const ids = error.resourceIds
     if (!Array.isArray(ids) || ids.length === 0) return null
     if (ids.some(id => typeof id !== 'string' || !id.trim() || !allowed.has(id))) {
-      throw new Error('服务端素材准备响应与当前图片输入不一致，请重新报价')
+      throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.74f49e1e'))
     }
     return { workspaceId: input.workspaceId, resourceIds: [...new Set(ids as string[])], expectedMediaType: 'IMAGE' }
   }
@@ -65,7 +66,7 @@ function missingMetadataReferences(body: unknown, reason: unknown): MissingMetad
   const ids = error.resourceIds
   if (typeof expectedId !== 'string' || !expectedId.trim() || !Array.isArray(ids) || ids.length !== 1
     || typeof ids[0] !== 'string' || ids[0] !== expectedId) {
-    throw new Error('服务端素材准备响应与当前图片输入不一致，请重新报价')
+    throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.74f49e1e'))
   }
   return { workspaceId: input.workspaceId, resourceIds: [expectedId], expectedMediaType: 'IMAGE' }
 }
@@ -88,7 +89,7 @@ function prepareMedia(workspaceId: string, resourceId: string, expectedMediaType
     let timer: ReturnType<typeof setTimeout>
     const interrupted = new Promise<never>((_, reject) => {
       controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true })
-      timer = setTimeout(() => controller.abort(new Error('准备素材媒体信息超时，请重新报价')), CANVAS_QUOTE_TIMEOUT_MS)
+      timer = setTimeout(() => controller.abort(new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.a69461d1'))), CANVAS_QUOTE_TIMEOUT_MS)
     })
     const work = Promise.resolve().then(async () => {
       current(identity, controller.signal)
@@ -100,7 +101,7 @@ function prepareMedia(workspaceId: string, resourceId: string, expectedMediaType
       const resource = response.data
       if (!resource || resource.resourceId !== resourceId || resource.workspaceId !== workspaceId
         || resource.mediaType !== expectedMediaType || resource.status !== 'ACTIVE') {
-        throw new Error('服务端素材准备响应与当前引用不一致，请重新报价')
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.0aac337f'))
       }
     })
     entry.promise = Promise.race([work, interrupted]).finally(() => {
@@ -119,7 +120,7 @@ function prepareMedia(workspaceId: string, resourceId: string, expectedMediaType
       ownerSignal.removeEventListener('abort', aborted)
       entry.owners.delete(owner)
       if (!entry.owners.size && !entry.settled) {
-        entry.controller.abort(new Error('当前报价已取消'))
+        entry.controller.abort(new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.metadata.recovery.5367475d')))
         if (preparations.get(key) === entry) preparations.delete(key)
       }
     }

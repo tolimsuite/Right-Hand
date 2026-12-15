@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { useState } from 'react'
 import {
@@ -30,12 +31,12 @@ parseTaskId,
 pickOngoingAudioBatchTask,
 readAudioBatchRestoreSession,
 shouldKeepAudioBatchLoadingAfterFollowMessage,
-TASK_BACKGROUND_RUNNING_MESSAGE,
 writeAudioBatchRestoreSession,
 type StoryboardAudioBatchFollowResult
 } from '@/utils/storyboard-audio-batch-task'
 import { resolveStoryScriptSaveContext } from '@/utils/story-script-save-context'
 import {
+  getTaskBackgroundRunningMessage,
 isNavigationOrSuspendBatchMessage,
 shouldSilentStoryboardBatchToast
 } from '@/utils/task-sse-silent-disconnect'
@@ -84,7 +85,7 @@ function createStoryboardAudioBatchGenerate() {
     const sessionScope = modalGenSessionScopeFromScopeKey(routeCtx.scopeKey)
     const generation = followGeneration
     if (!matchesCreationLiveGenScope(routeCtx)) {
-      return { ok: false, errorMessage: TASK_BACKGROUND_RUNNING_MESSAGE }
+      return { ok: false, errorMessage: getTaskBackgroundRunningMessage() }
     }
     syncActiveTaskId(taskId)
     getStore().setDubbingBatchGeneratingIndices(panelIndices)
@@ -115,11 +116,11 @@ function createStoryboardAudioBatchGenerate() {
           data: parseAudioBatchTerminalData(resolved.detail?.resultData)
         }
       } else if (resolved.kind === 'cancelled') {
-        result = { ok: false, errorMessage: resolved.message || '任务已取消' }
+        result = { ok: false, errorMessage: resolved.message || translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.44e60ec3') }
       } else if (resolved.kind === 'failed') {
         result = {
           ok: false,
-          errorMessage: resolved.errorMessage || '批量配音失败'
+          errorMessage: resolved.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.4690019d')
         }
       } else {
         result = await followStoryboardAudioBatchTask({
@@ -131,11 +132,11 @@ function createStoryboardAudioBatchGenerate() {
       }
 
       if (generation !== followGeneration) {
-        return { ok: false, errorMessage: TASK_BACKGROUND_RUNNING_MESSAGE }
+        return { ok: false, errorMessage: getTaskBackgroundRunningMessage() }
       }
 
       if (!matchesCreationLiveGenScope(routeCtx)) {
-        return { ok: false, errorMessage: '已切换作品' }
+        return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.8cf306ea') }
       }
 
       if (result.ok === false) {
@@ -143,7 +144,7 @@ function createStoryboardAudioBatchGenerate() {
           return {
             ...result,
             errorMessage: isNavigationOrSuspendBatchMessage(result.errorMessage)
-              ? TASK_BACKGROUND_RUNNING_MESSAGE
+              ? getTaskBackgroundRunningMessage()
               : result.errorMessage
           }
         }
@@ -158,7 +159,7 @@ function createStoryboardAudioBatchGenerate() {
 
       if (result.ok === false) {
         if (!shouldSilentStoryboardBatchToast(result.errorMessage)) {
-          message.error(result.errorMessage || '批量配音失败')
+          message.error(result.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.4690019d'))
         }
         return result
       }
@@ -168,7 +169,7 @@ function createStoryboardAudioBatchGenerate() {
           panels,
           scriptPanels,
           result.data,
-          fallbackVoiceName || '无音色'
+          fallbackVoiceName || translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.65abf5eb')
         )
         onPanelsUpdate(next)
 
@@ -177,11 +178,11 @@ function createStoryboardAudioBatchGenerate() {
         if (result.partial && failCount != null && failCount > 0) {
           message.warning(
             successCount != null
-              ? `批量配音完成：成功 ${successCount} 条，失败 ${failCount} 条`
-              : `部分分镜配音失败（${failCount} 条）`
+              ? translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.26d8aae1', { p0: (successCount) ?? '', p1: (failCount) ?? '' })
+              : translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.3e357491', { p0: (failCount) ?? '' })
           )
         } else {
-          message.success('批量配音已完成')
+          message.success(translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.81140a4b'))
         }
         notifyEpisodeTimelineRebuildRequested()
       }
@@ -189,7 +190,7 @@ function createStoryboardAudioBatchGenerate() {
       return result
     } catch (e: unknown) {
       if (generation !== followGeneration || !matchesCreationLiveGenScope(routeCtx)) {
-        return { ok: false, errorMessage: TASK_BACKGROUND_RUNNING_MESSAGE }
+        return { ok: false, errorMessage: getTaskBackgroundRunningMessage() }
       }
       if (!shouldKeepAudioBatchLoadingAfterFollowMessage((e as Error)?.message)) {
         getStore().setDubbingBatchGeneratingIndices([])
@@ -261,7 +262,7 @@ function createStoryboardAudioBatchGenerate() {
     } = opts
 
     if (!panelIndices.length) {
-      return { ok: false, message: '请选择分镜' }
+      return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.ee26fa88') }
     }
 
     const routeCtx = captureCreationLiveGenScope()
@@ -272,10 +273,10 @@ function createStoryboardAudioBatchGenerate() {
 
     const ctx = await resolveStoryScriptSaveContext(getStore(), getRouteLikeSnapshot())
     if (!ctx) {
-      return { ok: false, message: '缺少项目信息，请从「我的作品」打开作品后再操作' }
+      return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.7465eb32') }
     }
     if (isInterrupted()) {
-      return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+      return { ok: false, message: getTaskBackgroundRunningMessage() }
     }
 
     const storyboardIds = panelIndices
@@ -283,7 +284,7 @@ function createStoryboardAudioBatchGenerate() {
       .filter((id): id is number => id != null)
 
     if (!storyboardIds.length) {
-      return { ok: false, message: '分镜尚未保存到服务端，请稍后再试' }
+      return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.d0e52d9b') }
     }
 
     const body: StoryboardAudioBatchRequest = {
@@ -296,7 +297,7 @@ function createStoryboardAudioBatchGenerate() {
       ...(emotion ? { emotion } : {})
     }
 
-    const fallbackVoiceName = panels[panelIndices[0]!]?.dubbingVoiceName || '无音色'
+    const fallbackVoiceName = panels[panelIndices[0]!]?.dubbingVoiceName || translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.65abf5eb')
 
     getStore().setDubbingBatchGeneratingIndices(panelIndices)
     onGenerating?.(true)
@@ -319,12 +320,12 @@ function createStoryboardAudioBatchGenerate() {
           getStore().mergeStep4PlusLiveGenForScopeKey(routeCtx.scopeKey, {
             dubbingBatchGeneratingIndices: panelIndices
           })
-          return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+          return { ok: false, message: getTaskBackgroundRunningMessage() }
         }
         getStore().setDubbingBatchGeneratingIndices([])
         clearAudioBatchRestoreSession(getStore(), sessionScope)
         onGenerating?.(false)
-        return { ok: false, message: '提交失败：未返回任务ID' }
+        return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.d8affc76') }
       }
 
       writeAudioBatchRestoreSession(
@@ -341,7 +342,7 @@ function createStoryboardAudioBatchGenerate() {
         getStore().mergeStep4PlusLiveGenForScopeKey(routeCtx.scopeKey, {
           dubbingBatchGeneratingIndices: panelIndices
         })
-        return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+        return { ok: false, message: getTaskBackgroundRunningMessage() }
       }
 
       if (typeof window !== 'undefined') {
@@ -359,7 +360,7 @@ function createStoryboardAudioBatchGenerate() {
       )
 
       if (!matchesCreationLiveGenScope(routeCtx)) {
-        return { ok: false, message: '已切换作品' }
+        return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.audio.batch.generate.8cf306ea') }
       }
 
       if (result.ok === false) {
@@ -367,7 +368,7 @@ function createStoryboardAudioBatchGenerate() {
           return {
             ok: false,
             message: isNavigationOrSuspendBatchMessage(result.errorMessage)
-              ? TASK_BACKGROUND_RUNNING_MESSAGE
+              ? getTaskBackgroundRunningMessage()
               : result.errorMessage
           }
         }
@@ -383,7 +384,7 @@ function createStoryboardAudioBatchGenerate() {
         getStore().mergeStep4PlusLiveGenForScopeKey(routeCtx.scopeKey, {
           dubbingBatchGeneratingIndices: panelIndices
         })
-        return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+        return { ok: false, message: getTaskBackgroundRunningMessage() }
       }
       getStore().setDubbingBatchGeneratingIndices([])
       clearAudioBatchRestoreSession(getStore(), sessionScope)

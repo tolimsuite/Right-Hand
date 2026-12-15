@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 captureCreationLiveGenScope,
 matchesCreationLiveGenScope
@@ -111,7 +112,7 @@ export async function restoreOngoingGenerationIfNeeded(
             prefId,
             formatPartialFailedMessage(
               parsed,
-              prefTask.errorMessage || '部分场次生成失败，可点击续生重试失败项'
+              prefTask.errorMessage || translateGlobal('components.supporting.hooks.storyboard.script.generation.restore.622836f1')
             ),
             parsed,
             panels
@@ -144,7 +145,7 @@ export async function restoreOngoingGenerationIfNeeded(
           } else if (result.message?.includes('仍在后台执行')) {
           } else {
             applyStoryboardScriptFailedOutcome(
-              result.message || '分镜生成失败，请稍后重试。',
+              result.message || translateGlobal('components.supporting.hooks.storyboard.script.generation.restore.4ca22df3'),
               result.panels
             )
           }
@@ -178,7 +179,7 @@ export async function restoreOngoingGenerationIfNeeded(
             } else if (result.message?.includes('仍在后台执行')) {
             } else {
               applyStoryboardScriptFailedOutcome(
-                result.message || '分镜生成失败，请稍后重试。',
+                result.message || translateGlobal('components.supporting.hooks.storyboard.script.generation.restore.4ca22df3'),
                 result.panels
               )
             }

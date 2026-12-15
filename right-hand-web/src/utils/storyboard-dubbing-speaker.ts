@@ -1,9 +1,10 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserStoryboardListRow,UserStoryboardSpeakerVoice } from '@/types/business-api'
 export function formatStoryboardSpeakerRoles(roles: string[] | null | undefined): string {
   const list = (Array.isArray(roles) ? roles : [])
     .map((r) => String(r ?? '').trim())
     .filter(Boolean)
-  return list.length ? list.join('、') : '暂无'
+  return list.length ? list.join('、') : translateGlobal('components.supporting.utils.storyboard.dubbing.speaker.cf2c0f87')
 }
 
 export function resolveStoryboardPrimarySpeakerVoice(
@@ -22,11 +23,11 @@ export function resolveStoryboardPrimarySpeakerVoice(
 export function resolveStoryboardDubbingVoiceDisplayName(
   voice: UserStoryboardSpeakerVoice | null | undefined
 ): string {
-  if (!voice) return '未绑定'
+  if (!voice) return translateGlobal('components.supporting.utils.storyboard.dubbing.speaker.424c3afa')
   const name = String(voice.voiceName ?? '').trim()
   if (name) return name
-  if (voice.voiceBound) return '未命名'
-  return '未绑定'
+  if (voice.voiceBound) return translateGlobal('components.supporting.utils.storyboard.dubbing.speaker.e62776b1')
+  return translateGlobal('components.supporting.utils.storyboard.dubbing.speaker.424c3afa')
 }
 
 export function resolveBatchDubbingCardSpeakerMeta(input: {

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { StoryboardPanel,StoryboardVideoPanel } from '@/types/creation'
 import type { StoryboardRecordListType,StoryboardRecordRow } from '@/types/business-api'
 import { userStoryboardRecordListByStoryboard } from '@/utils/business-api'
@@ -149,7 +150,7 @@ export function mapRecordRowToPanelImageItem(
 ): { id: string; url: string; thumbnail: string; title: string; [key: string]: unknown } {
   const url = String(r.fileUrl ?? '').trim()
   const title =
-    resolveStoryboardRecordDisplayName(r, options?.title) || options?.title?.trim() || '未命名'
+    resolveStoryboardRecordDisplayName(r, options?.title) || options?.title?.trim() || translateGlobal('components.supporting.utils.storyboard.record.batch.e62776b1')
   return {
     id: String(r.id ?? ''),
     url,
@@ -169,7 +170,7 @@ export function mapRecordRowToPanelVideoItem(
   options?: { title?: string }
 ): { id: string; url: string; title: string; [key: string]: unknown } {
   const url = String(r.fileUrl ?? '').trim()
-  const label = resolveStoryboardRecordDisplayName(r, options?.title) || options?.title?.trim() || '分镜视频'
+  const label = resolveStoryboardRecordDisplayName(r, options?.title) || options?.title?.trim() || translateGlobal('components.supporting.utils.storyboard.record.batch.201273e6')
   return {
     id: String(r.id ?? ''),
     url,

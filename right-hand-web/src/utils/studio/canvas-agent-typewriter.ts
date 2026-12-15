@@ -1,8 +1,12 @@
-export const CANVAS_AGENT_TYPEWRITER_PROMPTS = [
-  '把这个想法拆成可编辑的镜头分镜',
-  '检查当前画布还缺哪些内容',
-  '输入 / 选择 Skill，按 Enter 发送'
-] as const
+import { translate as translateGlobal } from '@/locales'
+
+export function canvasAgentTypewriterPrompts(): string[] {
+  return [
+    translateGlobal('components.utils.studio.canvas.agent.typewriter.82ceaedd'),
+    translateGlobal('components.utils.studio.canvas.agent.typewriter.fd03d57f'),
+    translateGlobal('components.utils.studio.canvas.agent.typewriter.fa5bc631')
+  ]
+}
 
 export function shouldPlayCanvasAgentTypewriter(input: {
   introDone: boolean

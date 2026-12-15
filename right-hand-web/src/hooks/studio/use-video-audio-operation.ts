@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { useCreationStore } from '@/stores/canvas/creation'
 import { createTask, useUiStore } from '@/stores/canvas/ui'
@@ -153,7 +154,7 @@ export async function runVideoAudioOperation(
 ): Promise<boolean> {
   const sourceUrl = String(input.source.data.mediaUrl || '').trim()
   if (!sourceUrl) {
-    message.warning('请先上传或生成源视频')
+    message.warning(translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.bf5fd8f3'))
     return false
   }
   const mediaProblem = remoteMediaUrlProblem(sourceUrl)
@@ -176,7 +177,7 @@ export async function runVideoAudioOperation(
       updateTargetPair(input.targets, {
         status: 'generating',
         errorMessage: undefined,
-        resultSummary: `${input.label}处理中`
+        resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.5dcc4131', { p0: (input.label) ?? '' })
       })
       const submitted = await userVideoAudioOperation(buildVideoAudioOperationRequest(input))
       if (!live()) return false
@@ -184,7 +185,7 @@ export async function runVideoAudioOperation(
       const taskId = Number(submitted.taskId)
 
       if (!result.videoUrl || !result.audioUrl) {
-        if (!Number.isFinite(taskId) || taskId <= 0) throw new Error('媒体处理接口未返回有效任务')
+        if (!Number.isFinite(taskId) || taskId <= 0) throw new Error(translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.9b638150'))
         localTaskId = `video-audio-${taskId}`
         const task = createTask(`${input.source.data.title} · ${input.label}`, {
           nodeId: input.targets.videoNodeId,
@@ -194,7 +195,7 @@ export async function runVideoAudioOperation(
           resultKind: 'video_audio',
           inputSnapshotHash,
           inputNodeIds,
-          stage: '任务已提交',
+          stage: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.a1888caf'),
           progress: 0,
           status: 'running'
         })
@@ -209,7 +210,7 @@ export async function runVideoAudioOperation(
         })
         if (!live()) return false
         if (terminal.kind === 'superseded') {
-          useUiStore.getState().patchTask(localTaskId, { status: 'waiting', stage: '后台执行中' })
+          useUiStore.getState().patchTask(localTaskId, { status: 'waiting', stage: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.56884456') })
           return true
         }
         if (terminal.kind === 'sse' && (terminal.event.type === 'complete' || terminal.event.type === 'partial_failed')) {
@@ -219,17 +220,17 @@ export async function runVideoAudioOperation(
         if (!live()) return false
         const status = normalizeTaskStatus(detail?.status)
         if ((!result.videoUrl || !result.audioUrl) && isOngoingUserTaskStatus(status)) {
-          updateTargetPair(input.targets, { status: 'generating', resultSummary: '任务仍在后台执行，请在任务中心查看' })
-          useUiStore.getState().patchTask(localTaskId, { status: 'waiting', stage: '后台执行中' })
+          updateTargetPair(input.targets, { status: 'generating', resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.b2ec53b7') })
+          useUiStore.getState().patchTask(localTaskId, { status: 'waiting', stage: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.56884456') })
           return true
         }
         if (status === 'FAILED' || status === 'CANCELLED') {
-          throw new Error(String(detail?.errorMessage || `${input.label}失败`))
+          throw new Error(String(detail?.errorMessage || translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.e4124a8e', { p0: (input.label) ?? '' })))
         }
         if (!result.videoUrl || !result.audioUrl) result = pickVideoAudioResult(detail?.resultData)
       }
 
-      if (!result.videoUrl || !result.audioUrl) throw new Error('任务已完成，但视频或音频结果不完整')
+      if (!result.videoUrl || !result.audioUrl) throw new Error(translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.bee19435'))
       result.videoUrl = requireSafeMediaUrl(result.videoUrl)
       result.audioUrl = requireSafeMediaUrl(result.audioUrl)
       const store = useUiStore.getState()
@@ -240,7 +241,7 @@ export async function runVideoAudioOperation(
         mediaUrl: result.videoUrl,
         operationRunId: undefined,
         errorMessage: undefined,
-        resultSummary: `${input.label}完成`,
+        resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.ef2212d9', { p0: (input.label) ?? '' }),
         ...(result.videoRecordId ? { recordId: result.videoRecordId } : {})
       }, false)
       store.updateNodeData(input.targets.audioNodeId, {
@@ -249,29 +250,29 @@ export async function runVideoAudioOperation(
         mediaUrl: result.audioUrl,
         operationRunId: undefined,
         errorMessage: undefined,
-        resultSummary: `${input.label}完成`,
+        resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.ef2212d9', { p0: (input.label) ?? '' }),
         ...(result.audioRecordId ? { recordId: result.audioRecordId } : {})
       }, false)
       if (localTaskId) store.patchTask(localTaskId, {
         status: 'succeeded',
-        stage: '已完成',
+        stage: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.5e7b376a'),
         progress: 100,
         completedNodeIds: [input.targets.videoNodeId, input.targets.audioNodeId]
       })
-      message.success(`${input.label}完成`)
+      message.success(translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.ef2212d9', { p0: (input.label) ?? '' }))
       return true
     } catch (error: unknown) {
       const store = useUiStore.getState()
-      const errorMessage = safeError(error, `${input.label}失败，请稍后重试`)
+      const errorMessage = safeError(error, translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.3355c396', { p0: (input.label) ?? '' }))
       if (live()) {
         updateTargetPair(input.targets, {
           status: 'failed',
           errorMessage,
-          resultSummary: `${input.label}失败`
+          resultSummary: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.e4124a8e', { p0: (input.label) ?? '' })
         })
       }
       if (store.scopeKey !== scopeKey) return false
-      if (localTaskId) store.patchTask(localTaskId, { status: 'failed', stage: '执行失败', errorMessage })
+      if (localTaskId) store.patchTask(localTaskId, { status: 'failed', stage: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.dff35996'), errorMessage })
       openRechargeModalFromInsufficientBalance(errorMessage)
       message.error(errorMessage)
       return false
@@ -279,7 +280,7 @@ export async function runVideoAudioOperation(
       const task = localTaskId ? useUiStore.getState().tasks.find((item) => item.id === localTaskId) : null
       if (task?.status === 'running' && useUiStore.getState().scopeKey === scopeKey && !live()) {
         useUiStore.getState().patchTask(localTaskId, {
-          status: 'succeeded', stage: '结果基于旧输入，未覆盖当前节点', progress: 100
+          status: 'succeeded', stage: translateGlobal('components.supporting.hooks.studio.use.video.audio.operation.2d0e5514'), progress: 100
         })
       }
       if (!task || task.status !== 'waiting') settleOperationRun(scopeKey, operationRunId, targetIds)

@@ -1,3 +1,4 @@
+import { i18n, translate as translateGlobal } from '@/locales'
 import type { AssetCenterCategoryTreeVO, UserAssetRow } from '@/types/business-api'
 import { isMergedAssetOfficial } from '@/utils/merged-asset-source'
 import {
@@ -88,18 +89,24 @@ export function materialKeyToApiType(key: string): string {
 }
 
 export function materialLabelToKey(label: string): string | null {
-  return MATERIAL_CATEGORY_ROWS.find((r) => r.label === label)?.key ?? null
+  const value = String(label || '').trim()
+  return MATERIAL_CATEGORY_ROWS.find((r) =>
+    r.key === value || r.labelKey === value || r.label === value
+  )?.key ?? null
 }
 
 export function documentLabelToKey(label: string): string | null {
-  return DOCUMENT_STRUCTURE.find((d) => d.label === label)?.key ?? null
+  const value = String(label || '').trim()
+  return DOCUMENT_STRUCTURE.find((d) =>
+    d.key === value || d.labelKey === value || d.label === value
+  )?.key ?? null
 }
 
 function formatApiDate(s?: string | null): string {
   if (!s) return ''
   const d = new Date(s.replace(/-/g, '/'))
   if (Number.isNaN(d.getTime())) return s
-  return d.toLocaleDateString('zh-CN')
+  return i18n.formatDate(d)
 }
 
 export function mapUserAssetRowToImportItem(row: UserAssetRow) {
@@ -110,7 +117,7 @@ export function mapUserAssetRowToImportItem(row: UserAssetRow) {
         .map((x) => x.trim())
         .filter(Boolean)
     : []
-  const name = row.assetName || '未命名'
+  const name = row.assetName || translateGlobal('components.supporting.utils.import.asset.modal.query.e62776b1')
   const categoryCode = String(row.assetType || '').trim()
   const video =
     isVideoCategoryCode(categoryCode) || /\.(mp4|webm|mov|avi|mkv|m4v)(\?|$)/i.test(url)

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { SmartEditAudioClip, SmartEditCommand, SmartEditPlaybook, SmartEditSubtitleCue, SmartEditVideoClip, CanvasNode, SmartEditState } from '@/types'
 import { useUiStore } from '@/stores/canvas/ui'
 import { dispatchSmartEdit, useSmartEdit } from '@/stores/canvas/smart-edit'
@@ -13,9 +14,9 @@ export type SmartEditJobStep =
   | { type: 'requestGenerate'; kind: 'video' | 'voice'; prompt: string; sourceNodeId?: string }
 export function canStartSmartEditJob(playbook: SmartEditPlaybook, sources: Pick<CanvasNode, 'id' | 'data'>[]): { ok: true } | { ok: false; message: string } {
   const valid = sources.filter((source) => source.data.mediaUrl)
-  if (playbook === 'mix' && !valid.some((source) => source.data.kind === 'video')) return { ok: false, message: '请先连接至少一个视频节点' }
-  if (playbook !== 'mix' && !valid.some((source) => ['video', 'image'].includes(source.data.kind))) return { ok: false, message: '请先连接视频或图片节点' }
-  if (valid.length > SMART_EDIT_SOURCE_LIMIT) return { ok: false, message: '剪辑成片最多引用 24 个素材' }
+  if (playbook === 'mix' && !valid.some((source) => source.data.kind === 'video')) return { ok: false, message: translateGlobal('components.utils.studio.smart.edit.job.97dfa0c6') }
+  if (playbook !== 'mix' && !valid.some((source) => ['video', 'image'].includes(source.data.kind))) return { ok: false, message: translateGlobal('components.utils.studio.smart.edit.job.6eeb8475') }
+  if (valid.length > SMART_EDIT_SOURCE_LIMIT) return { ok: false, message: translateGlobal('components.utils.studio.smart.edit.job.891a8212') }
   return { ok: true }
 }
 function mediaClip(source: Source, timelineStartSeconds: number): SmartEditAudioClip {
@@ -33,7 +34,7 @@ export function planSmartEditJob(input: { playbook: SmartEditPlaybook; prompt: s
   if (input.playbook !== 'mix') {
     if (!input.videos.length && input.images.length) steps.push({ type: 'requestGenerate', kind: 'video', prompt: input.prompt, sourceNodeId: input.images[0].id })
     if (!input.audios.length) steps.push({ type: 'requestGenerate', kind: 'voice', prompt: input.prompt })
-    const sentences = input.prompt.split('。').map((sentence) => sentence.trim()).filter(Boolean)
+    const sentences = input.prompt.split('\u3002').map((sentence) => sentence.trim()).filter(Boolean)
     const texts = sentences.length ? sentences : ['']
     const duration = Math.max(0.1, videoTime, audioTime)
     texts.forEach((text, index) => steps.push({ type: 'addSubtitle', cue: { id: createId('subtitle'), text, timelineStartSeconds: duration * index / texts.length, durationSeconds: duration / texts.length } }))
@@ -45,18 +46,18 @@ export function isSmartEditJobRunning(state: SmartEditState): boolean { return B
 export function readSmartEditMediaDuration(node: CanvasNode, signal?: AbortSignal): Promise<number> {
   if (node.data.kind === 'voice' && Number.isFinite(node.data.audioDurationSeconds) && node.data.audioDurationSeconds! > 0) return Promise.resolve(node.data.audioDurationSeconds!)
   return new Promise((resolve, reject) => {
-    if (typeof document === 'undefined') { reject(new Error('无法读取素材时长')); return }
+    if (typeof document === 'undefined') { reject(new Error(translateGlobal('components.utils.studio.smart.edit.job.8c484cbb'))); return }
     const media = document.createElement(node.data.kind === 'voice' ? 'audio' : 'video')
     const cleanup = () => { clearTimeout(timer); signal?.removeEventListener('abort', abort); media.onloadedmetadata = null; media.onerror = null; media.removeAttribute('src'); media.load() }
     const fail = (error: Error) => { cleanup(); reject(error) }
-    const abort = () => fail(new DOMException('剪辑作业已停止', 'AbortError'))
-    const timer = setTimeout(() => fail(new Error(`无法读取“${node.data.title}”的时长，请检查素材`)), 20000)
+    const abort = () => fail(new DOMException(translateGlobal('components.utils.studio.smart.edit.job.d70421df'), 'AbortError'))
+    const timer = setTimeout(() => fail(new Error(translateGlobal('components.utils.studio.smart.edit.job.b37d0a7a', { p0: (node.data.title) ?? '' }))), 20000)
     media.onloadedmetadata = () => {
       const duration = media.duration
-      if (!Number.isFinite(duration) || duration <= 0) { fail(new Error('素材时长无效')); return }
+      if (!Number.isFinite(duration) || duration <= 0) { fail(new Error(translateGlobal('components.utils.studio.smart.edit.job.9eb858ca'))); return }
       cleanup(); resolve(duration)
     }
-    media.onerror = () => fail(new Error(`无法读取“${node.data.title}”`))
+    media.onerror = () => fail(new Error(translateGlobal('components.utils.studio.smart.edit.job.bb0b5050', { p0: (node.data.title) ?? '' })))
     signal?.addEventListener('abort', abort, { once: true })
     if (signal?.aborted) { abort(); return }
     media.preload = 'metadata'
@@ -73,10 +74,10 @@ export async function startSmartEditJob(nodeId: string, prompt: string, options:
   const store = useUiStore.getState()
   const scope = store.scopeKey
   const target = store.nodes.find((node) => node.id === nodeId)
-  if (options.canEdit === false || target?.data.kind !== 'smart_edit') return { ok: false, message: '当前画布不可编辑' }
+  if (options.canEdit === false || target?.data.kind !== 'smart_edit') return { ok: false, message: translateGlobal('components.utils.studio.smart.edit.job.66017b87') }
   const key = `${scope}:${nodeId}`
-  if (useSmartEdit.getState().exportProgress[key] !== undefined) return { ok: false, message: '正在导出，请稍后剪辑' }
-  if (running.has(key) || target.data.status === 'generating') return { ok: false, message: '正在剪辑' }
+  if (useSmartEdit.getState().exportProgress[key] !== undefined) return { ok: false, message: translateGlobal('components.utils.studio.smart.edit.job.68da8d40') }
+  if (running.has(key) || target.data.status === 'generating') return { ok: false, message: translateGlobal('components.utils.studio.smart.edit.job.0978fdbd') }
   const state = target.data.smartEdit ?? defaultSmartEditState()
   const sources = smartEditSources(nodeId, store.nodes, store.edges)
   const valid = canStartSmartEditJob(state.playbook, sources)
@@ -88,17 +89,17 @@ export async function startSmartEditJob(nodeId: string, prompt: string, options:
   const liveNode = () => {
     const current = useUiStore.getState()
     const node = current.nodes.find((item) => item.id === nodeId)
-    if (current.scopeKey !== scope || node?.data.smartEdit?.jobId !== jobId) throw new Error('画布或剪辑节点已切换，作业已停止')
+    if (current.scopeKey !== scope || node?.data.smartEdit?.jobId !== jobId) throw new Error(translateGlobal('components.utils.studio.smart.edit.job.7d850c89'))
     return node
   }
   const commit = (command: SmartEditCommand) => {
     liveNode()
-    if ((command.type === 'addVideoClip' || command.type === 'addAudioClip') && !useUiStore.getState().nodes.some((node) => node.id === command.clip.sourceNodeId)) throw new Error('来源节点已删除，请重新选择素材')
-    if (!dispatchSmartEdit(nodeId, command)) throw new Error('时间轴未能写入：请检查素材参数、数量与节点保存上限')
+    if ((command.type === 'addVideoClip' || command.type === 'addAudioClip') && !useUiStore.getState().nodes.some((node) => node.id === command.clip.sourceNodeId)) throw new Error(translateGlobal('components.utils.studio.smart.edit.job.7ccea3b0'))
+    if (!dispatchSmartEdit(nodeId, command)) throw new Error(translateGlobal('components.utils.studio.smart.edit.job.4ec62762'))
   }
   store.updateNodeData(nodeId, { prompt, status: 'generating', errorMessage: undefined, smartEdit: { ...state, jobId } })
   const unsubscribe = useUiStore.subscribe((current) => { if (current.scopeKey !== scope || !current.nodes.some((node) => node.id === nodeId)) controller.abort() })
-  const messageId = store.addMessage({ role: 'assistant', status: 'generating', content: '正在整理素材与时间轴…', nodeIds: [nodeId] })
+  const messageId = store.addMessage({ role: 'assistant', status: 'generating', content: translateGlobal('components.utils.studio.smart.edit.job.3c4dd4b5'), nodeIds: [nodeId] })
   try {
     const videos: Source[] = [], audios: Source[] = []
     for (const source of sources) {
@@ -117,18 +118,18 @@ export async function startSmartEditJob(nodeId: string, prompt: string, options:
         commit(step.type === 'addVideoClip' ? { type: 'addVideoClip', clip: { ...step.clip, timelineStartSeconds: start } } : { type: 'addAudioClip', clip: { ...step.clip, timelineStartSeconds: start } })
       } else if (step.type === 'requestGenerate') {
         const currentStore = useUiStore.getState()
-        const title = step.kind === 'voice' ? '剪辑旁白' : '剪辑画面'
+        const title = step.kind === 'voice' ? translateGlobal('components.utils.studio.smart.edit.job.bc33a4e9') : translateGlobal('components.utils.studio.smart.edit.job.7f0b4fcb')
         const source = sources.find((node) => node.id === step.sourceNodeId)
         const existing = currentStore.nodes.find((candidate) => candidate.data.smartEditOrigin?.nodeId === nodeId && candidate.data.smartEditOrigin.kind === step.kind && candidate.data.smartEditOrigin.sourceNodeId === step.sourceNodeId)
         const generatedId = existing?.id ?? currentStore.addNode(step.kind, { x: target.position.x - 380, y: target.position.y + (step.kind === 'voice' ? 250 : 0) }, { title, prompt: step.prompt, smartEditOrigin: { nodeId, kind: step.kind, sourceNodeId: step.sourceNodeId }, model: step.kind === 'video' ? target.data.model : undefined, generationOptions: { ...target.data.generationOptions, ...(source ? { startFrameUrl: source.data.mediaUrl } : {}) } })
         if (!existing) currentStore.selectNodes(currentStore.selectedNodeIds)
         else if (!existing.data.mediaUrl) currentStore.updateNodeData(generatedId, { prompt: step.prompt })
         if (source) currentStore.addConnection({ source: source.id, target: generatedId, sourceHandle: null, targetHandle: null }, 'reference')
-        if (!options.generateNode) throw new Error('当前环境未接入素材生成，请连接已有的视频或音频')
+        if (!options.generateNode) throw new Error(translateGlobal('components.utils.studio.smart.edit.job.b6aee5ee'))
         const succeeded = existing?.data.mediaUrl ? true : await options.generateNode(generatedId)
         liveNode()
         const generated = useUiStore.getState().nodes.find((node) => node.id === generatedId)
-        if (!succeeded || !generated?.data.mediaUrl) throw new Error(generated?.data.errorMessage || `${title}生成未完成，请在素材节点重试后重新发送`)
+        if (!succeeded || !generated?.data.mediaUrl) throw new Error(generated?.data.errorMessage || translateGlobal('components.utils.studio.smart.edit.job.ac0cd110', { p0: (title) ?? '' }))
         const durationSeconds = await readDuration(generated, controller.signal)
         liveNode()
         currentStore.addConnection({ source: generatedId, target: nodeId, sourceHandle: null, targetHandle: null }, 'reference')
@@ -146,14 +147,14 @@ export async function startSmartEditJob(nodeId: string, prompt: string, options:
     }
     const latest = liveNode().data.smartEdit!
     store.updateNodeData(nodeId, { status: 'success', smartEdit: { ...latest, jobId: undefined } })
-    store.updateMessage(messageId, { status: 'complete', content: '时间轴已排好，可以打开剪辑成片精修和导出。' })
+    store.updateMessage(messageId, { status: 'complete', content: translateGlobal('components.utils.studio.smart.edit.job.1ac5d042') })
     return { ok: true }
   } catch (error) {
-    const detail = error instanceof Error ? error.message : '剪辑失败，请重试'
+    const detail = error instanceof Error ? error.message : translateGlobal('components.utils.studio.smart.edit.job.8d857606')
     if (useUiStore.getState().scopeKey === scope) {
       const latest = useUiStore.getState().nodes.find((node) => node.id === nodeId)
       if (latest?.data.smartEdit?.jobId === jobId) store.updateNodeData(nodeId, { status: 'failed', errorMessage: detail, smartEdit: { ...latest.data.smartEdit, jobId: undefined } })
-      store.updateMessage(messageId, { status: 'failed', content: `${detail}；已完成片段保留，可重新发送补齐。`, actionable: true })
+      store.updateMessage(messageId, { status: 'failed', content: translateGlobal('components.utils.studio.smart.edit.job.54fbacc4', { p0: (detail) ?? '' }), actionable: true })
     }
     return { ok: false, message: detail }
   } finally { unsubscribe(); controller.abort(); running.delete(key) }

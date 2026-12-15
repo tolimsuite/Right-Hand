@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export interface EditorTextSelection {
   index: number
   length: number
@@ -70,7 +72,7 @@ export function createEditorTextSelection(
 export function formatEditorSelectionLocation(selection: EditorTextSelection): string {
   const lineLabel =
     selection.startLine === selection.endLine
-      ? `第 ${selection.startLine} 行`
-      : `第 ${selection.startLine}–${selection.endLine} 行`
-  return `${lineLabel} · 字符 ${selection.index + 1}–${selection.index + selection.length}`
+      ? translateGlobal('components.supporting.utils.quill.editor.text.selection.34e461ee', { p0: (selection.startLine) ?? '' })
+      : translateGlobal('components.supporting.utils.quill.editor.text.selection.b8aa32e8', { p0: (selection.startLine) ?? '', p1: (selection.endLine) ?? '' })
+  return translateGlobal('components.supporting.utils.quill.editor.text.selection.b0aa55da', { p0: lineLabel, p1: selection.index + 1, p2: selection.index + selection.length })
 }

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { formatTaskEtaText, normalizeTaskEta, formatTaskWaitReason } from '@/utils/task-sse-progress-text'
 import type { CanvasTaskProjection } from '@/types/canvas-api'
 import type { NodeStatus, TaskStatus } from '@/types'
@@ -34,20 +35,20 @@ export function canvasVideoFinishEta(task: CanvasTaskProjection) {
 
 export function canvasTaskState(task: CanvasTaskProjection): { status: TaskStatus; nodeStatus: NodeStatus; stage: string } {
   const status = task.status.toUpperCase()
-  if (status === 'SUCCEEDED') return { status: 'succeeded', nodeStatus: 'success', stage: '已完成' }
-  if (status === 'FAILED') return { status: 'failed', nodeStatus: 'failed', stage: '生成失败' }
-  if (status.startsWith('CANCEL')) return { status: 'cancelled', nodeStatus: 'empty', stage: '已取消' }
+  if (status === 'SUCCEEDED') return { status: 'succeeded', nodeStatus: 'success', stage: translateGlobal('components.supporting.utils.canvas.canvas.task.state.5e7b376a') }
+  if (status === 'FAILED') return { status: 'failed', nodeStatus: 'failed', stage: translateGlobal('components.supporting.utils.canvas.canvas.task.state.f133f05a') }
+  if (status.startsWith('CANCEL')) return { status: 'cancelled', nodeStatus: 'empty', stage: translateGlobal('components.supporting.utils.canvas.canvas.task.state.212e800b') }
   const waitReason = formatTaskWaitReason(task.eta)
   if (waitReason) return { status: status === 'QUEUED' ? 'queued' : 'waiting', nodeStatus: 'queued', stage: waitReason }
   const timing = formatTaskEtaText(normalizeTaskEta(task.eta))
   const suffix = timing ? ` · ${timing}` : ''
-  if (task.executionPhase === 'SAVING_MEDIA') return { status: 'running', nodeStatus: 'generating', stage: '保存素材 · 正在登记到画布' }
+  if (task.executionPhase === 'SAVING_MEDIA') return { status: 'running', nodeStatus: 'generating', stage: translateGlobal('components.supporting.utils.canvas.canvas.task.state.fb3978d2') }
   if (status === 'QUEUED') {
-    const reason = task.queueWaitReason ? CAPACITY_LABELS[task.queueWaitReason] : '等待调度'
-    const ahead = task.queuePosition && task.queuePosition > 1 ? ` · 同模型前方 ${task.queuePosition - 1} 个` : ''
+    const reason = task.queueWaitReason ? CAPACITY_LABELS[task.queueWaitReason] : translateGlobal('components.supporting.utils.canvas.canvas.task.state.9f50fbac')
+    const ahead = task.queuePosition && task.queuePosition > 1 ? translateGlobal('components.supporting.utils.canvas.canvas.task.state.ee0135e1', { p0: task.queuePosition - 1 }) : ''
     return { status: 'queued', nodeStatus: 'queued', stage: reason + ahead + suffix }
   }
-  if (task.executionPhase === 'UPSTREAM_PROCESSING') return { status: 'running', nodeStatus: 'generating', stage: '上游处理中' + suffix }
-  if (task.executionPhase === 'SUBMITTING') return { status: 'running', nodeStatus: 'generating', stage: '正在提交上游' + suffix }
-  return { status: status === 'SUBMITTING' ? 'waiting' : 'running', nodeStatus: 'generating', stage: (status === 'SUBMITTING' ? '提交中' : '生成中') + suffix }
+  if (task.executionPhase === 'UPSTREAM_PROCESSING') return { status: 'running', nodeStatus: 'generating', stage: translateGlobal('components.supporting.utils.canvas.canvas.task.state.118e3fe1') + suffix }
+  if (task.executionPhase === 'SUBMITTING') return { status: 'running', nodeStatus: 'generating', stage: translateGlobal('components.supporting.utils.canvas.canvas.task.state.50c76ba5') + suffix }
+  return { status: status === 'SUBMITTING' ? 'waiting' : 'running', nodeStatus: 'generating', stage: (status === 'SUBMITTING' ? translateGlobal('components.supporting.utils.canvas.canvas.task.state.73ea382e') : translateGlobal('components.supporting.utils.canvas.canvas.task.state.11f883ff')) + suffix }
 }

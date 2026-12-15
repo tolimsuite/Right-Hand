@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { StoryboardPanel } from '@/types/creation'
 import type { UserAssetRpsRow } from '@/types/business-api'
 import type { FlowBinding as StudioFlowBinding } from '@/types'
@@ -28,7 +29,7 @@ export function buildSceneModalScenesFromAssets(
   const sorted = sortUserAssetRpsRows(rows)
   const sceneIndex = sorted.findIndex((row) => Number(row.id) === targetAssetId)
   const scenes = sorted.map((row) => ({
-    name: row.assetName || '未命名',
+    name: row.assetName || translateGlobal('components.utils.studio.flow.modal.scenes.e62776b1'),
     images: (row.forms ?? []).flatMap((form) => {
       const url = String(form.imageUrl || '').trim()
       if (!url) return []

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { ApiEnvelope } from '@/types/business-api'
 import type { StoryboardAssetRef as StudioStoryboardAssetRef, StoryboardTableRow as StudioStoryboardTableRow } from '@/types'
 import { buildUserApiAuthHeaders, redirectToLogin, request, resolveClientApiUrl } from '@/utils/api'
@@ -58,7 +59,7 @@ export function parseStudioStoryboardPromptEvent(
   if (eventName === 'connected') callbacks.onConnected?.()
   if (eventName === 'run_prepared') {
     const taskId = positiveTaskId(data.taskId)
-    if (!taskId) throw new Error('任务事件缺少ID')
+    if (!taskId) throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.82b34284'))
     callbacks.onPrepared?.(taskId)
   }
   if (eventName === 'delta') {
@@ -67,23 +68,23 @@ export function parseStudioStoryboardPromptEvent(
   }
   if (eventName === 'done') {
     const taskId = positiveTaskId(data.taskId)
-    if (!taskId) throw new Error('完成事件缺少ID')
+    if (!taskId) throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.960bebbf'))
     return { type: 'done', taskId, content: String(data.content ?? '') }
   }
   if (eventName === 'detached') {
     const taskId = positiveTaskId(data.taskId)
-    if (!taskId) throw new Error('排队事件缺少ID')
+    if (!taskId) throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.cbc4afa1'))
     return { type: 'detached', taskId, status: String(data.status ?? 'QUEUED') }
   }
   if (eventName === 'failed') return {
-    type: 'failed', taskId: positiveTaskId(data.taskId), message: String(data.message ?? '提示词合成失败')
+    type: 'failed', taskId: positiveTaskId(data.taskId), message: String(data.message ?? translateGlobal('components.utils.studio.storyboard.prompt.stream.64b809b5'))
   }
   return null
 }
 
 function responseMessage(raw: string, status: number): string {
   const data = parseRecord(raw)
-  return String(data.msg ?? data.message ?? '').trim() || `提示词请求失败（${status}）`
+  return String(data.msg ?? data.message ?? '').trim() || translateGlobal('components.utils.studio.storyboard.prompt.stream.0325f0c1', { p0: (status) ?? '' })
 }
 
 function normalizeLineEndings(value: string, flush = false): string {
@@ -101,20 +102,20 @@ export async function streamStudioStoryboardPrompts(
   const auth = buildUserApiAuthHeaders()
   if (!auth.Authorization) {
     redirectToLogin()
-    throw new Error('登录状态已失效')
+    throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.9c799631'))
   }
   const response = await fetch(resolveClientApiUrl(`${ENDPOINT}/run`), {
     method: 'POST',
     headers: { Accept: 'text/event-stream', 'Accept-Encoding': 'identity', 'Content-Type': 'application/json', ...auth },
     body: JSON.stringify(body), cache: 'no-store', credentials: 'omit', signal
   })
-  if (response.status === 401) { redirectToLogin(); throw new Error('登录状态已失效') }
+  if (response.status === 401) { redirectToLogin(); throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.9c799631')) }
   if (!response.ok) throw new Error(responseMessage(await response.text(), response.status))
   if (!String(response.headers.get('content-type') || '').toLowerCase().includes('text/event-stream')) {
     throw new Error(responseMessage(await response.text(), response.status))
   }
   const reader = response.body?.getReader()
-  if (!reader) throw new Error('提示词响应为空')
+  if (!reader) throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.04ddb8c0'))
   const decoder = new TextDecoder()
   let buffer = ''
   let terminal: StudioStoryboardPromptStreamResult | null = null
@@ -124,7 +125,7 @@ export async function streamStudioStoryboardPrompts(
       const chunk = await reader.read()
       if (chunk.done) { buffer += decoder.decode(); buffer = normalizeLineEndings(buffer, true); break }
       if (chunk.value) buffer += decoder.decode(chunk.value, { stream: true })
-      if (buffer.length > MAX_BUFFER_CHARS) throw new Error('提示词事件过长')
+      if (buffer.length > MAX_BUFFER_CHARS) throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.8a617e5d'))
       buffer = normalizeLineEndings(buffer)
       let separator = buffer.indexOf('\n\n')
       while (separator >= 0) {
@@ -140,7 +141,7 @@ export async function streamStudioStoryboardPrompts(
       const parsed = parseSseEventBlock(buffer.trim())
       if (parsed) dispatch(parsed.event, parsed.data)
     }
-    if (!terminal) throw new Error('提示词流提前断开')
+    if (!terminal) throw new Error(translateGlobal('components.utils.studio.storyboard.prompt.stream.21b30233'))
     return terminal
   } finally {
     try { await reader.cancel() } catch {   }
@@ -148,7 +149,7 @@ export async function streamStudioStoryboardPrompts(
 }
 
 function taskFromEnvelope(response: ApiEnvelope<StudioStoryboardPromptTask>): StudioStoryboardPromptTask {
-  if (response.code !== 200 || !response.data) throw new Error(response.msg || '任务查询失败')
+  if (response.code !== 200 || !response.data) throw new Error(response.msg || translateGlobal('components.utils.studio.storyboard.prompt.stream.552990d3'))
   return response.data
 }
 

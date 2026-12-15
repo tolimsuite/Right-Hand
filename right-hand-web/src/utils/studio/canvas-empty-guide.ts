@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { FlowStep, NodeKind, Template } from '@/types'
 
 export type StudioCanvasEmptyShortcutAction =
@@ -14,67 +15,71 @@ export interface StudioCanvasEmptyShortcut {
   action: StudioCanvasEmptyShortcutAction
 }
 
-export const STUDIO_CANVAS_FREE_SHORTCUTS: StudioCanvasEmptyShortcut[] = [
+export function studioCanvasFreeShortcuts(): StudioCanvasEmptyShortcut[] {
+  return [
   {
     id: 'text-to-video',
-    label: '文字生视频',
+    label: translateGlobal('components.utils.studio.canvas.empty.guide.86d14f01'),
     tone: 'cyan',
-    action: { type: 'add-node', kind: 'video', title: '文字生视频' }
+    action: { type: 'add-node', kind: 'video', title: translateGlobal('components.utils.studio.canvas.empty.guide.86d14f01') }
   },
   {
     id: 'image-background',
-    label: '图片换背景',
+    label: translateGlobal('components.utils.studio.canvas.empty.guide.a6c2844d'),
     tone: 'rose',
-    action: { type: 'add-node', kind: 'image', title: '图片换背景', imagePurpose: 'scene' }
+    action: { type: 'add-node', kind: 'image', title: translateGlobal('components.utils.studio.canvas.empty.guide.a6c2844d'), imagePurpose: 'scene' }
   },
   {
     id: 'first-frame-video',
-    label: '首帧生成视频',
+    label: translateGlobal('components.utils.studio.canvas.empty.guide.dde6077c'),
     tone: 'blue',
-    action: { type: 'add-node', kind: 'image', title: '首帧画面', imagePurpose: 'storyboard' }
+    action: { type: 'add-node', kind: 'image', title: translateGlobal('components.utils.studio.canvas.empty.guide.0cd988d2'), imagePurpose: 'storyboard' }
   },
   {
     id: 'audio-to-video',
-    label: '音频生视频',
+    label: translateGlobal('components.utils.studio.canvas.empty.guide.bd9133f3'),
     tone: 'violet',
-    action: { type: 'add-node', kind: 'voice', title: '音频生视频' }
+    action: { type: 'add-node', kind: 'voice', title: translateGlobal('components.utils.studio.canvas.empty.guide.bd9133f3') }
   },
   {
     id: 'template',
-    label: '模板',
+    label: translateGlobal('components.utils.studio.canvas.empty.guide.f9525c08'),
     tone: 'neutral',
     action: { type: 'apply-template', templateId: 'short-drama' }
   }
-]
+  ]
+}
 
-export const STUDIO_CANVAS_FLOW_SHORTCUTS: StudioCanvasEmptyShortcut[] = [
+export function studioCanvasFlowShortcuts(): StudioCanvasEmptyShortcut[] {
+  return [
   {
     id: 'story-script',
-    label: '故事脚本生成',
+    label: translateGlobal('components.utils.studio.canvas.empty.guide.d164294b'),
     tone: 'cyan',
     action: { type: 'open-chat', hint: 'story-script' }
   },
   {
     id: 'character-sheet',
-    label: '角色三视图',
+    label: translateGlobal('components.utils.studio.canvas.empty.guide.8747c5e1'),
     tone: 'rose',
     action: { type: 'open-chat', hint: 'character-sheet' }
   },
   {
     id: 'reference-video',
-    label: '全能参考生视频',
+    label: translateGlobal('components.utils.studio.canvas.empty.guide.d5a16f50'),
     tone: 'blue',
-    badge: '流程',
+    badge: translateGlobal('components.utils.studio.canvas.empty.guide.370141e7'),
     action: { type: 'open-chat', hint: 'reference-video' }
   },
   {
     id: 'end-frame-video',
-    label: '收尾帧生视频',
+    label: translateGlobal('components.utils.studio.canvas.empty.guide.f4b0f240'),
     tone: 'violet',
-    badge: '流程',
+    badge: translateGlobal('components.utils.studio.canvas.empty.guide.370141e7'),
     action: { type: 'open-chat', hint: 'end-frame-video' }
   }
-]
+  ]
+}
 
 export function resolveStudioCanvasTemplate(
   templates: Template[],
@@ -90,11 +95,11 @@ const FLOW_SHORTCUT_SKILL_PATTERNS: Record<string, RegExp> = {
   'end-frame-video': /收尾帧|首尾帧|end.?frame|edge.?video|first.?last/i
 }
 
-const FLOW_SHORTCUT_EMPTY_HINTS: Record<string, string> = {
-  'story-script': '结合当前项目风格生成剧本，确认后一键带入画布，后续素材与分镜将自动推进。',
-  'character-sheet': '结合当前项目风格生成角色三视图，确认后可带入画布继续推进素材。',
-  'reference-video': '结合当前项目风格与参考素材生成视频，确认后一键带入画布。',
-  'end-frame-video': '结合当前项目风格用收尾帧生成视频，确认后一键带入画布。'
+const FLOW_SHORTCUT_EMPTY_HINT_KEYS: Record<string, string> = {
+  'story-script': 'components.utils.studio.canvas.empty.guide.3379061f',
+  'character-sheet': 'components.utils.studio.canvas.empty.guide.cc454749',
+  'reference-video': 'components.utils.studio.canvas.empty.guide.f9f67035',
+  'end-frame-video': 'components.utils.studio.canvas.empty.guide.567984fc'
 }
 
 export function resolveFlowShortcutSkillCode(
@@ -117,5 +122,6 @@ export function resolveFlowShortcutEmptyHint(
   if (!skill) return fallback
   const blob = `${skill.skillCode} ${skill.name || ''} ${skill.description || ''} ${skill.capability || ''}`
   const matchedHint = Object.entries(FLOW_SHORTCUT_SKILL_PATTERNS).find(([, pattern]) => pattern.test(blob))?.[0]
-  return (matchedHint && FLOW_SHORTCUT_EMPTY_HINTS[matchedHint]) || fallback
+  const hintKey = matchedHint ? FLOW_SHORTCUT_EMPTY_HINT_KEYS[matchedHint] : undefined
+  return (hintKey && translateGlobal(hintKey)) || fallback
 }

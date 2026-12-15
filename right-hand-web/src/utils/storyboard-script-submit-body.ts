@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { StoryboardPanel } from '@/types/creation'
 import type { StoryboardGenerateScriptRequest } from '@/types/business-api'
 import type { RouteLikeLocation } from '@/types/route-like'
@@ -43,7 +44,7 @@ export async function buildStoryboardScriptSubmitBody(
     String(settings.agentId || '').trim(),
     String(settings.modelCode || '').trim()
   )
-  const mode = String(settings.shotDensity || '标准模式').trim()
+  const mode = String(settings.shotDensity || translateGlobal('components.supporting.utils.storyboard.script.submit.body.f31bc268')).trim()
   const overwrite =
     options.overwrite ??
     (selective ? true : hasPersistedStoryboards(options.currentPanels ?? []))

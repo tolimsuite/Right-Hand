@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
 ApiEnvelope,
 ApiListEnvelope,
@@ -190,7 +191,7 @@ export async function userProjectCreate(body: UserProjectCreateRequest): Promise
   const res = await request.post<ApiEnvelope<UserProjectRow>>('/api/user/project/create', body)
   return {
     data: unwrap(res),
-    msg: res.msg || '操作成功'
+    msg: res.msg || translateGlobal('components.supporting.utils.business.project.226b18d0')
   }
 }
 

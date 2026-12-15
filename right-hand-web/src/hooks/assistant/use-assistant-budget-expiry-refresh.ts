@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AssistantSessionSnapshot } from '@/types/assistant-api'
 import type { AssistantRunBudgetPolicy } from '@/types/assistant-budget'
@@ -43,6 +44,7 @@ function budgetKey(sessionId: string, budget: AssistantRunBudgetPolicy): string 
 export function useAssistantBudgetExpiryRefresh(store: AssistantSessionStore, snapshot: AssistantSessionSnapshot,
   budget: AssistantRunBudgetPolicy | null, clock: number, busy: boolean,
   onBudget: (value: AssistantRunBudgetPolicy) => void) {
+  const translate = useTranslation()
   const [visible, setVisible] = useState(() => typeof document === 'undefined' || document.visibilityState === 'visible')
   const [outcome, setOutcome] = useState<{ scope: string; budget: AssistantRunBudgetPolicy; readOrder: number; pending: boolean; error: string | null } | null>(null)
   const current = useRef({ store, snapshot, budget, busy, visible, onBudget })
@@ -86,7 +88,7 @@ export function useAssistantBudgetExpiryRefresh(store: AssistantSessionStore, sn
       if ((started.get(request) ?? -Infinity) < expiresAt && value.status !== 'EXPIRED'
         && value.renewBlockReason === 'NOT_EXPIRED') {
         if (value.runId !== run.runId || value.runRevision !== run.stateRevision || budgetKey(snapshot.sessionId, value) !== key)
-          throw new Error('费用状态已变化，请重新同步当前对话。')
+          throw new Error(translate('components.supporting.hooks.assistant.use.assistant.budget.expiry.refresh.3411cd4b'))
         const live = current.current
         if (!live.visible || live.busy || store.getSnapshot().busy || Date.now() < expiresAt) {
           joined.current.delete(joinKey)
@@ -97,7 +99,7 @@ export function useAssistantBudgetExpiryRefresh(store: AssistantSessionStore, sn
         if (!stillCurrent()) return
       }
       if (value.runId !== run.runId || value.runRevision !== run.stateRevision || value.policyRevision < budget.policyRevision)
-        throw new Error('费用状态已变化，请重新同步当前对话。')
+        throw new Error(translate('components.supporting.hooks.assistant.use.assistant.budget.expiry.refresh.3411cd4b'))
       current.current.onBudget(value)
       setOutcome({ scope: renderedScope, budget, readOrder: readOrders.get(attempt.postExpiry ?? request)!, pending: false, error: null })
     }).catch(cause => {
@@ -113,5 +115,5 @@ export function useAssistantBudgetExpiryRefresh(store: AssistantSessionStore, sn
     && Number.isFinite(Date.parse(budget.expiresAt)) && Date.parse(budget.expiresAt) <= clock
   return { readBudget: read, loading, error: (outcome?.scope === renderedScope && budget && budgetKey(snapshot.sessionId, outcome.budget) === budgetKey(snapshot.sessionId, budget)
     && (receivedOrders.get(budget) ?? 0) <= outcome.readOrder ? outcome.error : null)
-    || (!loading && unverified ? '费用确认期限已到，请重新同步核实当前状态；对话与历史仍保留。' : null) }
+    || (!loading && unverified ? translate('components.supporting.hooks.assistant.use.assistant.budget.expiry.refresh.e126a513') : null) }
 }

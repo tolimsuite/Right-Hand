@@ -1,12 +1,13 @@
+import { translate as translateGlobal } from '@/locales'
 import type { PrevizCommand, PrevizScene } from '@/types/previz'
 import { copy, valueAt } from './core'
 
 export type PrevizShotEdge = 'start' | 'end'
 
 export function resizePrevizShot(scene: PrevizScene, shotId: string, edge: PrevizShotEdge, frame: number, maxFrames = scene.timeline.frameCount): PrevizCommand {
-  if (!Number.isFinite(frame)) throw new Error('镜头边界无效')
+  if (!Number.isFinite(frame)) throw new Error(translateGlobal('components.supporting.utils.previz.shot.editing.b4fa519b'))
   const index = scene.shots.findIndex(shot => shot.id === shotId)
-  if (index < 0) throw new Error('镜头已变化，请重新拖动')
+  if (index < 0) throw new Error(translateGlobal('components.supporting.utils.previz.shot.editing.fb7ff882'))
   const shots = copy(scene.shots), timeline = copy(scene.timeline), shot = shots[index]
   const last = index === shots.length - 1
   const min = edge === 'start' ? index ? shots[index - 1].startFrame + 1 : 0 : Math.max(shot.startFrame + 1, last ? 30 : 1)

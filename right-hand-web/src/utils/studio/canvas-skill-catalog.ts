@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasRuntimeGroup, CanvasRuntimeMember, CanvasRuntimeOutputKind } from '@/types/canvas-runtime-api'
 import type { AssistantCapabilities } from '@/types/assistant-api'
 
@@ -26,16 +27,18 @@ export type CanvasOwnSkill = {
   visibility?: 'PRIVATE' | 'PUBLIC'
 }
 
-const GENERAL_SKILL: CanvasSkillItem = {
-  code: '',
-  name: '通用创作',
-  description: '使用当前画布对话能力，不附加 Skill',
-  group: '推荐',
-  groupCode: '',
-  own: false,
-  available: true,
-  outputKind: 'TEXT',
-  iconUrl: ''
+function generalSkill(): CanvasSkillItem {
+  return {
+    code: '',
+    name: translateGlobal('components.utils.studio.canvas.skill.catalog.d6e47e42'),
+    description: translateGlobal('components.utils.studio.canvas.skill.catalog.d22f4e80'),
+    group: translateGlobal('components.utils.studio.canvas.skill.catalog.707fc798'),
+    groupCode: '',
+    own: false,
+    available: true,
+    outputKind: 'TEXT',
+    iconUrl: ''
+  }
 }
 
 export function reconcileCanvasAssistantSkills(
@@ -45,7 +48,7 @@ export function reconcileCanvasAssistantSkills(
   const metadata = new Map(directory.map(item => [item.code, item]))
   const callable = new Set(authorized.map(item => item.code))
   return [
-    metadata.get('') || GENERAL_SKILL,
+    metadata.get('') || generalSkill(),
     ...authorized.map(item => {
       const existing = metadata.get(item.code)
       return {
@@ -53,7 +56,7 @@ export function reconcileCanvasAssistantSkills(
         code: item.code,
         name: item.name,
         description: item.description || existing?.description || '',
-        group: existing?.group || '全能助手',
+        group: existing?.group || translateGlobal('components.utils.studio.canvas.skill.catalog.b146c368'),
         groupCode: existing?.groupCode || 'assistant-universal',
         own: existing?.own || false,
         available: true,
@@ -65,7 +68,7 @@ export function reconcileCanvasAssistantSkills(
     ...directory.filter(item => item.code && item.own && !callable.has(item.code)).map(item => ({
       ...item,
       available: false,
-      unavailableReason: item.available ? '当前助手未开放此 Skill' : item.unavailableReason
+      unavailableReason: item.available ? translateGlobal('components.utils.studio.canvas.skill.catalog.c4d176bf') : item.unavailableReason
     }))
   ]
 }
@@ -85,7 +88,7 @@ export function buildCanvasSkillItems(input: {
       code: member.memberCode,
       name: member.name,
       description: member.description || '',
-      group: groupNames.get(member.groupCode) || '通用 Skill',
+      group: groupNames.get(member.groupCode) || translateGlobal('components.utils.studio.canvas.skill.catalog.156201ad'),
       groupCode: member.groupCode,
       own: ownCodes.has(member.memberCode),
       available: true,
@@ -97,16 +100,16 @@ export function buildCanvasSkillItems(input: {
     code: skill.skillCode,
     name: skill.name,
     description: skill.description || '',
-    group: '我的 Skill',
+    group: translateGlobal('components.utils.studio.canvas.skill.catalog.30eb2844'),
     groupCode: 'mine',
     own: true,
     available: false,
     outputKind: 'TEXT' as const,
     iconUrl: skill.iconUrl || '',
     visibility: skill.visibility,
-    unavailableReason: skill.status === '1' ? 'Skill 已停用' : skill.currentVersionId ? '当前目录未开放此 Skill' : '请先发布正式版本并启用'
+    unavailableReason: skill.status === '1' ? translateGlobal('components.utils.studio.canvas.skill.catalog.dbe8c4fd') : skill.currentVersionId ? translateGlobal('components.utils.studio.canvas.skill.catalog.a155dd70') : translateGlobal('components.utils.studio.canvas.skill.catalog.7607073d')
   }))
-  return [GENERAL_SKILL, ...published, ...drafts]
+  return [generalSkill(), ...published, ...drafts]
 }
 
 export function filterCanvasSkillItems(
@@ -124,9 +127,9 @@ export function filterCanvasSkillItems(
 }
 
 export function canvasSkillOutputLabel(kind: CanvasRuntimeOutputKind): string {
-  if (kind === 'VIDEO') return '视频'
-  if (kind === 'IMAGE') return '图片'
-  return '文本'
+  if (kind === 'VIDEO') return translateGlobal('components.utils.studio.canvas.skill.catalog.f0387568')
+  if (kind === 'IMAGE') return translateGlobal('components.utils.studio.canvas.skill.catalog.1f7ddfb7')
+  return translateGlobal('components.utils.studio.canvas.skill.catalog.2a405997')
 }
 
 export type StudioSkillSlashToken = { start: number; query: string }

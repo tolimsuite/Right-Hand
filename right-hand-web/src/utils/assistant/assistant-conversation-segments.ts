@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantActivity, AssistantArtifact, AssistantMessage, AssistantRunStep, AssistantSessionSnapshot, AssistantTask } from '@/types/assistant-api'
 import type { AssistantRealtimeReasoning } from './assistant-realtime'
 import { assistantActivityKey } from './assistant-activities'
@@ -8,7 +9,7 @@ import { assistantExecutionStatus } from './assistant-execution'
 
 function canvasStepDisplay(step: AssistantRunStep, tasks: AssistantTask[], run?: AssistantSessionSnapshot['activeRun']) {
   if (step.stepKind === 'MAIN_AGENT' && step.errorCode === 'NATIVE_DECISION_CORRECTION_SLOT_CLAIMED') {
-    return { label: '计划校验未通过 · 已转入纠正', state: 'waiting' as const, spinning: false }
+    return { label: translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.b94ddd08'), state: 'waiting' as const, spinning: false }
   }
   const aliases: Record<string, string> = {
     'canvas.node.create_image_with_validated_settings': 'canvas.node.create_image',
@@ -17,9 +18,9 @@ function canvasStepDisplay(step: AssistantRunStep, tasks: AssistantTask[], run?:
   }
   const projected = aliases[step.toolCode || ''] ? { ...step, toolCode: aliases[step.toolCode!] } : step
   const display = assistantConversationStepDisplay(projected, tasks, run)
-  const name = ({ 'studio.model.query-target': '模型能力查询', 'studio.skill.directory': 'Skill目录查询', 'studio.skill.resolve-version': 'Skill版本核对' } as Record<string, string>)[step.toolCode || '']
+  const name = ({ 'studio.model.query-target': translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.3aaa4fb1'), 'studio.skill.directory': translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.6ce30dee'), 'studio.skill.resolve-version': translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.7888fd02') } as Record<string, string>)[step.toolCode || '']
   return name && (display.state === 'complete' || display.state === 'failed' || display.spinning)
-    ? { ...display, label: `${name} · ${display.state === 'failed' ? '执行失败' : assistantExecutionStatus(step.status)}` } : display
+    ? { ...display, label: `${name} · ${display.state === 'failed' ? translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.dff35996') : assistantExecutionStatus(step.status)}` } : display
 }
 
 export function assistantCanvasArtifactGroups(artifacts: AssistantArtifact[]): AssistantArtifact[][] {
@@ -47,10 +48,10 @@ const time = (value?: string) => value ? Date.parse(value) : NaN
 const stopped = (status?: string) => ['STOPPED', 'CANCELLED', 'SKIPPED', 'CANCELLED_PRETASK'].includes(status || '')
 
 function stoppedAnalysisLabel(status?: string, errorCode?: string) {
-  if (errorCode === 'QUOTE_EXPIRED') return '报价已过期'
-  if (errorCode === 'APPROVAL_SCOPE_STALE') return '报价范围已变化'
-  if (status === 'SKIPPED') return '本步骤已跳过'
-  return '本步思考已停止'
+  if (errorCode === 'QUOTE_EXPIRED') return translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.763cf862')
+  if (errorCode === 'APPROVAL_SCOPE_STALE') return translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.62d9eb46')
+  if (status === 'SKIPPED') return translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.abf6d286')
+  return translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.4a3bce43')
 }
 
 
@@ -126,12 +127,12 @@ export function assistantConversationSegments(snapshot: AssistantSessionSnapshot
       item.stepKind !== 'MAIN_AGENT' && item.operationKind !== 'ASSISTANT_DECISION'
       && item.status === 'SUCCEEDED' && /^\d+$/.test(item.stepId) && /^\d+$/.test(step.stepId)
       && BigInt(item.stepId) < BigInt(step.stepId))
-    const mainFailureLabel = hasCompletedOperation ? '后续处理未完成' : '本步分析未完成'
-    const label = event?.interactionKind === 'PLAN' ? approved ? '处理方案已确认' : stopped(status) ? '处理方案已取消' : '等待确认处理方案'
-      : event?.interactionKind === 'OPERATION_APPROVAL' ? approved ? '已确认本次生成' : stopped(status) ? '本次生成确认已取消' : failed(status) ? '本次操作未执行' : '等待确认本次生成'
-      : main ? state === 'failed' ? mainFailureLabel : stopped(step?.status || status) ? stoppedAnalysisLabel(step?.status || status, step?.errorCode || execution?.executionErrorCode) : live ? '思考中…' : state === 'complete' ? '思考过程' : display?.label || event?.safeSummary || '等待处理'
+    const mainFailureLabel = hasCompletedOperation ? translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.b4a4861c') : translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.dd4a3c62')
+    const label = event?.interactionKind === 'PLAN' ? approved ? translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.50c11bdb') : stopped(status) ? translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.b520f0c9') : translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.83d7421b')
+      : event?.interactionKind === 'OPERATION_APPROVAL' ? approved ? translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.7e85e5d9') : stopped(status) ? translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.6b037513') : failed(status) ? translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.036c5e3b') : translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.03da7a75')
+      : main ? state === 'failed' ? mainFailureLabel : stopped(step?.status || status) ? stoppedAnalysisLabel(step?.status || status, step?.errorCode || execution?.executionErrorCode) : live ? translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.cf088bc6') : state === 'complete' ? translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.02a705a9') : display?.label || event?.safeSummary || translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.4fc0b399')
       : ['studio.skill.read-resource', 'studio.agent.read-resource'].includes(step?.toolCode || execution?.toolCode || '') && state === 'complete' && execution?.executionSummary ? execution.executionSummary
-      : display?.label || execution?.executionSummary || event?.safeSummary || (ownRun ? assistantConversationRunStage(snapshot, false, false) : '处理记录')
+      : display?.label || execution?.executionSummary || event?.safeSummary || (ownRun ? assistantConversationRunStage(snapshot, false, false) : translateGlobal('components.supporting.utils.assistant.assistant.conversation.segments.b01acd0f'))
     const times = [...events.map(item => time(item.occurredAt)), ...group.summaries.map(item => time(item.startedAt))].filter(Number.isFinite)
     const occurred = times.length ? Math.min(...times) : restoreChronology ? time(step?.createdAt) : NaN
     chronology.set(segmentId, Number.isFinite(occurred) ? occurred : Number.POSITIVE_INFINITY)

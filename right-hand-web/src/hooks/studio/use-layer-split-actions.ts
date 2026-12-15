@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { requestNodeToolFocus } from '@/utils/studio/canvas-focus'
 
 import { useCallback } from 'react'
@@ -39,6 +40,7 @@ async function mapWithConcurrency<T, R>(
 }
 
 export function useLayerSplitActions(sourceNode: CanvasNode) {
+  const translate = useTranslation()
   const canvasRuntime = useCanvasProjectRuntime()
   const projectId = useCreationStore((state) => state.currentProjectId)
   const addNode = useUiStore((state) => state.addNode)
@@ -53,7 +55,7 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
 
   const startSplit = useCallback(async () => {
     if (!sourceNode.data.mediaUrl) {
-      message.warning('请先上传或生成源图片')
+      message.warning(translate('components.supporting.hooks.studio.use.layer.split.actions.9657b90a'))
       return
     }
     const mediaProblem = remoteMediaUrlProblem(sourceNode.data.mediaUrl)
@@ -63,7 +65,7 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
     }
     const session = useUiStore.getState().layerSplitSession
     if (!session || session.nodeId !== sourceNode.id) {
-      message.warning('请先进入图层分离')
+      message.warning(translate('components.supporting.hooks.studio.use.layer.split.actions.a7a52d98'))
       return
     }
 
@@ -78,8 +80,8 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
     const desired = { x: sourceNode.position.x + 310, y: sourceNode.position.y }
     const position = placeNodeWithoutOverlap(desired, { width: 240, height: 180 }, occupied)
     const resultId = addNode('image', position, {
-      title: '图层分离',
-      subtitle: `由 ${sourceNode.data.title} 分离`,
+      title: translate('components.supporting.hooks.studio.use.layer.split.actions.b24494e8'),
+      subtitle: translate('components.supporting.hooks.studio.use.layer.split.actions.2ab4dc16', { p0: (sourceNode.data.title) ?? '' }),
       zoneId: sourceNode.data.zoneId,
       status: 'generating',
       mediaKind: 'image',
@@ -89,7 +91,7 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
       composerHidden: true,
       composerRefs: [nodeToComposerRef(sourceNode)],
       imageToolOptions: { sourceNodeId: sourceNode.id },
-      resultSummary: '图层分离中'
+      resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.5ed3480b')
     })
     addConnection({ source: sourceNode.id, target: resultId, sourceHandle: null, targetHandle: null }, 'reference')
     selectNodes([resultId])
@@ -116,7 +118,7 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
           store.updateNodeData(resultId, {
             operationRunId: undefined,
             status: currentResult.data.mediaUrl ? 'success' : 'empty',
-            resultSummary: '输入已变更，旧任务结果未覆盖当前内容'
+            resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.ab65c2ab')
           }, false)
         }
         const currentSource = store.nodes.find((item) => item.id === sourceNode.id)
@@ -130,7 +132,7 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
         if (data.taskId) {
           const remoteTaskId = Number(data.taskId)
           const localTaskId = `layer-split-${remoteTaskId}`
-          const task = createTask(`${sourceNode.data.title} · 图层分离`, {
+          const task = createTask(translate('components.supporting.hooks.studio.use.layer.split.actions.8bc74bac', { p0: (sourceNode.data.title) ?? '' }), {
             id: localTaskId,
             nodeId: resultId,
             targetNodeIds: [sourceNode.id, resultId],
@@ -139,24 +141,24 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
             resultKind: 'layer_split',
             inputSnapshotHash,
             inputNodeIds,
-            stage: '任务已提交',
+            stage: translate('components.supporting.hooks.studio.use.layer.split.actions.a1888caf'),
             progress: 0,
             status: 'running'
           })
           store.upsertTask(task)
           store.updateNodeData(resultId, {
             status: 'generating',
-            resultSummary: '图层分离中',
+            resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.5ed3480b'),
             imageToolOptions: {
               ...(store.nodes.find((item) => item.id === resultId)?.data.imageToolOptions ?? {}),
               sourceNodeId: sourceNode.id
             }
           })
-          message.info('图层分离任务已提交，请稍候')
+          message.info(translate('components.supporting.hooks.studio.use.layer.split.actions.3ce6b0c8'))
           void recoverRemoteTask(task).catch(() => {
             if (useUiStore.getState().scopeKey === scopeKey) {
               useUiStore.getState().patchTask(localTaskId, {
-                status: 'waiting', stage: '恢复连接失败，可稍后返回重试'
+                status: 'waiting', stage: translate('components.supporting.hooks.studio.use.layer.split.actions.7482f740')
               })
             }
           })
@@ -164,10 +166,10 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
         }
         store.updateNodeData(resultId, {
           status: 'failed',
-          errorMessage: '图层分离未返回结果',
-          resultSummary: '图层分离失败'
+          errorMessage: translate('components.supporting.hooks.studio.use.layer.split.actions.4e0041cc'),
+          resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.fdf9d391')
         })
-        message.error('图层分离未返回结果')
+        message.error(translate('components.supporting.hooks.studio.use.layer.split.actions.4e0041cc'))
         return
       }
 
@@ -182,7 +184,7 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
       if (canvasRuntime) {
         const register = async (url: string, name: string) => {
           const blob = await fetchMediaBlob(url)
-          if (!blob) throw new Error('\u56fe\u5c42\u7ed3\u679c\u8bfb\u53d6\u5931\u8d25')
+          if (!blob) throw new Error(translate('components.supporting.hooks.studio.use.layer.split.actions.3b7c870c'))
           const file = new File([blob], name + '.png', { type: blob.type || 'image/png' })
           return canvasRuntime.uploadResource(file, 'IMAGE')
         }
@@ -223,19 +225,19 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
       store.updateNodeData(resultId, { ...resultPatch, operationRunId: undefined })
       store.selectNodes([resultId])
       if (canvasRuntime) await canvasRuntime.saveNow()
-      message.success('\u56fe\u5c42\u5206\u79bb\u5b8c\u6210')
+      message.success(translate('components.supporting.hooks.studio.use.layer.split.actions.44dbceb3'))
     } catch (error: unknown) {
       const store = useUiStore.getState()
       if (
         store.scopeKey !== scopeKey ||
         !store.nodes.some((item) => item.id === resultId && item.data.operationRunId === operationRunId)
       ) return
-      const errorMessage = (error as Error)?.message || '图层分离失败，请重试'
+      const errorMessage = (error as Error)?.message || translate('components.supporting.hooks.studio.use.layer.split.actions.25587b33')
       store.updateNodeData(resultId, {
         status: 'failed',
         operationRunId: undefined,
         errorMessage,
-        resultSummary: '图层分离失败'
+        resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.fdf9d391')
       })
       const latestSource = store.nodes.find((item) => item.id === sourceNode.id)
       if (latestSource?.data.operationRunId === operationRunId) {
@@ -251,37 +253,37 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
     focusNode,
     projectId,
     selectNodes,
-    sourceNode
+    sourceNode, translate
   ])
 
   const cancelSplit = useCallback((resultNodeId: string) => {
     updateNodeData(resultNodeId, {
       status: 'failed',
-      errorMessage: '已取消',
-      resultSummary: '已取消'
+      errorMessage: translate('components.supporting.hooks.studio.use.layer.split.actions.212e800b'),
+      resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.212e800b')
     })
-  }, [updateNodeData])
+  }, [updateNodeData, translate])
 
   const mergeLayers = useCallback(async (resultNode: CanvasNode) => {
     const state = resultNode.data.layerSeparation
     if (!state || state.layers.length === 0) {
-      message.warning('\u6ca1\u6709\u53ef\u5408\u5e76\u7684\u56fe\u5c42')
+      message.warning(translate('components.supporting.hooks.studio.use.layer.split.actions.c8c8989d'))
       return false
     }
     const operationKey = `${useUiStore.getState().scopeKey}:${resultNode.id}:layer-merge`
     return runRequestSingleFlight(operationKey, async () => {
       try {
         if (canvasRuntime) {
-          if (!canvasRuntime.canMutate) throw new Error('\u5f53\u524d\u753b\u5e03\u4e0d\u53ef\u7f16\u8f91')
+          if (!canvasRuntime.canMutate) throw new Error(translate('components.supporting.hooks.studio.use.layer.split.actions.66017b87'))
           const data = await canvasRuntime.mergeImageLayers(resultNode.id)
           const current = useUiStore.getState().nodes.find((item) => item.id === resultNode.id)
-          if (!current?.data.layerSeparation) throw new Error('\u539f\u5206\u5c42\u8282\u70b9\u5df2\u5220\u9664')
+          if (!current?.data.layerSeparation) throw new Error(translate('components.supporting.hooks.studio.use.layer.split.actions.9ebc39d1'))
           const occupied = useUiStore.getState().nodes.map((item) => toNodeRect(item))
           const desired = { x: current.position.x + 310, y: current.position.y }
           const position = placeNodeWithoutOverlap(desired, { width: 240, height: 180 }, occupied)
           const newId = addNode('image', position, {
-            title: current.data.title + ' \u00b7 \u5408\u5e76',
-            subtitle: '\u7531 ' + current.data.title + ' \u5408\u5e76',
+            title: current.data.title + translate('components.supporting.hooks.studio.use.layer.split.actions.6915a5c6'),
+            subtitle: translate('components.supporting.hooks.studio.use.layer.split.actions.0eb3832e') + current.data.title + translate('components.supporting.hooks.studio.use.layer.split.actions.5655e53e'),
             zoneId: current.data.zoneId,
             storyboardId: current.data.storyboardId,
             status: 'success',
@@ -292,13 +294,13 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
             mediaUrl: data.resourceUrl,
             canvasResourceIds: [String(data.resourceId)],
             canvasPrimaryResourceId: String(data.resourceId),
-            resultSummary: '\u56fe\u5c42\u5df2\u5408\u5e76'
+            resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.bb9478de')
           })
           addConnection({ source: current.id, target: newId, sourceHandle: null, targetHandle: null }, 'reference')
           selectNodes([newId])
           window.requestAnimationFrame(() => focusNode(newId))
           await canvasRuntime.saveNow()
-          message.success('\u5408\u5e76\u5b8c\u6210')
+          message.success(translate('components.supporting.hooks.studio.use.layer.split.actions.a12d3cb9'))
           return true
         }
         const data = await userLayerMerge({
@@ -314,7 +316,7 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
             }
           }))
         })
-        if (!data.mediaUrl) throw new Error('\u5408\u5e76\u672a\u8fd4\u56de\u56fe\u7247')
+        if (!data.mediaUrl) throw new Error(translate('components.supporting.hooks.studio.use.layer.split.actions.a858e69a'))
         updateNodeData(resultNode.id, {
           mediaUrl: data.mediaUrl,
           mediaKind: 'image',
@@ -322,29 +324,29 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
           layerSeparation: undefined,
           imagePurpose: 'generic',
           composerHidden: true,
-          resultSummary: '\u56fe\u5c42\u5df2\u5408\u5e76',
+          resultSummary: translate('components.supporting.hooks.studio.use.layer.split.actions.bb9478de'),
           errorMessage: undefined
         })
-        message.success('\u5408\u5e76\u5b8c\u6210')
+        message.success(translate('components.supporting.hooks.studio.use.layer.split.actions.a12d3cb9'))
         return true
       } catch (error: unknown) {
-        message.error((error as Error)?.message || '\u5408\u5e76\u5931\u8d25\uff0c\u8bf7\u91cd\u8bd5')
+        message.error((error as Error)?.message || translate('components.supporting.hooks.studio.use.layer.split.actions.349883db'))
         return false
       }
     })
-  }, [addConnection, addNode, canvasRuntime, focusNode, selectNodes, updateNodeData])
+  }, [addConnection, addNode, canvasRuntime, focusNode, selectNodes, updateNodeData, translate])
 
   const extractLayerToNode = useCallback(async (resultNode: CanvasNode, layerId: string) => {
     const layer = resultNode.data.layerSeparation?.layers.find((item) => item.id === layerId)
     if (!layer?.mediaUrl) return null
     if (canvasRuntime && !layer.resourceId) {
-      message.error('\u5f53\u524d\u56fe\u5c42\u5c1a\u672a\u7ed1\u5b9a\u753b\u5e03\u8d44\u6e90\uff0c\u8bf7\u91cd\u65b0\u5206\u5c42')
+      message.error(translate('components.supporting.hooks.studio.use.layer.split.actions.a995f04b'))
       return null
     }
     const operationKey = `${useUiStore.getState().scopeKey}:${resultNode.id}:${layerId}:layer-extract`
     return runRequestSingleFlight(operationKey, async () => {
       try {
-        if (canvasRuntime && !canvasRuntime.canMutate) throw new Error('\u5f53\u524d\u753b\u5e03\u4e0d\u53ef\u7f16\u8f91')
+        if (canvasRuntime && !canvasRuntime.canMutate) throw new Error(translate('components.supporting.hooks.studio.use.layer.split.actions.66017b87'))
         const occupied = useUiStore.getState().nodes.map((item) => toNodeRect(item))
         const desired = { x: resultNode.position.x + 310, y: resultNode.position.y }
         const position = placeNodeWithoutOverlap(desired, { width: 240, height: 180 }, occupied)
@@ -352,7 +354,7 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
           ...buildLayerExtractNodeData(layer),
           zoneId: resultNode.data.zoneId,
           storyboardId: resultNode.data.storyboardId,
-          subtitle: '\u7531 ' + resultNode.data.title + ' \u62d6\u51fa'
+          subtitle: translate('components.supporting.hooks.studio.use.layer.split.actions.0eb3832e') + resultNode.data.title + translate('components.supporting.hooks.studio.use.layer.split.actions.39164493')
         })
         addConnection({ source: resultNode.id, target: newId, sourceHandle: null, targetHandle: null }, 'reference')
         selectNodes([newId])
@@ -360,11 +362,11 @@ export function useLayerSplitActions(sourceNode: CanvasNode) {
         if (canvasRuntime) await canvasRuntime.saveNow()
         return newId
       } catch (error: unknown) {
-        message.error((error as Error)?.message || '\u56fe\u5c42\u63d0\u53d6\u5931\u8d25')
+        message.error((error as Error)?.message || translate('components.supporting.hooks.studio.use.layer.split.actions.1fd65731'))
         return null
       }
     })
-  }, [addConnection, addNode, canvasRuntime, focusNode, selectNodes])
+  }, [addConnection, addNode, canvasRuntime, focusNode, selectNodes, translate])
 
   return {
     startSplit,

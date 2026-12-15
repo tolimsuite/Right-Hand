@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserSkillDefinition } from '@/types/user-skill'
 
 export interface SkillPickerCard {
@@ -10,7 +11,7 @@ export interface SkillPickerCard {
 export function toSkillPickerCard(skill: UserSkillDefinition): SkillPickerCard {
   return {
     skillCode: String(skill.skillCode || '').trim(),
-    name: String(skill.name || skill.skillCode || '未命名 Skill').trim(),
+    name: String(skill.name || skill.skillCode || translateGlobal('components.supporting.utils.story.script.agent.skill.picker.3277ad93')).trim(),
     description: String(skill.description || '').trim(),
     iconUrl: String(skill.iconUrl || '').trim()
   }

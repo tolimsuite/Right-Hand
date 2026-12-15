@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useState } from 'react'
 import { useCanvasGatewayIdentity } from './use-canvas-gateway-identity'
 import { canvasAssistantTransport } from '@/utils/canvas/canvas-assistant-transport'
@@ -8,6 +9,7 @@ import { assistantErrorMessage } from '@/utils/assistant/assistant-request-coord
 import { readAssistantActorIdentity } from '@/utils/assistant/assistant-actor-identity'
 
 export function useCanvasAssistantIdentity() {
+  const translate = useTranslation()
   const { identity, connected } = useCanvasGatewayIdentity()
   const [revision, setRevision] = useState(0)
   const retry = useCallback(() => setRevision(value => value + 1), [])
@@ -21,5 +23,5 @@ export function useCanvasAssistantIdentity() {
     }).catch((error) => { if (active && identity === canvasAssistantTransport.identityKey()) setProfile({ identity, actorId: '', error: assistantErrorMessage(error) }) })
     return () => { active = false }
   }, [identity, revision, connected])
-  return { identity, connected, retry, actorId: connected && profile?.identity === identity ? profile.actorId : '', error: !connected ? '当前工作区未连接助手服务' : profile?.identity === identity ? profile.error : undefined }
+  return { identity, connected, retry, actorId: connected && profile?.identity === identity ? profile.actorId : '', error: !connected ? translate('components.supporting.hooks.studio.use.canvas.assistant.identity.7dcd8c24') : profile?.identity === identity ? profile.error : undefined }
 }

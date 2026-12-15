@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserModelListItem } from '@/types/business-api'
 import type { CanvasNode } from '@/types'
 import type { ModelParameter } from '@/types/model-parameters'
@@ -40,10 +41,10 @@ export function canvasImagePrompt(node: CanvasNode, prompt: string): string {
   const options = node.data.generationOptions
   const style = optionalText(options?.stylePrompt)
   if ((options?.styleId || options?.styleName) && !style) {
-    throw new Error('请重新选择风格，补齐后台中文提示词')
+    throw new Error(translateGlobal('components.utils.studio.canvas.generation.parameters.adbd6b07'))
   }
   const text = promptForModel(prompt)
-  return style ? [text, `风格：${style}`].filter(Boolean).join('\n') : text
+  return style ? [text, translateGlobal('components.utils.studio.canvas.generation.parameters.84fdeee1', { p0: (style) ?? '' })].filter(Boolean).join('\n') : text
 }
 
 function declaresVideoOption(parameters: ModelParameter[] | null | undefined, name: string): boolean {

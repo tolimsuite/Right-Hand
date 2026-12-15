@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasNode as StudioCanvasNode, FlowEdge as StudioFlowEdge, NodeKind as StudioNodeKind, WorkspaceData as StudioWorkspaceData } from '@/types'
 import { createEmptyWorkspace as createEmptyStudioWorkspace } from './mock-api'
 import { NODE_KIND_ORDER as STUDIO_NODE_KIND_ORDER } from './node-kind'
@@ -16,12 +17,12 @@ export function createStudioPerfFixture(scopeKey: string, count = 3000): StudioW
       position: { x: (index % columns) * 250, y: Math.floor(index / columns) * 192 },
       data: {
         kind,
-        title: `性能节点 ${index + 1}`,
-        subtitle: index % 11 === 0 ? '含预览媒体' : 'Canvas LOD 验收',
+        title: translateGlobal('components.utils.studio.perf.fixture.7c13442f', { p0: index + 1 }),
+        subtitle: index % 11 === 0 ? translateGlobal('components.utils.studio.perf.fixture.94791ff4') : translateGlobal('components.utils.studio.perf.fixture.82b938e5'),
         status: index % 97 === 0 ? 'failed' : index % 13 === 0 ? 'success' : 'empty',
-        prompt: `性能夹具节点 ${index + 1}`,
+        prompt: translateGlobal('components.utils.studio.perf.fixture.ec5c3abc', { p0: index + 1 }),
         mediaKind: index % 11 === 0 ? 'image' : undefined,
-        errorMessage: index % 97 === 0 ? '性能夹具失败态' : undefined,
+        errorMessage: index % 97 === 0 ? translateGlobal('components.utils.studio.perf.fixture.3949605b') : undefined,
         createdAt: now,
         updatedAt: now
       }
@@ -32,12 +33,12 @@ export function createStudioPerfFixture(scopeKey: string, count = 3000): StudioW
     source: nodes[index].id,
     target: node.id,
     type: 'smoothstep',
-    data: { kind: 'flow', label: '流程' }
+    data: { kind: 'flow', label: translateGlobal('components.utils.studio.perf.fixture.370141e7') }
   }))
 
   return {
     ...workspace,
-    title: `Right-Hand Studio · ${count} 节点性能夹具`,
+    title: translateGlobal('components.utils.studio.perf.fixture.2d420b76', { p0: count }),
     nodes,
     edges,
     viewport: { x: 24, y: 64, zoom: 0.16 }

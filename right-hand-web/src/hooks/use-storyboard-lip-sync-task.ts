@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
   fetchUserTaskDetailOnce,
   isOngoingUserTaskStatus,
@@ -13,11 +14,9 @@ import {
   resolveLipSyncProgressPreview,
   resolveLipSyncVideoDisplayUrl
 } from '@/utils/storyboard-lip-sync-sse'
-import { shouldPreferSseBusinessTerminalOverOngoingDetail } from '@/utils/task-sse-silent-disconnect'
+import { getTaskBackgroundRunningMessage,shouldPreferSseBusinessTerminalOverOngoingDetail } from '@/utils/task-sse-silent-disconnect'
 import { formatTaskSseLiveText } from '@/utils/task-sse-progress-text'
 import type { StoryboardDubbingGenerateProgress, StoryboardDubbingGenerateResult } from '@/hooks/use-storyboard-dubbing-generate'
-
-const TASK_BACKGROUND_RUNNING_MESSAGE = '任务仍在后台执行，请稍候或刷新页面自动恢复进度'
 
 async function resolveVideoUrlFromComplete(opts: {
   completeData: unknown
@@ -64,7 +63,7 @@ async function resolveVideoUrlFromComplete(opts: {
     }
   }
 
-  throw new Error('对口型完成，但未返回可用地址')
+  throw new Error(translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.aaaffa3e'))
 }
 
 function finitePositive(v: unknown): number | undefined {
@@ -79,7 +78,7 @@ export async function followStoryboardLipSyncSseJob(payload: {
 }): Promise<StoryboardDubbingGenerateResult> {
   const taskId = Number(payload.taskId)
   if (!Number.isFinite(taskId) || taskId <= 0) {
-    return { ok: false, errorMessage: '对口型任务信息无效' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.eb31ec5a') }
   }
 
   let lastAudioRecordId = 0
@@ -87,8 +86,8 @@ export async function followStoryboardLipSyncSseJob(payload: {
   try {
     payload.onProgress?.({
       taskId,
-      message: '对口型任务已提交…',
-      stepTitle: '对口型任务已提交…'
+      message: translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.0a4be70e'),
+      stepTitle: translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.0a4be70e')
     })
 
     const terminal = await waitUserTaskSseTerminal({
@@ -105,7 +104,7 @@ export async function followStoryboardLipSyncSseJob(payload: {
             message: preview?.message || p.message,
             stepTitle: preview?.stepTitle || p.stepTitle
           },
-          '对口型处理中…'
+          translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.7618ba10')
         )
         payload.onProgress?.({
           taskId,
@@ -143,15 +142,15 @@ export async function followStoryboardLipSyncSseJob(payload: {
         }
       }
       if (isOngoingUserTaskStatus(st)) {
-        return { ok: false, errorMessage: TASK_BACKGROUND_RUNNING_MESSAGE, deferred: true }
+        return { ok: false, errorMessage: getTaskBackgroundRunningMessage(), deferred: true }
       }
-      if (st === 'CANCELLED') return { ok: false, errorMessage: '任务已取消' }
+      if (st === 'CANCELLED') return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.44e60ec3') }
       if (st === 'FAILED') {
-        const msg = String(detail?.errorMessage || '对口型失败')
+        const msg = String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25'))
         openRechargeModalFromInsufficientBalance(msg)
         return { ok: false, errorMessage: msg }
       }
-      return { ok: false, errorMessage: '对口型超时，请稍后在生成记录中查看' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.76d7215a') }
     }
 
     const ev = terminal.event
@@ -195,11 +194,11 @@ export async function followStoryboardLipSyncSseJob(payload: {
       isOngoingUserTaskStatus(st) &&
       !shouldPreferSseBusinessTerminalOverOngoingDetail(ev)
     ) {
-      return { ok: false, errorMessage: TASK_BACKGROUND_RUNNING_MESSAGE, deferred: true }
+      return { ok: false, errorMessage: getTaskBackgroundRunningMessage(), deferred: true }
     }
 
     if (ev.type === 'error') {
-      const msg = ev.errorMessage || String(detail?.errorMessage || '对口型失败')
+      const msg = ev.errorMessage || String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25'))
       if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
         return { ok: false, errorMessage: msg, deferred: true }
       }
@@ -208,25 +207,25 @@ export async function followStoryboardLipSyncSseJob(payload: {
     }
 
     if (ev.type === 'cancelled') {
-      return { ok: false, errorMessage: ev.message || '任务已取消' }
+      return { ok: false, errorMessage: ev.message || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.44e60ec3') }
     }
 
     if (st === 'FAILED') {
-      const msg = String(detail?.errorMessage || '对口型失败')
+      const msg = String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25'))
       openRechargeModalFromInsufficientBalance(msg)
       return { ok: false, errorMessage: msg }
     }
 
-    return { ok: false, errorMessage: String(detail?.errorMessage || '对口型未完成') }
+    return { ok: false, errorMessage: String(detail?.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.2d64cee6')) }
   } catch (e: unknown) {
-    const msg = String((e as Error)?.message || '对口型失败')
+    const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.lip.sync.task.79702d25'))
     try {
       if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
         return { ok: false, errorMessage: msg, deferred: true }
       }
       const detail = await fetchUserTaskDetailOnce(taskId)
       if (isOngoingUserTaskStatus(detail?.status)) {
-        return { ok: false, errorMessage: TASK_BACKGROUND_RUNNING_MESSAGE, deferred: true }
+        return { ok: false, errorMessage: getTaskBackgroundRunningMessage(), deferred: true }
       }
     } catch {
     }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { CasePlazaCardItem } from '@/types/case-plaza'
 import { apiErrorMessage } from '@/utils/api-error'
@@ -10,6 +11,7 @@ import { createCasePlazaFeedState, reduceCasePlazaFeed, selectCasePlazaHasMore, 
 import { emptyImageIconUrl } from '@/utils/empty-image-icon'
 
 export function useCanvasPublicationFeed(enabled: boolean, query: string) {
+  const translate = useTranslation()
   const [keyword, setKeyword] = useState(query.trim())
   const [state, dispatch] = useReducer(reduceCasePlazaFeed<CasePlazaCardItem>, undefined, createCasePlazaFeedState<CasePlazaCardItem>)
   const scopeRef = useRef(0)
@@ -36,20 +38,27 @@ export function useCanvasPublicationFeed(enabled: boolean, query: string) {
         title: item.projectName,
         coverImage: canvasPublicationFileUrl(item.coverUrl) || emptyImageIconUrl,
         previewVideoUrl: canvasPublicationFileUrl(item.videoUrl),
-        authorName: '画布创作者',
+        authorName: '',
         projectDesc: item.projectDesc,
         viewCount: 0,
-        categoryLabel: '画布',
+        category: 'canvas',
         sourceKind: 'canvas',
         mediaType: 'video',
         sourceType: 'CANVAS',
       })) })
     } catch (error) {
-      if (scope === scopeRef.current) dispatch({ type: 'pageFailed', scopeKey, pageNum, error: apiErrorMessage(error, '画布作品加载失败') })
+      if (scope === scopeRef.current) {
+        dispatch({
+          type: 'pageFailed',
+          scopeKey,
+          pageNum,
+          error: apiErrorMessage(error, translate('common.case.load_failed'))
+        })
+      }
     } finally {
       if (pending.current === key) pending.current = null
     }
-  }, [keyword, scopeKey])
+  }, [keyword, scopeKey, translate])
 
   const reload = useCallback(() => {
     if (!enabled) return

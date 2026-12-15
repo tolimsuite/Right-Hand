@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect,useRef,useState } from 'react'
 import { shouldShowPreviewReadyOverlay } from '@/utils/preview-player-poster'
 
@@ -13,6 +14,7 @@ export function usePreviewPlayerReadyOverlay(deps: {
   frameReady: boolean
   posterUrl: string
 }) {
+  const translate = useTranslation()
   const shouldShow = shouldShowPreviewReadyOverlay({
     timelineLoading: deps.timelineLoading,
     videoClipCount: deps.videoClipCount,
@@ -64,7 +66,7 @@ export function usePreviewPlayerReadyOverlay(deps: {
   return {
     overlayMounted,
     overlayOpaque,
-    hintText: '正在加载预览…',
+    hintText: translate('components.supporting.hooks.use.preview.player.ready.overlay.cf54f1d6'),
     posterUrl: deps.posterUrl,
     shouldShow
   }

@@ -1,7 +1,40 @@
+import { translate as translateGlobal } from '@/locales'
 
-const SCRIPT_PREFIX = '分镜脚本'
-const VIDEO_PREFIX = '分镜视频'
-const DUBBING_PREFIX = '分镜配音'
+const SCRIPT_PREFIX_KEY = 'components.supporting.utils.storyboard.panel.title.e84170b9'
+const VIDEO_PREFIX_KEY = 'components.supporting.utils.storyboard.panel.title.201273e6'
+const DUBBING_PREFIX_KEY = 'components.supporting.utils.storyboard.panel.title.f8a87792'
+const NUMBER_FORMAT_KEY = 'components.supporting.utils.storyboard.panel.title.ebf6e031'
+const SEPARATOR_KEY = 'components.supporting.utils.storyboard.panel.title.09388f8c'
+const LEGACY_PREFIX_PATTERN = '分镜脚本|分镜视频|分镜配音'
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function availablePrefixes(): string[] {
+  return Array.from(
+    new Set([
+      translateGlobal(SCRIPT_PREFIX_KEY),
+      translateGlobal(VIDEO_PREFIX_KEY),
+      translateGlobal(DUBBING_PREFIX_KEY)
+    ])
+  )
+}
+
+function storyboardTitlePrefix(index: number, prefixKey: string): string {
+  return translateGlobal(NUMBER_FORMAT_KEY, {
+    p0: translateGlobal(prefixKey),
+    p1: storyboardIndexLabel(index)
+  })
+}
+
+function formatStoryboardTitle(index: number, prefixKey: string, suffix?: string | null): string {
+  const prefix = storyboardTitlePrefix(index, prefixKey)
+  const trimmedSuffix = (suffix ?? '').trim()
+  return trimmedSuffix
+    ? `${prefix}${translateGlobal(SEPARATOR_KEY)}${trimmedSuffix}`
+    : prefix
+}
 
 export function storyboardIndexLabel(index: number): string {
   return String(Math.max(0, index) + 1).padStart(2, '0')
@@ -10,30 +43,27 @@ export function storyboardIndexLabel(index: number): string {
 export function extractStoryboardTitleSuffix(title?: string | null): string {
   if (!title || !title.trim()) return ''
   const t = title.trim()
-  const withSuffix = t.match(/^(?:分镜脚本|分镜视频|分镜配音)\d*[：:]\s*(.+)$/)
+  const localized = availablePrefixes().map(escapeRegExp).join('|')
+  const prefixPattern = `${LEGACY_PREFIX_PATTERN}|${localized}`
+  const withSuffix = t.match(new RegExp(`^(?:${prefixPattern})\\s*\\d*[：:]\\s*(.+)$`))
   if (withSuffix?.[1]) return withSuffix[1].trim()
-  const pureNum = t.match(/^(?:分镜脚本|分镜视频|分镜配音)\d+$/)
+  const pureNum = t.match(new RegExp(`^(?:${prefixPattern})\\s*\\d+$`))
   if (pureNum) return ''
   return t
 }
 
 export function formatStoryboardScriptTitle(index: number, suffix?: string | null): string {
-  const num = storyboardIndexLabel(index)
-  const s = (suffix ?? '').trim()
-  return s ? `${SCRIPT_PREFIX}${num}：${s}` : `${SCRIPT_PREFIX}${num}`
+  return formatStoryboardTitle(index, SCRIPT_PREFIX_KEY, suffix)
 }
 
 export function formatStoryboardVideoTitle(index: number, suffix?: string | null): string {
-  const num = storyboardIndexLabel(index)
-  const s = (suffix ?? '').trim()
-  return s ? `${VIDEO_PREFIX}${num}：${s}` : `${VIDEO_PREFIX}${num}`
+  return formatStoryboardTitle(index, VIDEO_PREFIX_KEY, suffix)
 }
 
 export function formatStoryboardDubbingTitle(index: number, suffix?: string | null): string {
-  const num = storyboardIndexLabel(index)
   const n = index + 1
-  const s = (suffix ?? '').trim() || `分镜${n}-${n}`
-  return `${DUBBING_PREFIX}${num}：${s}`
+  const s = (suffix ?? '').trim() || translateGlobal('components.supporting.utils.storyboard.panel.title.3e28e0cd', { p0: (n) ?? '', p1: (n) ?? '' })
+  return formatStoryboardTitle(index, DUBBING_PREFIX_KEY, s)
 }
 
 export function resolveStoryboardListDisplayTitle(

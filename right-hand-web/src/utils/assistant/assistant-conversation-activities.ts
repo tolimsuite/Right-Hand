@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantActivity, AssistantMessage, AssistantSessionSnapshot } from '@/types/assistant-api'
 import type { AssistantRealtimeReasoning } from './assistant-realtime'
 import { assistantActivityKey } from './assistant-activities'
@@ -109,8 +110,8 @@ export function assistantConversationActivityBlocks(snapshot: AssistantSessionSn
       if (main) mainSteps.add(step.stepId)
       const key = main ? `${runId}:main` : `${runId}:step:${step.stepId}`
       const display = assistantConversationStepDisplay(step, snapshot.tasks, ownRun)
-      rows.set(key, { key, ...display, ...(main ? { label: display.spinning ? '正在整理回复'
-        : display.state === 'complete' ? '已整理本轮回复' : display.label } : {}) })
+      rows.set(key, { key, ...display, ...(main ? { label: display.spinning ? translateGlobal('components.supporting.utils.assistant.assistant.conversation.activities.a4991cd5')
+        : display.state === 'complete' ? translateGlobal('components.supporting.utils.assistant.assistant.conversation.activities.17869046') : display.label } : {}) })
     }
     const merged = new Map<string, AssistantActivity>()
     for (const activity of activities) {
@@ -138,7 +139,7 @@ export function assistantConversationActivityBlocks(snapshot: AssistantSessionSn
     const failed = !!ownRun && assistantConversationOperationFailed(snapshot) || ownRun?.status === 'FAILED' || runTerminal?.state === 'failed' || !ownRun && last?.state === 'failed'
     const state = runTerminal ? runTerminal.state : failed ? 'failed' : live ? 'active' : ownRun && (held.has(ownRun.status) || ownRun.stopRequested || ['STOPPED', 'CANCELLED'].includes(ownRun.status)) ? 'waiting'
       : ownRun && assistantConversationTerminal(ownRun.status) ? 'complete' : last?.state || 'waiting'
-    const label = runTerminal?.label || (ownRun && !live ? fallback!.label : values.filter(row => row.spinning).at(-1)?.label || last?.label || fallback?.label || '已记录的处理过程')
+    const label = runTerminal?.label || (ownRun && !live ? fallback!.label : values.filter(row => row.spinning).at(-1)?.label || last?.label || fallback?.label || translateGlobal('components.supporting.utils.assistant.assistant.conversation.activities.3f067ff0'))
     const ownMessages = messages.filter(message => message.runId === runId)
     const reply = ownMessages.find(message => message.role === 'assistant')
     const user = ownMessages.filter(message => message.role === 'user').at(-1)

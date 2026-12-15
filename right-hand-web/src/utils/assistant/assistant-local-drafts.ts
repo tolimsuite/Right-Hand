@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantAnswerDraft } from '@/types/assistant-api'
 import { readAssistantDurable, writeAssistantDurable, removeAssistantDurable } from './assistant-durable-storage'
 
@@ -32,25 +33,25 @@ export function readAssistantQuestionBackup(key: string, legacyKey?: string, mig
     let value = readAssistantDurable<AssistantQuestionBackup>(key)
     const legacy = !value && legacyKey ? sessionStorage.getItem(legacyKey) : null
     if (legacy) {
-      if (legacy.length > 256_000) throw new Error('旧问题草稿过大，已保留原记录')
+      if (legacy.length > 256_000) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.local.drafts.7ac7b21f'))
       value = JSON.parse(legacy) as AssistantQuestionBackup
     }
     if (!value) return null
     if (!value || !value.pending || typeof value.pending !== 'object' || Array.isArray(value.pending)
-      || !Number.isFinite(value.savedAt) || typeof value.cursorQuestionId !== 'string') throw new Error('问题草稿恢复记录不完整')
+      || !Number.isFinite(value.savedAt) || typeof value.cursorQuestionId !== 'string') throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.local.drafts.e3ddf4d2'))
     for (const [id, entry] of Object.entries(value.pending)) {
       if (!entry || typeof entry.operationId !== 'string' || !entry.operationId || !validAnswer(entry.answer, id)
-        || (entry.sent && (typeof entry.sent.operationId !== 'string' || !entry.sent.operationId || !validAnswer(entry.sent.answer, id)))) throw new Error('问题草稿恢复记录不完整')
+        || (entry.sent && (typeof entry.sent.operationId !== 'string' || !entry.sent.operationId || !validAnswer(entry.sent.answer, id)))) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.local.drafts.e3ddf4d2'))
     }
     if (value.contextErrorCode !== undefined && value.contextErrorCode !== 'ASSISTANT_CONTEXT_STALE'
-      || value.archivedAnswers !== undefined && (!Array.isArray(value.archivedAnswers) || value.archivedAnswers.some(answer => !validAnswer(answer, answer?.questionId)))) throw new Error('问题草稿恢复记录不完整')
+      || value.archivedAnswers !== undefined && (!Array.isArray(value.archivedAnswers) || value.archivedAnswers.some(answer => !validAnswer(answer, answer?.questionId)))) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.local.drafts.e3ddf4d2'))
     if (!Object.keys(value.pending).length && !value.suspendCommand && Date.now() - value.savedAt > MAX_AGE) {
       if (migrate) { removeAssistantDurable(key); if (legacyKey) sessionStorage.removeItem(legacyKey) }
       return null
     }
     if (legacy && migrate) { writeAssistantDurable(key, value); sessionStorage.removeItem(legacyKey!) }
     return value
-  } catch (error) { throw error instanceof Error ? error : new Error('问题草稿无法恢复，原记录已保留') }
+  } catch (error) { throw error instanceof Error ? error : new Error(translateGlobal('components.supporting.utils.assistant.assistant.local.drafts.a0d369a3')) }
 }
 
 export function saveAssistantQuestionBackup(key: string, value: AssistantQuestionBackup): boolean {

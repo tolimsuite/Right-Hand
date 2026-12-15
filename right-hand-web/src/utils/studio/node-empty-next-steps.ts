@@ -1,4 +1,5 @@
 import type { NodeKind } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 
 export type StudioEmptyPresetId =
   | 'text-to-video'
@@ -25,32 +26,39 @@ export interface StudioNodeEmptyNextStep {
   action: StudioNodeEmptyNextStepAction
 }
 
-const NEXT_STEPS: Partial<Record<NodeKind, readonly StudioNodeEmptyNextStep[]>> = {
+const NEXT_STEP_SPECS: Partial<Record<NodeKind, ReadonlyArray<{
+  id: string
+  labelKey: string
+  action: StudioNodeEmptyNextStepAction
+}>>> = {
   text: [
-    { id: 'write', label: '自己编写', action: { type: 'enter-text-rich-edit' } },
-    { id: 'text-video', label: '文生视频', action: { type: 'apply-preset', presetId: 'text-to-video' } },
-    { id: 'image-prompt', label: '图片反推提示词', action: { type: 'apply-preset', presetId: 'image-to-prompt' } },
-    { id: 'text-audio', label: '文字生音乐', action: { type: 'apply-preset', presetId: 'text-to-audio' } }
+    { id: 'write', labelKey: 'components.utils.studio.node.empty.next.steps.d1062f89', action: { type: 'enter-text-rich-edit' } },
+    { id: 'text-video', labelKey: 'components.utils.studio.node.empty.next.steps.1cf4d965', action: { type: 'apply-preset', presetId: 'text-to-video' } },
+    { id: 'image-prompt', labelKey: 'components.utils.studio.node.empty.next.steps.6c947036', action: { type: 'apply-preset', presetId: 'image-to-prompt' } },
+    { id: 'text-audio', labelKey: 'components.utils.studio.node.empty.next.steps.b92a6b69', action: { type: 'apply-preset', presetId: 'text-to-audio' } }
   ],
   image: [
-    { id: 'image-image', label: '图生图', action: { type: 'upload-then-link-img2img' } },
-    { id: 'image-hd', label: '图片高清', action: { type: 'apply-preset', presetId: 'image-hd' } }
+    { id: 'image-image', labelKey: 'components.utils.studio.node.empty.next.steps.e58cf130', action: { type: 'upload-then-link-img2img' } },
+    { id: 'image-hd', labelKey: 'components.utils.studio.node.empty.next.steps.70b26cf9', action: { type: 'apply-preset', presetId: 'image-hd' } }
   ],
   video: [
-    { id: 'image-video', label: '图生视频', action: { type: 'apply-preset', presetId: 'image-to-video' } },
-    { id: 'first-video', label: '首帧生视频', action: { type: 'apply-preset', presetId: 'first-frame-to-video' } },
-    { id: 'first-last-video', label: '首尾帧生视频', action: { type: 'apply-preset', presetId: 'first-last-frame-to-video' } }
+    { id: 'image-video', labelKey: 'components.utils.studio.node.empty.next.steps.50a2e36d', action: { type: 'apply-preset', presetId: 'image-to-video' } },
+    { id: 'first-video', labelKey: 'components.utils.studio.node.empty.next.steps.99852c38', action: { type: 'apply-preset', presetId: 'first-frame-to-video' } },
+    { id: 'first-last-video', labelKey: 'components.utils.studio.node.empty.next.steps.f137d9af', action: { type: 'apply-preset', presetId: 'first-last-frame-to-video' } }
   ],
   voice: [
-    { id: 'audio-video', label: '音频生视频', action: { type: 'apply-preset', presetId: 'audio-image-to-video' } }
+    { id: 'audio-video', labelKey: 'components.utils.studio.node.empty.next.steps.bd9133f3', action: { type: 'apply-preset', presetId: 'audio-image-to-video' } }
   ],
   storyboard_script: [
-    { id: 'write-storyboard', label: '自己编写分镜脚本', action: { type: 'open-storyboard-workflow' } },
-    { id: 'script-storyboard', label: '剧本生成分镜脚本', action: { type: 'apply-preset', presetId: 'script-to-storyboard' } },
-    { id: 'characters-storyboard', label: '角色生成分镜脚本', action: { type: 'apply-preset', presetId: 'characters-to-storyboard' } }
+    { id: 'write-storyboard', labelKey: 'components.utils.studio.node.empty.next.steps.66d8f505', action: { type: 'open-storyboard-workflow' } },
+    { id: 'script-storyboard', labelKey: 'components.utils.studio.node.empty.next.steps.5d8f5aec', action: { type: 'apply-preset', presetId: 'script-to-storyboard' } },
+    { id: 'characters-storyboard', labelKey: 'components.utils.studio.node.empty.next.steps.c1c2d7fa', action: { type: 'apply-preset', presetId: 'characters-to-storyboard' } }
   ]
 }
 
 export function studioNodeEmptyNextSteps(kind: NodeKind): readonly StudioNodeEmptyNextStep[] {
-  return NEXT_STEPS[kind] ?? []
+  return (NEXT_STEP_SPECS[kind] ?? []).map(({ labelKey, ...step }) => ({
+    ...step,
+    label: translateGlobal(labelKey)
+  }))
 }

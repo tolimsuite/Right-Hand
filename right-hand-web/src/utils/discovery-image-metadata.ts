@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export interface DiscoveryImageDimensions {
   mediaWidth: number
   mediaHeight: number
@@ -15,7 +17,7 @@ function readImageElementDimensions(
 ): Promise<DiscoveryImageDimensions> {
   return new Promise((resolve, reject) => {
     if (typeof document === 'undefined' || typeof window === 'undefined') {
-      reject(new Error('当前环境无法读取封面信息'))
+      reject(new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.601aae27')))
       return
     }
     const image = document.createElement('img')
@@ -30,14 +32,14 @@ function readImageElementDimensions(
       else resolve(result)
     }
     const timer = window.setTimeout(
-      () => finish(new Error('读取封面信息超时，请重新选择')),
+      () => finish(new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.b3cdb054'))),
       timeoutMs
     )
     image.onload = () => {
       const dimensions = validDimensions(image.naturalWidth, image.naturalHeight)
-      finish(dimensions ?? new Error('无法识别封面尺寸，请更换文件'))
+      finish(dimensions ?? new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.d556494e')))
     }
-    image.onerror = () => finish(new Error('封面文件无法读取，请更换文件'))
+    image.onerror = () => finish(new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.173bb539')))
     image.src = source
   })
 }
@@ -59,7 +61,7 @@ export async function readDiscoveryImageDimensions(
     }
   }
   if (typeof document === 'undefined' || typeof URL === 'undefined') {
-    throw new Error('当前环境无法读取封面信息')
+    throw new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.601aae27'))
   }
   const objectUrl = URL.createObjectURL(file)
   try {
@@ -74,6 +76,6 @@ export function readDiscoveryImageUrlDimensions(
   timeoutMs = 15_000
 ): Promise<DiscoveryImageDimensions> {
   const source = String(url || '').trim()
-  if (!source) return Promise.reject(new Error('封面地址为空'))
+  if (!source) return Promise.reject(new Error(translateGlobal('components.supporting.utils.discovery.image.metadata.aa44bdeb')))
   return readImageElementDimensions(source, timeoutMs)
 }

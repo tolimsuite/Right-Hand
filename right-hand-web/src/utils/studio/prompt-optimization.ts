@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserTextGenerationRequest } from '@/types/generation-api'
 import { canvasApiStreamPost } from '@/utils/canvas/canvas-api-client'
 import { parseSseEventBlock } from '@/utils/sse-event-block'
@@ -6,7 +7,7 @@ export function promptOptimizationRequest(modelName: string, prompt: string, med
   return {
     modelName,
     clientRequestId: 'prompt-optimization-quote',
-    prompt: `请优化以下${mediaKind === 'text' ? '文本' : mediaKind === 'video' ? '视频' : '图片'}生成提示词，保留原意、主体和明确约束，${mediaKind === 'text' ? '改善表达、结构和输出要求' : '改善构图、光线、风格'}${mediaKind === 'video' ? '与镜头运动' : ''}。保留原文中的素材引用标记，不虚构素材内容。只返回可直接使用的完整提示词，不要解释，不要前后引号。\n\n原始提示词：\n${prompt.trim()}`,
+    prompt: translateGlobal('components.utils.studio.prompt.optimization.e786a604', { p0: (mediaKind === 'text' ? translateGlobal('components.utils.studio.prompt.optimization.2a405997') : mediaKind === 'video' ? translateGlobal('components.utils.studio.prompt.optimization.f0387568') : translateGlobal('components.utils.studio.prompt.optimization.1f7ddfb7')) ?? '', p1: (mediaKind === 'text' ? translateGlobal('components.utils.studio.prompt.optimization.416e70cd') : translateGlobal('components.utils.studio.prompt.optimization.96fdbaeb')) ?? '', p2: (mediaKind === 'video' ? translateGlobal('components.utils.studio.prompt.optimization.ca9c0dfa') : '') ?? '', p3: (prompt.trim()) ?? '' }),
     reasoningEnabled: false,
     includeReasoning: false,
     parameters: { max_tokens: 2000 },
@@ -23,38 +24,38 @@ export async function streamPromptOptimization(request: UserTextGenerationReques
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   const armTimeout = () => {
     clearTimeout(timer)
-    timer = setTimeout(() => controller.abort(new Error('优化连接超时，结果未确认，请勿重复提交')), 60000)
+    timer = setTimeout(() => controller.abort(new Error(translateGlobal('components.utils.studio.prompt.optimization.b62094ca'))), 60000)
   }
   try {
     armTimeout()
     const response = await canvasApiStreamPost('/api/user/generation/text?stream=true', request, controller.signal)
-    if (!response.headers.get('content-type')?.includes('text/event-stream')) throw new Error('服务端未返回文本事件流')
+    if (!response.headers.get('content-type')?.includes('text/event-stream')) throw new Error(translateGlobal('components.utils.studio.prompt.optimization.fb8cabfe'))
     reader = response.body?.getReader()
-    if (!reader) throw new Error('文本优化未返回事件流')
+    if (!reader) throw new Error(translateGlobal('components.utils.studio.prompt.optimization.2386e695'))
     const decoder = new TextDecoder()
     let buffer = '', preview = ''
     while (true) {
       const chunk = await reader.read()
       signal.throwIfAborted()
-      if (chunk.done) throw new Error('优化连接已中断，结果未确认，请勿重复提交')
+      if (chunk.done) throw new Error(translateGlobal('components.utils.studio.prompt.optimization.a6e07d0d'))
       armTimeout()
       buffer += decoder.decode(chunk.value, { stream: true })
-      if (buffer.length > 1024 * 1024) throw new Error('文本事件过大')
+      if (buffer.length > 1024 * 1024) throw new Error(translateGlobal('components.utils.studio.prompt.optimization.e111b7fa'))
       let boundary: RegExpExecArray | null
       while ((boundary = /\r?\n\r?\n/.exec(buffer))) {
         const event = parseSseEventBlock(buffer.slice(0, boundary.index))
         buffer = buffer.slice(boundary.index + boundary[0].length)
         if (!event || !['delta', 'done', 'failed', 'detached'].includes(event.event)) continue
         const data = JSON.parse(event.data) as { content?: string; message?: string }
-        if (event.event === 'failed') throw new Error(data.message || '提示词优化失败')
-        if (event.event === 'detached') throw new Error('任务已转入后台，本次弹窗未取得完整结果，请到任务记录查看')
-        if (typeof data.content !== 'string') throw new Error('文本优化响应不完整')
+        if (event.event === 'failed') throw new Error(data.message || translateGlobal('components.utils.studio.prompt.optimization.d89f90af'))
+        if (event.event === 'detached') throw new Error(translateGlobal('components.utils.studio.prompt.optimization.47aad98e'))
+        if (typeof data.content !== 'string') throw new Error(translateGlobal('components.utils.studio.prompt.optimization.878b0cae'))
         if (event.event === 'done') {
-          if (!data.content.trim()) throw new Error('模型返回了空提示词')
+          if (!data.content.trim()) throw new Error(translateGlobal('components.utils.studio.prompt.optimization.cbe26477'))
           return data.content
         }
         preview += data.content
-        if (preview.length > 1024 * 1024) throw new Error('优化文本过长')
+        if (preview.length > 1024 * 1024) throw new Error(translateGlobal('components.utils.studio.prompt.optimization.65bb040f'))
         onPreview(preview)
       }
     }

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { PrevizScene } from "@/types/previz";
 import { PREVIZ_GLB_MAX_BYTES } from "./limits";
 import { glbObjectsForNode } from "./glb-objects";
@@ -8,10 +9,10 @@ let cacheBytes = 0;
 export function nativeCameraMetadata(dataUrl: string): NativeCamera[] {
   const encoded = dataUrl.slice(dataUrl.indexOf(",") + 1);
   const header = Uint8Array.from(atob(encoded.slice(0,28)), character => character.charCodeAt(0));
-  if(header.length<20)throw new Error("模型相机元数据头无效");
+  if(header.length<20)throw new Error(translateGlobal('components.supporting.utils.previz.native.cameras.3c93455c'));
   const view = new DataView(header.buffer), length = view.getUint32(12,true), total = view.getUint32(8,true);
   if(view.getUint32(0,true)!==0x46546c67||view.getUint32(4,true)!==2||view.getUint32(16,true)!==0x4e4f534a
-    ||total>PREVIZ_GLB_MAX_BYTES||length+20>total)throw new Error("模型相机元数据无效");
+    ||total>PREVIZ_GLB_MAX_BYTES||length+20>total)throw new Error(translateGlobal('components.supporting.utils.previz.native.cameras.2d67f275'));
   const prefix = encoded.slice(0,Math.ceil((20+length)/3)*4);
   const prior = cache.get(prefix);if(prior)return prior;
   const bytes = Uint8Array.from(atob(prefix),character=>character.charCodeAt(0));
@@ -56,7 +57,7 @@ export function cameraChoices(scene:PrevizScene){
     const visible=node.assetObjectIds?new Set(glbObjectsForNode(node,asset).map(o=>o.id)):null;
     for(const camera of cameras)if(!visible||visible.has(camera.hfId))choices.push({id:nativeCameraId(node.id,camera.hfId),name:`${node.name} / ${camera.name}`,sourceNodeId:node.id,hfId:camera.hfId});
   }
-  if (scene.directorLayer && !choices.some(choice => choice.id === PREVIZ_DIRECTOR_VIEW_ID)) choices.push({ id: PREVIZ_DIRECTOR_VIEW_ID, name: "导演视角" });
-  if(new Set(choices.map(choice=>choice.id)).size!==choices.length)throw new Error("机位标识冲突");
+  if (scene.directorLayer && !choices.some(choice => choice.id === PREVIZ_DIRECTOR_VIEW_ID)) choices.push({ id: PREVIZ_DIRECTOR_VIEW_ID, name: translateGlobal('components.supporting.utils.previz.native.cameras.531750aa') });
+  if(new Set(choices.map(choice=>choice.id)).size!==choices.length)throw new Error(translateGlobal('components.supporting.utils.previz.native.cameras.1b935bd6'));
   return choices;
 }

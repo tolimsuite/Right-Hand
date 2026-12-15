@@ -1,15 +1,17 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback,useEffect,useRef,useState,type CSSProperties } from 'react'
 import { useCreationStore } from '@/stores/canvas/creation'
 
 export function useCreateFlowTitleMeasure(pageReady: boolean) {
+  const translate = useTranslation()
   const workTitle = useCreationStore((s) => s.workTitle)
   const titleMeasureRef = useRef<HTMLElement | null>(null)
   const [titleInputWidthPx, setTitleInputWidthPx] = useState(160)
 
   const trimmedTitle = workTitle?.trim()
-  const titleMeasureText = trimmedTitle && trimmedTitle.length > 0 ? trimmedTitle : '作品名称'
+  const titleMeasureText = trimmedTitle && trimmedTitle.length > 0 ? trimmedTitle : translate('components.supporting.hooks.use.create.flow.title.measure.4335111b')
   const titleInputWrapStyle: CSSProperties = { width: `${titleInputWidthPx}px` }
 
   const syncTitleInputWidth = useCallback(() => {

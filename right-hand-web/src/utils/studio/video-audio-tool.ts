@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { VideoAudioOperation } from '@/types/business-api'
 import type { VideoAudioTool, VideoPurpose } from '@/types'
 
@@ -11,23 +12,23 @@ export interface VideoAudioToolDefinition {
 
 export const VIDEO_AUDIO_TOOLS: Record<VideoAudioTool, VideoAudioToolDefinition> = {
   separate: {
-    label: '音视频分离',
-    videoTitleSuffix: '无声视频',
-    audioTitleSuffix: '音轨',
+    get label() { return translateGlobal('components.utils.studio.video.audio.tool.d9486f8a') },
+    get videoTitleSuffix() { return translateGlobal('components.utils.studio.video.audio.tool.b3edf192') },
+    get audioTitleSuffix() { return translateGlobal('components.utils.studio.video.audio.tool.a9f638e8') },
     videoPurpose: 'audio_separation',
     businessOperation: 'SEPARATE_AUDIO_VIDEO'
   },
   extract_vocals: {
-    label: '人声提取',
-    videoTitleSuffix: '人声分离视频',
-    audioTitleSuffix: '人声',
+    get label() { return translateGlobal('components.utils.studio.video.audio.tool.58105263') },
+    get videoTitleSuffix() { return translateGlobal('components.utils.studio.video.audio.tool.d1c02e3b') },
+    get audioTitleSuffix() { return translateGlobal('components.utils.studio.video.audio.tool.89e2af4b') },
     videoPurpose: 'vocal_extraction',
     businessOperation: 'EXTRACT_VOCALS'
   },
   extract_background_audio: {
-    label: '背景音提取',
-    videoTitleSuffix: '背景音分离视频',
-    audioTitleSuffix: '背景音',
+    get label() { return translateGlobal('components.utils.studio.video.audio.tool.1040e91c') },
+    get videoTitleSuffix() { return translateGlobal('components.utils.studio.video.audio.tool.9e6da2bf') },
+    get audioTitleSuffix() { return translateGlobal('components.utils.studio.video.audio.tool.85b7c65b') },
     videoPurpose: 'background_audio_extraction',
     businessOperation: 'EXTRACT_BACKGROUND_AUDIO'
   }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { message } from 'antd'
 import {
@@ -33,6 +34,7 @@ import { buildStoryboardVideoSubmission as buildStudioStoryboardVideoSubmission 
 import { useStudioFlowNodeTask } from './use-flow-node-task'
 
 export function useStudioFlowStoryboardVideoActions(node: StudioCanvasNode) {
+  const translate = useTranslation()
   const projectId = useCreationStore((state) => state.currentProjectId)
   const episodeId = useCreationStore((state) => state.currentEpisodeId)
   const creationMode = useCreationStore((state) => state.formData.globalSetting.creationMode)
@@ -69,12 +71,12 @@ export function useStudioFlowStoryboardVideoActions(node: StudioCanvasNode) {
   }, [episodeId, mode, projectId])
 
   const submitDisabledReason = useMemo(() => {
-    if (!Number.isFinite(storyboardId) || storyboardId <= 0) return '未绑定服务端分镜视频'
-    if (modelsLoading) return '正在读取视频模型池'
-    if (!models.length) return '视频模型池暂无可用模型'
-    if (needsImage && !storyboardImageUrl) return '请先生成分镜图，再生成视频'
+    if (!Number.isFinite(storyboardId) || storyboardId <= 0) return translate('components.supporting.hooks.studio.use.flow.storyboard.video.actions.032a5351')
+    if (modelsLoading) return translate('components.supporting.hooks.studio.use.flow.storyboard.video.actions.d5286186')
+    if (!models.length) return translate('components.supporting.hooks.studio.use.flow.storyboard.video.actions.7a6be1f9')
+    if (needsImage && !storyboardImageUrl) return translate('components.supporting.hooks.studio.use.flow.storyboard.video.actions.be5d6c7d')
     return null
-  }, [models.length, modelsLoading, needsImage, storyboardId, storyboardImageUrl])
+  }, [models.length, modelsLoading, needsImage, storyboardId, storyboardImageUrl, translate])
 
   const resolveSubmission = useCallback((prompt: string) => {
     if (submitDisabledReason) return null
@@ -159,7 +161,7 @@ export function useStudioFlowStoryboardVideoActions(node: StudioCanvasNode) {
     const submission = await resolveSubmissionForGenerate(prompt)
     if (!submission) return false
     return runOnNode({
-      label: '分镜视频',
+      label: translate('components.supporting.hooks.studio.use.flow.storyboard.video.actions.201273e6'),
       mediaKind: 'video',
       execute: async (callbacks) => {
         const result = submission.kind === 'grid'
@@ -181,7 +183,7 @@ export function useStudioFlowStoryboardVideoActions(node: StudioCanvasNode) {
   }, [
     resolveSubmissionForGenerate,
     runOnNode,
-    submitDisabledReason
+    submitDisabledReason, translate
   ])
 
   useEffect(() => {

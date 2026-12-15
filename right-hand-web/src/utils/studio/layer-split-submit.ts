@@ -1,5 +1,6 @@
 import type { LayerSplitData } from '@/types/business-api'
 import type { NodeData } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 import { buildLayerSeparationFromSplitResult } from '@/utils/studio/layer-separation'
 
 export function applyLayerSplitSuccess(input: {
@@ -34,7 +35,7 @@ export function applyLayerSplitSuccess(input: {
       layerSeparation,
       canvasResourceIds: resourceIds,
       ...(input.data.backgroundResourceId ? { canvasPrimaryResourceId: input.data.backgroundResourceId } : {}),
-      resultSummary: '\u56fe\u5c42\u5206\u79bb',
+      resultSummary: translateGlobal('components.utils.studio.layer-split-submit.b24494e8'),
       errorMessage: undefined
     }
   }

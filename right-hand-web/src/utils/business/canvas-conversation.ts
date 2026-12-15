@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { canvasApiPost } from '@/utils/canvas/canvas-api-client'
 import { canvasApiStreamPost } from '@/utils/canvas/canvas-api-client'
 import { parseSseEventBlock } from '@/utils/sse-event-block'
@@ -67,14 +68,14 @@ export function subscribeCanvasConversation(sessionId: string, workspaceId: stri
       try {
         const response = await canvasApiStreamPost(`${ROOT}/run/events`, { sessionId, workspaceId }, controller.signal)
         const reader = response.body?.getReader()
-        if (!reader) throw new Error('对话事件流不可用')
+        if (!reader) throw new Error(translateGlobal('components.supporting.utils.business.canvas.conversation.b554cc6a'))
         const decoder = new TextDecoder()
         let buffer = ''
         while (!controller.signal.aborted) {
           const chunk = await reader.read()
           if (chunk.done) break
           buffer += decoder.decode(chunk.value, { stream: true })
-          if (buffer.length > 1024 * 1024) throw new Error('对话事件过大')
+          if (buffer.length > 1024 * 1024) throw new Error(translateGlobal('components.supporting.utils.business.canvas.conversation.cfbc8f78'))
           buffer = buffer.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
           let separator: number
           while ((separator = buffer.indexOf('\n\n')) >= 0) {

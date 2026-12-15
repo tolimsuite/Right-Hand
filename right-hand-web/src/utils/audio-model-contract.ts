@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { modelParameterConstraints } from '@/utils/model-parameter-constraints'
 import type { AudioClientContract, AudioSchema, AudioFileReference } from '@/types/audio-model'
 
@@ -28,7 +29,7 @@ export function audioSet(value: Record<string, unknown>, path: string, next: unk
   const parts = path.split('.')
   let cursor: Record<string, unknown> = result
   parts.forEach((part, index) => {
-    if (['__proto__', 'prototype', 'constructor'].includes(part)) throw new Error('参数路径无效')
+    if (['__proto__', 'prototype', 'constructor'].includes(part)) throw new Error(translateGlobal('components.supporting.utils.audio.model.contract.8006f5a6'))
     if (index === parts.length - 1) {
       if (next === undefined) delete cursor[part]
       else cursor[part] = next
@@ -151,9 +152,9 @@ export function audioParameterErrors(contract: AudioClientContract, values: Reco
     required ||= constraints.get(`options.${path}`)?.required === true
     if (path && isImplicitAudioField(name, required)) return
     const constraint = constraints.get(`options.${path}`)
-    if (constraint?.forbidden && value != null && value !== '') { errors[path] = '当前参数组合不支持此项'; return }
+    if (constraint?.forbidden && value != null && value !== '') { errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.c3da734f'); return }
     required ||= constraint?.required === true
-    if (constraint?.choices && value != null && !constraint.choices.some(option => option === value)) errors[path] = '请按当前参数组合重新选择'
+    if (constraint?.choices && value != null && !constraint.choices.some(option => option === value)) errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.fc06b596')
     let schema = audioSchema(raw, contract.schema)
     const variants = schema.anyOf ?? schema.oneOf
     if (variants?.length) {
@@ -167,31 +168,31 @@ export function audioParameterErrors(contract: AudioClientContract, values: Reco
       if (variant) schema = audioSchema(variant, contract.schema)
     }
     if (value == null || value === '' || Array.isArray(value) && value.length === 0) {
-      if (required) errors[path] = '请填写此项'
+      if (required) errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.6f022f7e')
       return
     }
     const type = audioSchemaType(schema)
     if (type === 'object') {
-      if (typeof value !== 'object' || Array.isArray(value)) { errors[path] = '参数类型不正确'; return }
+      if (typeof value !== 'object' || Array.isArray(value)) { errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.89873487'); return }
       for (const [key, field] of Object.entries(schema.properties ?? {})) walk(field, (value as Record<string, unknown>)[key], path ? `${path}.${key}` : key, schema.required?.includes(key) ?? false, depth + 1)
     } else if (type === 'array') {
-      if (!Array.isArray(value)) { errors[path] = '需要列表'; return }
-      if (schema.minItems != null && value.length < schema.minItems) errors[path] = `至少 ${schema.minItems} 项`
-      if (schema.maxItems != null && value.length > schema.maxItems) errors[path] = `最多 ${schema.maxItems} 项`
+      if (!Array.isArray(value)) { errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.ac516b24'); return }
+      if (schema.minItems != null && value.length < schema.minItems) errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.f523f71e', { p0: (schema.minItems) ?? '' })
+      if (schema.maxItems != null && value.length > schema.maxItems) errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.5972beed', { p0: (schema.maxItems) ?? '' })
       value.forEach((item, index) => walk(schema.items ?? {}, item, `${path}.${index}`, true, depth + 1))
     } else if (type === 'string') {
-      if (typeof value !== 'string') { errors[path] = '需要文本'; return }
-      if (schema.minLength != null && [...value].length < schema.minLength) errors[path] = `至少 ${schema.minLength} 个字符`
-      if (schema.maxLength != null && [...value].length > schema.maxLength) errors[path] = `最多 ${schema.maxLength} 个字符`
-      if (schema.pattern) { try { if (!new RegExp(schema.pattern).test(value)) errors[path] = '格式不符合要求' } catch {   } }
+      if (typeof value !== 'string') { errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.723b6cf4'); return }
+      if (schema.minLength != null && [...value].length < schema.minLength) errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.95d5ded8', { p0: (schema.minLength) ?? '' })
+      if (schema.maxLength != null && [...value].length > schema.maxLength) errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.ed78de0a', { p0: (schema.maxLength) ?? '' })
+      if (schema.pattern) { try { if (!new RegExp(schema.pattern).test(value)) errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.6c06c18e') } catch {   } }
     } else if (type === 'integer' || type === 'number') {
-      if (typeof value !== 'number' || !Number.isFinite(value) || type === 'integer' && !Number.isInteger(value)) errors[path] = type === 'integer' ? '需要整数' : '需要数字'
-      else if (schema.minimum != null && value < schema.minimum) errors[path] = `不能小于 ${schema.minimum}`
-      else if (schema.maximum != null && value > schema.maximum) errors[path] = `不能大于 ${schema.maximum}`
-    } else if (type === 'boolean' && typeof value !== 'boolean') errors[path] = '需要开关值'
-    if (schema.enum && !schema.enum.some(item => item === value)) errors[path] = '请重新选择有效选项'
+      if (typeof value !== 'number' || !Number.isFinite(value) || type === 'integer' && !Number.isInteger(value)) errors[path] = type === 'integer' ? translateGlobal('components.supporting.utils.audio.model.contract.e4d44883') : translateGlobal('components.supporting.utils.audio.model.contract.73a47f9c')
+      else if (schema.minimum != null && value < schema.minimum) errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.b112f31c', { p0: (schema.minimum) ?? '' })
+      else if (schema.maximum != null && value > schema.maximum) errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.22bc0622', { p0: (schema.maximum) ?? '' })
+    } else if (type === 'boolean' && typeof value !== 'boolean') errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.631175df')
+    if (schema.enum && !schema.enum.some(item => item === value)) errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.7723fa1d')
     const shared = contract.sharedChoices[path.split('.').at(-1) ?? '']
-    if (shared?.length && typeof value === 'string' && !shared.includes(value)) errors[path] = '请选择当前开放的音色或资源'
+    if (shared?.length && typeof value === 'string' && !shared.includes(value)) errors[path] = translateGlobal('components.supporting.utils.audio.model.contract.5ab989e0')
   }
   walk(contract.schema, values, '', true, 0)
   return errors

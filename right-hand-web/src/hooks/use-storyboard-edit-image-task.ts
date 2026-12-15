@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
 fetchUserTaskDetailOnce,
 normalizeTaskStatus,
@@ -73,12 +74,12 @@ export async function runStoryboardEditImageTask(payload: {
     const submitted = await userStoryboardGenerateEditImage(reqBody)
     taskId = Number(submitted.taskId)
     if (!Number.isFinite(taskId) || taskId <= 0) {
-      return { ok: false, errorMessage: '未返回有效任务ID' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.74aebc4d') }
     }
     onSubmitted?.({ taskId })
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    const msg = String(err?.msg || err?.message || '对话作图提交失败')
+    const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.85b81297'))
     openRechargeModalFromInsufficientBalance(msg)
     return { ok: false, errorMessage: msg }
   }
@@ -118,8 +119,8 @@ function emitEditImageCompleteProgress(
     successCount: parsed.items.length,
     totalCount: parsed.imageCount ?? parsed.items.length,
     items: parsed.items,
-    message: '生成完成',
-    stepTitle: '生成完成'
+    message: translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.b3e8f1f6'),
+    stepTitle: translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.b3e8f1f6')
   })
 }
 function resultFromStreamTerminal(r: TaskStreamResult): StoryboardEditImageTaskResult | null {
@@ -137,15 +138,15 @@ function resultFromTaskDetail(
   if (st === 'SUCCEEDED') {
     const hit = buildEditSuccess(parseResultData(d.resultData))
     if (hit) return hit
-    return { ok: false, errorMessage: '任务成功但未解析到图片' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.cc8e5e60') }
   }
   if (st === 'CANCELLED') {
     const hit = buildEditSuccess(parseResultData(d.resultData))
     if (hit) return hit
-    return { ok: false, errorMessage: '任务已取消' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.44e60ec3') }
   }
   if (st === 'FAILED') {
-    return { ok: false, errorMessage: String(d.errorMessage || '对话作图失败') }
+    return { ok: false, errorMessage: String(d.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.0c5c29c4')) }
   }
   return null
 }
@@ -178,7 +179,7 @@ export async function followStoryboardEditImageTask(payload: {
     if (terminal.kind === 'timeout') {
       const recovered = resultFromTaskDetail(await fetchUserTaskDetailOnce(taskId))
       if (recovered) return recovered
-      return { ok: false, errorMessage: '对话作图任务超时，请在任务中心查看进度' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.7f555712') }
     }
 
     const r = terminal.event
@@ -198,7 +199,7 @@ export async function followStoryboardEditImageTask(payload: {
     if (recovered) return recovered
 
     if (r.type === 'error') {
-      const msg = r.errorMessage || '对话作图失败'
+      const msg = r.errorMessage || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.0c5c29c4')
       if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
         return { ok: false, errorMessage: msg, deferred: true }
       }
@@ -207,12 +208,12 @@ export async function followStoryboardEditImageTask(payload: {
     }
 
     if (r.type === 'cancelled') {
-      return { ok: false, errorMessage: r.message || '任务已取消' }
+      return { ok: false, errorMessage: r.message || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.44e60ec3') }
     }
 
-    return { ok: false, errorMessage: '对话作图任务未完成' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.48d7b757') }
   } catch (e: unknown) {
-    const msg = String((e as Error)?.message || '对话作图任务异常')
+    const msg = String((e as Error)?.message || translateGlobal('components.supporting.hooks.use.storyboard.edit.image.task.a6d8b193'))
     if (await shouldDeferModalTaskFollowFailure(taskId, msg)) {
       return { ok: false, errorMessage: msg, deferred: true }
     }

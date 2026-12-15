@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { createRandomUuid } from '@/utils/client-id'
 import type {
   PrevizCommand,
@@ -13,21 +14,37 @@ import { cameraChoices, nativeCameraOwner } from "./native-cameras";
 import { PREVIZ_GLB_MAX_BYTES } from "./limits";
 import { glbObjectsForAsset,glbObjectsForNode } from "./glb-objects";
 
-export const PREVIZ_KINDS: Record<PrevizKind, string> = {
-  ACTOR: "白模人物",
-  BOX: "立方体",
-  SPHERE: "球体",
-  CONE: "棱锥",
-  PLANE: "地面",
-  TABLE: "桌子",
-  CHAIR: "椅子",
-  TREE: "树木",
-  ARCH: "门廊",
-  WALL: "墙体",
-  GLB: "导入模型",
-  CAMERA: "拍摄相机",
-  LIGHT: "灯光",
+const PREVIZ_KIND_LABEL_KEYS: Record<PrevizKind, string> = {
+  ACTOR: "components.supporting.utils.previz.kind.b46e8c25",
+  BOX: "components.supporting.utils.previz.kind.d9bf71d0",
+  SPHERE: "components.supporting.utils.previz.kind.64218ac9",
+  CONE: "components.supporting.utils.previz.kind.5dd3651c",
+  PLANE: "components.supporting.utils.previz.kind.afd8ea53",
+  TABLE: "components.supporting.utils.previz.kind.f54d5cd0",
+  CHAIR: "components.supporting.utils.previz.kind.aa149ce8",
+  TREE: "components.supporting.utils.previz.kind.75a36b1a",
+  ARCH: "components.supporting.utils.previz.kind.daedc8bf",
+  WALL: "components.supporting.utils.previz.kind.0ec30522",
+  GLB: "components.supporting.utils.previz.kind.42aaa384",
+  CAMERA: "components.supporting.utils.previz.kind.4ddd7e64",
+  LIGHT: "components.supporting.utils.previz.kind.5a5972d6",
 };
+export function getPrevizKindLabel(kind: PrevizKind): string {
+  return translateGlobal(PREVIZ_KIND_LABEL_KEYS[kind]);
+}
+export const PREVIZ_KINDS = new Proxy({} as Record<PrevizKind, string>, {
+  get(_target, property) {
+    return typeof property === "string" && Object.hasOwn(PREVIZ_KIND_LABEL_KEYS, property)
+      ? getPrevizKindLabel(property as PrevizKind)
+      : undefined;
+  },
+  ownKeys: () => Object.keys(PREVIZ_KIND_LABEL_KEYS),
+  getOwnPropertyDescriptor(_target, property) {
+    return typeof property === "string" && Object.hasOwn(PREVIZ_KIND_LABEL_KEYS, property)
+      ? { configurable: true, enumerable: true, value: getPrevizKindLabel(property as PrevizKind) }
+      : undefined;
+  },
+});
 export const uid = () => createRandomUuid();
 export const copy = <T>(value: T): T => structuredClone(value);
 export const clamp = (n: number, min: number, max: number) =>
@@ -75,9 +92,9 @@ export function createNode(
 export function createScene(
   template: "empty" | "meeting" | "street" | "chase" = "empty",
 ): PrevizScene {
-  const ground = createNode("PLANE", "摄影棚地面");
+  const ground = createNode("PLANE", translateGlobal('components.supporting.utils.previz.core.ab356c68'));
   ground.localTransform.scale = [20, 1, 20];
-  const wide = createNode("CAMERA", "01 · 空间全景");
+  const wide = createNode("CAMERA", translateGlobal('components.supporting.utils.previz.core.31ff6c5a'));
   const scene: PrevizScene = {
     schemaVersion: 3,
     sdkVersion: "previz-web@1.0.0",
@@ -89,7 +106,7 @@ export function createScene(
     shots: [
       {
         id: uid(),
-        name: "空间交代",
+        name: translateGlobal('components.supporting.utils.previz.core.fc25130c'),
         cameraId: wide.id,
         startFrame: 0,
         endFrameExclusive: 240,
@@ -103,15 +120,15 @@ export function createScene(
     },
   };
   if (template === "empty") return scene;
-  const actor = createNode("ACTOR", "人物 A");
+  const actor = createNode("ACTOR", translateGlobal('components.supporting.utils.previz.core.3bf72e96'));
   actor.localTransform.position = [-3, 0, 0];
   actor.action = template === "chase" ? "run" : "walk";
-  const other = createNode("ACTOR", "人物 B");
+  const other = createNode("ACTOR", translateGlobal('components.supporting.utils.previz.core.4980c159'));
   other.localTransform.position = [1.7, 0, -0.8];
   other.localTransform.rotation[1] = -0.8;
   other.color = "#9eaead";
   scene.nodes.push(actor, other);
-  const close = createNode("CAMERA", "02 · 人物中景");
+  const close = createNode("CAMERA", translateGlobal('components.supporting.utils.previz.core.e2503d57'));
   close.localTransform.position = [4, 2.3, 4];
   close.camera!.target = [0.3, 1.1, 0];
   scene.nodes.push(close);
@@ -119,7 +136,7 @@ export function createScene(
     { ...scene.shots[0], endFrameExclusive: 150 },
     {
       id: uid(),
-      name: "人物关系",
+      name: translateGlobal('components.supporting.utils.previz.core.cb4d517e'),
       cameraId: close.id,
       startFrame: 150,
       endFrameExclusive: 240,
@@ -136,7 +153,7 @@ export function createScene(
       { frame: 239, value: [-0.5, 0, 0.3] },
     ],
   });
-  const table = createNode("TABLE", "会面长桌");
+  const table = createNode("TABLE", translateGlobal('components.supporting.utils.previz.core.2b722e6f'));
   table.localTransform.position = [0.5, 0, -1.2];
   scene.nodes.push(table);
   for (const x of [-0.5, 1.5]) {
@@ -149,7 +166,7 @@ export function createScene(
       (n) => !["TABLE", "CHAIR"].includes(n.kind),
     );
     for (const x of [-4, 4]) {
-      const arch = createNode("ARCH", "街巷门廊");
+      const arch = createNode("ARCH", translateGlobal('components.supporting.utils.previz.core.46f9446f'));
       arch.localTransform.position = [x, 0, -3];
       scene.nodes.push(arch);
       const tree = createNode("TREE");
@@ -186,7 +203,7 @@ export function createScene(
   return scene;
 }
 export function createProject(
-  title = "未命名预演",
+  title = translateGlobal('components.supporting.utils.previz.core.71d7bed0'),
   template: Parameters<typeof createScene>[0] = "empty",
 ): PrevizProject {
   const now = new Date().toISOString();
@@ -214,17 +231,17 @@ const isVec = (v: unknown): v is Vec3 =>
     (n) => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= 10000,
   );
 export function validateScene(value: unknown): asserts value is PrevizScene {
-  if (!value || typeof value !== "object") fail("工程场景格式无效");
+  if (!value || typeof value !== "object") fail(translateGlobal('components.supporting.utils.previz.core.54ee4dfb'));
   const s = value as PrevizScene;
   if (
     !((s.schemaVersion === 3 && s.sdkVersion === "previz-web@1.0.0") || (s.schemaVersion === 4 && s.sdkVersion === "previz-web@1.1.0")) ||
     s.units !== "meter" ||
     s.upAxis !== "Y"
   )
-    fail("不支持的工程版本或坐标规范");
-  if(s.schemaVersion===3 && (Array.isArray(s.nodes)&&s.nodes.some(n=>n.assetObjectIds!==undefined||n.assetPivotId!==undefined)||Array.isArray(s.timeline?.tracks)&&s.timeline.tracks.some(t=>t.objectId!==undefined)))fail("对象分层与动画需要新版工程格式，请升级编辑器");
+    fail(translateGlobal('components.supporting.utils.previz.core.4f97a20f'));
+  if(s.schemaVersion===3 && (Array.isArray(s.nodes)&&s.nodes.some(n=>n.assetObjectIds!==undefined||n.assetPivotId!==undefined)||Array.isArray(s.timeline?.tracks)&&s.timeline.tracks.some(t=>t.objectId!==undefined)))fail(translateGlobal('components.supporting.utils.previz.core.969c9666'));
   if (!["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"].includes(s.aspectRatio))
-    fail("不支持的画面比例");
+    fail(translateGlobal('components.supporting.utils.previz.core.166589c5'));
   if (
     !s.timeline ||
     s.timeline.fps !== 30 ||
@@ -232,7 +249,7 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
     s.timeline.frameCount < 30 ||
     s.timeline.frameCount > (s.directorLayer ? 2_592_000 : 1800)
   )
-    fail("预演时长须为 1–60 秒、30fps");
+    fail(translateGlobal('components.supporting.utils.previz.core.f1b60cb0'));
   if (
     !Array.isArray(s.nodes) ||
     s.nodes.length > (s.directorLayer ? 4000 : 1000) ||
@@ -241,7 +258,7 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
     !Array.isArray(s.timeline.tracks) ||
     s.timeline.tracks.length > 4000
   )
-    fail("工程对象、资产或轨道超出限制");
+    fail(translateGlobal('components.supporting.utils.previz.core.a27cb87a'));
   if (
     !s.environment ||
     !["studio", "day", "night"].includes(s.environment.presetCode) ||
@@ -250,7 +267,7 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
     s.environment.exposure < 2 ** -16 ||
     s.environment.exposure > 2 ** 8
   )
-    fail("环境参数无效");
+    fail(translateGlobal('components.supporting.utils.previz.core.5f635004'));
   const ids = new Set<string>(),
     assets = new Set<string>();
   let assetBytes = 0;
@@ -265,17 +282,17 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
       typeof a.dataUrl !== "string" ||
       a.dataUrl.length > (a.kind === "GLB" ? "data:model/gltf-binary;base64,".length + Math.ceil(PREVIZ_GLB_MAX_BYTES / 3) * 4 : 40_000_000)
     )
-      fail("资产格式无效或文件过大");
+      fail(translateGlobal('components.supporting.utils.previz.core.232bc5b6'));
     const prefix =
       a.kind === "GLB"
         ? /^data:model\/gltf-binary;base64,[A-Za-z0-9+/=]+$/
         : /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
     if (!prefix.test(a.dataUrl))
-      fail("只支持工程内嵌的 GLB、PNG、JPEG 或 WebP 资产");
+      fail(translateGlobal('components.supporting.utils.previz.core.cd3c2597'));
     if (a.kind === "GLB") {
       const encoded = a.dataUrl.slice(a.dataUrl.indexOf(",") + 1);
       const bytes = encoded.length / 4 * 3 - (encoded.endsWith("==") ? 2 : encoded.endsWith("=") ? 1 : 0);
-      if (encoded.length % 4 !== 0 || bytes > PREVIZ_GLB_MAX_BYTES) fail("GLB文件超过32MB或编码无效");
+      if (encoded.length % 4 !== 0 || bytes > PREVIZ_GLB_MAX_BYTES) fail(translateGlobal('components.supporting.utils.previz.core.b14e287e'));
     }
     if (a.buildOrigin !== undefined) {
       const origin = a.buildOrigin;
@@ -284,17 +301,17 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
           || typeof origin.stepId !== "string" || !/^[1-9]\d{0,19}$/.test(origin.stepId)
           || typeof origin.sourceVersionId !== "string" || !/^[a-f0-9]{64}$/.test(origin.sourceVersionId)
           || typeof origin.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(origin.sha256)
-          || !["threejs", "blender"].includes(origin.engine)) fail("模型构建来源格式无效");
+          || !["threejs", "blender"].includes(origin.engine)) fail(translateGlobal('components.supporting.utils.previz.core.f9dac514'));
       if ((origin.runtimeRunId !== undefined || origin.sceneId !== undefined)
           && (typeof origin.runtimeRunId !== "string" || !/^[1-9]\d{0,18}$/.test(origin.runtimeRunId)
           || typeof origin.sceneId !== "string" || !/^[A-Za-z0-9_-]{1,100}$/.test(origin.sceneId)
           || origin.editorVersion !== undefined && (typeof origin.editorVersion !== "string" || !/^[a-f0-9]{64}$/.test(origin.editorVersion))))
-        fail("模型场景来源格式无效");
+        fail(translateGlobal('components.supporting.utils.previz.core.3df7dabc'));
       if(origin.entry!==undefined&&(typeof origin.entry!=="string"||!origin.entry||origin.entry.length>240||origin.entry.startsWith("/")
-          ||/[\\:]/.test(origin.entry)||origin.entry.split("/").some(part=>!part||part==="."||part==="..")))fail("模型构建入口来源格式无效");
+          ||/[\\:]/.test(origin.entry)||origin.entry.split("/").some(part=>!part||part==="."||part==="..")))fail(translateGlobal('components.supporting.utils.previz.core.65297178'));
     }
     assetBytes += a.dataUrl.length;
-    if (assetBytes > 65_000_000) fail("工程内嵌资产总量超过限制，请拆分工程");
+    if (assetBytes > 65_000_000) fail(translateGlobal('components.supporting.utils.previz.core.b2e12c07'));
     assets.add(a.id);
   }
   for (const n of s.nodes) {
@@ -307,30 +324,30 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
       typeof n.name !== "string" ||
       n.name.length > 120
     )
-      fail("对象 ID、类型或名称无效");
+      fail(translateGlobal('components.supporting.utils.previz.core.389b794c'));
     if (
       typeof n.visible !== "boolean" ||
       typeof n.locked !== "boolean" ||
       !/^#[\da-f]{6}$/i.test(n.color)
     )
-      fail("对象外观参数无效");
+      fail(translateGlobal('components.supporting.utils.previz.core.2fce8149'));
     const t = n.localTransform;
-    if(n.assetPivotId !== undefined && (n.kind !== "GLB" || typeof n.assetPivotId !== "string" || !n.assetObjectIds?.includes(n.assetPivotId)))fail("模型对象锚点须属于采用范围");
+    if(n.assetPivotId !== undefined && (n.kind !== "GLB" || typeof n.assetPivotId !== "string" || !n.assetObjectIds?.includes(n.assetPivotId)))fail(translateGlobal('components.supporting.utils.previz.core.82c90bc9'));
     if(n.assetObjectIds !== undefined){
-      if(n.kind !== "GLB" || !Array.isArray(n.assetObjectIds) || !n.assetObjectIds.length || n.assetObjectIds.length>5000 || new Set(n.assetObjectIds).size!==n.assetObjectIds.length)fail("增量模型对象范围无效");
+      if(n.kind !== "GLB" || !Array.isArray(n.assetObjectIds) || !n.assetObjectIds.length || n.assetObjectIds.length>5000 || new Set(n.assetObjectIds).size!==n.assetObjectIds.length)fail(translateGlobal('components.supporting.utils.previz.core.8cd41802'));
       const ids=new Set(glbObjectsForAsset(s.assets.find(a=>a.id===n.assetId)).map(o=>o.id));
-      if(n.assetObjectIds.some(id=>typeof id!=="string"||!ids.has(id)))fail("增量模型对象不存在");
+      if(n.assetObjectIds.some(id=>typeof id!=="string"||!ids.has(id)))fail(translateGlobal('components.supporting.utils.previz.core.fc843963'));
     }
     if (n.assetPlayback !== undefined) {
       const playback = n.assetPlayback;
       if (n.kind !== "GLB" || !playback || typeof playback !== "object" || Array.isArray(playback)
         || !Number.isSafeInteger(playback.clipIndex) || playback.clipIndex < 0 || playback.clipIndex > 2147483647
         || typeof playback.loop !== "boolean" || playback.clipName !== undefined && (typeof playback.clipName !== "string" || playback.clipName.length > 200)
-        || Object.keys(playback).some(key => !["clipIndex", "clipName", "loop"].includes(key))) fail("模型动画选择无效");
+        || Object.keys(playback).some(key => !["clipIndex", "clipName", "loop"].includes(key))) fail(translateGlobal('components.supporting.utils.previz.core.45a326ea'));
     }
     if (n.assetOverrides !== undefined) {
       if (n.kind !== "GLB" || !n.assetOverrides || typeof n.assetOverrides !== "object" || Array.isArray(n.assetOverrides)
-          || Object.keys(n.assetOverrides).length > 5000) fail("模型内部编辑数据无效");
+          || Object.keys(n.assetOverrides).length > 5000) fail(translateGlobal('components.supporting.utils.previz.core.1ffabb08'));
       for (const [id, patch] of Object.entries(n.assetOverrides)) {
         if (!id.trim() || id.length > 200 || !patch || typeof patch !== "object" || Array.isArray(patch)
             || Object.keys(patch).some(key => !["positionOffset", "rotationOffset", "scaleMultiplier", "color", "visible"].includes(key))
@@ -338,7 +355,7 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
             || patch.rotationOffset !== undefined && !isVec(patch.rotationOffset)
             || patch.scaleMultiplier !== undefined && (!isVec(patch.scaleMultiplier) || patch.scaleMultiplier.some(value => value <= 0 || value > 100))
             || patch.color !== undefined && !/^#[\da-f]{6}$/i.test(patch.color)
-            || patch.visible !== undefined && typeof patch.visible !== "boolean") fail("模型内部对象编辑参数无效");
+            || patch.visible !== undefined && typeof patch.visible !== "boolean") fail(translateGlobal('components.supporting.utils.previz.core.6cdc9b94'));
       }
     }
     if (
@@ -348,26 +365,26 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
       !isVec(t.scale) ||
       t.scale.some((n) => n <= 0 || n > 100)
     )
-      fail("对象变换含无效数值；缩放须大于 0 且不超过 100");
+      fail(translateGlobal('components.supporting.utils.previz.core.57f50010'));
     if (
       n.motionFacing !== undefined &&
       (n.kind !== "ACTOR" || !["path", "manual"].includes(n.motionFacing))
     )
-      fail("人物朝向模式无效");
+      fail(translateGlobal('components.supporting.utils.previz.core.e0a504dc'));
     if (n.camera?.followOffset !== undefined && !isVec(n.camera.followOffset))
-      fail("跟随机位偏移无效");
+      fail(translateGlobal('components.supporting.utils.previz.core.95d1d6e5'));
     if (
       n.camera?.followPosition !== undefined &&
       typeof n.camera.followPosition !== "boolean"
     )
-      fail("机位跟随参数无效");
+      fail(translateGlobal('components.supporting.utils.previz.core.269eed59'));
     if (
       n.camera?.followPosition &&
       (!n.camera.followNodeId || !n.camera.followOffset)
     )
-      fail("移动跟随需要主体和偏移");
+      fail(translateGlobal('components.supporting.utils.previz.core.ce963eeb'));
     if (n.action && !["idle", "walk", "run", "wave", "sit"].includes(n.action))
-      fail("不支持的人物动作");
+      fail(translateGlobal('components.supporting.utils.previz.core.142cd052'));
     if (
       n.kind === "CAMERA" &&
       (!n.camera ||
@@ -384,7 +401,7 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
         n.camera.far <= n.camera.near ||
         n.camera.far > 10000)
     )
-      fail("相机参数无效");
+      fail(translateGlobal('components.supporting.utils.previz.core.3eb86cd8'));
     if (
       n.kind === "LIGHT" &&
       (!n.light ||
@@ -393,12 +410,12 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
         n.light.intensity < 0 ||
         n.light.intensity > 20)
     )
-      fail("灯光参数无效");
+      fail(translateGlobal('components.supporting.utils.previz.core.1b8521f2'));
     if (
       n.kind === "GLB" &&
       !s.assets.some((a) => a.id === n.assetId && a.kind === "GLB")
     )
-      fail("模型资产缺失");
+      fail(translateGlobal('components.supporting.utils.previz.core.51dc9bdb'));
     ids.add(n.id);
   }
   const byId = new Map(s.nodes.map((n) => [n.id, n]));
@@ -406,12 +423,12 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
     if (n.camera?.followNodeId) {
       const target = byId.get(n.camera.followNodeId);
       if (!target || ["CAMERA", "LIGHT", "PLANE"].includes(target.kind))
-        fail("跟随主体不存在或不支持");
+        fail(translateGlobal('components.supporting.utils.previz.core.8abf9b97'));
       let ancestor: PrevizNode | undefined = target;
       const parents = new Set<string>();
       while (ancestor) {
         if (ancestor.id === n.id || parents.has(ancestor.id))
-          fail("机位不能跟随自身的子级或循环层级");
+          fail(translateGlobal('components.supporting.utils.previz.core.d0c07633'));
         parents.add(ancestor.id);
         ancestor = ancestor.parentId ? byId.get(ancestor.parentId) : undefined;
       }
@@ -420,7 +437,7 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
     let parent = n.parentId;
     while (parent !== null) {
       if (!byId.has(parent) || seen.has(parent))
-        fail("对象父级不存在或形成循环");
+        fail(translateGlobal('components.supporting.utils.previz.core.d7678530'));
       seen.add(parent);
       parent = byId.get(parent)!.parentId;
     }
@@ -440,14 +457,14 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
       t.keys.length < 1 ||
       t.keys.length > 1800
     )
-      fail("动画轨道无效或通道重复");
+      fail(translateGlobal('components.supporting.utils.previz.core.bad4ab47'));
     if (t.objectId !== undefined) {
       const owner = byId.get(t.nodeId);
       if (typeof t.objectId !== "string" || !t.objectId.trim() || t.objectId.length > 200 || owner?.kind !== "GLB" || t.channel === "target"
-        || !glbObjectsForNode(owner!,s.assets.find(a => a.id === owner.assetId)).some(p => p.id === t.objectId)) fail("内部动画目标不存在或不支持");
+        || !glbObjectsForNode(owner!,s.assets.find(a => a.id === owner.assetId)).some(p => p.id === t.objectId)) fail(translateGlobal('components.supporting.utils.previz.core.1e30057a'));
     }
     if (t.channel === "target" && byId.get(t.nodeId)?.kind !== "CAMERA")
-      fail("只有相机可设置目标轨道");
+      fail(translateGlobal('components.supporting.utils.previz.core.eec18523'));
     let prev = -1;
     for (const k of t.keys) {
       if (
@@ -458,14 +475,14 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
         !isVec(k.value) ||
         (t.channel === "scale" && k.value.some((v) => v <= 0 || v > 100))
       )
-        fail("关键帧须有序且处于预演范围");
+        fail(translateGlobal('components.supporting.utils.previz.core.e9762105'));
       prev = k.frame;
     }
     trackIds.add(t.id);
     channels.add(JSON.stringify([t.nodeId,t.objectId ?? null,t.channel]));
   }
   if (!Array.isArray(s.shots) || s.shots.length < 1 || s.shots.length > 60)
-    fail("至少需要一个镜头，最多 60 个");
+    fail(translateGlobal('components.supporting.utils.previz.core.f54d7366'));
   const shotIds = new Set<string>();
   const availableCameras = new Set(cameraChoices(s).map(camera=>camera.id));
   let end = 0;
@@ -482,11 +499,11 @@ export function validateScene(value: unknown): asserts value is PrevizScene {
       shot.endFrameExclusive <= end ||
       shot.endFrameExclusive > s.timeline.frameCount
     )
-      fail("镜头必须连续覆盖时间轴并引用有效相机");
+      fail(translateGlobal('components.supporting.utils.previz.core.a4c6df65'));
     shotIds.add(shot.id);
     end = shot.endFrameExclusive;
   }
-  if (end !== s.timeline.frameCount) fail("镜头未覆盖完整预演时间");
+  if (end !== s.timeline.frameCount) fail(translateGlobal('components.supporting.utils.previz.core.89f2fffb'));
 }
 export function applyCommands(
   scene: PrevizScene,
@@ -498,7 +515,7 @@ export function applyCommands(
     else if (c.type === "node.add") next.nodes.push(copy(c.node));
     else if (c.type === "node.update") {
       const node = next.nodes.find((n) => n.id === c.id);
-      if (!node) fail("目标对象已删除");
+      if (!node) fail(translateGlobal('components.supporting.utils.previz.core.e04b2ee4'));
       Object.assign(node, copy(c.patch));
       if(c.patch.kind){if(node.kind!=='ACTOR'){delete node.action;delete node.motionFacing;}if(node.kind!=='CAMERA')delete node.camera;if(node.kind!=='LIGHT')delete node.light;}
     } else if (c.type === "node.remove") {
@@ -511,7 +528,7 @@ export function applyCommands(
         });
       }
       if (next.shots.some((s) => removed.has(s.cameraId) || removed.has(nativeCameraOwner(s.cameraId) || "")))
-        fail("该相机正在被镜头使用，请先更换镜头机位");
+        fail(translateGlobal('components.supporting.utils.previz.core.58fe478d'));
       next.nodes = next.nodes.filter((n) => !removed.has(n.id));
       next.nodes.forEach((n) => {
         if (n.camera?.followNodeId && removed.has(n.camera.followNodeId)) {
@@ -528,7 +545,7 @@ export function applyCommands(
       next.shots = copy(c.shots);
     } else if (c.type === "scene.settings") Object.assign(next, copy(c.patch));
     else if (c.type === "assets.replace") next.assets = copy(c.assets);
-    else fail("不支持的编辑命令");
+    else fail(translateGlobal('components.supporting.utils.previz.core.70ebf7c5'));
   }
   if(next.nodes.some(n=>n.assetObjectIds!==undefined||n.assetPivotId!==undefined)||next.timeline.tracks.some(t=>t.objectId!==undefined)){
     next.schemaVersion=4;next.sdkVersion="previz-web@1.1.0";

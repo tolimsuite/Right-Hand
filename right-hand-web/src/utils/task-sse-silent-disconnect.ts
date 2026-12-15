@@ -1,7 +1,19 @@
 
+import { translate as translateGlobal } from '@/locales'
+
+export const TASK_BACKGROUND_RUNNING_MESSAGE_KEY = 'components.supporting.tasks.background_running'
+
+export function getTaskBackgroundRunningMessage(): string {
+  return translateGlobal(TASK_BACKGROUND_RUNNING_MESSAGE_KEY)
+}
+
 export function isTaskBackgroundRunningMessage(message: unknown): boolean {
   const text = String(message ?? '')
-  return text.includes('后台执行') || text.includes('自动恢复进度')
+  return (
+    text === getTaskBackgroundRunningMessage() ||
+    text.includes('后台执行') ||
+    text.includes('自动恢复进度')
+  )
 }
 
 export function isContextSwitchKeepAliveMessage(message: unknown): boolean {

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useState } from 'react'
 import type { CanvasNode, FlowEdge } from '@/types'
 import { dispatchSmartEdit, notifySmartEdit, useSmartEdit } from '@/stores/canvas/smart-edit'
@@ -17,6 +18,7 @@ function isStale(signal: AbortSignal, nodeId: string, scopeKey: string, session:
 }
 
 export function useSmartEditSourceTimeline(node: CanvasNode, canWrite: boolean) {
+  const translate = useTranslation()
   const scopeKey = useUiStore((state) => state.scopeKey)
   const sourceKey = useUiStore((state) => sourceFingerprint(node.id, state.nodes, state.edges))
   const draft = useSmartEdit((state) => state.previewTimeline)
@@ -42,7 +44,7 @@ export function useSmartEditSourceTimeline(node: CanvasNode, canWrite: boolean) 
       useSmartEdit.setState({ previewTimeline: timeline })
       setResult({ key, error: '', ready: true })
     }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setResult({ key, ready: false, error: error instanceof Error ? error.message : '素材读取失败' })
+      if (!controller.signal.aborted) setResult({ key, ready: false, error: error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.smart.edit.source.timeline.99bf78a0') })
     })
     return () => controller.abort()
   }, [closing, key, needed, node.id, scopeKey, session, sourceKey])
@@ -65,18 +67,18 @@ export function useSmartEditSourceTimeline(node: CanvasNode, canWrite: boolean) 
       let error = ''
       for (const source of candidates) {
         try { readyToAppend.push(smartEditAppendSource(source, await readSmartEditMediaDuration(source, controller.signal))) }
-        catch (reason) { controller.signal.throwIfAborted(); error ||= reason instanceof Error ? reason.message : '素材读取失败' }
+        catch (reason) { controller.signal.throwIfAborted(); error ||= reason instanceof Error ? reason.message : translate('components.supporting.hooks.studio.use.smart.edit.source.timeline.99bf78a0') }
       }
       controller.signal.throwIfAborted()
       const latest = useUiStore.getState().nodes.find((item) => item.id === node.id)?.data.smartEdit
       if (!isStale(controller.signal, node.id, scopeKey, session, sourceKey) && !useSmartEdit.getState().closing && latest && !latest.jobId && !needsSmartEditSourceTimeline(latest)) {
         const appended = appendSmartEditSources(latest, readyToAppend)
         const written = appended.state === latest || dispatchSmartEdit(node.id, { type: 'replaceTimeline', timeline: appended.state.timeline }, false)
-        if (written && appended.skippedForLimit.length) notifySmartEdit(node.id, 'warning', '智能剪辑最多引用 24 个素材', scopeKey)
+        if (written && appended.skippedForLimit.length) notifySmartEdit(node.id, 'warning', translate('components.supporting.hooks.studio.use.smart.edit.source.timeline.129f9cce'), scopeKey)
       }
       setAppend({ key, busy: false, error })
     }).catch((error: unknown) => {
-      if (!controller.signal.aborted) setAppend({ key, busy: false, error: error instanceof Error ? error.message : '素材读取失败' })
+      if (!controller.signal.aborted) setAppend({ key, busy: false, error: error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.smart.edit.source.timeline.99bf78a0') })
     })
     return () => controller.abort()
   }, [canWrite, closing, jobRunning, key, needed, node.id, scopeKey, session, sourceKey])

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasActiveTasks, CanvasTaskProjection } from '@/types/canvas-api'
 import { apiErrorMessage } from '@/utils/api-error'
 import { isCanvasTaskTerminal } from './canvas-task-state'
@@ -90,7 +91,7 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
       if (!valid(taskId, entry)) return
       if ((options.queryActive && !scopedProjection && task.workspaceId == null)
         || !matches(taskId, entry, task)) {
-        throw new TaskIdentityMismatchError('任务与工作区、节点或输入版本不匹配')
+        throw new TaskIdentityMismatchError(translateGlobal('components.supporting.utils.canvas.canvas.generation.task.tracker.34cea908'))
       }
       if (entry.inputVersion == null && task.inputObjectVersion != null) {
         entry.inputVersion = Number(task.inputObjectVersion)
@@ -194,7 +195,7 @@ export function createCanvasGenerationTaskTracker(options: TrackerOptions) {
             entries.delete(taskId)
             entry.resolve(null)
             options.onQueryStopped?.(taskId, entry.nodeId,
-              new TaskIdentityMismatchError('任务与工作区、节点或输入版本不匹配'))
+              new TaskIdentityMismatchError(translateGlobal('components.supporting.utils.canvas.canvas.generation.task.tracker.34cea908')))
           } else if (task) {
             const state = JSON.stringify([task.status, task.progress, task.eta?.displayProgress, task.eta?.waitReasonCode,
               task.queuePosition, task.errorMessage])

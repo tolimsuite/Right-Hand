@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { useUiStore } from '@/stores/canvas/ui'
 import { createId } from './graph'
 
@@ -72,7 +73,7 @@ export function settleOperationRun(scopeKey: string, runId: string, nodeIds: str
       audioRunId: node.data.audioRunId === runId ? undefined : node.data.audioRunId,
       ...(pending ? {
         status: node.data.mediaUrl ? 'success' : 'empty',
-        resultSummary: '输入已变更，旧任务结果未覆盖当前内容'
+        resultSummary: translateGlobal('components.utils.studio.operation-run.ab65c2ab')
       } : {})
     }, false)
   }

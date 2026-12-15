@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { userStoryboardList } from '@/utils/business-api';
 
 export const SERIES_PROJECT_CONFIG_STORYBOARD_LOCKED_HINT =
@@ -25,7 +26,7 @@ export async function checkSeriesProjectConfigStoryboardGuard(
 ): Promise<SeriesStoryboardGuardResult> {
   const ids = episodeIds.filter((id) => Number.isFinite(id) && id > 0)
   if (!projectId) {
-    return { blocked: true, reason: 'check-failed', message: '缺少项目信息' }
+    return { blocked: true, reason: 'check-failed', message: translateGlobal('components.supporting.utils.series.project.config.guard.404f67c8') }
   }
   if (ids.length === 0) return { blocked: false }
 
@@ -38,7 +39,7 @@ export async function checkSeriesProjectConfigStoryboardGuard(
         const err = e as { msg?: string; message?: string }
         return {
           ok: false as const,
-          message: err?.msg || err?.message || '检查分镜脚本失败'
+          message: err?.msg || err?.message || translateGlobal('components.supporting.utils.series.project.config.guard.82ecfb02')
         }
       }
     })

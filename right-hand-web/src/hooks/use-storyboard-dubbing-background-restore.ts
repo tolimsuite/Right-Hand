@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { useState } from 'react'
 import {
   findStoryboardDubbingGenTaskInScopes,
@@ -102,8 +103,8 @@ function createStoryboardDubbingBackgroundRestore() {
         async () => {
           const lipSync = composeJob.lipSync ?? false
           const panel = dubbingPanels[i]
-          const voiceName = panel?.dubbingVoiceName || '无音色'
-          const emotion = panel?.dubbingEmotion || '中性'
+          const voiceName = panel?.dubbingVoiceName || translateGlobal('components.supporting.hooks.use.storyboard.dubbing.background.restore.65abf5eb')
+          const emotion = panel?.dubbingEmotion || translateGlobal('components.supporting.hooks.use.storyboard.dubbing.background.restore.a18f2e95')
           const dialogue = scriptPanels[i]?.scriptContent?.trim() || panel?.dialogue?.trim() || ''
 
           const onProgress = (p: StoryboardDubbingGenerateProgress) => {
@@ -174,7 +175,7 @@ function createStoryboardDubbingBackgroundRestore() {
             const newItem = {
               id: itemId,
               url: result.videoUrl,
-              title: `文本朗读 | 配音 ${voiceName} ${emotion} ${formatDubTime()}`,
+              title: translateGlobal('components.supporting.hooks.use.storyboard.dubbing.background.restore.541724d0', { p0: (voiceName) ?? '', p1: (emotion) ?? '', p2: (formatDubTime()) ?? '' }),
               dialogue,
               voiceName,
               emotion

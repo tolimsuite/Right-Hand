@@ -1,4 +1,6 @@
 
+import { translate as translateGlobal } from '@/locales'
+
 const MARK_COLOR = { r: 255, g: 64, b: 180, a: 0.55 }
 
 export async function buildMaskedEditReferenceFile(
@@ -16,7 +18,7 @@ export async function buildMaskedEditReferenceFile(
     out.width = width
     out.height = height
     const ctx = out.getContext('2d')
-    if (!ctx) throw new Error('无法创建画布')
+    if (!ctx) throw new Error(translateGlobal('components.utils.studio.image-mask.80340357'))
 
     ctx.drawImage(source.drawable, 0, 0, width, height)
 
@@ -24,7 +26,7 @@ export async function buildMaskedEditReferenceFile(
     scaled.width = width
     scaled.height = height
     const sctx = scaled.getContext('2d')
-    if (!sctx) throw new Error('无法创建蒙版画布')
+    if (!sctx) throw new Error(translateGlobal('components.utils.studio.image-mask.2b6d1d73'))
     sctx.drawImage(maskCanvas, 0, 0, width, height)
     const mask = sctx.getImageData(0, 0, width, height)
     const pixels = ctx.getImageData(0, 0, width, height)
@@ -40,7 +42,7 @@ export async function buildMaskedEditReferenceFile(
     ctx.putImageData(pixels, 0, 0)
 
     const blob = await new Promise<Blob>((resolve, reject) => {
-      out.toBlob((value) => (value ? resolve(value) : reject(new Error('导出失败'))), 'image/png')
+      out.toBlob((value) => (value ? resolve(value) : reject(new Error(translateGlobal('components.utils.studio.image-mask.a2e00f1a')))), 'image/png')
     })
     return new File([blob], `${fileBaseName}-mask-ref.png`, { type: 'image/png' })
   } finally {
@@ -52,12 +54,12 @@ export async function buildCanvasImageEditMaskFile(mediaUrl: string, maskCanvas:
   const { loadCanvasImage } = await import('@/utils/studio/canvas-image-load')
   const source = await loadCanvasImage(mediaUrl)
   try {
-    if (source.width * source.height > 20_000_000) throw new Error('原图超过图片编辑像素上限')
+    if (source.width * source.height > 20_000_000) throw new Error(translateGlobal('components.utils.studio.image-mask.7b714b56'))
     const scaled = document.createElement('canvas')
     scaled.width = source.width
     scaled.height = source.height
     const context = scaled.getContext('2d', { willReadFrequently: true })
-    if (!context) throw new Error('无法创建蒙版画布')
+    if (!context) throw new Error(translateGlobal('components.utils.studio.image-mask.2b6d1d73'))
     context.drawImage(maskCanvas, 0, 0, source.width, source.height)
     const pixels = context.getImageData(0, 0, source.width, source.height)
     let painted = false
@@ -69,12 +71,12 @@ export async function buildCanvasImageEditMaskFile(mediaUrl: string, maskCanvas:
       pixels.data[index + 2] = selected ? 255 : 0
       pixels.data[index + 3] = 255
     }
-    if (!painted) throw new Error('蒙版没有有效选区')
+    if (!painted) throw new Error(translateGlobal('components.utils.studio.image-mask.f52eae65'))
     context.putImageData(pixels, 0, 0)
     const blob = await new Promise<Blob>((resolve, reject) => {
-      scaled.toBlob((value) => value ? resolve(value) : reject(new Error('蒙版导出失败')), 'image/png')
+      scaled.toBlob((value) => value ? resolve(value) : reject(new Error(translateGlobal('components.utils.studio.image-mask.3924512a'))), 'image/png')
     })
-    if (blob.size > 50 * 1024 * 1024) throw new Error('蒙版文件超过 50 MiB')
+    if (blob.size > 50 * 1024 * 1024) throw new Error(translateGlobal('components.utils.studio.image-mask.27d03b23'))
     return new File([blob], 'image-edit-mask.png', { type: 'image/png' })
   } finally {
     source.dispose()

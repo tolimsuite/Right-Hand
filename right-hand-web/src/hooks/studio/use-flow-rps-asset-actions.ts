@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { message } from 'antd'
 import { runEditImageTask } from '@/hooks/use-edit-image-task'
@@ -15,6 +16,7 @@ import { buildRpsImageSubmission as buildStudioRpsImageSubmission } from '@/util
 import { useStudioFlowNodeTask } from './use-flow-node-task'
 
 export function useStudioFlowRpsAssetActions(node: StudioCanvasNode) {
+  const translate = useTranslation()
   const projectId = useCreationStore((state) => state.currentProjectId)
   const episodeId = useCreationStore((state) => state.currentEpisodeId)
   const [modelsLoading, setModelsLoading] = useState(true)
@@ -39,11 +41,11 @@ export function useStudioFlowRpsAssetActions(node: StudioCanvasNode) {
   }, [episodeId, projectId])
 
   const submitDisabledReason = useMemo(() => {
-    if (!formId) return '素材形态信息缺失，请打开高级编辑补充'
-    if (modelsLoading) return '正在读取素材生图模型池'
-    if (!models.length) return '素材生图模型池暂无可用模型'
+    if (!formId) return translate('components.supporting.hooks.studio.use.flow.rps.asset.actions.2e90d46b')
+    if (modelsLoading) return translate('components.supporting.hooks.studio.use.flow.rps.asset.actions.543be104')
+    if (!models.length) return translate('components.supporting.hooks.studio.use.flow.rps.asset.actions.160db41f')
     return null
-  }, [formId, models.length, modelsLoading])
+  }, [formId, models.length, modelsLoading, translate])
 
   const resolveSubmission = useCallback((prompt: string) => {
     if (submitDisabledReason || !formId) return null
@@ -60,13 +62,13 @@ export function useStudioFlowRpsAssetActions(node: StudioCanvasNode) {
 
   const generate = useCallback(async (prompt: string) => {
     if (submitDisabledReason || !formId) {
-      message.warning(submitDisabledReason || '无法提交素材生图')
+      message.warning(submitDisabledReason || translate('components.supporting.hooks.studio.use.flow.rps.asset.actions.d60b9dc2'))
       return false
     }
     const submission = resolveSubmission(prompt)
     if (!submission) return false
     return runOnNode({
-      label: '素材生图',
+      label: translate('components.supporting.hooks.studio.use.flow.rps.asset.actions.f83113c5'),
       mediaKind: 'image',
       execute: (callbacks) => runEditImageTask({
         ...submission.body,
@@ -86,7 +88,7 @@ export function useStudioFlowRpsAssetActions(node: StudioCanvasNode) {
         }
       })
     })
-  }, [formId, resolveSubmission, runOnNode, submitDisabledReason])
+  }, [formId, resolveSubmission, runOnNode, submitDisabledReason, translate])
 
   return { models, modelsLoading, submitDisabledReason, resolveBillingRequest, generate }
 }

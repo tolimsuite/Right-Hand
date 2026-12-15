@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message, Modal } from 'antd'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getRouteLikeSnapshot, useRouteLike } from '@/hooks/use-route-like'
@@ -26,6 +27,7 @@ const INITIAL_STATE: StoryScriptPersistenceState = {
 export function useStoryScriptAutoSave(
   applyEditorContent?: (html: string) => void
 ) {
+  const translate = useTranslation()
   const route = useRouteLike()
   const projectId = useCreationStore((state) => state.currentProjectId)
   const episodeId = useCreationStore((state) => state.currentEpisodeId)
@@ -107,20 +109,20 @@ export function useStoryScriptAutoSave(
     if (!saveState.conflict || !coordinator || dialogOpenRef.current) return
     dialogOpenRef.current = true
     Modal.confirm({
-      title: '剧本内容冲突',
-      content: '服务器上的剧本已在其他页面更新，请选择保留当前内容重新保存，或加载服务器内容。',
-      okText: '保留本地并重试',
-      cancelText: '加载服务器内容',
+      title: translate('components.supporting.hooks.use.story.script.auto.save.978ffac3'),
+      content: translate('components.supporting.hooks.use.story.script.auto.save.0e818d64'),
+      okText: translate('components.supporting.hooks.use.story.script.auto.save.3b614400'),
+      cancelText: translate('components.supporting.hooks.use.story.script.auto.save.81e1f99b'),
       closable: false,
       maskClosable: false,
       onOk: async () => {
         const result = await coordinator.keepLocalAfterConflict()
         if (result === 'error') {
-          message.error(coordinator.getState().errorMessage || '重新保存失败')
+          message.error(coordinator.getState().errorMessage || translate('components.supporting.hooks.use.story.script.auto.save.d31bfc4c'))
           return Promise.reject()
         }
         if (result === 'conflict') {
-          message.warning('服务器内容再次更新，请重新选择')
+          message.warning(translate('components.supporting.hooks.use.story.script.auto.save.a05762a9'))
           return Promise.reject()
         }
       },

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { BillingColumnVO,BillingRuleItemVO,ModelBillingDetailVO } from '@/types/business-api'
 
 export type BillingScenarioType = 'standard' | 'without-input-video' | 'with-input-video'
@@ -25,7 +26,7 @@ function withScenarioColumns(
     .filter((column) => includeInputVideoPrice || column.key !== INPUT_VIDEO_PRICE_KEY)
     .map((column) => {
       if (column.key === 'pricePerSecond') {
-        return { ...column, label: '输出视频单价' }
+        return { ...column, label: translateGlobal('components.supporting.utils.billing.display.3261a69a') }
       }
       return column
     })
@@ -38,10 +39,10 @@ export function deriveBillingScenarios(model: ModelBillingDetailVO): BillingScen
     const chargesInputVideo = rules.some((rule) => Number(rule.inputVideoPricePerSecond || 0) > 0)
     return [{
       type: 'standard',
-      title: '计费档位',
-      applicability: chargesInputVideo ? '适用于下方档位；如上传视频，输入视频费用另计' : '适用于下方档位',
+      title: translateGlobal('components.supporting.utils.billing.display.2d53b5f2'),
+      applicability: chargesInputVideo ? translateGlobal('components.supporting.utils.billing.display.8383bb25') : translateGlobal('components.supporting.utils.billing.display.79954a84'),
       formula: chargesInputVideo
-        ? '总费用 = 输出费用 + 输入媒体费用'
+        ? translateGlobal('components.supporting.utils.billing.display.b1ab0a92')
         : model.billingDesc || '',
       rules,
       columns: withScenarioColumns(model.columns || [], chargesInputVideo)
@@ -53,18 +54,18 @@ export function deriveBillingScenarios(model: ModelBillingDetailVO): BillingScen
   if (withoutVideoRules.length > 0) {
     scenarios.push({
       type: 'without-input-video',
-      title: '图片/文字输入（无输入视频）',
-      applicability: '适用于纯文字、图片＋文字等未上传视频的生成请求',
-      formula: '总费用 = 输出秒数 × 输出视频单价',
+      title: translateGlobal('components.supporting.utils.billing.display.68f03835'),
+      applicability: translateGlobal('components.supporting.utils.billing.display.69b0d0ec'),
+      formula: translateGlobal('components.supporting.utils.billing.display.53121b61'),
       rules: withoutVideoRules,
       columns: withScenarioColumns(model.columns || [], false)
     })
   }
   scenarios.push({
     type: 'with-input-video',
-    title: '含输入视频',
-    applicability: '仅适用于上传了输入视频的生成请求',
-    formula: '总费用 = 输出秒数 × 输出视频单价 + 输入视频秒数 × 输入视频单价',
+    title: translateGlobal('components.supporting.utils.billing.display.074fce41'),
+    applicability: translateGlobal('components.supporting.utils.billing.display.5936f3b6'),
+    formula: translateGlobal('components.supporting.utils.billing.display.7f4a890a'),
     rules: withVideoRules,
     columns: withScenarioColumns(model.columns || [], true)
   })
@@ -106,7 +107,7 @@ export function formatRuleExample(
   if (!Number.isFinite(outputPrice) || outputPrice <= 0) return ''
   const duration = sampleDuration(rule)
   const outputTotal = multiplyPrice(outputPrice, duration)
-  const outputPart = `${duration}秒输出费用 ${outputTotal} ${creditUnit}`
+  const outputPart = translateGlobal('components.supporting.utils.billing.display.fb6071f7', { p0: (duration) ?? '', p1: (outputTotal) ?? '', p2: (creditUnit) ?? '' })
   const inputPrice = Number(rule.inputVideoPricePerSecond)
   if (scenarioType !== 'with-input-video' || !Number.isFinite(inputPrice) || inputPrice <= 0) return outputPart
   const maxInputSeconds = Number(inputVideoMaxSeconds)
@@ -115,5 +116,5 @@ export function formatRuleExample(
     : 5
   const inputTotal = multiplyPrice(inputPrice, sampleInputSeconds)
   const sampleTotal = addAmounts(outputTotal, inputTotal)
-  return `${duration}秒输出 + ${sampleInputSeconds}秒输入示例：${outputTotal} + ${inputTotal} = ${sampleTotal} ${creditUnit}`
+  return translateGlobal('components.supporting.utils.billing.display.38deb30a', { p0: (duration) ?? '', p1: (sampleInputSeconds) ?? '', p2: (outputTotal) ?? '', p3: (inputTotal) ?? '', p4: (sampleTotal) ?? '', p5: (creditUnit) ?? '' })
 }

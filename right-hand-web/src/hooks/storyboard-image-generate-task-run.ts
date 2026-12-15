@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
 StoryboardGenerateImageData,
 StoryboardGenerateImageRequest
@@ -19,7 +20,7 @@ export async function runStoryboardImageGenerateTask(payload: {
   const { body, onProgress, onSubmitted, projectEpisode } = payload
   const storyboardId = Number(body.storyboardIds?.[0])
   if (!Number.isFinite(storyboardId) || storyboardId <= 0) {
-    return { ok: false, errorMessage: '分镜ID无效' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.run.ea33ca66') }
   }
 
   let submitted: StoryboardGenerateImageData
@@ -27,7 +28,7 @@ export async function runStoryboardImageGenerateTask(payload: {
     submitted = await userStoryboardGenerateImage(body)
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    const msg = String(err?.msg || err?.message || '提交生图失败')
+    const msg = String(err?.msg || err?.message || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.run.c5a525fa'))
     openRechargeModalFromInsufficientBalance(msg)
     return { ok: false, errorMessage: msg }
   }
@@ -45,7 +46,7 @@ export async function runStoryboardImageGenerateTask(payload: {
       .map((item) => item.reason)
       .filter(Boolean)
       .join('；')
-    return { ok: false, errorMessage: reason || '提交失败：未返回任务ID' }
+    return { ok: false, errorMessage: reason || translateGlobal('components.supporting.hooks.storyboard.image.generate.task.run.d8affc76') }
   }
 
   onSubmitted?.({ taskId, recordId: null })
@@ -69,7 +70,7 @@ export async function runStoryboardImageGenerateTask(payload: {
     }
   }
   if (submitStatus === 'FAILED') {
-    return { ok: false, errorMessage: '分镜图生成失败' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.hooks.storyboard.image.generate.task.run.02dd55a3') }
   }
 
   return followStoryboardImageGenerateTask({

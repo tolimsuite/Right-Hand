@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CanvasNode, ComposerRef } from '@/types'
 import type { CanvasProjectWorkspaceRuntime } from './use-canvas-project-workspace'
@@ -18,6 +19,7 @@ function inputSignature(node: CanvasNode, nodes: CanvasNode[]) {
 
 export function useCanvasQuoteReferencePreparation(node: CanvasNode, runtime: CanvasProjectWorkspaceRuntime | null,
   options?: { onlySelf?: boolean; ownerNodeId?: string; auto?: boolean }) {
+  const translate = useTranslation()
   const { identity, connected } = useCanvasGatewayIdentity()
   const scopeKey = useUiStore(state => state.scopeKey)
   const ownerNodeId = options?.ownerNodeId ?? node.id
@@ -47,7 +49,7 @@ export function useCanvasQuoteReferencePreparation(node: CanvasNode, runtime: Ca
     let timer: ReturnType<typeof setTimeout> | undefined
     const deadline = new Promise<never>((_, reject) => { timer = setTimeout(() => {
       token.active = false
-      reject(new Error('补齐引用超时，请重试'))
+      reject(new Error(translate('components.supporting.hooks.studio.use.canvas.quote.reference.preparation.4b0f4e85')))
     }, CANVAS_QUOTE_TIMEOUT_MS) })
     try {
       const work = async () => {
@@ -55,7 +57,7 @@ export function useCanvasQuoteReferencePreparation(node: CanvasNode, runtime: Ca
         if ((original.data.kind === 'image' || options?.onlySelf) && original.data.mediaUrl) refs.push(nodeToComposerRef(original))
         if (!options?.onlySelf && original.data.imageDescribe) {
           const source = store.nodes.find(item => item.id === original.data.imageDescribe?.sourceNodeId)
-          if (!source) throw new Error('原图已失效，请重新选择')
+          if (!source) throw new Error(translate('components.supporting.hooks.studio.use.canvas.quote.reference.preparation.3aa72eb6'))
           refs.push(nodeToComposerRef(source))
         }
         refs.push(...(options?.onlySelf || original.data.imageDescribe ? [] : original.data.composerRefs ?? []).filter(ref =>
@@ -64,12 +66,12 @@ export function useCanvasQuoteReferencePreparation(node: CanvasNode, runtime: Ca
               : !(ref.nodeId && ref.mediaKind === 'text')))
         const prepared = new Map<string, Awaited<ReturnType<CanvasProjectWorkspaceRuntime['resolveResourceReference']>>>()
         for (const ref of refs) {
-          if (!isCurrent()) throw new Error('画布或引用已变化，请重新准备')
+          if (!isCurrent()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.quote.reference.preparation.6d9df9a0'))
           const sourceKey = JSON.stringify([ref.kind, ref.nodeId, ref.assetId, ref.personalAudioAssetId, ref.mediaKind])
           const resource = prepared.get(sourceKey) ?? await runtime.resolveResourceReference(ref, { isCurrent })
           prepared.set(sourceKey, resource)
         }
-        if (!isCurrent()) throw new Error('画布或引用已变化，请重新准备')
+        if (!isCurrent()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.quote.reference.preparation.6d9df9a0'))
         const target = useUiStore.getState().nodes.find(item => item.id === node.id)!
         const references = target.data.composerRefs?.map(ref => {
           const resource = prepared.get(JSON.stringify([ref.kind, ref.nodeId, ref.assetId, ref.personalAudioAssetId, ref.mediaKind]))
@@ -82,9 +84,9 @@ export function useCanvasQuoteReferencePreparation(node: CanvasNode, runtime: Ca
         })
         const updated = useUiStore.getState()
         signature = inputSignature(updated.nodes.find(item => item.id === node.id)!, updated.nodes)
-        if (!isCurrent()) throw new Error('画布或引用已变化，请重新准备')
+        if (!isCurrent()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.quote.reference.preparation.6d9df9a0'))
         await runtime.saveNow()
-        if (!isCurrent()) throw new Error('画布或引用已变化，请重新准备')
+        if (!isCurrent()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.quote.reference.preparation.6d9df9a0'))
       }
       await Promise.race([work(), deadline])
       if (isCurrent()) {
@@ -92,14 +94,14 @@ export function useCanvasQuoteReferencePreparation(node: CanvasNode, runtime: Ca
       }
     } catch (error) {
       if (owner.current === token && active.current === key && canvasQuoteIdentity() === identity) {
-        setState(current => ({ key, signature, busy: false, error: canvasErrorMessage(error, '补齐引用失败，请重试'), revision: current.revision }))
+        setState(current => ({ key, signature, busy: false, error: canvasErrorMessage(error, translate('components.supporting.hooks.studio.use.canvas.quote.reference.preparation.da60ef86')), revision: current.revision }))
       }
     } finally {
       clearTimeout(timer)
       token.active = false
       if (owner.current === token) owner.current = null
     }
-  }, [connected, identity, key, node.id, options?.onlySelf, ownerNodeId, runtime, scopeKey])
+  }, [connected, identity, key, node.id, options?.onlySelf, ownerNodeId, runtime, scopeKey, translate])
   const latest = useUiStore.getState()
   const target = latest.nodes.find(item => item.id === node.id)
   const sameInput = state.key === key && Boolean(target && inputSignature(target, latest.nodes) === state.signature)

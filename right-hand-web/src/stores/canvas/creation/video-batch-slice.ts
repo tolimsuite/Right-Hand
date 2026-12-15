@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CreationStep } from '@/types/creation'
 import {
 EMPTY_COUNT_PROGRESS,
@@ -300,7 +301,7 @@ export function createVideoBatchSlice(set: CreationSet, get: CreationGet): Video
 
     reset() {
       set({
-        workTitle: '未命名作品',
+        workTitle: translateGlobal('components.supporting.stores.canvas.creation.video.batch.slice.9a5f9082'),
         currentStepIndex: 0,
         currentProjectId: null,
         currentEpisodeId: null,

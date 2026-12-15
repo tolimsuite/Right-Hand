@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { MediaKind as StudioMediaKind, NodeKind as StudioNodeKind } from '@/types'
 
 export const LOCAL_STUDIO_PROMPT_STORAGE_KEY = 'right_hand:local_studio_prompt:v1'
@@ -12,8 +13,8 @@ interface StoredLocalStudioPrompt {
 
 export function writeLocalStudioPrompt(storage: Storage, prompt: string, now = Date.now()): void {
   const trimmed = prompt.trim()
-  if (!trimmed) throw new Error('创作提示词不能为空')
-  if (trimmed.length > MAX_PROMPT_LENGTH) throw new Error('创作提示词过长')
+  if (!trimmed) throw new Error(translateGlobal('components.utils.studio.local-prompt.9a86f91e'))
+  if (trimmed.length > MAX_PROMPT_LENGTH) throw new Error(translateGlobal('components.utils.studio.local-prompt.29b12083'))
   const stored: StoredLocalStudioPrompt = { version: 1, prompt: trimmed, createdAt: now }
   storage.setItem(LOCAL_STUDIO_PROMPT_STORAGE_KEY, JSON.stringify(stored))
 }
@@ -38,7 +39,7 @@ export function consumeLocalStudioPrompt(storage: Storage, now = Date.now()): st
 
 export function studioNodeTitle(prompt: string): string {
   const line = prompt.trim().split(/\r?\n/, 1)[0]?.trim() ?? ''
-  if (!line) throw new Error('创作提示词不能为空')
+  if (!line) throw new Error(translateGlobal('components.utils.studio.local-prompt.9a86f91e'))
   const characters = Array.from(line)
   return characters.length > 24 ? `${characters.slice(0, 24).join('')}…` : line
 }

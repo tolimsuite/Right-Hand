@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { PrevizScene } from '@/types/previz'
 import type { DirectorCamera } from '@/types'
 import { createNode } from './core'
@@ -6,7 +7,7 @@ import { PREVIZ_DIRECTOR_VIEW_ID } from './native-cameras'
 export function materializePrevizDirectorView(scene: PrevizScene, observer?: DirectorCamera): PrevizScene {
   if (!observer || !scene.shots.some(shot => shot.cameraId === PREVIZ_DIRECTOR_VIEW_ID) ||
       scene.nodes.some(node => node.id === PREVIZ_DIRECTOR_VIEW_ID)) return scene
-  const node = createNode('CAMERA', '导演视角')
+  const node = createNode('CAMERA', translateGlobal('components.supporting.utils.previz.scene.projection.531750aa'))
   node.id = PREVIZ_DIRECTOR_VIEW_ID
   node.visible = false
   node.locked = true

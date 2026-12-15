@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { createContext, createElement, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react'
 import { StudioNotificationModal } from '@/components/studio/shell/studio-notification-modal'
 import { studioNotificationApi } from '@/utils/business/notification'
@@ -11,12 +12,13 @@ import { canvasCollaborationWebsocketUrl } from '@/utils/canvas/canvas-collabora
 const NotificationContext = createContext<{ client: StudioNotificationClient; connected: boolean } | null>(null)
 
 export function StudioNotificationProvider({ children }: { children: ReactNode }) {
+  const translate = useTranslation()
   const { identity, connected } = useCanvasGatewayIdentity()
   const client = useMemo(() => new StudioNotificationClient(studioNotificationApi,
     () => connected && canvasQuoteIdentity() === identity, ticket => {
-      if (ticket.websocketPath !== '/ws/notification') throw new Error('通知通道地址无效')
+      if (ticket.websocketPath !== '/ws/notification') throw new Error(translate('components.supporting.hooks.studio.use.notifications.522667a2'))
       return new WebSocket(canvasCollaborationWebsocketUrl(ticket.websocketPath), ticket.protocols)
-    }), [identity, connected])
+    }), [identity, connected, translate])
   useEffect(() => {
     const timer = setTimeout(() => { if (connected) client.start() }, 0)
     const visible = () => { if (connected && document.visibilityState === 'visible') client.retry() }

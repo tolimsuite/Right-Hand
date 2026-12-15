@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 
 export type Step3FormImageTaskTab = 'scene' | 'character' | 'prop'
 
@@ -123,7 +125,7 @@ export function clearStep3FormImageTaskRegistry(): void {
 export function waitForStep3FormImageTaskDone(taskId: number): Promise<Step3FormImageTaskDoneOutcome> {
   const id = Number(taskId)
   if (!Number.isFinite(id) || id <= 0) {
-    return Promise.resolve({ ok: false, errorMessage: '任务ID无效' })
+    return Promise.resolve({ ok: false, errorMessage: translateGlobal('components.supporting.utils.step3.form.image.task.registry.1865e4e0') })
   }
   return new Promise((resolve) => {
     doneWaiters.set(id, resolve)
@@ -148,7 +150,7 @@ export function resolveStep3FormImageTaskDone(
   waiter(outcome)
 }
 
-export function rejectAllStep3FormImageTaskWaiters(reason = '任务已中断'): void {
+export function rejectAllStep3FormImageTaskWaiters(reason = translateGlobal('components.supporting.utils.step3.form.image.task.registry.8ad67fa9')): void {
   for (const [taskId, waiter] of doneWaiters.entries()) {
     doneWaiters.delete(taskId)
     waiter({ ok: false, errorMessage: reason })

@@ -1,29 +1,41 @@
-export const DEFAULT_NINE_GRID_ANGLE_PROMPTS: readonly string[] = [
-  '正面平视，半身近景，居中构图',
-  '左侧 30°，半身近景',
-  '右侧 30°，半身近景',
-  '正面平视，全身远景',
-  '正面平视，特写头部',
-  '俯视 45°，半身',
-  '仰视 30°，半身',
-  '背面平视，全身',
-  '侧面 90°，全身'
-] as const
+import { translate } from '@/locales'
 
-export const NINE_GRID_CELL_LABELS = [
-  '格1',
-  '格2',
-  '格3',
-  '格4',
-  '格5',
-  '格6',
-  '格7',
-  '格8',
-  '格9'
+const NINE_GRID_ANGLE_KEYS = [
+  'components.supporting.utils.nine.grid.camera.angles.3cfe5d3a',
+  'components.supporting.utils.nine.grid.camera.angles.837934f9',
+  'components.supporting.utils.nine.grid.camera.angles.045523c8',
+  'components.supporting.utils.nine.grid.camera.angles.52010efc',
+  'components.supporting.utils.nine.grid.camera.angles.ae17587d',
+  'components.supporting.utils.nine.grid.camera.angles.e563b5b6',
+  'components.supporting.utils.nine.grid.camera.angles.f4db0a0f',
+  'components.supporting.utils.nine.grid.camera.angles.2110889a',
+  'components.supporting.utils.nine.grid.camera.angles.65095f61'
 ] as const
+const NINE_GRID_CELL_KEY = 'components.supporting.utils.nine.grid.camera.angles.dab1e518'
+
+export const DEFAULT_NINE_GRID_ANGLE_PROMPTS: readonly string[] = new Proxy(
+  [] as readonly string[],
+  {
+    get(_target, property) {
+      const values = createDefaultNineGridAngles()
+      const value = Reflect.get(values, property)
+      return typeof value === 'function' ? value.bind(values) : value
+    }
+  }
+)
+
+export const NINE_GRID_CELL_LABELS: readonly string[] = new Proxy([] as readonly string[], {
+  get(_target, property) {
+    const values = createDefaultNineGridAngles().map((_, index) =>
+      translate(NINE_GRID_CELL_KEY, { p0: index + 1 })
+    )
+    const value = Reflect.get(values, property)
+    return typeof value === 'function' ? value.bind(values) : value
+  }
+})
 
 export function createDefaultNineGridAngles(): string[] {
-  return [...DEFAULT_NINE_GRID_ANGLE_PROMPTS]
+  return NINE_GRID_ANGLE_KEYS.map((key) => translate(key))
 }
 
 export const NINE_GRID_SPHERE_CAMERA_POSITIONS: ReadonlyArray<{

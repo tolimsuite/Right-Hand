@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { requestNodeToolFocus } from '@/utils/studio/canvas-focus'
 import { message } from 'antd'
 import type { CanvasNode } from '@/types'
@@ -11,7 +12,7 @@ export async function runCanvasVideoAudioSeparation(
   runtime: CanvasProjectWorkspaceRuntime
 ): Promise<boolean> {
   if (!runtime.canEdit || !source.data.mediaUrl) {
-    message.error('当前视频不可编辑或没有可用源文件')
+    message.error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.a797dab8'))
     return false
   }
   const store = useUiStore.getState()
@@ -25,13 +26,13 @@ export async function runCanvasVideoAudioSeparation(
     { x: videoPosition.x + 350, y: videoPosition.y }, { width: 320, height: 180 }, occupied)
   const common = { zoneId: source.data.zoneId, storyboardId: source.data.storyboardId,
     status: 'generating' as const, composerHidden: true, canvasTransient: true,
-    videoToolOptions: { sourceNodeId: source.id }, resultSummary: '正在分离音视频' }
+    videoToolOptions: { sourceNodeId: source.id }, resultSummary: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.2d11c968') }
   const videoNodeId = store.addNode('video', videoPosition, {
-    ...common, title: `${source.data.title}-无声视频`, mediaKind: 'video',
+    ...common, title: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.c172c12b', { p0: (source.data.title) ?? '' }), mediaKind: 'video',
     videoPurpose: 'audio_separation', mediaAspectRatio: source.data.mediaAspectRatio
   })
   const audioNodeId = store.addNode('voice', audioPosition, {
-    ...common, title: `${source.data.title}-原音轨`, mediaKind: 'audio'
+    ...common, title: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.7b5e1708', { p0: (source.data.title) ?? '' }), mediaKind: 'audio'
   })
   runtime.reserveGenerationNode(videoNodeId)
   runtime.reserveGenerationNode(audioNodeId)
@@ -39,9 +40,9 @@ export async function runCanvasVideoAudioSeparation(
   store.addConnection({ source: source.id, target: audioNodeId, sourceHandle: null, targetHandle: null }, 'reference')
   store.selectNodes([videoNodeId, audioNodeId])
   window.requestAnimationFrame(() => requestNodeToolFocus(videoNodeId))
-  const task = createTask(`${source.data.title} · 音视频分离`, {
+  const task = createTask(translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.824ae8e7', { p0: (source.data.title) ?? '' }), {
     nodeId: videoNodeId, targetNodeIds: [videoNodeId, audioNodeId], resultKind: 'video_audio',
-    status: 'running', stage: '本地拆分音轨', progress: 0
+    status: 'running', stage: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.8335f071'), progress: 0
   })
   store.upsertTask(task)
   const controller = new AbortController()
@@ -55,55 +56,55 @@ export async function runCanvasVideoAudioSeparation(
   let outputsRegistered = false
   try {
     const result = await exportVideo({
-      url: sourceUrl, name: `${source.data.title}-音视频分离`, splitAudio: true,
+      url: sourceUrl, name: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.17d7bd5d', { p0: (source.data.title) ?? '' }), splitAudio: true,
       signal: controller.signal,
       onProgress: (percent) => {
         if (live()) useUiStore.getState().patchTask(task.id, {
-          progress: Math.round(percent * 0.8), stage: '本地拆分音轨'
+          progress: Math.round(percent * 0.8), stage: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.8335f071')
         })
       }
     })
-    if (!result.audioFile) throw new Error('源视频没有可提取的音轨')
+    if (!result.audioFile) throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.bb70506e'))
     if (!live()) return false
     const video = await runtime.uploadResource(result.file, 'VIDEO')
     if (!live()) return false
-    useUiStore.getState().patchTask(task.id, { progress: 90, stage: '上传原音轨' })
+    useUiStore.getState().patchTask(task.id, { progress: 90, stage: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.a779f73d') })
     const audio = await runtime.uploadResource(result.audioFile, 'AUDIO')
     if (!live()) return false
     const current = useUiStore.getState()
     current.updateNodeData(videoNodeId, {
       status: 'success', canvasTransient: false, mediaUrl: video.resourceUrl, mediaKind: 'video',
       canvasPrimaryResourceId: String(video.resourceId), canvasResourceIds: [String(video.resourceId)],
-      errorMessage: undefined, resultSummary: '无声视频已保存'
+      errorMessage: undefined, resultSummary: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.2ec9670c')
     })
     current.updateNodeData(audioNodeId, {
       status: 'success', canvasTransient: false, mediaUrl: audio.resourceUrl, mediaKind: 'audio',
       canvasPrimaryResourceId: String(audio.resourceId), canvasResourceIds: [String(audio.resourceId)],
-      errorMessage: undefined, resultSummary: '原音轨已保存'
+      errorMessage: undefined, resultSummary: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.e88f7ad0')
     })
     outputsRegistered = true
     await runtime.saveNow()
     if (!live()) return false
     useUiStore.getState().patchTask(task.id, {
-      status: 'succeeded', progress: 100, stage: '已完成',
+      status: 'succeeded', progress: 100, stage: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.5e7b376a'),
       completedNodeIds: [videoNodeId, audioNodeId]
     })
-    message.success('音视频分离完成')
+    message.success(translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.c8af0141'))
     return true
   } catch (error) {
-    const reason = error instanceof Error ? error.message : '音视频分离失败'
+    const reason = error instanceof Error ? error.message : translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.afdb3db6')
     if (outputsRegistered) {
       if (live()) useUiStore.getState().patchTask(task.id, {
-        status: 'waiting', stage: '资源已上传，画布保存待重试', errorMessage: reason
+        status: 'waiting', stage: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.ed41e493'), errorMessage: reason
       })
-      message.warning(`音视频已分离并上传，画布保存未确认：${reason}`)
+      message.warning(translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.e60c8562', { p0: (reason) ?? '' }))
       return false
     }
     if (live()) {
       const current = useUiStore.getState()
       current.updateNodeData(videoNodeId, { status: 'failed', errorMessage: reason, resultSummary: reason })
       current.updateNodeData(audioNodeId, { status: 'failed', errorMessage: reason, resultSummary: reason })
-      current.patchTask(task.id, { status: 'failed', stage: '处理失败', errorMessage: reason })
+      current.patchTask(task.id, { status: 'failed', stage: translateGlobal('components.supporting.hooks.studio.run.canvas.video.audio.separation.cdf58186'), errorMessage: reason })
     }
     message.error(reason)
     return false

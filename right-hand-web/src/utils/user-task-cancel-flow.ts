@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserTaskRow } from '@/types/business-api'
 import { userTaskCancel,userTaskCancelBatch } from '@/utils/business-api'
 
@@ -52,7 +53,7 @@ export async function requestCancelUserTaskById(taskId: number | string): Promis
   const id = typeof taskId === 'string'
     ? (/^[1-9]\d*$/.test(taskId) ? taskId : null)
     : (Number.isSafeInteger(taskId) && taskId > 0 ? taskId : null)
-  if (!id) throw new Error('任务ID无效')
+  if (!id) throw new Error(translateGlobal('components.supporting.utils.user.task.cancel.flow.1865e4e0'))
   await userTaskCancel({ taskId: id })
 }
 
@@ -60,7 +61,7 @@ export async function requestCancelUserTask(
   task: Pick<UserTaskRow, 'id' | 'taskType'>
 ): Promise<void> {
   const taskId = parseUserTaskId(task.id)
-  if (!taskId) throw new Error('任务ID无效')
+  if (!taskId) throw new Error(translateGlobal('components.supporting.utils.user.task.cancel.flow.1865e4e0'))
   await userTaskCancel({ taskId })
 }
 
@@ -93,7 +94,7 @@ export async function requestStopUserTasks(tasks: UserTaskCancelCandidate[]): Pr
     }))
     .filter((t): t is { taskId: number; taskType: string; status: string } => t.taskId != null)
 
-  if (!rows.length) throw new Error('任务ID无效')
+  if (!rows.length) throw new Error(translateGlobal('components.supporting.utils.user.task.cancel.flow.1865e4e0'))
 
   const independentPending: number[] = []
   const independentNonPending: number[] = []

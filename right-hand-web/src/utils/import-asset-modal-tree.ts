@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssetCenterCategoryTreeVO } from '@/types/business-api'
 
 function isCategoryTreeNode(node: AssetCenterCategoryTreeVO): boolean {
@@ -25,7 +26,7 @@ export function findAssetCenterEpisode(
 export function episodeDisplayLabel(ep: AssetCenterCategoryTreeVO): string {
   return (
     ep.episodeTitle ||
-    (ep.episodeNo != null ? `第${ep.episodeNo}集` : '电影')
+    (ep.episodeNo != null ? translateGlobal('components.supporting.utils.import.asset.modal.tree.64a2df8f', { p0: (ep.episodeNo) ?? '' }) : translateGlobal('components.supporting.utils.import.asset.modal.tree.904ce545'))
   )
 }
 

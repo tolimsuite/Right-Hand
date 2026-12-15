@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { TaskSseProgressInput } from '@/utils/task-sse-progress-text'
 
 export type LipSyncCompleteItem = {
@@ -101,9 +102,9 @@ export function resolveLipSyncProgressPreview(
   const stepId = asTrimmedString(p.stepId)
   const isDub = !stepId || stepId === 'dub'
   const message = isDub
-    ? '配音已生成，可试听'
-    : asTrimmedString(p.stepTitle) || asTrimmedString(p.message) || '对口型合成中…'
-  const stepTitle = isDub ? message : asTrimmedString(p.stepTitle) || '对口型合成中…'
+    ? translateGlobal('components.supporting.utils.storyboard.lip.sync.sse.3cf8eeb5')
+    : asTrimmedString(p.stepTitle) || asTrimmedString(p.message) || translateGlobal('components.supporting.utils.storyboard.lip.sync.sse.b6e37b2e')
+  const stepTitle = isDub ? message : asTrimmedString(p.stepTitle) || translateGlobal('components.supporting.utils.storyboard.lip.sync.sse.b6e37b2e')
 
   return {
     audioUrl,

@@ -1,3 +1,4 @@
+import { i18n, translate as translateGlobal } from '@/locales'
 import type { AuthPublicConfigData } from '@/types/business-api'
 import { assistantCommandId } from '@/utils/assistant/assistant-request-coordinator'
 import { plainPureTextCharCount } from '@/utils/html-plain'
@@ -25,11 +26,11 @@ export function resolveHomeScreenplayText(
 ): Extract<HomeScreenplayInput, { kind: 'request' | 'single-script' }> {
   const text = input.trim()
   const length = plainPureTextCharCount(text)
-  if (!text) throw new Error('请输入想法或上传剧本')
+  if (!text) throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.8b696ba4'))
   if (length < DIRECT_SCREENPLAY_MIN_CHARS) return { kind: 'request', text }
-  if (!limits) throw new Error('尚未取得剧本字数限制，请稍候重试')
+  if (!limits) throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.9c3fc224'))
   if (length > limits.movieMaxChars) {
-    throw new Error(`剧本超过 ${limits.movieMaxChars.toLocaleString('zh-CN')} 字`)
+    throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.fc152e0d', { p0: i18n.formatNumber(limits.movieMaxChars) }))
   }
   return { kind: 'single-script', text }
 }
@@ -40,21 +41,21 @@ export async function readHomeScreenplayFile(
 ): Promise<Exclude<HomeScreenplayInput, { kind: 'request' }>> {
   const formatError = validateScriptUploadFile(file)
   if (formatError) throw new Error(formatError)
-  if (file.size > MAX_SCRIPT_BYTES) throw new Error('请选择 10 MB 以内的 TXT 剧本')
+  if (file.size > MAX_SCRIPT_BYTES) throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.1bba93b8'))
   await assertScriptPlainTextFile(file)
   let text: string
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()).trim()
   } catch {
-    throw new Error('无法读取剧本，请将文件另存为 UTF-8 编码的 TXT')
+    throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.5584907c'))
   }
-  if (!text) throw new Error('剧本文件没有正文')
+  if (!text) throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.023a6d8d'))
 
   const lines = text.split(/\r?\n/)
   const headings = lines.map(line => EPISODE_HEADING.exec(line))
   const isSeries = headings.filter(Boolean).length > 1
   const limit = isSeries ? limits.seriesMaxChars : limits.movieMaxChars
-  if (plainPureTextCharCount(text) > limit) throw new Error(`剧本超过 ${limit.toLocaleString('zh-CN')} 字`)
+  if (plainPureTextCharCount(text) > limit) throw new Error(translateGlobal('components.supporting.utils.home.composer.screenplay.fc152e0d', { p0: i18n.formatNumber(limit) }))
   if (!isSeries) return { kind: 'single-script', text }
 
   const normalized = lines.map((line, index) => {

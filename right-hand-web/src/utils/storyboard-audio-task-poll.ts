@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
 StoryboardAudioTaskVO,
 StoryboardGenerateAudioRequest,
@@ -61,7 +62,7 @@ export async function pollStoryboardAudioTaskUntil(
 ): Promise<StoryboardAudioTaskVO> {
   const id = Number(taskId)
   if (!Number.isFinite(id) || id <= 0) {
-    throw new Error('任务ID无效')
+    throw new Error(translateGlobal('components.supporting.utils.storyboard.audio.task.poll.1865e4e0'))
   }
 
   const intervalMs = options.intervalMs ?? STORYBOARD_AUDIO_POLL_INTERVAL_MS
@@ -83,7 +84,7 @@ export async function pollStoryboardAudioTaskUntil(
   }
 
   if (last && isTerminalVo(last, options.mode)) return last
-  throw new Error(options.mode === 'lipSync' ? '对口型超时，请稍后在生成记录中查看' : '配音超时，请稍后在生成记录中查看')
+  throw new Error(options.mode === 'lipSync' ? translateGlobal('components.supporting.utils.storyboard.audio.task.poll.76d7215a') : translateGlobal('components.supporting.utils.storyboard.audio.task.poll.79dc6230'))
 }
 
 export async function resolveStoryboardGenerateAudio(
@@ -99,7 +100,7 @@ export async function resolveStoryboardGenerateAudio(
   const st = normalizeStatus(first.status)
   if (st === 'SUCCEEDED') return first
   if (st === 'FAILED') {
-    throw new Error(String(first.errorMessage || '配音生成失败').trim() || '配音生成失败')
+    throw new Error(String(first.errorMessage || translateGlobal('components.supporting.utils.storyboard.audio.task.poll.659acc9e')).trim() || translateGlobal('components.supporting.utils.storyboard.audio.task.poll.659acc9e'))
   }
   if (st !== 'PROCESSING') return first
 
@@ -118,7 +119,7 @@ export async function resolveStoryboardLipSync(
 ): Promise<StoryboardLipSyncAcceptVO> {
   const sid = Number(body.storyboardId)
   if (!Number.isFinite(sid) || sid <= 0) {
-    throw new Error('分镜ID无效')
+    throw new Error(translateGlobal('components.supporting.utils.storyboard.audio.task.poll.ea33ca66'))
   }
 
   if (options?.signal?.aborted) throw new DOMException('Aborted', 'AbortError')

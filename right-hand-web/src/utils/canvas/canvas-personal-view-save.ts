@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasWorkspaceView } from '@/types/canvas-api'
 
 export type CanvasPersonalView = { x: number; y: number; zoom: number }
@@ -7,7 +8,7 @@ export class CanvasPersonalViewSaveConflictError extends Error {
   readonly currentView: CanvasPersonalView | null
 
   constructor(error: unknown, currentVersion: number, currentView: CanvasPersonalView | null) {
-    super(error instanceof Error ? error.message : '个人视角版本冲突')
+    super(error instanceof Error ? error.message : translateGlobal('components.supporting.utils.canvas.canvas.personal.view.save.91a30d37'))
     this.name = 'CanvasPersonalViewSaveConflictError'
     this.currentVersion = currentVersion
     this.currentView = currentView

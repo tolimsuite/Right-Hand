@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserModelListItem } from '@/types/business-api'
 import { allowedParameterOptions, modelParameterConstraints } from '@/utils/model-parameter-constraints'
 
@@ -82,10 +83,10 @@ export function modelForCapability(
   }
 }
 
-const DEFAULT_AUDIO_OPTIONS: SelectOption<string>[] = [
-  { value: 'silent', label: '无声视频' },
-  { value: 'with_audio', label: '带音频' }
-]
+const AUDIO_LABEL_KEYS: Record<string, string> = {
+  silent: 'components.supporting.model_capability.audio_silent',
+  with_audio: 'components.supporting.model_capability.audio_with_audio'
+}
 
 function normalizeSizeCode(raw: string): string {
   const t = String(raw || '').trim()
@@ -477,11 +478,11 @@ export function resolveFixedImageSizeSelection(
     quality,
     ratioOptions: ratios.map((ratio) => {
       const value = ratioName(ratio)
-      return { value, label: value === 'auto' ? '自动' : value }
+      return { value, label: value === 'auto' ? translateGlobal('components.supporting.utils.model.capability.34c3352a') : value }
     }),
     qualityOptions: sizes.map((value, index) => ({
       value,
-      label: value === 'auto' ? '自动' : tiers.indexOf(tiers[index]) === tiers.lastIndexOf(tiers[index])
+      label: value === 'auto' ? translateGlobal('components.supporting.utils.model.capability.34c3352a') : tiers.indexOf(tiers[index]) === tiers.lastIndexOf(tiers[index])
         ? tiers[index]
         : `${tiers[index]} · ${value.replace(/[x×*]/, ' × ')}`
     }))
@@ -490,7 +491,7 @@ export function resolveFixedImageSizeSelection(
 
 export function buildCountSelectOptions(snapshot: ModelCapabilitySnapshot): SelectOption<number>[] {
   const max = Math.max(1, snapshot.maxOutputCount)
-  return (snapshot.countOptions ?? Array.from({ length: max }, (_, i) => i + 1)).map((value) => ({ value, label: `${value}张` }))
+  return (snapshot.countOptions ?? Array.from({ length: max }, (_, i) => i + 1)).map((value) => ({ value, label: translateGlobal('components.supporting.utils.model.capability.b74d2b6a', { p0: (value) ?? '' }) }))
 }
 
 export function buildQualitySelectOptions(
@@ -520,7 +521,7 @@ export function buildDurationSelectOptions(
 ): SelectOption<string>[] {
   return snapshot.durationOptions.map((sec) => ({
     value: String(sec),
-    label: sec === -1 ? '自动' : `${sec} s`
+    label: sec === -1 ? translateGlobal('components.supporting.utils.model.capability.34c3352a') : `${sec} s`
   }))
 }
 
@@ -531,13 +532,15 @@ export function buildVideoCountSelectOptions(snapshot: ModelCapabilitySnapshot):
   )
   return Array.from({ length: max }, (_, i) => {
     const n = i + 1
-    return { value: n, label: `${n}个` }
+    return { value: n, label: translateGlobal('components.supporting.utils.model.capability.774c283a', { p0: (n) ?? '' }) }
   })
 }
 
 export function buildAudioSelectOptions(supportsAudio = true, allowed?: string[]): SelectOption<string>[] {
   if (!supportsAudio) return []
-  return DEFAULT_AUDIO_OPTIONS.filter((option) => allowed == null || allowed.includes(option.value))
+  return Object.entries(AUDIO_LABEL_KEYS)
+    .filter(([value]) => allowed == null || allowed.includes(value))
+    .map(([value, labelKey]) => ({ value, label: translateGlobal(labelKey) }))
 }
 
 export function resolveGenerateAudioFlag(

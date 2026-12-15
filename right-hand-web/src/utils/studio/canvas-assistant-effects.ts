@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantTargetRef } from '@/types/assistant-effects'
 import type { CanvasProjectWorkspaceRuntime } from '@/hooks/studio/use-canvas-project-workspace'
 import { useUiStore } from '@/stores/canvas/ui'
@@ -11,20 +12,20 @@ export function createCanvasAssistantEffectLocator(getRuntime: () => CanvasProje
       const runtime = getRuntime(), state = useUiStore.getState()
       if (!isCurrent() || !isRequestCurrent() || !runtime || ref.kind !== 'FREE_CANVAS' || state.scopeKey !== scopeKey
         || ref.projectId !== String(runtime.project?.projectId) || ref.workspaceId !== String(runtime.project?.workspace.workspaceId)
-        || typeof ref.version !== 'string' || !ref.version.trim()) throw new Error('关联对象不属于当前画布或登录状态已变化')
+        || typeof ref.version !== 'string' || !ref.version.trim()) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.effects.be1e9d1f'))
       return { runtime, state }
     }
     let { runtime, state } = requireScope()
     if (ref.kind !== 'FREE_CANVAS') return
     if (!state.nodes.some((node) => node.id === ref.objectId)) {
-      if (state.dirtyRevision > 0) throw new Error('画布有未保存修改，请先保存再定位关联对象')
+      if (state.dirtyRevision > 0) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.effects.730add37'))
       const selection = JSON.stringify(state.selectedNodeIds)
       if (!refreshInFlight) refreshInFlight = runtime.refreshWorkspace().finally(() => { refreshInFlight = null })
       await refreshInFlight
       ;({ runtime, state } = requireScope())
-      if (state.dirtyRevision > 0 || JSON.stringify(state.selectedNodeIds) !== selection) throw new Error('读取期间画布或选区已修改，已保留当前内容，请重新定位')
+      if (state.dirtyRevision > 0 || JSON.stringify(state.selectedNodeIds) !== selection) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.effects.985ebcd9'))
     }
-    if (!state.nodes.some((node) => node.id === ref.objectId)) throw new Error('关联节点已删除或尚未同步，请稍后重试')
+    if (!state.nodes.some((node) => node.id === ref.objectId)) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.effects.92e9597d'))
     state.selectNodes([ref.objectId])
     window.requestAnimationFrame(() => {
       try {

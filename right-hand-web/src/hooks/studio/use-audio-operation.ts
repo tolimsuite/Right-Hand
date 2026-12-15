@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { request } from '@/utils/api'
 import { unwrap } from '@/utils/business/shared'
@@ -51,7 +52,7 @@ export async function runStudioAudioOperation(edit: StudioAudioEdit, targetNodeI
     let studioTaskId = ''
     useStudioUiStore.getState().updateNodeData(targetNodeId, {
       status: 'generating', audioRunId: runId, operationRunId: runId,
-      errorMessage: undefined, resultSummary: `${label}处理中`
+      errorMessage: undefined, resultSummary: translateGlobal('components.supporting.hooks.studio.use.audio.operation.5dcc4131', { p0: (label) ?? '' })
     }, false)
     const inputSnapshotHash = createStudioOperationInputHash(scope, inputNodeIds)
     try {
@@ -64,7 +65,7 @@ export async function runStudioAudioOperation(edit: StudioAudioEdit, targetNodeI
         studioTaskId = `studio-audio-${taskId}`
         useStudioUiStore.getState().upsertTask({ ...createStudioTask(`${edit.sourceTitle} · ${label}`, {
           nodeId: targetNodeId, targetNodeIds: [targetNodeId], runId, remoteTaskId: taskId,
-          stage: '任务已提交', status: 'running', progress: 0,
+          stage: translateGlobal('components.supporting.hooks.studio.use.audio.operation.a1888caf'), status: 'running', progress: 0,
           resultKind: 'audio', inputSnapshotHash, inputNodeIds
         }), id: studioTaskId })
         const terminal = await waitUserTaskSseTerminal({ taskId, timeoutMs: TASK_SSE_TIMEOUT_MS,
@@ -77,7 +78,7 @@ export async function runStudioAudioOperation(edit: StudioAudioEdit, targetNodeI
           if (!live()) return false
           const status = normalizeTaskStatus(detail?.status)
           if (isOngoingUserTaskStatus(status) || (terminal.kind === 'superseded' && !detail)) {
-            useStudioUiStore.getState().patchTask(studioTaskId, { status: 'waiting', stage: '后台执行中，请在任务中心查看' })
+            useStudioUiStore.getState().patchTask(studioTaskId, { status: 'waiting', stage: translateGlobal('components.supporting.hooks.studio.use.audio.operation.40093750') })
             return true
           }
           if (status !== 'SUCCEEDED' && status !== 'SUCCESS') throw new Error('task failed')
@@ -91,28 +92,28 @@ export async function runStudioAudioOperation(edit: StudioAudioEdit, targetNodeI
       const patches = outputs.map((output, index) => ({ title: outputs.length > 1 ? `${title}-${index + 1}` : title,
         status: 'success' as const, mediaKind: 'audio' as const, mediaUrl: output.audioUrl, recordId: output.recordId,
         audioDurationSeconds: output.durationSeconds, audioRunId: undefined, operationRunId: undefined, errorMessage: undefined,
-        composerHidden: true, resultSummary: `${label}完成` }))
+        composerHidden: true, resultSummary: translateGlobal('components.supporting.hooks.studio.use.audio.operation.ef2212d9', { p0: (label) ?? '' }) }))
       state.updateNodeData(targetNodeId, patches[0], false)
       const extraIds = patches.length > 1 ? useStudioUiStore.getState().deriveAudioNodes(targetNodeId, patches.slice(1), false) : []
-      if (studioTaskId) useStudioUiStore.getState().patchTask(studioTaskId, { status: 'succeeded', progress: 100, stage: '已完成', completedNodeIds: [targetNodeId, ...extraIds] })
-      message.success(`${label}完成`)
+      if (studioTaskId) useStudioUiStore.getState().patchTask(studioTaskId, { status: 'succeeded', progress: 100, stage: translateGlobal('components.supporting.hooks.studio.use.audio.operation.5e7b376a'), completedNodeIds: [targetNodeId, ...extraIds] })
+      message.success(translateGlobal('components.supporting.hooks.studio.use.audio.operation.ef2212d9', { p0: (label) ?? '' }))
       return true
     } catch {
       if (!live()) return false
-      const errorMessage = `${label}未完成，请重试；音频处理接口需已开通`
+      const errorMessage = translateGlobal('components.supporting.hooks.studio.use.audio.operation.06bbbb08', { p0: (label) ?? '' })
       const state = useStudioUiStore.getState()
       state.updateNodeData(targetNodeId, {
         status: 'failed', audioRunId: undefined, operationRunId: undefined,
         errorMessage, resultSummary: errorMessage
       }, false)
-      if (studioTaskId) state.patchTask(studioTaskId, { status: 'failed', stage: '处理失败', errorMessage })
+      if (studioTaskId) state.patchTask(studioTaskId, { status: 'failed', stage: translateGlobal('components.supporting.hooks.studio.use.audio.operation.cdf58186'), errorMessage })
       message.error(errorMessage)
       return false
     } finally {
       const task = studioTaskId ? useStudioUiStore.getState().tasks.find((item) => item.id === studioTaskId) : null
       if (task?.status === 'running' && useStudioUiStore.getState().scopeKey === scope && !live()) {
         useStudioUiStore.getState().patchTask(studioTaskId, {
-          status: 'succeeded', stage: '结果基于旧输入，未覆盖当前节点', progress: 100
+          status: 'succeeded', stage: translateGlobal('components.supporting.hooks.studio.use.audio.operation.2d0e5514'), progress: 100
         })
       }
       if (!task || task.status !== 'waiting') settleStudioOperationRun(scope, runId, [targetNodeId])

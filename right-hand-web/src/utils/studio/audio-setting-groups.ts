@@ -1,27 +1,28 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AudioClientContract, AudioSchema } from '@/types/audio-model'
 import { audioFieldContract, audioGet, audioSchema, audioSchemaType, isImplicitAudioField } from '@/utils/audio-model-contract'
 import type { ParameterConstraint } from '@/utils/model-parameter-constraints'
 
 const LABELS: Record<string, string> = {
-  prompt: '音乐描述', text_prompt: '音频描述', description: '配乐描述', lyrics: '歌词',
-  language_code: '语种', audio_config: '音频输出', audio_setting: '音频输出',
-  sample_rate: '采样率', audio_sample_rate: '采样率', format: '输出格式', output_format: '输出格式', bitrate: '码率',
-  music_length_ms: '音乐时长', duration: '时长', n: '结果数量', variants_num: '版本数量',
-  gender: '人声性别', vocal_gender: '人声性别', voice_id: '音色', vocal_id: '歌声音色',
-  references: '参考素材', audio_url: '参考音频', image_url: '参考图片', videos: '配乐视频', video: '配乐视频', video_url: '配乐视频',
-  reference_id: '曲风参考音频', melody_id: '旋律参考', instrumental_id: '伴奏参考', upload_audio_id: '编辑原音频',
-  image_id: '配乐图片', video_id: '配乐视频', song_id: '本人历史歌曲', url: '待处理音频',
-  text: '配音文本', inputs: '配音段落', messages: '流式消息', queryParameters: '输出设置',
-  stream: '流式返回', mode: '生成模式', styles: '音乐风格', force_instrumental: '纯音乐', is_instrumental: '纯音乐',
-  lyrics_optimizer: '歌词优化', stems: '同时输出分轨', ducking: '人声时降低背景音乐', preserve_speech: '保留视频人声',
-  add_sfx: '添加音效', separate_tracks: '分别输出音轨', use_audio_as_reference: '参考视频原声',
-  composition_plan: '结构化作曲计划', chunks: '音乐段落', generate_type: '单轨类型',
-  extend_at: '续写位置（毫秒）', extend_type: '续写方式', edit_start: '编辑开始（毫秒）', edit_end: '编辑结束（毫秒）',
-  generate_start: '生成开始（毫秒）', generate_end: '生成结束（毫秒）', watermark: '水印', aigc_watermark: 'AI 水印',
-  close_socket: '结束流式连接', close_context: '结束上下文', voices: '注册音色', settings: '配音设置',
-  segments: '音乐时间线', start: '开始时间（秒）', label: '段落标签',
-  enable_subtitle: '字幕', enable: '启用', speech_rate: '语速', loudness_rate: '响度', pitch: '音高', pitch_rate: '音高', emotion: '情绪',
-  speed: '语速', vol: '音量', channel: '声道', speaker: '说话人'
+  prompt: 'components.utils.studio.audio.setting.groups.06760676', text_prompt: 'components.utils.studio.audio.setting.groups.67e5aa61', description: 'components.utils.studio.audio.setting.groups.c7033d16', lyrics: 'components.utils.studio.audio.setting.groups.fa6eb3a9',
+  language_code: 'components.utils.studio.audio.setting.groups.faa95eb2', audio_config: 'components.utils.studio.audio.setting.groups.b495057d', audio_setting: 'components.utils.studio.audio.setting.groups.b495057d',
+  sample_rate: 'components.utils.studio.audio.setting.groups.f8b7e1f1', audio_sample_rate: 'components.utils.studio.audio.setting.groups.f8b7e1f1', format: 'components.utils.studio.audio.setting.groups.6ee80748', output_format: 'components.utils.studio.audio.setting.groups.6ee80748', bitrate: 'components.utils.studio.audio.setting.groups.17d8634a',
+  music_length_ms: 'components.utils.studio.audio.setting.groups.60601f50', duration: 'components.utils.studio.audio.setting.groups.89508d9b', n: 'components.utils.studio.audio.setting.groups.d8099328', variants_num: 'components.utils.studio.audio.setting.groups.1739dc19',
+  gender: 'components.utils.studio.audio.setting.groups.b36f4553', vocal_gender: 'components.utils.studio.audio.setting.groups.b36f4553', voice_id: 'components.utils.studio.audio.setting.groups.5d1e31e7', vocal_id: 'components.utils.studio.audio.setting.groups.09560866',
+  references: 'components.utils.studio.audio.setting.groups.b7a3ff19', audio_url: 'components.utils.studio.audio.setting.groups.af088f31', image_url: 'components.utils.studio.audio.setting.groups.c3f52033', videos: 'components.utils.studio.audio.setting.groups.5315fbcf', video: 'components.utils.studio.audio.setting.groups.5315fbcf', video_url: 'components.utils.studio.audio.setting.groups.5315fbcf',
+  reference_id: 'components.utils.studio.audio.setting.groups.112e4190', melody_id: 'components.utils.studio.audio.setting.groups.12034147', instrumental_id: 'components.utils.studio.audio.setting.groups.1e5c0e48', upload_audio_id: 'components.utils.studio.audio.setting.groups.e795ab6f',
+  image_id: 'components.utils.studio.audio.setting.groups.4d2b4893', video_id: 'components.utils.studio.audio.setting.groups.5315fbcf', song_id: 'components.utils.studio.audio.setting.groups.33c88ccf', url: 'components.utils.studio.audio.setting.groups.96e725d1',
+  text: 'components.utils.studio.audio.setting.groups.f6d12f8b', inputs: 'components.utils.studio.audio.setting.groups.44f90d4f', messages: 'components.utils.studio.audio.setting.groups.b8099653', queryParameters: 'components.utils.studio.audio.setting.groups.80d1444e',
+  stream: 'components.utils.studio.audio.setting.groups.876b14a7', mode: 'components.utils.studio.audio.setting.groups.6c7cfd77', styles: 'components.utils.studio.audio.setting.groups.82807c5c', force_instrumental: 'components.utils.studio.audio.setting.groups.1fc10f17', is_instrumental: 'components.utils.studio.audio.setting.groups.1fc10f17',
+  lyrics_optimizer: 'components.utils.studio.audio.setting.groups.4c6dbbc9', stems: 'components.utils.studio.audio.setting.groups.76683830', ducking: 'components.utils.studio.audio.setting.groups.db5c18ab', preserve_speech: 'components.utils.studio.audio.setting.groups.83a3d0b1',
+  add_sfx: 'components.utils.studio.audio.setting.groups.cc1a4e89', separate_tracks: 'components.utils.studio.audio.setting.groups.089f03e3', use_audio_as_reference: 'components.utils.studio.audio.setting.groups.2678c0d8',
+  composition_plan: 'components.utils.studio.audio.setting.groups.df0c13f0', chunks: 'components.utils.studio.audio.setting.groups.f80ff17b', generate_type: 'components.utils.studio.audio.setting.groups.23198d79',
+  extend_at: 'components.utils.studio.audio.setting.groups.8451134d', extend_type: 'components.utils.studio.audio.setting.groups.c9ac8ce9', edit_start: 'components.utils.studio.audio.setting.groups.16581c34', edit_end: 'components.utils.studio.audio.setting.groups.2f55fb2f',
+  generate_start: 'components.utils.studio.audio.setting.groups.ca389f3a', generate_end: 'components.utils.studio.audio.setting.groups.ded73848', watermark: 'components.utils.studio.audio.setting.groups.39aaafc1', aigc_watermark: 'components.utils.studio.audio.setting.groups.0671e099',
+  close_socket: 'components.utils.studio.audio.setting.groups.2c212e14', close_context: 'components.utils.studio.audio.setting.groups.88a8e4f2', voices: 'components.utils.studio.audio.setting.groups.2864a16b', settings: 'components.utils.studio.audio.setting.groups.ab47f7a8',
+  segments: 'components.utils.studio.audio.setting.groups.fc262d96', start: 'components.utils.studio.audio.setting.groups.a40b83e6', label: 'components.utils.studio.audio.setting.groups.aead4a72',
+  enable_subtitle: 'components.utils.studio.audio.setting.groups.c75d1872', enable: 'components.utils.studio.audio.setting.groups.45bb0e88', speech_rate: 'components.utils.studio.audio.setting.groups.6ab7aea2', loudness_rate: 'components.utils.studio.audio.setting.groups.8d3ff9f9', pitch: 'components.utils.studio.audio.setting.groups.1d34b3b7', pitch_rate: 'components.utils.studio.audio.setting.groups.1d34b3b7', emotion: 'components.utils.studio.audio.setting.groups.f45bf0b3',
+  speed: 'components.utils.studio.audio.setting.groups.6ab7aea2', vol: 'components.utils.studio.audio.setting.groups.0318c7ef', channel: 'components.utils.studio.audio.setting.groups.08ee926b', speaker: 'components.utils.studio.audio.setting.groups.cd7735fc'
 }
 
 const SUMMARY = ['language_code', 'audio_sample_rate', 'sample_rate', 'format', 'output_format', 'duration', 'music_length_ms']
@@ -77,7 +78,8 @@ const machineName = (value: string) => /^[A-Za-z0-9_.]+$/.test(value)
 export function audioSettingLabel(name: string, schema?: AudioSchema) {
   const title = schema?.title?.trim()
   if (title && !machineName(title)) return title
-  return LABELS[name] ?? title ?? name
+  const key = LABELS[name]
+  return key ? translateGlobal(key) : title ?? name
 }
 
 function choiceLabel(contract: AudioClientContract, name: string, item: unknown) {
@@ -100,7 +102,8 @@ function pushGroup(
 ) {
   const name = path.split('.').at(-1) ?? path
   const label = audioSettingLabel(name, schema)
-  const title = label === '采样率' && !schema.enum?.length && !contract.sharedChoices[name]?.length ? '采样率（Hz）' : label
+  const isSampleRate = name === 'sample_rate' || name === 'audio_sample_rate'
+  const title = isSampleRate && !schema.enum?.length && !contract.sharedChoices[name]?.length ? translateGlobal('components.utils.studio.audio.setting.groups.14af7987') : label
   const file = audioFieldContract(contract, path)
   if (file || isImplicitAudioField(name, required)) return
   if (schema.oneOf?.length || schema.anyOf?.length || name === 'segments' && audioSchemaType(schema) === 'string') {
@@ -212,10 +215,10 @@ export function studioAudioSettingChipLabel(contract: AudioClientContract, group
     const group = groups.find(item => item.path.split('.').at(-1) === name && item.value != null && item.value !== '')
     if (!group) continue
     const matched = group.options?.find(option => option.value === group.value)?.label
-    parts.push(matched ?? (name === 'duration' && typeof group.value === 'number' ? `${group.value}秒`
-      : name === 'music_length_ms' && typeof group.value === 'number' && group.value % 1000 === 0 ? `${group.value / 1000}秒`
+    parts.push(matched ?? (name === 'duration' && typeof group.value === 'number' ? translateGlobal('components.utils.studio.audio.setting.groups.931659a2', { p0: (group.value) ?? '' })
+      : name === 'music_length_ms' && typeof group.value === 'number' && group.value % 1000 === 0 ? translateGlobal('components.utils.studio.audio.setting.groups.931659a2', { p0: group.value / 1000 })
         : choiceLabel(contract, name, group.value)))
     if (parts.length === 4) break
   }
-  return parts.length ? parts.join(' · ') : '音频设置'
+  return parts.length ? parts.join(' · ') : translateGlobal('components.utils.studio.audio.setting.groups.eba27e2e')
 }

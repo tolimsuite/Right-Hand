@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useState } from 'react'
 import { useAssistantBudgetExpiryRefresh } from '@/hooks/assistant/use-assistant-budget-expiry-refresh'
 import type { AssistantCapabilities, AssistantPlanningApproval, AssistantSessionSnapshot } from '@/types/assistant-api'
@@ -22,6 +23,7 @@ export interface AssistantApprovalStateProps {
   conversational?: boolean
 }
 export function useAssistantApprovalState({ snapshot, capabilities, store, busy, executionPreference = 'MANUAL', onBudgetMode, blockStopped = false, conversational = false }: AssistantApprovalStateProps) {
+  const translate = useTranslation()
   const [readApproval, setApproval] = useState<AssistantPlanningApproval | null>(null)
   const [budget, setBudget] = useState<AssistantRunBudgetPolicy | null>(null)
   const [editingBudget, setEditingBudget] = useState(false)
@@ -94,7 +96,7 @@ export function useAssistantApprovalState({ snapshot, capabilities, store, busy,
         if (assistantContextChangeSignal(approvalResult.reason)) store.reportContextConflict(approvalResult.reason)
       }
       if (budgetResult.status === 'fulfilled' && budgetResult.value.runId === runId && budgetResult.value.runRevision === planningRevision) setBudget(budgetResult.value)
-      else { setBudget(null); if (budgetResult.status === 'fulfilled') errors.push('费用状态已变化，请重新同步当前对话。')
+      else { setBudget(null); if (budgetResult.status === 'fulfilled') errors.push(translate('components.supporting.hooks.assistant.use.assistant.approval.state.3411cd4b'))
         else if (assistantErrorCode(budgetResult.reason) !== 'RUN_BUDGET_NOT_FOUND' && !assistantContextChangeSignal(budgetResult.reason)) errors.push(assistantErrorMessage(budgetResult.reason))
         if (budgetResult.status === 'rejected' && assistantContextChangeSignal(budgetResult.reason)) store.reportContextConflict(budgetResult.reason) }
       setError(errors.length ? [...new Set(errors)].join('；') : null); setClock(Date.now()); setLoadedKey(readKey)

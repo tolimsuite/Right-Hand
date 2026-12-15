@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { triggerBrowserBlobDownload,userEpisodeExportDownload } from '@/utils/business-api'
 import { downloadMediaFile } from '@/utils/media-file-download'
 function normalizeMediaUrl(url: unknown): string {
@@ -16,13 +17,13 @@ function guessExportFilename(url: string): string {
     }
   } catch {
   }
-  return `完整视频_${Date.now()}.mp4`
+  return translateGlobal('components.supporting.hooks.episode.video.download.b6262f6c', { p0: (Date.now()) ?? '' })
 }
 
 export async function openExportedVideo(videoUrl: string): Promise<void> {
   const url = normalizeMediaUrl(videoUrl)
-  if (!url) throw new Error('暂无可保存的视频地址')
-  if (typeof window === 'undefined') throw new Error('仅支持在浏览器中下载')
+  if (!url) throw new Error(translateGlobal('components.supporting.hooks.episode.video.download.c3cbab43'))
+  if (typeof window === 'undefined') throw new Error(translateGlobal('components.supporting.hooks.episode.video.download.a4725765'))
 
   const filename = guessExportFilename(url)
   await downloadMediaFile(url, filename)
@@ -33,7 +34,7 @@ export async function downloadExportedFinalVideo(payload: {
   projectId?: number | null
   episodeId?: number | null
 }): Promise<void> {
-  if (typeof window === 'undefined') throw new Error('仅支持在浏览器中下载')
+  if (typeof window === 'undefined') throw new Error(translateGlobal('components.supporting.hooks.episode.video.download.a4725765'))
   const { blob, filename } = await userEpisodeExportDownload({
     episodeEditorId: payload.episodeEditorId,
     projectId: payload.projectId ?? undefined,

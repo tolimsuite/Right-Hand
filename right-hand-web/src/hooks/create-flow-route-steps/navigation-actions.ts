@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { useCreationStore } from '@/stores/canvas/creation'
 import {
@@ -96,7 +97,7 @@ export async function runCreateFlowNextStep(params: {
       } else if (getCanSubmit()) {
         void handleSubmit()
       } else {
-        message.warning('请完成所有步骤后再提交')
+        message.warning(translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.c7310be4'))
       }
       return
     }
@@ -118,7 +119,7 @@ export async function runCreateFlowNextStep(params: {
       } else if (getCanSubmit()) {
         void handleSubmit()
       } else {
-        message.warning('请完成所有步骤后再提交')
+        message.warning(translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.c7310be4'))
       }
       return
     }
@@ -126,7 +127,7 @@ export async function runCreateFlowNextStep(params: {
     if (localRouteStep > ctx.serverReportedCurrentStep.value) {
       const status = await fetchCreationStepStatusOnce(requestParams)
       if (!status || !Number.isFinite(Number(status.currentStep))) {
-        message.warning('步骤状态异常，请稍后重试或刷新页面')
+        message.warning(translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.279e3f22'))
         return
       }
       const reconciled = await reconcileAdvanceLoop(ctx, requestParams, status)
@@ -145,7 +146,7 @@ export async function runCreateFlowNextStep(params: {
       }
     }
     if (!status || !Number.isFinite(Number(status.currentStep))) {
-      message.warning('步骤同步异常，请稍后重试或刷新页面')
+      message.warning(translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.742bba7a'))
       return
     }
     applyServerStepState(ctx, status, { syncRoute: true })
@@ -154,7 +155,7 @@ export async function runCreateFlowNextStep(params: {
       openExtractModal('after-advance-to-scene-character')
     }
   } catch (error: any) {
-    message.warning(error?.msg || error?.message || '当前步骤未完成，暂时无法推进')
+    message.warning(error?.msg || error?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.navigation.actions.dd056942'))
   } finally {
     setBox(ctx, ctx.nextStepSubmitting, false)
   }

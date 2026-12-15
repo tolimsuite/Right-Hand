@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { StoryboardImageReference } from '@/types/business-api'
 import { formatAssetApiPlaceholder, type PromptAssetItem } from './storyboard-prompt-asset-core'
 
@@ -34,7 +35,7 @@ export function placeStoryboardScriptImageBindings(prompt: string, references: S
   const bindings = references.map((reference) => {
     const match = positions.find((position) => position.name === reference.name && !used.has(position.index))
     const index = match?.index ?? nextIndex++
-    if (!match) prompt += '\n参考「' + reference.name + '」对应 ' + formatAssetApiPlaceholder(index, reference.name)
+    if (!match) prompt += translateGlobal('components.supporting.utils.storyboard.image.bindings.caf75497') + reference.name + translateGlobal('components.supporting.utils.storyboard.image.bindings.493e0313') + formatAssetApiPlaceholder(index, reference.name)
     used.add(index)
     return { ...reference, index }
   })

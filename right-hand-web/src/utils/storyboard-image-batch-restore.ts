@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import {
 captureCreationLiveGenScope,
 matchesCreationLiveGenScope
@@ -187,18 +188,18 @@ export function createStoryboardImageBatchRestore(
               promptOutcome = {
                 ok: false,
                 partial: true,
-                message: '部分分镜图提示词生成失败，可续生',
+                message: translateGlobal('components.supporting.utils.storyboard.image.batch.restore.03922552'),
                 chainChildTaskIds: await follow.resolveChainChildTaskIdsForPromptTask(ongoingId)
               }
             } else if (resolved.kind === 'cancelled') {
-              promptOutcome = { ok: false, message: resolved.message || '任务已取消' }
+              promptOutcome = { ok: false, message: resolved.message || translateGlobal('components.supporting.utils.storyboard.image.batch.restore.44e60ec3') }
             } else if (resolved.kind === 'failed') {
               promptOutcome = {
                 ok: false,
-                message: resolved.errorMessage || '批量生成分镜图失败'
+                message: resolved.errorMessage || translateGlobal('components.supporting.utils.storyboard.image.batch.restore.9529243d')
               }
             } else {
-              promptOutcome = { ok: false, message: '批量生成分镜图失败' }
+              promptOutcome = { ok: false, message: translateGlobal('components.supporting.utils.storyboard.image.batch.restore.9529243d') }
             }
           } else {
             promptOutcome = await follow.followPromptTask(ongoingId, storyboardIds)

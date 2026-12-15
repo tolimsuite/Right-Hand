@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserProjectRow, UserEpisodeRow } from '@/types/business-api'
 import type { GlobalSettingData } from '@/types/creation'
 import type { useCreationStore } from '@/stores/canvas/creation'
@@ -53,7 +54,7 @@ export function buildSelectedStyleFromProjectDetail(
   if (!type && !value) return null
 
   const isUrl = /^https?:\/\//i.test(value)
-  const name = type || (isUrl ? '自定义风格' : value) || '已选风格'
+  const name = type || (isUrl ? translateGlobal('components.supporting.utils.hydrate.creation.store.from.project.detail.a76af170') : value) || translateGlobal('components.supporting.utils.hydrate.creation.store.from.project.detail.ca070d14')
   const source = detail.styleSource === 'official' || detail.styleSource === 'custom'
     ? detail.styleSource
     : null
@@ -110,7 +111,7 @@ export function applyProjectDetailToCreationStore(
     : store.formData.globalSetting
   const nextSetting = buildGlobalSettingFromProjectDetail(detail, currentSetting)
 
-  store.setWorkTitle(detail.projectName || '未命名作品')
+  store.setWorkTitle(detail.projectName || translateGlobal('components.supporting.utils.hydrate.creation.store.from.project.detail.9a5f9082'))
   store.updateFormData({ globalSetting: nextSetting })
   store.setCurrentProjectType(detail.projectType)
   store.setCurrentProjectContext({

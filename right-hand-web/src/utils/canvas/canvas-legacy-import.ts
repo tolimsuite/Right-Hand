@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { WorkspaceData as StudioWorkspaceData } from '@/types'
 import { serializeCanvasWorkspace } from './canvas-workspace-adapter'
 import { createEmptyWorkspace as createEmptyStudioWorkspace } from '@/utils/studio/mock-api'
@@ -37,7 +38,7 @@ export function listLegacyCanvasCandidates(storage: Storage): LegacyCanvasCandid
       if (new Set(objectIds).size !== objectCount) continue
       candidates.push({
         scopeKey,
-        title: workspace.title?.trim() || '未命名项目',
+        title: workspace.title?.trim() || translateGlobal('components.supporting.utils.canvas.canvas.legacy.import.bb27d4a4'),
         savedAt: workspace.savedAt,
         nodeCount: workspace.nodes.length,
         objectCount,
@@ -90,7 +91,7 @@ export function buildLegacyCanvasImport(candidate: LegacyCanvasCandidate, operat
   }
   return {
     projectName: candidate.title.slice(0, 100),
-    projectDesc: '从本地自由画布导入',
+    projectDesc: translateGlobal('components.supporting.utils.canvas.canvas.legacy.import.13b76155'),
     operationId,
     objects: serialized.map(({ objectId, objectType, payload }) => ({
       localObjectId: aliases.get(objectId) || objectId,

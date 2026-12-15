@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect,useRef } from 'react'
 import { useCreationStore } from '@/stores/canvas/creation'
 import { userEpisodeDetail } from '@/utils/business-api'
@@ -11,6 +12,7 @@ type PreviewPublicationStateOptions = {
 }
 
 export function usePreviewPublicationState(options: PreviewPublicationStateOptions) {
+  const translate = useTranslation()
   const currentProjectIsPublic = useCreationStore((s) => s.currentProjectIsPublic)
   const currentProjectType = useCreationStore((s) => s.currentProjectType)
   const currentProjectId = useCreationStore((s) => s.currentProjectId)
@@ -31,7 +33,7 @@ export function usePreviewPublicationState(options: PreviewPublicationStateOptio
     const status = isSeries ? currentEpisodeStatus : currentProjectStatus
     if (status !== 5) return ''
     const reason = isSeries ? currentEpisodeStatusReason : currentProjectStatusReason
-    return String(reason || '').trim() || '未提供具体失败原因'
+    return String(reason || '').trim() || translate('components.supporting.hooks.use.preview.publication.state.cefa8b1b')
   })()
 
   const { pageReady, isPreviewStep } = options

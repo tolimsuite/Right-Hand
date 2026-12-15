@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {PrevizProject} from '@/types/previz';
 import {createPrevizWorkspaceApi} from './remote-workspace';
 import {packProjectDocument,unpackProjectDocument,type ProjectDocument} from './project-document';
@@ -5,7 +6,7 @@ import {assistantDigest} from '@/utils/assistant/assistant-request-coordinator';
 
 export class PrevizSourceHeadChangedError extends Error {
  constructor(readonly projectId:string,readonly attemptedSourceVersion:string|null){
-  super('服务器源码版本已变化，请先核对生成结果；本地修改已保留');
+  super(translateGlobal('components.supporting.utils.previz.synchronize.project.48ce4e01'));
  }
 }
 
@@ -15,9 +16,9 @@ function containsHistory(history: ProjectDocument['versions'], base: ProjectDocu
 
 export async function synchronizeProject(snapshot:PrevizProject,guard:()=>void,onProgress:(message:string)=>void=()=>{}) {
  const api=createPrevizWorkspaceApi(),projectId=snapshot.remoteWorkspaceId;
- if(!projectId)throw new Error('此工作副本尚未关联服务器，请导出工程包，再从首页导入为项目');
+ if(!projectId)throw new Error(translateGlobal('components.supporting.utils.previz.synchronize.project.30b36eac'));
  guard();const metadata=await api.detail(projectId,true);guard();
- if(metadata.accessRole==='VIEWER')throw new Error('此项目为只读权限，本地修改已保留');
+ if(metadata.accessRole==='VIEWER')throw new Error(translateGlobal('components.supporting.utils.previz.synchronize.project.a81a1ac1'));
  const current=await api.documentCurrent(projectId);guard();
  if(snapshot.remoteSourceVersion!==undefined&&snapshot.remoteSourceVersion!==current.currentSourceVersion)throw new PrevizSourceHeadChangedError(projectId,snapshot.remoteSourceVersion);
  const document=await packProjectDocument(snapshot,projectId,api,guard,onProgress);guard();
@@ -25,11 +26,11 @@ export async function synchronizeProject(snapshot:PrevizProject,guard:()=>void,o
  let versions: PrevizProject['versions'] | undefined;
  let write=true;
  if(version!==(snapshot.remoteDocumentVersion??null)){
-  if(!version)throw new Error('服务器场景版本已变化，请重新载入核对');
+  if(!version)throw new Error(translateGlobal('components.supporting.utils.previz.synchronize.project.4e079334'));
   const existing=await api.documentRead(projectId,version);guard();
   write=assistantDigest(existing.document)!==assistantDigest(document);
   if(write){
-   const conflict=()=>new Error('服务器已有其他保存版本，请先导出本机备份，再返回项目列表重新打开核对；本地修改已保留');
+   const conflict=()=>new Error(translateGlobal('components.supporting.utils.previz.synchronize.project.93410a15'));
    if(!snapshot.remoteDocumentVersion)throw conflict();
    const linked=await api.documentRead(projectId,snapshot.remoteDocumentVersion);guard();
    const head=existing.document as ProjectDocument;

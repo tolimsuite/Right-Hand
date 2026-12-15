@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantAnswerDraft, AssistantDraftPatch, AssistantInputRequest, AssistantQuestion } from '@/types/assistant-api'
 
 export function emptyAssistantAnswer(questionId: string): AssistantAnswerDraft {
@@ -25,24 +26,24 @@ export function assistantAnswerError(question: AssistantQuestion, answer: Assist
   const count = answer.selectedOptionIds.length
   const text = answer.freeText.trim()
   const choiceQuestion = question.kind === 'single' || question.kind === 'multi'
-  if (question.required && !count && !text) return '请回答此问题'
+  if (question.required && !count && !text) return translateGlobal('components.supporting.utils.assistant.assistant.questions.a8806910')
   if (choiceQuestion) {
-    if (text && !question.allowFreeText) return '此问题不允许自由补充'
+    if (text && !question.allowFreeText) return translateGlobal('components.supporting.utils.assistant.assistant.questions.099674f2')
     const minimum = question.minSelected ?? (question.required ? 1 : 0)
-    if ((question.required || count > 0 || !!text) && count < minimum) return `至少选择 ${minimum} 项`
-    if (question.maxSelected != null && count > question.maxSelected) return `最多选择 ${question.maxSelected} 项`
+    if ((question.required || count > 0 || !!text) && count < minimum) return translateGlobal('components.supporting.utils.assistant.assistant.questions.58427e60', { p0: (minimum) ?? '' })
+    if (question.maxSelected != null && count > question.maxSelected) return translateGlobal('components.supporting.utils.assistant.assistant.questions.2ecc046b', { p0: (question.maxSelected) ?? '' })
   }
-  if (answer.selectedOptionIds.some((id) => !question.options?.some((option) => option.id === id))) return '选项已更新，请重新选择'
-  if (question.kind === 'single' && count > 1) return '只能选择一项'
+  if (answer.selectedOptionIds.some((id) => !question.options?.some((option) => option.id === id))) return translateGlobal('components.supporting.utils.assistant.assistant.questions.b09b3277')
+  if (question.kind === 'single' && count > 1) return translateGlobal('components.supporting.utils.assistant.assistant.questions.6d43f294')
   if (question.kind === 'multi') {
-    if (count > 1 && answer.selectedOptionIds.some((id) => question.options?.find((option) => option.id === id)?.exclusive)) return '该选项不能与其他项同时选择'
+    if (count > 1 && answer.selectedOptionIds.some((id) => question.options?.find((option) => option.id === id)?.exclusive)) return translateGlobal('components.supporting.utils.assistant.assistant.questions.c8553b58')
   }
-  if (question.maxLength != null && answer.freeText.length > question.maxLength) return `最多输入 ${question.maxLength} 个字符`
+  if (question.maxLength != null && answer.freeText.length > question.maxLength) return translateGlobal('components.supporting.utils.assistant.assistant.questions.5ac271c5', { p0: (question.maxLength) ?? '' })
   if (text && question.kind === 'number') {
     const value = Number(text)
-    if (!Number.isFinite(value)) return '请输入有效数字'
-    if (question.min != null && value < question.min) return `不能小于 ${question.min}`
-    if (question.max != null && value > question.max) return `不能大于 ${question.max}`
+    if (!Number.isFinite(value)) return translateGlobal('components.supporting.utils.assistant.assistant.questions.372fb46a')
+    if (question.min != null && value < question.min) return translateGlobal('components.supporting.utils.assistant.assistant.questions.b112f31c', { p0: (question.min) ?? '' })
+    if (question.max != null && value > question.max) return translateGlobal('components.supporting.utils.assistant.assistant.questions.22bc0622', { p0: (question.max) ?? '' })
   }
   return null
 }

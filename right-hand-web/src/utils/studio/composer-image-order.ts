@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasNode as StudioCanvasNode, ComposerRef as StudioComposerRef, FlowEdge as StudioFlowEdge } from '@/types'
 import { isComposerRefStripVisible } from './composer-refs'
 import { listStudioComposerUpstreamThumbs } from './composer-upstream'
@@ -46,20 +47,24 @@ export function studioComposerOrderedImages(
   ]
 }
 
-const chineseDigits = '零一二三四五六七八九'
-const chineseUnits: Record<string, number> = { 十: 10, 百: 100, 千: 1000 }
+const HAN_DIGITS = '\u96f6\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d'
+const HAN_UNITS: Record<string, number> = {
+  '\u5341': 10,
+  '\u767e': 100,
+  '\u5343': 1000
+}
 
 function ordinalValue(raw: string): number {
-  const digits = raw.normalize('NFKC').replaceAll('〇', '零').replaceAll('两', '二')
+  const digits = raw.normalize('NFKC').replaceAll('\u3007', '\u96f6').replaceAll('\u4e24', '\u4e8c')
   if (/^[0-9]+$/.test(digits)) return Number(digits)
-  if (!/[十百千]/.test(digits)) return Number([...digits].map(digit => chineseDigits.indexOf(digit)).join(''))
+  if (!/[\u5341\u767e\u5343]/.test(digits)) return Number([...digits].map(digit => HAN_DIGITS.indexOf(digit)).join(''))
   let value = 0
   let digit: number | undefined
   let previousUnit = Number.POSITIVE_INFINITY
   for (const character of digits) {
-    const unit = chineseUnits[character]
+    const unit = HAN_UNITS[character]
     if (!unit) {
-      digit = chineseDigits.indexOf(character)
+      digit = HAN_DIGITS.indexOf(character)
       continue
     }
     if (unit >= previousUnit) return NaN
@@ -70,18 +75,31 @@ function ordinalValue(raw: string): number {
   return value + (digit ?? 0)
 }
 
-const chineseDigitPattern = '[一二两三四五六七八九]'
-const chineseOrdinalPattern = [
-  `${chineseDigitPattern}千零?(?:${chineseDigitPattern}百)?零?(?:${chineseDigitPattern}?十)?${chineseDigitPattern}?`,
-  `${chineseDigitPattern}百零?(?:${chineseDigitPattern}?十)?${chineseDigitPattern}?`,
-  `${chineseDigitPattern}?十${chineseDigitPattern}?`,
-  chineseDigitPattern,
-  '[零〇]'
+const HAN_DIGIT_PATTERN = '[\u4e00\u4e8c\u4e24\u4e09\u56db\u4e94\u516d\u4e03\u516b\u4e5d]'
+const HAN_ORDINAL_PATTERN = [
+  `${HAN_DIGIT_PATTERN}\u5343\u96f6?(?:${HAN_DIGIT_PATTERN}\u767e)?\u96f6?(?:${HAN_DIGIT_PATTERN}?\u5341)?${HAN_DIGIT_PATTERN}?`,
+  `${HAN_DIGIT_PATTERN}\u767e\u96f6?(?:${HAN_DIGIT_PATTERN}?\u5341)?${HAN_DIGIT_PATTERN}?`,
+  `${HAN_DIGIT_PATTERN}?\u5341${HAN_DIGIT_PATTERN}?`,
+  HAN_DIGIT_PATTERN,
+  '[\u96f6\u3007]'
 ].join('|')
-const imageOrdinalPattern = new RegExp(`@?图片[ \t　]*([0-9０-９]+|${chineseOrdinalPattern})`, 'g')
+const HAN_IMAGE_TERM = '\u56fe\u7247'
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function imageOrdinalPattern(): RegExp {
+  const localizedLabel = translateGlobal('components.utils.studio.catalog.1f7ddfb7').trim()
+  const terms = [...new Set([HAN_IMAGE_TERM, localizedLabel].filter(Boolean))].map(escapeRegExp)
+  return new RegExp(
+    `@?(?:${terms.join('|')})[ \\t\\u3000]*([0-9\\uff10-\\uff19]+|${HAN_ORDINAL_PATTERN})`,
+    'g'
+  )
+}
 
 export function findStudioImageOrdinals(text: string) {
-  return Array.from(text.matchAll(imageOrdinalPattern), match => ({
+  return Array.from(text.matchAll(imageOrdinalPattern()), match => ({
     start: match.index, end: match.index + match[0].length, index: ordinalValue(match[1])
   }))
 }
@@ -96,7 +114,9 @@ export function applyStudioNumberedImageMentions(
   refs: StudioComposerRef[] | undefined,
   images: StudioComposerRef[]
 ): { prompt: string; refs: StudioComposerRef[] | undefined } {
-  if (!images.length || !prompt.includes('图片')) return { prompt, refs }
+  const localizedLabel = translateGlobal('components.utils.studio.catalog.1f7ddfb7').trim()
+  const hasImageTerm = prompt.includes(HAN_IMAGE_TERM) || Boolean(localizedLabel && prompt.includes(localizedLabel))
+  if (!images.length || !hasImageTerm) return { prompt, refs }
   const existing = refs ?? []
   const allRefs = new Map(existing.map(ref => [ref.id, ref]))
   let changed = false

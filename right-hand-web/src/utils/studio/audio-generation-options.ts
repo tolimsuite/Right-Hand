@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { NodeData as StudioNodeData } from '@/types'
 
 export type StudioAudioPurpose = NonNullable<StudioNodeData['generationOptions']>['audioPurpose'] & string
@@ -17,14 +18,18 @@ export interface StudioAudioGenerationSettings {
 
 type AudioOption<T extends string | number> = { value: T; label: string }
 
+function localizedOption<T extends string | number>(value: T, labelKey: string): AudioOption<T> {
+  return { value, get label() { return translateGlobal(labelKey) } }
+}
+
 export const STUDIO_AUDIO_PURPOSE_OPTIONS: AudioOption<StudioAudioPurpose>[] = [
-  { value: 'speech', label: '配音' },
-  { value: 'music', label: '音乐' }
+  localizedOption('speech', 'components.utils.studio.audio.generation.options.aa6bb0fb'),
+  localizedOption('music', 'components.utils.studio.audio.generation.options.7b9e8ccc')
 ]
 
 export const STUDIO_AUDIO_LANGUAGE_OPTIONS: AudioOption<StudioAudioLanguage>[] = [
-  { value: 'zh', label: '中文' },
-  { value: 'en', label: '英文' }
+  localizedOption('zh', 'components.utils.studio.audio.generation.options.b81abb85'),
+  localizedOption('en', 'components.utils.studio.audio.generation.options.9542e2ea')
 ]
 
 export const STUDIO_AUDIO_SAMPLE_RATE_OPTIONS: AudioOption<StudioAudioSampleRate>[] = [
@@ -42,8 +47,8 @@ export const STUDIO_AUDIO_FORMAT_OPTIONS: AudioOption<StudioAudioFormat>[] = [
 ]
 
 export const STUDIO_AUDIO_LYRICS_MODE_OPTIONS: AudioOption<StudioAudioLyricsMode>[] = [
-  { value: 'adaptive', label: '自适应' },
-  { value: 'custom', label: '自定义' }
+  localizedOption('adaptive', 'components.utils.studio.audio.generation.options.468a17c0'),
+  localizedOption('custom', 'components.utils.studio.audio.generation.options.4547aaf5')
 ]
 
 const DEFAULTS: StudioAudioGenerationSettings = {

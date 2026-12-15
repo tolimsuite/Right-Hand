@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import { useCreationStore } from '@/stores/canvas/creation'
 import { parseServerStoryboardId } from '@/hooks/use-storyboard-workbench-mutations'
 import {
@@ -32,7 +33,7 @@ export function parseImageBatchTaskId(raw: unknown): number | null {
 
 export function imageBatchBizErr(e: unknown): string {
   const x = e as { msg?: string; message?: string }
-  return x?.msg || x?.message || '操作失败'
+  return x?.msg || x?.message || translateGlobal('components.supporting.utils.storyboard.image.batch.shared.239244d4')
 }
 
 export type StoryboardPromptBatchFollowResult = {
@@ -52,8 +53,6 @@ export type StoryboardImageBatchFollowResult = {
 export function imageBatchSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
-
-export const TASK_BACKGROUND_RUNNING_MESSAGE = '任务仍在后台执行，请稍候或刷新页面自动恢复进度'
 
 function normStoryboardImagePromptBatchTaskType(ty: unknown): string {
   return String(ty ?? '')

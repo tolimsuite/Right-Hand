@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { message } from 'antd'
 import { useStoryboardImageBatchGenerate } from '@/hooks/use-storyboard-image-batch-generate'
@@ -55,8 +56,8 @@ function doneState(): StudioFlowAutoPipelineState {
     awaitingConfirmation: false,
     progress: {
       stage: 'done',
-      title: '创作流水线完成',
-      message: '画布节点已就绪；可在顶栏「交付」导出成片或发布'
+      title: translateGlobal('components.supporting.hooks.studio.use.flow.auto.pipeline.72834965'),
+      message: translateGlobal('components.supporting.hooks.studio.use.flow.auto.pipeline.efa0d50f')
     },
     failedStage: null,
     errorMessage: null,
@@ -66,6 +67,7 @@ function doneState(): StudioFlowAutoPipelineState {
 }
 
 export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: number | null) {
+  const translate = useTranslation()
   const runtime = useStudioFlowRuntime()
   const nodes = useStudioUiStore((state) => state.nodes)
   const creationMode = useCreationStore((state) => state.formData.globalSetting.creationMode)
@@ -98,7 +100,7 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
         canResume: true,
         dismissed: false,
         errorMessage: options?.preferKeepMessage
-          ? (current.errorMessage || '上次自动创作因余额或其他原因中断，充值后可继续')
+          ? (current.errorMessage || translate('components.supporting.hooks.studio.use.flow.auto.pipeline.2afecb57'))
           : current.errorMessage
       }))
       return
@@ -120,10 +122,10 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
       canResume: true,
       dismissed: current.dismissed,
       errorMessage: reconciled === stored
-        ? (current.errorMessage || '上次自动创作因余额或其他原因中断，充值后可继续')
-        : `画布进度已更新，下一步可从「${studioFlowAutoPipelineStageTitle(reconciled)}」继续`
+        ? (current.errorMessage || translate('components.supporting.hooks.studio.use.flow.auto.pipeline.2afecb57'))
+        : translate('components.supporting.hooks.studio.use.flow.auto.pipeline.901c1fb7', { p0: (studioFlowAutoPipelineStageTitle(reconciled)) ?? '' })
     }))
-  }, [episodeId, projectId])
+  }, [episodeId, projectId, translate])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -171,7 +173,7 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
         awaitingConfirmation: false,
         failedStage: reconciled,
         canResume: true,
-        errorMessage: `画布进度已更新，下一步可从「${studioFlowAutoPipelineStageTitle(reconciled)}」继续`
+        errorMessage: translate('components.supporting.hooks.studio.use.flow.auto.pipeline.901c1fb7', { p0: (studioFlowAutoPipelineStageTitle(reconciled)) ?? '' })
       }))
     }, 0)
     return () => window.clearTimeout(timer)
@@ -183,7 +185,7 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
     fromStage?: StudioFlowAutoPipelineStage
   }) => {
     if (runningRef.current) {
-      message.warning('自动创作流水线已在运行中')
+      message.warning(translate('components.supporting.hooks.studio.use.flow.auto.pipeline.1eea46b3'))
       return false
     }
     runningRef.current = true
@@ -202,7 +204,7 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
       runningRef.current = false
       clearStudioFlowAutoPipelineResume(scope.projectId, scope.episodeId)
       setState(doneState())
-      message.success('画布阶段已全部完成，无需续跑')
+      message.success(translate('components.supporting.hooks.studio.use.flow.auto.pipeline.59edc848'))
       return true
     }
 
@@ -212,10 +214,10 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
       awaitingConfirmation: false,
       progress: {
         stage: startStage,
-        title: fromStage ? '继续自动创作' : studioFlowAutoPipelineStageTitle(startStage),
+        title: fromStage ? translate('components.supporting.hooks.studio.use.flow.auto.pipeline.1fcb50bf') : studioFlowAutoPipelineStageTitle(startStage),
         message: fromStage
-          ? `从「${studioFlowAutoPipelineStageTitle(fromStage)}」阶段续跑…`
-          : '准备开始…'
+          ? translate('components.supporting.hooks.studio.use.flow.auto.pipeline.f1b01ba9', { p0: (studioFlowAutoPipelineStageTitle(fromStage)) ?? '' })
+          : translate('components.supporting.hooks.studio.use.flow.auto.pipeline.3411e688')
       },
       failedStage: null,
       errorMessage: null,
@@ -279,7 +281,7 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
       if (result.ok) {
         clearStudioFlowAutoPipelineResume(scope.projectId, scope.episodeId)
         setState(doneState())
-        message.success('自动创作流水线已完成')
+        message.success(translate('components.supporting.hooks.studio.use.flow.auto.pipeline.e462ea50'))
         return true
       }
 
@@ -300,7 +302,7 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
           awaitingConfirmation: false,
           progress: null,
           failedStage: reconciled,
-          errorMessage: result.message ?? '自动创作中断',
+          errorMessage: result.message ?? translate('components.supporting.hooks.studio.use.flow.auto.pipeline.e397574d'),
           canResume: true,
           dismissed: false
         })
@@ -310,15 +312,15 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
           awaitingConfirmation: false,
           progress: null,
           failedStage: null,
-          errorMessage: result.message ?? '自动创作中断',
+          errorMessage: result.message ?? translate('components.supporting.hooks.studio.use.flow.auto.pipeline.e397574d'),
           canResume: false,
           dismissed: false
         })
       }
-      message.warning(result.message || '自动创作流水线已中断')
+      message.warning(result.message || translate('components.supporting.hooks.studio.use.flow.auto.pipeline.bd745258'))
       return false
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : '自动创作失败'
+      const errorMessage = error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.flow.auto.pipeline.a6b600b0')
       maybeOpenStudioFlowRechargeFromMessage(errorMessage)
       setState({
         running: false,
@@ -335,14 +337,14 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
       runningRef.current = false
       cancelRef.current = false
     }
-  }, [runtime, storyboardAudioBatch, storyboardImageBatch, storyboardScriptBatch, storyboardVideoBatch])
+  }, [runtime, storyboardAudioBatch, storyboardImageBatch, storyboardScriptBatch, storyboardVideoBatch, translate])
 
   const resume = useCallback(() => {
     if (!projectId) return
     const eid = episodeId ?? 0
     const stored = state.failedStage || readStudioFlowAutoPipelineResume(projectId, eid)
     if (!stored) {
-      message.info('没有可续跑的阶段')
+      message.info(translate('components.supporting.hooks.studio.use.flow.auto.pipeline.320fdb09'))
       return
     }
     const reconciled = reconcileStudioFlowAutoPipelineResume(stored, {
@@ -352,11 +354,11 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
     if (!reconciled) {
       clearStudioFlowAutoPipelineResume(projectId, eid)
       setState(doneState())
-      message.success('画布阶段已全部完成，无需续跑')
+      message.success(translate('components.supporting.hooks.studio.use.flow.auto.pipeline.59edc848'))
       return
     }
     void start({ projectId, episodeId: eid, fromStage: reconciled })
-  }, [episodeId, projectId, start, state.failedStage])
+  }, [episodeId, projectId, start, state.failedStage, translate])
 
   const confirmStart = useCallback(() => {
     if (!projectId || runningRef.current) return
@@ -369,10 +371,10 @@ export function useStudioFlowAutoPipeline(projectId: number | null, episodeId: n
     setState((current) => ({
       ...current,
       progress: current.progress
-        ? { ...current.progress, message: '正在取消…' }
+        ? { ...current.progress, message: translate('components.supporting.hooks.studio.use.flow.auto.pipeline.ba487860') }
         : current.progress
     }))
-  }, [])
+  }, [translate])
 
   const dismiss = useCallback(() => {
     if (runningRef.current) return

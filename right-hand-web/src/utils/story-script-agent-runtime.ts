@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   UserSkillDefinition,
   UserSkillRuntimeResponseMode,
@@ -51,8 +52,8 @@ export function mergeRuntimeSkills(
 }
 
 export function completedStatusText(mode: UserSkillRuntimeResponseMode): string {
-  if (mode === 'CHAT') return '已回复'
-  return mode === 'DIAGNOSTIC' ? '剧本诊断已完成' : '剧本已生成'
+  if (mode === 'CHAT') return translateGlobal('components.supporting.utils.story.script.agent.runtime.efdf82fa')
+  return mode === 'DIAGNOSTIC' ? translateGlobal('components.supporting.utils.story.script.agent.runtime.9a4fccae') : translateGlobal('components.supporting.utils.story.script.agent.runtime.92469eda')
 }
 
 export function runtimeResponseMode(
@@ -77,14 +78,14 @@ export function runtimeResponseMode(
 export function runtimeStageText(stage?: string | null, message?: string | null): string {
   if (message?.trim()) return message.trim()
   const normalized = String(stage || '').trim().toUpperCase()
-  if (normalized === 'VALIDATING') return '正在识别并校验请求…'
-  if (normalized === 'PLANNING') return '正在理解创作目标…'
-  if (normalized === 'WAITING_USER') return '等待你确认创作信息'
-  if (normalized === 'WRITING') return '正在生成剧本…'
-  if (normalized === 'REVIEWING') return '正在审查剧本…'
-  if (normalized === 'GENERATING_MEDIA') return '正在生成内容…'
-  if (normalized === 'FINALIZING') return '正在整理最终结果…'
-  return 'Skill 正在运行…'
+  if (normalized === 'VALIDATING') return translateGlobal('components.supporting.utils.story.script.agent.runtime.7af53d7a')
+  if (normalized === 'PLANNING') return translateGlobal('components.supporting.utils.story.script.agent.runtime.b709acc6')
+  if (normalized === 'WAITING_USER') return translateGlobal('components.supporting.utils.story.script.agent.runtime.0cb915bd')
+  if (normalized === 'WRITING') return translateGlobal('components.supporting.utils.story.script.agent.runtime.d338aade')
+  if (normalized === 'REVIEWING') return translateGlobal('components.supporting.utils.story.script.agent.runtime.616b5f51')
+  if (normalized === 'GENERATING_MEDIA') return translateGlobal('components.supporting.utils.story.script.agent.runtime.af8f1d7f')
+  if (normalized === 'FINALIZING') return translateGlobal('components.supporting.utils.story.script.agent.runtime.55efc428')
+  return translateGlobal('components.supporting.utils.story.script.agent.runtime.1a68d750')
 }
 
 export function runtimeThinkingStep(

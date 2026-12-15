@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasProjectRole } from '@/types/canvas-api'
 
 export function canvasProjectCanEdit(role: CanvasProjectRole | null | undefined): boolean {
@@ -12,6 +13,6 @@ export function canvasProjectCanMutate(
 }
 
 export function canvasAttachmentUploadDisabledReason(role: CanvasProjectRole | null | undefined): string {
-  if (!role) return '画布权限加载中'
-  return role === 'OWNER' || role === 'EDITOR' ? '' : '当前账号只有查看权限'
+  if (!role) return translateGlobal('components.supporting.utils.canvas.canvas.project.permission.80b51771')
+  return role === 'OWNER' || role === 'EDITOR' ? '' : translateGlobal('components.supporting.utils.canvas.canvas.project.permission.1ec4b019')
 }

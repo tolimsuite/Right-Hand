@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import { createTaskStream, type TaskStreamResult } from '@/hooks/use-task-stream'
 import { getRouteLikeSnapshot } from '@/hooks/use-route-like'
 import { resolveStoryScriptSaveContext } from '@/utils/story-script-save-context'
@@ -28,9 +29,8 @@ import {
   shouldClearNonTargetImageBatchPanelStatus,
   buildImageBatchScopePreserveOnContextSwitch
 } from '@/utils/storyboard-image-batch-restore-gate'
-import { isNavigationOrSuspendBatchMessage } from '@/utils/task-sse-silent-disconnect'
+import { getTaskBackgroundRunningMessage,isNavigationOrSuspendBatchMessage } from '@/utils/task-sse-silent-disconnect'
 import {
-  TASK_BACKGROUND_RUNNING_MESSAGE,
   imageBatchBizErr as bizErr,
   imageBatchSleep as sleep,
   normalizeStoryboardBatchTargetIds,
@@ -61,22 +61,22 @@ export function createStoryboardImageBatchPromptFollow(
     stream: ReturnType<typeof createTaskStream>
   ): Promise<{ ok: boolean; partial?: boolean; message?: string; chainChildTaskIds?: number[] }> {
     if (!Number.isFinite(taskId) || taskId <= 0) {
-      return { ok: false, message: '任务ID无效' }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.1865e4e0') }
     }
 
     const streamGen = state.resumeFollowGeneration
     try {
       const res = await stream.done
       if (state.stopRequested) {
-        return { ok: false, message: '已停止生成' }
+        return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.1658ca94') }
       }
       if (res.type === 'cancelled') {
-        return { ok: false, message: res.message || '任务已取消' }
+        return { ok: false, message: res.message || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.44e60ec3') }
       }
       if (res.type === 'error') {
-        const errMsg = res.errorMessage || '批量生成分镜图失败'
+        const errMsg = res.errorMessage || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.9529243d')
         if (isNavigationOrSuspendBatchMessage(errMsg)) {
-          return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+          return { ok: false, message: getTaskBackgroundRunningMessage() }
         }
         return { ok: false, message: errMsg }
       }
@@ -84,17 +84,17 @@ export function createStoryboardImageBatchPromptFollow(
         return {
           ok: false,
           partial: true,
-          message: '部分分镜图提示词生成失败，可续生',
+          message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.03922552'),
           chainChildTaskIds: extractChainChildTaskIds(res.data)
         }
       }
       return { ok: true, chainChildTaskIds: extractChainChildTaskIds(res.data) }
     } catch {
       if (state.stopRequested) {
-        return { ok: false, message: '已停止生成' }
+        return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.1658ca94') }
       }
       if (streamGen !== state.resumeFollowGeneration) {
-        return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+        return { ok: false, message: getTaskBackgroundRunningMessage() }
       }
       try {
         const terminal = await resolveUserTaskTerminalOutcome(taskId)
@@ -108,19 +108,19 @@ export function createStoryboardImageBatchPromptFollow(
           return {
             ok: false,
             partial: true,
-            message: '部分分镜图提示词生成失败，可续生',
+            message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.03922552'),
             chainChildTaskIds: extractChainChildTaskIdsFromTaskDetail(terminal.detail)
           }
         }
         if (terminal.kind === 'cancelled') {
-          return { ok: false, message: terminal.message || '任务已取消' }
+          return { ok: false, message: terminal.message || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.44e60ec3') }
         }
         if (terminal.kind === 'failed') {
-          return { ok: false, message: terminal.errorMessage || '批量生成分镜图失败' }
+          return { ok: false, message: terminal.errorMessage || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.9529243d') }
         }
       } catch {
       }
-      return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+      return { ok: false, message: getTaskBackgroundRunningMessage() }
     } finally {
       core.closeStream()
     }
@@ -212,15 +212,15 @@ export function createStoryboardImageBatchPromptFollow(
           outcome = {
             ok: false,
             partial: true,
-            message: '部分分镜图提示词生成失败，可续生',
+            message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.03922552'),
             chainChildTaskIds: await resolveChainChildTaskIdsForPromptTask(taskId)
           }
         } else if (resolved?.kind === 'cancelled') {
-          outcome = { ok: false, message: resolved.message || '任务已取消' }
+          outcome = { ok: false, message: resolved.message || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.44e60ec3') }
         } else if (resolved?.kind === 'failed') {
           outcome = {
             ok: false,
-            message: resolved.errorMessage || '批量生成分镜图失败'
+            message: resolved.errorMessage || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.9529243d')
           }
         } else {
           const stream = createTaskStream(taskId)
@@ -251,7 +251,7 @@ export function createStoryboardImageBatchPromptFollow(
         if (followGen !== state.resumeFollowGeneration) {
           return {
             ok: false,
-            message: TASK_BACKGROUND_RUNNING_MESSAGE
+            message: getTaskBackgroundRunningMessage()
           }
         }
 
@@ -267,7 +267,7 @@ export function createStoryboardImageBatchPromptFollow(
               imageTaskId: getStore().storyboardImageBatchActiveImageTaskId
             })
           )
-          return { ok: false, message: '已切换作品，任务仍在后台进行' }
+          return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.b06df085') }
         }
 
         if (!outcome.partial) {
@@ -305,15 +305,15 @@ export function createStoryboardImageBatchPromptFollow(
     const preferredImageTaskIdAtEntry = getStore().storyboardImageBatchActiveImageTaskId
     const ctx = await resolveStoryScriptSaveContext(getStore(), getRouteLikeSnapshot())
     if (!ctx) {
-      return { ok: false, message: '缺少项目信息', panels }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.404f67c8'), panels }
     }
     if (core.isBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
       core.keepLoadingAfterFollowInterrupt(scopeAtEntry, storyboardIds, panels)
-      return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE, panels }
+      return { ok: false, message: getTaskBackgroundRunningMessage(), panels }
     }
 
     if (state.stopRequested) {
-      return { ok: false, message: '已停止生成', panels }
+      return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.1658ca94'), panels }
     }
 
     const explicitTargets = targets.filter((id) => Number.isFinite(id) && id > 0)
@@ -326,7 +326,7 @@ export function createStoryboardImageBatchPromptFollow(
       let anyPartial = false
       for (const childId of preferredChildIds) {
         if (state.stopRequested) {
-          return { ok: false, message: '已停止生成', panels: working }
+          return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.1658ca94'), panels: working }
         }
         const childOutcome = await followOngoingImageGenerateTask(
           childId,
@@ -345,7 +345,7 @@ export function createStoryboardImageBatchPromptFollow(
     const ongoingImageId = await resolveOngoingImageGenerateTaskId(ctx, preferredImageTaskIdAtEntry)
     if (core.isBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
       core.keepLoadingAfterFollowInterrupt(scopeAtEntry, storyboardIds, panels)
-      return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE, panels }
+      return { ok: false, message: getTaskBackgroundRunningMessage(), panels }
     }
     if (ongoingImageId != null) {
       return followOngoingImageGenerateTask(ongoingImageId, storyboardIds, loadingTargets)
@@ -354,7 +354,7 @@ export function createStoryboardImageBatchPromptFollow(
     const refreshed = await core.refreshPanelsFromApi()
     if (core.isBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
       core.keepLoadingAfterFollowInterrupt(scopeAtEntry, storyboardIds, panels)
-      return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE, panels }
+      return { ok: false, message: getTaskBackgroundRunningMessage(), panels }
     }
     const stillNeed = core.resolveBatchImageTargets(
       refreshed,
@@ -377,7 +377,7 @@ export function createStoryboardImageBatchPromptFollow(
       )
       if (core.isBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
         core.keepLoadingAfterFollowInterrupt(scopeAtEntry, storyboardIds, refreshed)
-        return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE, panels: refreshed }
+        return { ok: false, message: getTaskBackgroundRunningMessage(), panels: refreshed }
       }
       const submitted = await userStoryboardGenerateImage({
         storyboardIds: stillNeed,
@@ -391,13 +391,13 @@ export function createStoryboardImageBatchPromptFollow(
         core.keepLoadingAfterFollowInterrupt(scopeAtEntry, storyboardIds, refreshed, {
           imageTaskId: fallbackTaskId
         })
-        return { ok: false, message: TASK_BACKGROUND_RUNNING_MESSAGE, panels: refreshed }
+        return { ok: false, message: getTaskBackgroundRunningMessage(), panels: refreshed }
       }
       if (!fallbackTaskId) {
         return {
           ok: false,
           panels: refreshed,
-          message: '出图任务未就绪，补发失败：未返回任务ID'
+          message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.ae12d4bf')
         }
       }
       if (typeof window !== 'undefined') {
@@ -408,7 +408,7 @@ export function createStoryboardImageBatchPromptFollow(
       return {
         ok: false,
         panels: refreshed,
-        message: bizErr(e) || '出图任务未就绪或未触发，请重新批量生成分镜图'
+        message: bizErr(e) || translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.f3f8c064')
       }
     }
   }
@@ -418,10 +418,10 @@ export function createStoryboardImageBatchPromptFollow(
     storyboardIds: number[]
   ): Promise<{ ok: boolean; partial?: boolean; message?: string }> {
     const shouldResume = await confirmTaskResumeWithBilling(taskId, {
-      title: '部分分镜图提示词生成失败',
-      content: '部分镜头提示词生成失败，是否续生？',
-      okText: '续生',
-      cancelText: '跳过'
+      title: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.dd1e8328'),
+      content: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.7394c3a4'),
+      okText: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.b089f1f0'),
+      cancelText: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.b2669337')
     })
     if (shouldResume) {
       const resumeOutcome = await resumeStoryboardPromptGenerateTask(taskId, 'image')
@@ -431,7 +431,7 @@ export function createStoryboardImageBatchPromptFollow(
       return followPromptTask(taskId, storyboardIds)
     }
     core.syncActiveTaskIdToStore(taskId)
-    return { ok: true, partial: true, message: '部分分镜图提示词生成失败' }
+    return { ok: true, partial: true, message: translateGlobal('components.supporting.utils.storyboard.image.batch.prompt.follow.dd1e8328') }
   }
 
   return {

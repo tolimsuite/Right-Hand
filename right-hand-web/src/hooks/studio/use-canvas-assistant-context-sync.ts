@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { AssistantSessionSnapshot } from '@/types/assistant-api'
 import type { AssistantSessionStore } from '@/utils/assistant/assistant-session-store'
@@ -24,6 +25,7 @@ export function canvasAssistantContextSyncKey(snapshot: AssistantSessionSnapshot
 export function useCanvasAssistantContextSync({ enabled, store, prepare, blocked }: {
   enabled: boolean; store: AssistantSessionStore; prepare?: () => Promise<void>; blocked: boolean
 }) {
+  const translate = useTranslation()
   const state = store.getSnapshot()
   const key = enabled && prepare ? canvasAssistantContextSyncKey(state.snapshot, state.contextConflict) : null
   const attempted = useRef(new Set<string>())
@@ -54,7 +56,7 @@ export function useCanvasAssistantContextSync({ enabled, store, prepare, blocked
       try {
         await store.refresh()
         if (!current()) return
-        if (!await store.prepareContextReplacement()) throw new Error('回答尚未可靠保留，请先处理当前问题')
+        if (!await store.prepareContextReplacement()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.assistant.context.sync.1b097437'))
         if (!current()) return
         await latest.current.prepare!()
         if (!current()) return
@@ -62,10 +64,10 @@ export function useCanvasAssistantContextSync({ enabled, store, prepare, blocked
         issued = true
         const accepted = await store.execute('refreshContext', { runId: snapshot.activeRun!.runId,
           expectedRunRevision: snapshot.activeRun!.stateRevision, clientRequestId: assistantCommandId(), targetRefs: [], preserveExistingTargets: true })
-        if (!accepted) throw new Error(store.getSnapshot().error || '当前素材暂时无法同步')
+        if (!accepted) throw new Error(store.getSnapshot().error || translate('components.supporting.hooks.studio.use.canvas.assistant.context.sync.55c93437'))
       } catch (error) {
         failed = true
-        if (generation.active && generation === lifetime.current) setFailure({ key, message: error instanceof Error ? error.message : '当前素材暂时无法同步' })
+        if (generation.active && generation === lifetime.current) setFailure({ key, message: error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.canvas.assistant.context.sync.55c93437') })
       } finally {
         if (generation.active && generation === lifetime.current) {
           flight.current = false

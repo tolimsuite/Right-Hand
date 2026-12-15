@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AuthUploadPublicConfig } from '@/types/business-api'
 
 export type DiscoveryUploadKind = 'image' | 'video'
@@ -52,7 +53,7 @@ export function resolveVisibleUploadRule(
         extensions: [],
         available: false,
         configured: true,
-        text: kind === 'image' ? '系统当前未开放图片上传' : '系统当前未开放视频上传'
+        text: kind === 'image' ? translateGlobal('components.supporting.utils.discovery.upload.rules.f65fbbb4') : translateGlobal('components.supporting.utils.discovery.upload.rules.a785e760')
       }
     }
     if (config) {
@@ -65,14 +66,14 @@ export function resolveVisibleUploadRule(
       const typeText = extensions.length
         ? extensions.map((extension) => extension.toUpperCase()).join('、')
         : kind === 'image'
-          ? '图片格式'
-          : '视频格式'
+          ? translateGlobal('components.supporting.utils.discovery.upload.rules.052cbae5')
+          : translateGlobal('components.supporting.utils.discovery.upload.rules.52c09f09')
       return {
         accept,
         extensions,
         available: true,
         configured: true,
-        text: `支持 ${typeText}${maxSize ? `，最大 ${maxSize}MB` : '，大小以服务器校验为准'}`
+        text: translateGlobal('components.supporting.utils.discovery.upload.rules.9a99b7f2', { p0: (typeText) ?? '', p1: (maxSize ? translateGlobal('components.supporting.utils.discovery.upload.rules.6e2e9528', { p0: (maxSize) ?? '' }) : translateGlobal('components.supporting.utils.discovery.upload.rules.5c12c2d5')) ?? '' })
       }
     }
     return {
@@ -81,8 +82,8 @@ export function resolveVisibleUploadRule(
       available: true,
       configured: false,
       text: kind === 'image'
-        ? '未读取到图片上传限制，格式与大小将由服务器校验'
-        : '未读取到视频上传限制，格式与大小将由服务器校验'
+        ? translateGlobal('components.supporting.utils.discovery.upload.rules.63e28ab5')
+        : translateGlobal('components.supporting.utils.discovery.upload.rules.6bc61868')
     }
   }
 
@@ -97,7 +98,7 @@ export function resolveVisibleUploadRule(
       extensions: [],
       available: false,
       configured: true,
-      text: kind === 'image' ? '图片上传未配置可用格式' : '视频上传未配置可用格式'
+      text: kind === 'image' ? translateGlobal('components.supporting.utils.discovery.upload.rules.cd908c20') : translateGlobal('components.supporting.utils.discovery.upload.rules.72b910ed')
     }
   }
   const accept = extensions.length
@@ -106,15 +107,15 @@ export function resolveVisibleUploadRule(
   const typeText = extensions.length
     ? extensions.map((extension) => extension.toUpperCase()).join('、')
     : kind === 'image'
-      ? '后台配置的图片格式'
-      : '后台配置的视频格式'
+      ? translateGlobal('components.supporting.utils.discovery.upload.rules.fa89cf74')
+      : translateGlobal('components.supporting.utils.discovery.upload.rules.75725d50')
 
   return {
     accept,
     extensions,
     available: true,
     configured: true,
-    text: `支持 ${typeText}${maxSize ? `，最大 ${maxSize}MB` : '，大小以服务器校验为准'}`
+    text: translateGlobal('components.supporting.utils.discovery.upload.rules.9a99b7f2', { p0: (typeText) ?? '', p1: (maxSize ? translateGlobal('components.supporting.utils.discovery.upload.rules.6e2e9528', { p0: (maxSize) ?? '' }) : translateGlobal('components.supporting.utils.discovery.upload.rules.5c12c2d5')) ?? '' })
   }
 }
 

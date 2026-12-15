@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { BillingQuoteRequest } from '@/types/business-api'
 import { userTaskResume } from '@/utils/business-api'
 import { parseTaskResultPayload } from '@/utils/task-chain-outcome'
@@ -237,9 +238,9 @@ export function taskPartialFailedNeedsUserRecharge(data?: TaskPartialFailedData 
 export function formatPartialFailedMessage(
   data?: TaskPartialFailedData | null,
   fallback?: string,
-  action = '可点击续生'
+  action = translateGlobal('components.supporting.utils.task.partial.failed.8832a118')
 ): string {
-  if (!data) return fallback || '部分生成失败，可续生'
+  if (!data) return fallback || translateGlobal('components.supporting.utils.task.partial.failed.9599c0e9')
   const s = data.successCount
   const f = data.failCount
   const t = data.totalCount
@@ -248,23 +249,23 @@ export function formatPartialFailedMessage(
     .filter(Boolean))].slice(0, 2)
   const detail = reasons.length ? `：${reasons.join('；').slice(0, 240)}` : ''
   if (s != null && f != null && t != null) {
-    return `部分成功：${s}/${t} 已完成，${f} 项失败${detail}，${action}`
+    return translateGlobal('components.supporting.utils.task.partial.failed.6906e7a3', { p0: (s) ?? '', p1: (t) ?? '', p2: (f) ?? '', p3: (detail) ?? '', p4: (action) ?? '' })
   }
-  return `${fallback || '部分生成失败，可续生'}${detail}`
+  return `${fallback || translateGlobal('components.supporting.utils.task.partial.failed.9599c0e9')}${detail}`
 }
 
 export function taskTypeLabelForResume(ty: unknown): string {
   const n = normUserTaskType(ty)
-  if (n === 'asset_extract') return '智能提取'
-  if (n === 'form_generate_batch') return '形态生成（批量）'
-  if (n === 'form_image_batch') return '形态图生成（批量）'
-  if (n === 'storyboard_script_batch') return '分镜脚本生成'
-  if (n === 'storyboard_image_prompt_batch') return '分镜图提示词生成'
-  if (n === 'storyboard_video_prompt_batch') return '分镜视频提示词生成'
-  if (n === 'storyboard_video_generate') return '分镜视频出片'
-  if (n === 'storyboard_audio_generate') return '批量分镜配音'
-  if (n === 'storyboard_image_generate' || n === 'storyboard_image_batch') return '分镜图生成'
-  return String(ty || '任务')
+  if (n === 'asset_extract') return translateGlobal('components.supporting.utils.task.partial.failed.cd9db761')
+  if (n === 'form_generate_batch') return translateGlobal('components.supporting.utils.task.partial.failed.4cb83d70')
+  if (n === 'form_image_batch') return translateGlobal('components.supporting.utils.task.partial.failed.564a18c4')
+  if (n === 'storyboard_script_batch') return translateGlobal('components.supporting.utils.task.partial.failed.731a39f7')
+  if (n === 'storyboard_image_prompt_batch') return translateGlobal('components.supporting.utils.task.partial.failed.b5ea1a01')
+  if (n === 'storyboard_video_prompt_batch') return translateGlobal('components.supporting.utils.task.partial.failed.06f5ee81')
+  if (n === 'storyboard_video_generate') return translateGlobal('components.supporting.utils.task.partial.failed.a2ca9b5e')
+  if (n === 'storyboard_audio_generate') return translateGlobal('components.supporting.utils.task.partial.failed.dbd6a278')
+  if (n === 'storyboard_image_generate' || n === 'storyboard_image_batch') return translateGlobal('components.supporting.utils.task.partial.failed.f000e50c')
+  return String(ty || translateGlobal('components.supporting.utils.task.partial.failed.f8ab5f1c'))
 }
 
 const taskResumeInflight = new Map<string, Promise<{ taskId: number; totalBatches?: number; totalShots?: number }>>()
@@ -275,7 +276,7 @@ export async function resumeUserTask(
 ): Promise<{ taskId: number; totalBatches?: number; totalShots?: number }> {
   const n = normUserTaskType(taskType)
   if (!isPartialFailedResumableTaskType(n)) {
-    throw new Error('该任务类型不支持续生')
+    throw new Error(translateGlobal('components.supporting.utils.task.partial.failed.84c683e0'))
   }
   const session = typeof window === 'undefined' ? '' : window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY) || ''
   const key = `${session}:${taskId}`

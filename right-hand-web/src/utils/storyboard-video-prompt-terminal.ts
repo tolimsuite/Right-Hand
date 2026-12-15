@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { extractChainChildTaskIds } from '@/utils/task-chain-child'
 import { parseTaskChainFailure } from '@/utils/task-chain-outcome'
 export interface StoryboardVideoPromptTerminalResult {
@@ -30,7 +31,7 @@ export function resolveStoryboardVideoPromptTerminalResult(
       ok: false,
       partial: true,
       taskId,
-      message: '部分视频提示词生成失败，可续生',
+      message: translateGlobal('components.supporting.utils.storyboard.video.prompt.terminal.b4c52222'),
       chainChildTaskIds
     }
   }

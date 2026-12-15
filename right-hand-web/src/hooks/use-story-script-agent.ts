@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type {
   UserSkillDefinition,
@@ -169,6 +170,7 @@ export function useStoryScriptAgent({
   enabled = true,
   catalogScope = 'screenplay'
 }: UseStoryScriptAgentOptions) {
+  const translate = useTranslation()
   const [open, setOpen] = useState(false)
   const [skills, setSkills] = useState<UserSkillDefinition[]>([])
   const [selectedSkillCode, setSelectedSkillCode] = useState('')
@@ -180,7 +182,7 @@ export function useStoryScriptAgent({
   const [olderMessagesLoading, setOlderMessagesLoading] = useState(false)
   const [hasOlderMessages, setHasOlderMessages] = useState(false)
   const [sending, setSending] = useState(false)
-  const [statusText, setStatusText] = useState('Agent 已就绪')
+  const [statusText, setStatusText] = useState(translate('components.supporting.hooks.use.story.script.agent.ae9e595d'))
   const [lastError, setLastError] = useState('')
   const [canRetry, setCanRetry] = useState(false)
   const [canStop, setCanStop] = useState(false)
@@ -240,7 +242,7 @@ export function useStoryScriptAgent({
       })
       .catch((error: unknown) => {
         if (skillCatalogGenerationRef.current !== generation) return
-        setSkillsError(runtimeErrorMessage(error, 'Skill 列表加载失败'))
+        setSkillsError(runtimeErrorMessage(error, translate('components.supporting.hooks.use.story.script.agent.30003181')))
       })
       .finally(() => {
         if (skillCatalogInflightRef.current === holder.promise) {
@@ -251,7 +253,7 @@ export function useStoryScriptAgent({
     holder.promise = pending
     skillCatalogInflightRef.current = pending
     return pending
-  }, [catalogScope, enabled])
+  }, [catalogScope, enabled, translate])
 
   useEffect(() => {
     if (!enabled) {
@@ -537,7 +539,7 @@ export function useStoryScriptAgent({
       const reviewText = String(handle.reviewReport || '')
       const terminalContent = handle.status === 'SUCCEEDED'
         ? String(handle.assistantMessage || handle.outputText || reviewText || '')
-        : String(handle.errorMessage || 'Skill 运行失败')
+        : String(handle.errorMessage || translate('components.supporting.hooks.use.story.script.agent.15922bbb'))
       completeAssistantThinking(checkpoint.idempotencyKey)
       setMessages((current) => current.map((item) => item.id === `assistant-${checkpoint.idempotencyKey}`
         ? {
@@ -560,13 +562,13 @@ export function useStoryScriptAgent({
       if (handle.status === 'FAILED') setLastError(terminalContent)
       setStatusText(handle.status === 'SUCCEEDED'
         ? completedStatusText(responseMode)
-        : handle.status === 'CANCELED' ? '生成已停止' : '生成失败')
+        : handle.status === 'CANCELED' ? translate('components.supporting.hooks.use.story.script.agent.ea21b51f') : translate('components.supporting.hooks.use.story.script.agent.f133f05a'))
     }).finally(() => {
       runtimeFinalizeInflightRef.current.delete(key)
     })
     runtimeFinalizeInflightRef.current.set(key, pending)
     return pending
-  }, [completeAssistantThinking, flushAssistantDeltas, flushAssistantReasoningDeltas, isCurrentProject, persistPatch])
+  }, [completeAssistantThinking, flushAssistantDeltas, flushAssistantReasoningDeltas, isCurrentProject, persistPatch, translate])
 
   const consumeRuntimeHandle = useCallback(async (
     expectedProjectId: number,
@@ -591,7 +593,7 @@ export function useStoryScriptAgent({
       return true
     }
     if (handle.status === 'NEEDS_INPUT') {
-      if (!inputRequest) throw new Error('Skill 返回的创作信息请求无效')
+      if (!inputRequest) throw new Error(translate('components.supporting.hooks.use.story.script.agent.6b651f46'))
       const savedResponse = stateRef.current?.pendingInputResponse
       const matchingSavedResponse = savedResponse
         && savedResponse.runId === runId
@@ -614,7 +616,7 @@ export function useStoryScriptAgent({
         status: 'complete'
       })
       setCanStop(true)
-      setStatusText('等待你确认创作信息')
+      setStatusText(translate('components.supporting.hooks.use.story.script.agent.0cb915bd'))
       return true
     }
     persistPatch(expectedProjectId, { activeRun: nextCheckpoint, paused: false })
@@ -645,7 +647,7 @@ export function useStoryScriptAgent({
     flushAssistantDeltas,
     isCurrentProject,
     persistPatch,
-    updateAssistant
+    updateAssistant, translate
   ])
 
   const watchRuntimeRun = useCallback(async (
@@ -707,7 +709,7 @@ export function useStoryScriptAgent({
     const applyReasoningDelta = (delta: UserSkillRuntimeOutputDelta, seq: number) => {
       if (!isCurrentProject(expectedProjectId) || !noteSeq(seq)) return
       if (String(delta.artifactType || '').trim() !== 'CREATIVE_REASONING') return
-      setStatusText('正在思考…')
+      setStatusText(translate('components.supporting.hooks.use.story.script.agent.021eb8ae'))
       queueAssistantReasoningDelta(checkpoint.idempotencyKey, delta)
     }
 
@@ -722,7 +724,7 @@ export function useStoryScriptAgent({
           })
           if (delta) {
             if (String(delta.artifactType || '').trim() === 'CREATIVE_REASONING') {
-              setStatusText('正在思考…')
+              setStatusText(translate('components.supporting.hooks.use.story.script.agent.021eb8ae'))
               queueAssistantReasoningDelta(checkpoint.idempotencyKey, delta)
             }
           }
@@ -831,7 +833,7 @@ export function useStoryScriptAgent({
         })
       } catch (error) {
         if (!terminalMilestone && !isAbortError(error)) {
-          setStatusText('事件连接中断，正在核对任务状态…')
+          setStatusText(translate('components.supporting.hooks.use.story.script.agent.1d80fa3a'))
         }
       } finally {
         signal.removeEventListener('abort', abortConnection)
@@ -861,7 +863,7 @@ export function useStoryScriptAgent({
     queueAssistantDelta,
     queueAssistantReasoningDelta,
     readRuntimeRunDetailOnce,
-    updateAssistant
+    updateAssistant, translate
   ])
 
   const executeRuntimeRun = useCallback(async (input: {
@@ -876,7 +878,7 @@ export function useStoryScriptAgent({
     const rawPrompt = input.prompt.trim()
     if (!rawPrompt || sendingRef.current || !isCurrentProject(expectedProjectId)) return
     if (rawPrompt.length > MAX_CHAT_PROMPT_CHARS) {
-      setLastError('单次对话内容不能超过 100,000 字')
+      setLastError(translate('components.supporting.hooks.use.story.script.agent.57ac2783'))
       return
     }
 
@@ -888,7 +890,7 @@ export function useStoryScriptAgent({
     setPaused(false)
     setCanRetry(true)
     setLastError('')
-    setStatusText(input.checkpoint?.runId ? '正在恢复 Skill 任务…' : '正在识别你的意图…')
+    setStatusText(input.checkpoint?.runId ? translate('components.supporting.hooks.use.story.script.agent.62d231a3') : translate('components.supporting.hooks.use.story.script.agent.d752aab9'))
 
     let checkpoint = input.checkpoint ?? null
     try {
@@ -990,7 +992,7 @@ export function useStoryScriptAgent({
       )
     } catch (error: unknown) {
       if (isAbortError(error) || !isCurrentProject(expectedProjectId)) return
-      const errorMessage = runtimeErrorMessage(error, 'Skill 连接失败')
+      const errorMessage = runtimeErrorMessage(error, translate('components.supporting.hooks.use.story.script.agent.0f6c1bff'))
       const rejectedBeforeRun = Boolean(checkpoint && !checkpoint.runId
         && isDefinitiveRuntimeBusinessRejection(error))
       flushAssistantDeltas()
@@ -1012,7 +1014,7 @@ export function useStoryScriptAgent({
       }
       setCanRetry(!rejectedBeforeRun && Boolean(checkpoint || stateRef.current?.pendingPrompt))
       setLastError(errorMessage)
-      setStatusText(rejectedBeforeRun ? '请求未创建，请选择可用模型后重试' : '连接中断，可重试恢复')
+      setStatusText(rejectedBeforeRun ? translate('components.supporting.hooks.use.story.script.agent.84c88b11') : translate('components.supporting.hooks.use.story.script.agent.d182e458'))
       if (rejectedBeforeRun) {
         void loadSkills(true)
       }
@@ -1032,7 +1034,7 @@ export function useStoryScriptAgent({
     loadSkills,
     persistPatch,
     updateAssistant,
-    watchRuntimeRun
+    watchRuntimeRun, translate
   ])
 
   useEffect(() => {
@@ -1068,7 +1070,7 @@ export function useStoryScriptAgent({
     setResumePending(false)
     setStopping(false)
     setCanStop(false)
-    setStatusText('Agent 已就绪')
+    setStatusText(translate('components.supporting.hooks.use.story.script.agent.ae9e595d'))
 
     if (!enabled || !projectId || projectId <= 0 || episodeId == null || episodeId < 0) {
       stateRef.current = null
@@ -1107,7 +1109,7 @@ export function useStoryScriptAgent({
     setSelectedModelCode(String(stored?.activeRun?.invokeRequest.modelCode || '').trim()
       || resolveSkillRuntimeModelCode(selectedSkill, stored?.modelCode))
     if (stored?.activeRun) setMessages(checkpointMessages(stored.activeRun))
-    if (stored?.paused && stored.activeRun) setStatusText('已暂停接收，可恢复接收')
+    if (stored?.paused && stored.activeRun) setStatusText(translate('components.supporting.hooks.use.story.script.agent.e2dfa588'))
     if (stored?.autoOpen) {
       consumeAutoOpenFrame = window.requestAnimationFrame(() => {
         if (!disposed && isCurrentProject(expectedProjectId)) {
@@ -1163,7 +1165,7 @@ export function useStoryScriptAgent({
       if (latestRunId) rememberLatestHistoryRun(expectedProjectId, expectedSkillCode, latestRunId)
     }).catch((error: unknown) => {
       if (historyGenerationRef.current !== generation || !isCurrentProject(expectedProjectId)) return
-      setLastError(runtimeErrorMessage(error, '历史消息加载失败'))
+      setLastError(runtimeErrorMessage(error, translate('components.supporting.hooks.use.story.script.agent.731c4c15')))
     }).finally(() => {
       if (historyGenerationRef.current === generation && isCurrentProject(expectedProjectId)) {
         setMessagesLoading(false)
@@ -1206,7 +1208,7 @@ export function useStoryScriptAgent({
       setHasOlderMessages(page.hasMore)
     } catch (error: unknown) {
       if (historyGenerationRef.current === generation && isCurrentProject(expectedProjectId)) {
-        setLastError(runtimeErrorMessage(error, '更早的历史消息加载失败'))
+        setLastError(runtimeErrorMessage(error, translate('components.supporting.hooks.use.story.script.agent.387ee3c3')))
       }
     } finally {
       if (historyGenerationRef.current === generation && isCurrentProject(expectedProjectId)) {
@@ -1219,13 +1221,13 @@ export function useStoryScriptAgent({
     isCurrentProject,
     olderMessagesLoading,
     projectId,
-    selectedSkillCode
+    selectedSkillCode, translate
   ])
 
   const selectSkill = useCallback((skillCode: string) => {
     if (sendingRef.current || !projectId || skillCode === selectedSkillCode) return
     if (stateRef.current?.activeRun) {
-      setLastError('请先完成或停止当前 Skill 运行')
+      setLastError(translate('components.supporting.hooks.use.story.script.agent.cd4e4a14'))
       return
     }
     const skill = skillCatalogRef.current.find((item) => item.skillCode === skillCode)
@@ -1251,13 +1253,13 @@ export function useStoryScriptAgent({
     stateRef.current = next
     setCanRetry(false)
     setCanStop(false)
-    setStatusText('已切换 Skill，将开始新的运行')
-  }, [episodeId, projectId, selectedSkillCode, skills])
+    setStatusText(translate('components.supporting.hooks.use.story.script.agent.b71c2e4b'))
+  }, [episodeId, projectId, selectedSkillCode, skills, translate])
 
   const selectModel = useCallback((modelCode: string) => {
     if (sendingRef.current || !projectId || modelCode === selectedModelCode) return
     if (stateRef.current?.activeRun) {
-      setLastError('请先完成或停止当前 Skill 运行')
+      setLastError(translate('components.supporting.hooks.use.story.script.agent.cd4e4a14'))
       return
     }
     const skill = skills.find((item) => item.skillCode === selectedSkillCode)
@@ -1282,8 +1284,8 @@ export function useStoryScriptAgent({
     writeStoryScriptAgentState(next)
     stateRef.current = next
     setLastError('')
-    setStatusText(`已切换模型：${skill.models?.find((model) => model.modelCode === modelCode)?.modelName || modelCode}`)
-  }, [episodeId, projectId, selectedModelCode, selectedSkillCode, skills])
+    setStatusText(translate('components.supporting.hooks.use.story.script.agent.b5c54b65', { p0: (skill.models?.find((model) => model.modelCode === modelCode)?.modelName || modelCode) ?? '' }))
+  }, [episodeId, projectId, selectedModelCode, selectedSkillCode, skills, translate])
 
   const selectMatchingSkill = useCallback(async (hint: string) => {
     await loadSkills()
@@ -1295,26 +1297,26 @@ export function useStoryScriptAgent({
   const send = useCallback((prompt: string, references?: EditorTextSelection[]) => {
     if (!projectId || episodeId == null || sendingRef.current) return false
     if (stateRef.current?.activeRun) {
-      setLastError('请先恢复、完成或停止当前 Skill 运行')
+      setLastError(translate('components.supporting.hooks.use.story.script.agent.6ef9504a'))
       return false
     }
     const skill = skills.find((item) => item.skillCode === selectedSkillCode)
     if (!skill) {
-      setLastError('请先选择 Skill')
+      setLastError(translate('components.supporting.hooks.use.story.script.agent.8d8a5657'))
       return false
     }
     const modelCode = resolveSkillRuntimeModelCode(skill, selectedModelCode)
     if (!modelCode) {
-      setLastError('当前 Skill 暂无可用模型')
+      setLastError(translate('components.supporting.hooks.use.story.script.agent.b8e57e70'))
       return false
     }
     const normalizedReferences = normalizeStoryScriptAgentReferences(references)
     if (normalizedReferences.length > MAX_RUNTIME_REFERENCES) {
-      setLastError(`剧本批注最多 ${MAX_RUNTIME_REFERENCES} 项`)
+      setLastError(translate('components.supporting.hooks.use.story.script.agent.3b4c9056', { p0: (MAX_RUNTIME_REFERENCES) ?? '' }))
       return false
     }
     if (normalizedReferences.some((reference) => reference.text.length > MAX_RUNTIME_REFERENCE_CHARS)) {
-      setLastError(`单项剧本批注不能超过 ${MAX_RUNTIME_REFERENCE_CHARS.toLocaleString()} 字`)
+      setLastError(translate('components.supporting.hooks.use.story.script.agent.a5f9db77', { p0: (MAX_RUNTIME_REFERENCE_CHARS.toLocaleString()) ?? '' }))
       return false
     }
     const referenceChars = normalizedReferences.reduce(
@@ -1322,12 +1324,12 @@ export function useStoryScriptAgent({
       0
     )
     if (referenceChars > MAX_RUNTIME_REFERENCE_TOTAL_CHARS) {
-      setLastError(`剧本批注总长度不能超过 ${MAX_RUNTIME_REFERENCE_TOTAL_CHARS.toLocaleString()} 字`)
+      setLastError(translate('components.supporting.hooks.use.story.script.agent.d840bd2f', { p0: (MAX_RUNTIME_REFERENCE_TOTAL_CHARS.toLocaleString()) ?? '' }))
       return false
     }
     const requestPrompt = buildStoryScriptAgentPrompt(prompt, normalizedReferences)
     if (requestPrompt.length > MAX_CHAT_PROMPT_CHARS) {
-      setLastError('选段与批注总长度不能超过 100,000 字')
+      setLastError(translate('components.supporting.hooks.use.story.script.agent.bdb18abc'))
       return false
     }
     const current = stateRef.current
@@ -1366,7 +1368,7 @@ export function useStoryScriptAgent({
       references: normalizedReferences
     })
     return true
-  }, [episodeId, executeRuntimeRun, projectId, selectedModelCode, selectedSkillCode, skills])
+  }, [episodeId, executeRuntimeRun, projectId, selectedModelCode, selectedSkillCode, skills, translate])
 
   const submitInputRequest = useCallback(async (
     inputRequest: UserSkillInputRequest,
@@ -1387,8 +1389,8 @@ export function useStoryScriptAgent({
     const answersMatch = existingMatchesBundle
       && JSON.stringify(existing?.answers) === JSON.stringify(answers)
     if (existingMatchesBundle && !answersMatch) {
-      setLastError('上次提交结果尚未确认，请保持原答案重试')
-      setStatusText('请使用上次答案精确重试')
+      setLastError(translate('components.supporting.hooks.use.story.script.agent.1b28ad91'))
+      setStatusText(translate('components.supporting.hooks.use.story.script.agent.987f5ebc'))
       return false
     }
     const response: UserSkillInputResponseRequest = answersMatch && existing
@@ -1410,7 +1412,7 @@ export function useStoryScriptAgent({
     sendingRef.current = true
     setSending(true)
     setLastError('')
-    setStatusText('正在提交创作信息…')
+    setStatusText(translate('components.supporting.hooks.use.story.script.agent.68333991'))
     try {
       let handle: UserSkillRuntimeRunHandle
       try {
@@ -1452,8 +1454,8 @@ export function useStoryScriptAgent({
     } catch (error: unknown) {
       if (isAbortError(error) || !isCurrentProject(expectedProjectId)) return false
       markPartialOutputUntrusted(expectedProjectId, checkpoint)
-      setLastError(runtimeErrorMessage(error, '提交创作信息失败'))
-      setStatusText('提交失败，请重试')
+      setLastError(runtimeErrorMessage(error, translate('components.supporting.hooks.use.story.script.agent.983ad6a5')))
+      setStatusText(translate('components.supporting.hooks.use.story.script.agent.29ef14fc'))
       return false
     } finally {
       if (isCurrentProject(expectedProjectId) && activeAbortRef.current === abortController) {
@@ -1470,7 +1472,7 @@ export function useStoryScriptAgent({
     projectId,
     readRuntimeRunDetailOnce,
     updateAssistant,
-    watchRuntimeRun
+    watchRuntimeRun, translate
   ])
 
   const retry = useCallback(() => {
@@ -1501,9 +1503,9 @@ export function useStoryScriptAgent({
     updateAssistant(nextCheckpoint.idempotencyKey, { partialOutputTrusted: false })
     setResumePending(false)
     setPaused(true)
-    setStatusText('已暂停接收，任务仍在后台处理')
+    setStatusText(translate('components.supporting.hooks.use.story.script.agent.caf86948'))
     activeAbortRef.current?.abort()
-  }, [persistPatch, projectId, updateAssistant])
+  }, [persistPatch, projectId, updateAssistant, translate])
 
   const resumeReceiving = useCallback(() => {
     if (!projectId) return
@@ -1516,7 +1518,7 @@ export function useStoryScriptAgent({
     setPaused(false)
     if (sendingRef.current) {
       setResumePending(true)
-      setStatusText('正在结束旧连接，随后自动恢复接收…')
+      setStatusText(translate('components.supporting.hooks.use.story.script.agent.4f5dd238'))
       return
     }
     setResumePending(false)
@@ -1526,7 +1528,7 @@ export function useStoryScriptAgent({
       skill,
       checkpoint: nextCheckpoint
     })
-  }, [executeRuntimeRun, persistPatch, projectId, updateAssistant])
+  }, [executeRuntimeRun, persistPatch, projectId, updateAssistant, translate])
 
   useEffect(() => {
     if (!resumePending || sending || stopping || sendingRef.current || !projectId) return
@@ -1555,7 +1557,7 @@ export function useStoryScriptAgent({
     stoppingRef.current = true
     setResumePending(false)
     setStopping(true)
-    setStatusText('正在停止生成…')
+    setStatusText(translate('components.supporting.hooks.use.story.script.agent.f21ba7ac'))
     try {
       if (!Number.isFinite(runId) || runId <= 0) {
         let handle: UserSkillRuntimeRunHandle
@@ -1586,12 +1588,12 @@ export function useStoryScriptAgent({
             setCanStop(false)
             setPaused(false)
             setLastError('')
-            setStatusText('运行未创建，已放弃本地请求')
+            setStatusText(translate('components.supporting.hooks.use.story.script.agent.3822746e'))
             return
           }
         }
         runId = Number(handle.runId)
-        if (!Number.isFinite(runId) || runId <= 0) throw new Error('无法确认 Skill 运行标识')
+        if (!Number.isFinite(runId) || runId <= 0) throw new Error(translate('components.supporting.hooks.use.story.script.agent.d041d89f'))
         checkpoint = {
           ...checkpoint,
           runId,
@@ -1629,8 +1631,8 @@ export function useStoryScriptAgent({
     } catch (error) {
       if (!isCurrentProject(expectedProjectId) || stopOperationRef.current !== operation) return
       setCanStop(true)
-      setLastError(runtimeErrorMessage(error, '停止生成失败'))
-      setStatusText('停止生成失败')
+      setLastError(runtimeErrorMessage(error, translate('components.supporting.hooks.use.story.script.agent.076293d0')))
+      setStatusText(translate('components.supporting.hooks.use.story.script.agent.076293d0'))
     } finally {
       if (stopOperationRef.current === operation) {
         stopOperationRef.current = null
@@ -1647,7 +1649,7 @@ export function useStoryScriptAgent({
     persistPatch,
     projectId,
     readRuntimeRunDetailOnce,
-    updateAssistant
+    updateAssistant, translate
   ])
 
   return {

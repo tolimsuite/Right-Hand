@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { captureStreamFailure, diagnosticFetch } from '@/utils/error-diagnostics'
 import { buildUserApiAuthHeaders, redirectToLogin, resolveClientApiUrl } from '@/utils/api'
 import { claimTaskStreamConnectSlot } from '@/utils/task-stream-connect-guard'
@@ -94,14 +95,14 @@ function resolveErrorFromPayload(dataRaw: string): {
 
 function resolveCancelledMessage(dataRaw: string): string {
   const rawData = String(dataRaw || '').trim()
-  if (!rawData) return '任务已取消'
+  if (!rawData) return translateGlobal('components.supporting.hooks.use.task.stream.44e60ec3')
   const parsed = safeParseJson(rawData)
   if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
     const o = parsed as Record<string, unknown>
     if (typeof o.message === 'string' && o.message) return o.message
   }
   if (typeof parsed === 'string' && parsed) return parsed
-  return '任务已取消'
+  return translateGlobal('components.supporting.hooks.use.task.stream.44e60ec3')
 }
 
 export function createTaskStream(
@@ -375,7 +376,7 @@ export function taskStreamDoneForRace(stream: TaskStreamHandle): Promise<TaskStr
     const msg =
       err instanceof Error && String(err.message || '').trim()
         ? String(err.message).trim()
-        : '任务连接中断'
+        : translateGlobal('components.supporting.hooks.use.task.stream.dfe19fcb')
     return { type: 'error' as const, errorMessage: msg }
   })
 }

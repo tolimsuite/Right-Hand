@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { StoryScriptAgentViewMessage } from '@/hooks/use-story-script-agent'
 import type { UserSkillRuntimeRunHandle } from '@/types/user-skill'
 import { parseStoryScriptAgentPrompt } from './story-script-agent-reference'
@@ -18,8 +19,8 @@ export function historyRunMessages(handle: UserSkillRuntimeRunHandle): StoryScri
     },
     {
       id: `assistant-run-${handle.runId}`, role: 'assistant', runId: handle.runId,
-      content: failed ? String(handle.errorMessage || 'Skill 运行失败')
-        : canceled ? String(handle.errorMessage || '生成已停止')
+      content: failed ? String(handle.errorMessage || translateGlobal('components.supporting.utils.story.script.agent.messages.15922bbb'))
+        : canceled ? String(handle.errorMessage || translateGlobal('components.supporting.utils.story.script.agent.messages.ea21b51f'))
           : String(handle.assistantMessage || handle.outputText || handle.reviewReport || ''),
       status: failed ? 'error' : canceled ? 'stopped' : succeeded || waiting ? 'complete' : 'streaming',
       responseMode: runtimeResponseMode(handle, 'SCREENPLAY'),

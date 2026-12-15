@@ -1,4 +1,5 @@
 import { createRandomUuid } from '@/utils/client-id'
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorSceneData } from '@/types'
 import { parseDirectorProjectText } from '@/components/studio/director/director-project-io'
 import { readPackage, downloadPreviz } from '@/utils/previz/export'
@@ -10,10 +11,10 @@ function readDirectorBase(scene: unknown) {
 }
 
 export async function readThreePrevizProject(file: File, current: DirectorSceneData): Promise<DirectorSceneData> {
-  if (!file.size || file.size > THREE_PREVIZ_MAX_BYTES) throw new Error('请选择不超过128MiB的3D预演工程JSON文件')
+  if (!file.size || file.size > THREE_PREVIZ_MAX_BYTES) throw new Error(translateGlobal('components.utils.studio.three-previz-project-io.9d47d6e3'))
   const text = await file.text()
   let raw: unknown
-  try { raw = JSON.parse(text) } catch { throw new Error('3D预演工程JSON格式无效') }
+  try { raw = JSON.parse(text) } catch { throw new Error(translateGlobal('components.utils.studio.three-previz-project-io.5ed73dc7')) }
   if (isThreePrevizPackage(raw)) {
     const { modeling, ...director } = raw.scene
     const scene = unpackThreePrevizAssets({ ...readDirectorBase(director), modeling }, raw.assetPool)
@@ -39,5 +40,5 @@ export async function readThreePrevizProject(file: File, current: DirectorSceneD
 }
 
 export function downloadThreePrevizProject(scene: DirectorSceneData) {
-  downloadPreviz(new Blob([serializeThreePreviz(scene)], { type: 'application/json' }), `${scene.name || '3D预演'}.studio-previz.json`)
+  downloadPreviz(new Blob([serializeThreePreviz(scene)], { type: 'application/json' }), `${scene.name || translateGlobal('components.utils.studio.three-previz-project-io.2c6bdb8a')}.studio-previz.json`)
 }

@@ -2,14 +2,15 @@ import type {
   ImageFineness,
   ImageHdScale
 } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 
 export const IMAGE_AI_TOOLS = [
-  { key: 'hd', label: '高清', ready: true },
-  { key: 'expand', label: '扩图', ready: true },
-  { key: 'repaint', label: '重绘', ready: true },
-  { key: 'erase', label: '擦除', ready: true },
-  { key: 'matting', label: '抠图', ready: true },
-  { key: 'crop', label: '裁剪', ready: true }
+  { key: 'hd', get label() { return translateGlobal('components.utils.studio.image-ai-tools.f5e34021') }, ready: true },
+  { key: 'expand', get label() { return translateGlobal('components.utils.studio.image-ai-tools.ffe5ce19') }, ready: true },
+  { key: 'repaint', get label() { return translateGlobal('components.utils.studio.image-ai-tools.e8580977') }, ready: true },
+  { key: 'erase', get label() { return translateGlobal('components.utils.studio.image-ai-tools.60688bfb') }, ready: true },
+  { key: 'matting', get label() { return translateGlobal('components.utils.studio.image-ai-tools.11dace8f') }, ready: true },
+  { key: 'crop', get label() { return translateGlobal('components.utils.studio.image-ai-tools.97e8368f') }, ready: true }
 ] as const
 
 export const MASK_BRUSH_MIN = 0.02
@@ -23,14 +24,14 @@ export const HD_PROVIDERS = [
 export const HD_SCALES: ImageHdScale[] = [2, 4, 6]
 
 export const CROP_ASPECT_RATIOS = [
-  { value: 'original', label: '原图比例' },
+  { value: 'original', get label() { return translateGlobal('components.utils.studio.image-ai-tools.9926bf3c') } },
   { value: '1:1', label: '1 : 1' },
   { value: '4:3', label: '4 : 3' },
   { value: '3:4', label: '3 : 4' },
   { value: '16:9', label: '16 : 9' },
   { value: '9:16', label: '9 : 16' },
   { value: '21:9', label: '21 : 9' },
-  { value: 'custom', label: '自定义...' }
+  { value: 'custom', get label() { return translateGlobal('components.utils.studio.image-ai-tools.8a6e9f8e') } }
 ] as const
 
 export const EXPAND_QUALITIES = [
@@ -41,9 +42,9 @@ export const EXPAND_QUALITIES = [
 export const EXPAND_COUNTS = [1, 2, 4] as const
 
 export const EXPAND_FINENESS: Array<{ value: ImageFineness; label: string }> = [
-  { value: 'high', label: '高' },
-  { value: 'medium', label: '中' },
-  { value: 'low', label: '低' }
+  { value: 'high', get label() { return translateGlobal('components.utils.studio.image-ai-tools.4f560c1b') } },
+  { value: 'medium', get label() { return translateGlobal('components.utils.studio.image-ai-tools.c8eeaaf9') } },
+  { value: 'low', get label() { return translateGlobal('components.utils.studio.image-ai-tools.489c9ffc') } }
 ]
 
 export function parseAspectRatio(value: string): number | null {
@@ -259,10 +260,10 @@ export async function cropImageUrlToFile(
     canvas.width = sw
     canvas.height = sh
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('无法创建画布')
+    if (!ctx) throw new Error(translateGlobal('components.utils.studio.image-ai-tools.80340357'))
     ctx.drawImage(source.drawable, sx, sy, sw, sh, 0, 0, sw, sh)
     const blob = await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((value) => (value ? resolve(value) : reject(new Error('裁剪导出失败'))), 'image/png')
+      canvas.toBlob((value) => (value ? resolve(value) : reject(new Error(translateGlobal('components.utils.studio.image-ai-tools.d184d8ab')))), 'image/png')
     })
     return new File([blob], `${fileBaseName}.png`, { type: 'image/png' })
   } finally {

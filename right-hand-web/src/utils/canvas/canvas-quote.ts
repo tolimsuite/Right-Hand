@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { BillingQuoteVO, BillingQuoteWire } from '@/types/business-api'
 import { canvasAssistantTransport } from './canvas-assistant-transport'
 import { hasCanvasGatewaySession } from './canvas-api-client'
@@ -27,25 +28,25 @@ function quoteAmount(value: string | number | null | undefined): number | null |
   let nonzeroDecimal = false
   if (typeof value === 'string') {
     const decimal = /^(0|[1-9]\d*)(?:\.(\d+))?(?:[eE]([+-]?\d+))?$/.exec(value)
-    if (!decimal || decimal[0] !== value) throw new Error('服务端报价金额无效，请重新报价')
+    if (!decimal || decimal[0] !== value) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.9a2ac2ac'))
     const fraction = decimal[2] ?? '', exponent = Number(decimal[3] ?? 0)
-    if (!Number.isSafeInteger(exponent)) throw new Error('服务端报价金额无效，请重新报价')
+    if (!Number.isSafeInteger(exponent)) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.9a2ac2ac'))
     const digits = (decimal[1] + fraction).replace(/^0+/, '')
     nonzeroDecimal = digits.length > 0
     const integerLength = digits.length - fraction.length + exponent
     const max = String(Number.MAX_SAFE_INTEGER)
-    if (nonzeroDecimal && integerLength > max.length) throw new Error('服务端报价金额超出展示范围，请重新报价')
+    if (nonzeroDecimal && integerLength > max.length) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.f27f7137'))
     if (nonzeroDecimal && integerLength === max.length) {
       const integer = digits.padEnd(integerLength, '0').slice(0, integerLength)
       if (integer > max || (integer === max && /[1-9]/.test(digits.slice(integerLength)))) {
-        throw new Error('服务端报价金额超出展示范围，请重新报价')
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.f27f7137'))
       }
     }
-  } else if (typeof value !== 'number') throw new Error('服务端报价金额无效，请重新报价')
+  } else if (typeof value !== 'number') throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.9a2ac2ac'))
   const amount = typeof value === 'number' ? value : Number(value)
   if (!Number.isFinite(amount) || amount < 0 || Object.is(amount, -0) || amount > Number.MAX_SAFE_INTEGER
     || (nonzeroDecimal && amount === 0)) {
-    throw new Error('服务端报价金额无效，请重新报价')
+    throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.9a2ac2ac'))
   }
   return amount
 }
@@ -54,18 +55,18 @@ export function assertCanvasQuote(value: BillingQuoteWire | null | undefined): B
   const visited = new WeakSet<object>()
   function normalize(item: BillingQuoteWire | null | undefined): BillingQuoteVO {
     if (!item || item.matched !== true || typeof item.isFree !== 'boolean' || visited.has(item)) {
-      throw new Error(item?.matched === false ? '当前参数没有可用计费规则' : '服务端报价响应不完整，请重新报价')
+      throw new Error(item?.matched === false ? translateGlobal('components.supporting.utils.canvas.canvas.quote.33e56812') : translateGlobal('components.supporting.utils.canvas.canvas.quote.8467d8af'))
     }
     visited.add(item)
     const amountValue = quoteAmount(item.amount), preHoldValue = quoteAmount(item.preHoldAmount)
     const amount = preHoldValue ?? amountValue
     const amounts = [amountValue, preHoldValue].filter(value => value != null)
     if (typeof amount !== 'number' || (item.isFree && amounts.some(value => value !== 0))) {
-      throw new Error('服务端报价金额无效，请重新报价')
+      throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.9a2ac2ac'))
     }
-    if (item.items != null && !Array.isArray(item.items)) throw new Error('服务端报价明细无效，请重新报价')
+    if (item.items != null && !Array.isArray(item.items)) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.5e3720e9'))
     const items = item.items == null ? item.items : item.items.map(child => normalize(child))
-    if (item.isFree && items?.some(child => !child.isFree)) throw new Error('服务端报价免费标记与明细不一致，请重新报价')
+    if (item.isFree && items?.some(child => !child.isFree)) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.10394dac'))
     return { ...item, amount: amountValue, preHoldAmount: preHoldValue, items }
   }
   return normalize(value)
@@ -85,7 +86,7 @@ export function invalidateStaleCanvasQuotes(): void {
   const connected = canvasQuoteConnected()
   for (const [key, entry] of running) {
     if (!connected || entry.identity !== identity) {
-      entry.controller.abort(new Error('画布账号或连接已变化，请重新报价'))
+      entry.controller.abort(new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.4aa2f8f6')))
       running.delete(key)
     }
   }
@@ -93,7 +94,7 @@ export function invalidateStaleCanvasQuotes(): void {
 
 export function requestCanvasQuote(scope: string, body: unknown, execute: (signal: AbortSignal) => Promise<BillingQuoteWire>, ownerSignal?: AbortSignal): Promise<BillingQuoteVO> {
   if (ownerSignal?.aborted) return Promise.reject(ownerSignal.reason)
-  if (!canvasQuoteConnected()) return Promise.reject(new Error('画布连接尚未就绪，连接完成后将重新报价'))
+  if (!canvasQuoteConnected()) return Promise.reject(new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.8b28998f')))
   const identity = canvasQuoteIdentity()
   invalidateStaleCanvasQuotes()
   const key = JSON.stringify([identity, scope, canvasQuoteRequestKey(body)])
@@ -103,7 +104,7 @@ export function requestCanvasQuote(scope: string, body: unknown, execute: (signa
     let timer: ReturnType<typeof setTimeout>
     const interrupted = new Promise<never>((_, reject) => {
       controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true })
-      timer = setTimeout(() => controller.abort(Object.assign(new Error('报价请求超时'), { code: 'CANVAS_QUOTE_TIMEOUT' })), CANVAS_QUOTE_TIMEOUT_MS)
+      timer = setTimeout(() => controller.abort(Object.assign(new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.42c77956')), { code: 'CANVAS_QUOTE_TIMEOUT' })), CANVAS_QUOTE_TIMEOUT_MS)
     })
     const work = Promise.resolve().then(() => {
       controller.signal.throwIfAborted()
@@ -111,7 +112,7 @@ export function requestCanvasQuote(scope: string, body: unknown, execute: (signa
     })
     const promise = Promise.race([work, interrupted]).then(value => {
       controller.signal.throwIfAborted()
-      if (!canvasQuoteConnected() || canvasQuoteIdentity() !== identity) throw new Error('画布账号或连接已变化，请重新报价')
+      if (!canvasQuoteConnected() || canvasQuoteIdentity() !== identity) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.4aa2f8f6'))
       return assertCanvasQuote(value)
     })
     const created: RunningQuote = { identity, controller, owners: new Set(), settled: false, promise }
@@ -131,7 +132,7 @@ export function requestCanvasQuote(scope: string, body: unknown, execute: (signa
       ownerSignal?.removeEventListener('abort', aborted)
       shared.owners.delete(owner)
       if (!shared.owners.size && !shared.settled) {
-        shared.controller.abort(new Error('当前报价已取消'))
+        shared.controller.abort(new Error(translateGlobal('components.supporting.utils.canvas.canvas.quote.5367475d')))
         if (running.get(key) === shared) running.delete(key)
       }
     }

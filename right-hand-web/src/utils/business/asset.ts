@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
 ApiEnvelope,
 AssetCenterCategoryTreeVO,
@@ -187,7 +188,7 @@ function normalizeAssetCenterTreeNode(
   const n = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const projectId = treeNodeNum(n.projectId ?? n.id) ?? ctx.projectId ?? 0
   const projectName =
-    String(n.projectName ?? ctx.projectName ?? '').trim() || `项目${projectId}`
+    String(n.projectName ?? ctx.projectName ?? '').trim() || translateGlobal('components.supporting.utils.business.asset.6debc964', { p0: (projectId) ?? '' })
 
   const categoryCodeRaw = n.categoryCode ?? n.code ?? n.key
   const hasCategoryCode =
@@ -408,11 +409,11 @@ export async function ossRemoteUploadSingle(
   )
   const data = unwrap(res)
   if (Array.isArray(data)) {
-    if (data.length === 0) throw Object.assign(new Error('上传失败：未返回文件地址'), { code: 500 })
+    if (data.length === 0) throw Object.assign(new Error(translateGlobal('components.supporting.utils.business.asset.5d169088')), { code: 500 })
     return data[0]!
   }
   if (data && typeof data === 'object') return data as OssRemoteUploadResult
-  throw Object.assign(new Error('上传失败：返回数据格式异常'), { code: 500 })
+  throw Object.assign(new Error(translateGlobal('components.supporting.utils.business.asset.be6615a3')), { code: 500 })
 }
 
 export async function ossRemoteUploadMultiple(

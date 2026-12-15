@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorSceneData } from '@/types'
 import { packThreePrevizAssets, unpackThreePrevizAssets } from './three-previz-document'
 
@@ -12,11 +13,11 @@ export interface ThreePrevizLocalRecord {
 }
 
 export class ThreePrevizLocalConflict extends Error {
-  constructor() { super('另一窗口已保存此3D预演。当前编辑仍保留，请导出工程后重新打开核对。') }
+  constructor() { super(translateGlobal('components.utils.studio.three-previz-storage.6e2a2da0')) }
 }
 
 export function threePrevizStorageKey(owner: string, scope: string, sceneId: string) {
-  if (!owner || !scope || !sceneId) throw new Error('3D预演账号或画布身份尚未就绪')
+  if (!owner || !scope || !sceneId) throw new Error(translateGlobal('components.utils.studio.three-previz-storage.1ad8d689'))
   return JSON.stringify([owner, scope, sceneId])
 }
 
@@ -25,8 +26,8 @@ function open(): Promise<IDBDatabase> {
     const request = indexedDB.open('right_hand_three_previz_v1', 1)
     request.onupgradeneeded = () => request.result.createObjectStore('scenes', { keyPath: 'key' })
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(new Error('无法打开3D预演本机工程库'))
-    request.onblocked = () => reject(new Error('3D预演工程库被旧窗口占用，请关闭后重试'))
+    request.onerror = () => reject(new Error(translateGlobal('components.utils.studio.three-previz-storage.b23bd98e')))
+    request.onblocked = () => reject(new Error(translateGlobal('components.utils.studio.three-previz-storage.7ad037d7')))
   })
 }
 
@@ -42,7 +43,7 @@ export async function readThreePrevizLocal(key: string): Promise<ThreePrevizLoca
         resolve(record ? { ...record, scene: unpackThreePrevizAssets(record.scene, record.assetPool), assetPool: undefined } : undefined)
       } catch (error) { reject(error) }
     }
-    transaction.onerror = () => { db.close(); reject(new Error('3D预演本机工程读取失败')) }
+    transaction.onerror = () => { db.close(); reject(new Error(translateGlobal('components.utils.studio.three-previz-storage.e2685469'))) }
   })
 }
 
@@ -61,7 +62,7 @@ export async function saveThreePrevizLocal(key: string, scene: DirectorSceneData
       store.put({ ...result, ...packThreePrevizAssets(scene) })
     }
     transaction.oncomplete = () => { db.close(); resolve(result) }
-    transaction.onerror = transaction.onabort = () => { db.close(); reject(error ?? new Error('3D预演本机保存失败，请导出工程保留编辑')) }
+    transaction.onerror = transaction.onabort = () => { db.close(); reject(error ?? new Error(translateGlobal('components.utils.studio.three-previz-storage.206f5039'))) }
   })
 }
 
@@ -77,6 +78,6 @@ export async function deleteThreePrevizLocal(key: string, revision: number, save
       if (current?.revision === revision && current.savedAt === savedAt) store.delete(key)
     }
     transaction.oncomplete = () => { db.close(); resolve() }
-    transaction.onerror = transaction.onabort = () => { db.close(); reject(new Error('3D预演恢复副本清理失败')) }
+    transaction.onerror = transaction.onabort = () => { db.close(); reject(new Error(translateGlobal('components.utils.studio.three-previz-storage.57dfe23b'))) }
   })
 }

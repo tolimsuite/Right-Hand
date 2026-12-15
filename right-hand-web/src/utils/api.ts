@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
 AxiosInstance,
 AxiosRequestConfig,
@@ -342,7 +343,7 @@ api.interceptors.response.use(
         if (shouldOpenRecharge(data)) {
           emitRechargeEvent()
         }
-        console.log('API 错误:', extractApiMessage(data))
+        console.log(translateGlobal('components.supporting.utils.api.2a92338d'), extractApiMessage(data))
         return Promise.reject(toApiError(data))
       }
     }
@@ -382,7 +383,7 @@ api.interceptors.response.use(
       }
 
       if (status === 401) {
-        console.error('未授权，请重新登录')
+        console.error(translateGlobal('components.supporting.utils.api.94d54baf'))
         redirectToLogin()
         return Promise.reject(error)
       }
@@ -393,24 +394,24 @@ api.interceptors.response.use(
 
       switch (status) {
         case 403:
-          console.error('拒绝访问')
+          console.error(translateGlobal('components.supporting.utils.api.3d5b0488'))
           break
         case 404:
-          console.error('请求地址不存在')
+          console.error(translateGlobal('components.supporting.utils.api.f9a8b39f'))
           break
         case 500:
-          console.error('服务器内部错误')
+          console.error(translateGlobal('components.supporting.utils.api.763fc6c0'))
           break
         default:
           if (shouldOpenRecharge(data)) {
             emitRechargeEvent()
           }
-          console.error('请求失败:', extractApiMessage(data) || '未知错误')
+          console.error(translateGlobal('components.supporting.utils.api.e599b9fb'), extractApiMessage(data) || translateGlobal('components.supporting.utils.api.afc437c3'))
       }
     } else if (error.request) {
-      console.error('网络错误，请检查网络连接')
+      console.error(translateGlobal('components.supporting.utils.api.d7544040'))
     } else {
-      console.error('请求配置错误:', error.message)
+      console.error(translateGlobal('components.supporting.utils.api.2d263d90'), error.message)
     }
 
     return Promise.reject(error)

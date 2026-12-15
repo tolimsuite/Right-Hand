@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { translate as translateGlobal } from '@/locales'
 import type { PrevizNode } from '@/types/previz'
 import type { ThreePrevizDirectorLayer } from '@/types/three-previz'
 import { DirectorMannequinRuntimeCache, applyDirectorMannequinPose, findDirectorMannequinModelRoot } from '@/components/studio/director/director-mannequin-runtime'
@@ -68,19 +69,19 @@ export class ThreePrevizDirectorRuntime {
     if (binding?.kind !== 'object') return undefined
     const scene = layer!.scene
     const object = scene.objects.find(object => object.id === binding.id)
-    if (!object) throw new Error('3D预演对象绑定已失效')
+    if (!object) throw new Error(translateGlobal('components.utils.studio.three-previz-runtime.8f2fd5e7'))
     let result: THREE.Object3D
     const asset = scene.modelAssets?.find(asset => asset.id === object.modelAssetId)
     if (asset) result = await this.models.load(asset, object)
     else if (object.kind === 'actor') result = await this.mannequins.load(object, false)
     else if (object.kind === 'scenery' && object.scenery) {
       const packageRef = [scene.scenePackage, ...(scene.scenePackages ?? [])].find(pkg => pkg?.mediaId === object.scenery!.scenePackageMediaId)
-      if (!packageRef) throw new Error(`场景部件 ${object.name} 缺少原模型包`)
+      if (!packageRef) throw new Error(translateGlobal('components.utils.studio.three-previz-runtime.844ed256', { p0: object.name }))
       let pending = this.packages.get(packageRef.url)
       if (!pending) { pending = loadDirectorPackage(packageRef.url, packageRef.bundle); this.packages.set(packageRef.url, pending); void pending.catch(() => this.packages.delete(packageRef.url)) }
       const source = await pending
       const part = findDirectorPart(source, object.scenery.meshPath)
-      if (!part) throw new Error(`场景包缺少部件 ${object.name}`)
+      if (!part) throw new Error(translateGlobal('components.utils.studio.three-previz-runtime.85462a0f', { p0: object.name }))
       result = cloneDirectorScenery(part, object, false)
     } else result = buildDirectorProp(object, false)
     result.userData.previzNodeId = node.id

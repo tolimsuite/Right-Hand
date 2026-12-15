@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import {
   EdgeChangeset,
   NodeChangeset,
@@ -395,8 +396,8 @@ function planConnections(
   for (const connection of connections) {
     const source = nodesById.get(connection.source)
     const target = nodesById.get(connection.target)
-    if (!source || !target) return { reason: manual && connections.length > 1 ? '节点已不存在，请重新选择' : undefined }
-    if (source.id === target.id) return { reason: manual && connections.length > 1 ? '请选择框选范围外的目标节点' : undefined }
+    if (!source || !target) return { reason: manual && connections.length > 1 ? translateGlobal('components.supporting.stores.canvas.ui.587236e7') : undefined }
+    if (source.id === target.id) return { reason: manual && connections.length > 1 ? translateGlobal('components.supporting.stores.canvas.ui.d1fba0d7') : undefined }
     if (manual) {
       const reason = manualNodeConnectionDisabledReason(source, target, {
         canvasMode: state.canvasMode,
@@ -407,7 +408,7 @@ function planConnections(
     }
     if (!canConnectNodes(source.data.kind, target.data.kind)) return {}
     if (target.data.kind === 'smart_edit' && !isSmartEditSourceCandidate(target.id, source)) {
-      return { reason: manual && connections.length > 1 ? '剪辑成片无法引用所选节点' : undefined }
+      return { reason: manual && connections.length > 1 ? translateGlobal('components.supporting.stores.canvas.ui.5297276b') : undefined }
     }
 
     let incoming = incomingByTarget.get(target.id)
@@ -559,7 +560,7 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
       const localOptions = retainsNode(node.id) ? previousNodes.get(node.id)?.data.imageToolOptions : undefined
       const data = { ...node.data,
         ...(localOptions?.sourceNodeId === node.id ? { imageToolOptions: localOptions } : {}),
-        ...(node.data.kind === 'director' && node.data.title === '预演台' ? { title: '3D预演' } : {}),
+        ...(node.data.kind === 'director' && node.data.title === '预演台' ? { title: translateGlobal('components.supporting.stores.canvas.ui.2c6bdb8a') } : {}),
         ...(jobId && node.data.smartEdit ? { status: 'generating' as const, smartEdit: { ...node.data.smartEdit, jobId } } : {}) }
       return { ...node, ...(readOnly ? { hidden: false } : {}), selected: selectedIds.has(node.id), data }
     }))
@@ -641,9 +642,9 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
     let pendingScene: DirectorSceneData | null = null
     if (kind === 'director' && !options.directorSceneId) {
       const scene = createDefaultDirectorScene()
-      scene.name = '主场景'
+      scene.name = translateGlobal('components.supporting.stores.canvas.ui.d4d0067b')
       pendingScene = scene
-      nodeOptions = { title: '3D预演', ...options, directorSceneId: scene.id }
+      nodeOptions = { title: translateGlobal('components.supporting.stores.canvas.ui.2c6bdb8a'), ...options, directorSceneId: scene.id }
     }
     const currentNodes = get().nodes
     const sequencedNodes = kind === 'image' || kind === 'video'
@@ -769,7 +770,7 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
     }
     const draft = createNode('image', desired, {
       title: `${source.data.title} · ${label}`,
-      subtitle: `由 ${source.data.title} 派生`,
+      subtitle: translateGlobal('components.supporting.stores.canvas.ui.d417a96d', { p0: (source.data.title) ?? '' }),
       zoneId: source.data.zoneId,
       status: 'queued',
       prompt: prompt?.trim() || source.data.prompt,
@@ -819,7 +820,7 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
     if (!source || source.data.kind !== 'video' || source.data.flowBinding || !sourceVideoUrl) return null
 
     const definition = videoAudioToolDefinition(operation)
-    const summary = `${definition.label}中`
+    const summary = translateGlobal('components.supporting.stores.canvas.ui.01afb0eb', { p0: (definition.label) ?? '' })
     const groupId = createId('media-pair')
     const sourceRecordIdValue = Number(source.data.recordId ?? source.data.genRecordId)
     const sourceRecordId = Number.isFinite(sourceRecordIdValue) && sourceRecordIdValue > 0
@@ -829,7 +830,7 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
     const desiredVideoPosition = { x: source.position.x + nodeDimensions(source).width + 70, y: source.position.y }
     const videoDraft = createNode('video', desiredVideoPosition, {
       title: `${source.data.title}-${definition.videoTitleSuffix}`,
-      subtitle: `由 ${source.data.title} 派生`,
+      subtitle: translateGlobal('components.supporting.stores.canvas.ui.d417a96d', { p0: (source.data.title) ?? '' }),
       zoneId: source.data.zoneId,
       status: 'generating',
       mediaKind: 'video',
@@ -846,7 +847,7 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
     const desiredAudioPosition = { x: videoPosition.x, y: videoPosition.y + videoSize.height + 42 }
     const audioDraft = createNode('voice', desiredAudioPosition, {
       title: `${source.data.title}-${definition.audioTitleSuffix}`,
-      subtitle: `由 ${source.data.title} 派生`,
+      subtitle: translateGlobal('components.supporting.stores.canvas.ui.d417a96d', { p0: (source.data.title) ?? '' }),
       zoneId: source.data.zoneId,
       status: 'generating',
       mediaKind: 'audio',
@@ -1410,7 +1411,7 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
 
     const draft = createNode('image', built.position, {
       title: built.title,
-      subtitle: `${built.rows}×${built.columns} 宫格`,
+      subtitle: translateGlobal('components.supporting.stores.canvas.ui.45d05220', { p0: (built.rows) ?? '', p1: (built.columns) ?? '' }),
       status: 'success',
       mediaKind: 'image',
       imagePurpose: 'grid_storyboard',
@@ -1472,8 +1473,8 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
     const canvasSize = resolveGridStoryboardCellCanvasSize(gridNode, cell, state.nodes)
     const referenceSource = resolveGridStoryboardReferenceSource(gridNode, state.nodes)
     const draft = createNode(kind, dropPoint, {
-      title: `宫格分镜 ${cell.row + 1}-${cell.col + 1}`,
-      subtitle: `由 ${gridNode.data.title} 拖出`,
+      title: translateGlobal('components.supporting.stores.canvas.ui.feb33cb1', { p0: cell.row + 1, p1: cell.col + 1 }),
+      subtitle: translateGlobal('components.supporting.stores.canvas.ui.273fc086', { p0: (gridNode.data.title) ?? '' }),
       zoneId: gridNode.data.zoneId,
       status: 'success',
       mediaKind: kind,
@@ -1490,7 +1491,7 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
       ...(kind === 'image' ? { imagePurpose: 'storyboard' as const, composerHidden: true } : {}),
       prompt: gridNode.data.prompt,
       storyboardId: gridNode.data.storyboardId,
-      resultSummary: `${storyboard.rows}×${storyboard.columns} 第 ${cell.row + 1}-${cell.col + 1} 格`
+      resultSummary: translateGlobal('components.supporting.stores.canvas.ui.97c0a5b7', { p0: storyboard.rows, p1: storyboard.columns, p2: cell.row + 1, p3: cell.col + 1 })
     })
     const size = nodeDimensions(draft)
     const desired = { x: dropPoint.x - size.width / 2, y: dropPoint.y - size.height / 2 }
@@ -1679,7 +1680,7 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
         mediaKind: 'video' as const,
         status: 'success' as const,
         errorMessage: undefined,
-        resultSummary: `视频来源：${source.title}`,
+        resultSummary: translateGlobal('components.supporting.stores.canvas.ui.a0d293fd', { p0: (source.title) ?? '' }),
         canvasResourceIds: resourceIds,
         canvasPrimaryResourceId: primaryResourceId,
         composerHidden: true,
@@ -2141,8 +2142,8 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
     const indexById = new Map(state.nodes.map((node, index) => [node.id, index]))
     const template: Template = {
       id: createId('template'),
-      name: name.trim() || '未命名模板',
-      description: `来自当前画布，共 ${state.nodes.length} 个节点`,
+      name: name.trim() || translateGlobal('components.supporting.stores.canvas.ui.4c37713b'),
+      description: translateGlobal('components.supporting.stores.canvas.ui.6334203d', { p0: (state.nodes.length) ?? '' }),
       source: 'personal',
       nodes: state.nodes.map((node) => ({
         kind: node.data.kind,
@@ -2174,8 +2175,8 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
     const state = get()
     const skill: Skill = {
       id: createId('skill'),
-      name: name.trim() || '我的镜头 Skill',
-      description: description.trim() || '基于当前画布保存的个人执行配方',
+      name: name.trim() || translateGlobal('components.supporting.stores.canvas.ui.7e3339ff'),
+      description: description.trim() || translateGlobal('components.supporting.stores.canvas.ui.0541e2d9'),
       action: 'gen_unit_chain',
       source: 'personal'
     }
@@ -2208,12 +2209,12 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
     for (const [index, shot] of shots.entries()) {
       const desired = { x: origin.x + index * 330, y: origin.y }
       const draft = createNode('image', desired, {
-        title: shot.title?.trim() || '导演台构图参考',
+        title: shot.title?.trim() || translateGlobal('components.supporting.stores.canvas.ui.e941e405'),
         status: 'success',
         mediaKind: 'image',
         imagePurpose: 'reference',
         mediaUrl: shot.mediaUrl,
-        resultSummary: '由导演台多机位截图回灌，可作为分镜生成引用',
+        resultSummary: translateGlobal('components.supporting.stores.canvas.ui.97eff319'),
         zoneId: 'scene-character'
       })
       const size = nodeDimensions(draft)
@@ -2244,7 +2245,7 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
       ? { x: source.position.x + 330, y: source.position.y + 220 }
       : { x: 1068, y: 380 }
     const draft = createNode('text', desired, {
-      title: '导演台动画制作说明',
+      title: translateGlobal('components.supporting.stores.canvas.ui.2f9f6908'),
       status: 'success',
       mediaKind: 'text',
       prompt: summary,
@@ -2272,12 +2273,12 @@ export const useUiStore = create<UiState>((set, get) => guardReadOnlyActions<UiS
       ? { x: source.position.x + 360, y: source.position.y + 220 }
       : { x: 1068, y: 380 }
     const draft = createNode('video', desired, {
-      title: `${source?.data.title || '3D预演'} · 录制视频`,
+      title: translateGlobal('components.supporting.stores.canvas.ui.009e1d1e', { p0: (source?.data.title || translateGlobal('components.supporting.stores.canvas.ui.2c6bdb8a')) ?? '' }),
       status: 'success',
       mediaKind: 'video',
       operationOrigin: 'director_recording',
       mediaUrl,
-      resultSummary: '由3D预演时间轴真实录制，可在画布中预览和继续编辑',
+      resultSummary: translateGlobal('components.supporting.stores.canvas.ui.c4e3877e'),
       zoneId: 'shot-production',
       ...(resourceId ? { canvasResourceIds: [resourceId], canvasPrimaryResourceId: resourceId } : {}),
     })
@@ -2327,17 +2328,17 @@ export function getWorkspaceData(): WorkspaceData {
   }
 }
 
-export function addUnitChain(title = '新镜头'): void {
+export function addUnitChain(title = translateGlobal('components.supporting.stores.canvas.ui.08baf2c3')): void {
   const store = useUiStore.getState()
   const template = STUDIO_TEMPLATES[0]
   const chainNodes = template.nodes.filter((node) => node.imagePurpose === 'storyboard' || node.kind === 'video')
   const unitTemplate: Template = {
     id: 'unit-chain-runtime',
-    name: '镜头成链',
+    name: translateGlobal('components.supporting.stores.canvas.ui.c1021982'),
     description: '',
     nodes: chainNodes.map((node, index) => ({
       ...node,
-      title: index === 0 ? title : `${title} · 视频`,
+      title: index === 0 ? title : translateGlobal('components.supporting.stores.canvas.ui.a6c1e604', { p0: (title) ?? '' }),
       position: { x: node.position.x, y: node.position.y + store.nodes.length * 10 }
     })),
     edges: [
@@ -2358,7 +2359,7 @@ export function createTask(
     nodeId: options.nodeId,
     targetNodeIds: options.targetNodeIds,
     runId: options.runId,
-    stage: options.stage ?? '准备中',
+    stage: options.stage ?? translateGlobal('components.supporting.stores.canvas.ui.dba1223d'),
     progress: options.progress ?? 0,
     status: options.status ?? 'queued',
     errorMessage: options.errorMessage,

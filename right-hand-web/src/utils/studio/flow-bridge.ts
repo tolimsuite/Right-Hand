@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { WorkData, StoryboardPanel } from '@/types/creation'
 import type { CanvasNode as StudioCanvasNode, FlowEdge as StudioFlowEdge, ImagePurpose as StudioImagePurpose } from '@/types'
 import { createEdge as createStudioEdge, createNode as createStudioNode } from './graph'
@@ -11,7 +12,7 @@ export function importCreationFlowToStudio(formData: WorkData): StudioFlowBridge
   const nodes: StudioCanvasNode[] = []
   const edges: StudioFlowEdge[] = []
   const script = createStudioNode('storyboard_script', { x: 38, y: 84 }, {
-    title: '故事剧本',
+    title: translateGlobal('components.utils.studio.flow.bridge.b409003e'),
     prompt: formData.storyScript.content,
     resultSummary: formData.storyScript.content.slice(0, 180),
     status: formData.storyScript.content.trim() ? 'success' : 'empty',
@@ -27,7 +28,7 @@ export function importCreationFlowToStudio(formData: WorkData): StudioFlowBridge
   ]
   assets.forEach((asset, index) => {
     const node = createStudioNode('image', { x: 405 + (index % 3) * 255, y: 84 + Math.floor(index / 3) * 132 }, {
-      title: asset.title || `图片 ${index + 1}`,
+      title: asset.title || translateGlobal('components.utils.studio.flow.bridge.b9ea860d', { p0: index + 1 }),
       imagePurpose: asset.imagePurpose,
       prompt: asset.title,
       status: asset.title ? 'success' : 'empty',
@@ -41,7 +42,7 @@ export function importCreationFlowToStudio(formData: WorkData): StudioFlowBridge
   formData.storyboardScript.panels.forEach((panel, index) => {
     const videoUrl = panel.finalComposeVideoUrl || panel.finalVideoUrl
     const unit = createStudioNode('image', { x: 1438 + (index % 4) * 255, y: 84 + Math.floor(index / 4) * 132 }, {
-      title: panel.title || `镜头 ${index + 1}`,
+      title: panel.title || translateGlobal('components.utils.studio.flow.bridge.71f26509', { p0: index + 1 }),
       prompt: panel.description || panel.scriptContent || '',
       resultSummary: panel.description,
       status: 'success',
@@ -55,7 +56,7 @@ export function importCreationFlowToStudio(formData: WorkData): StudioFlowBridge
     edges.push(createStudioEdge(script.id, unit.id, 'flow'))
     if (!videoUrl) return
     const result = createStudioNode('video', { x: unit.position.x + 235, y: unit.position.y }, {
-      title: `${unit.data.title} · 视频`,
+      title: translateGlobal('components.utils.studio.flow.bridge.a6c1e604', { p0: (unit.data.title) ?? '' }),
       status: 'success',
       mediaUrl: videoUrl,
       zoneId: 'storyboard-video',

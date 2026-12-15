@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { normalizeTaskEta } from '@/utils/task-sse-progress-text'
 import { assistantModelSelections } from './assistant-model-selections'
 import type {
@@ -10,17 +11,17 @@ import { assistantActivity } from './assistant-activities'
 
 type JsonObject = Record<string, unknown>
 function object(value: unknown): JsonObject {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('助手返回格式无效，请刷新')
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.b0580510'))
   return value as JsonObject
 }
 function id(value: unknown): string {
   if (typeof value === 'string' && value) return value
   if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value)
-  throw new Error('助手返回的标识无效')
+  throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.bc12fb22'))
 }
 function revision(value: unknown): number {
   const parsed = Number(value)
-  if (!Number.isSafeInteger(parsed) || parsed < 0) throw new Error('助手返回的版本无效')
+  if (!Number.isSafeInteger(parsed) || parsed < 0) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.1e4473da'))
   return parsed
 }
 
@@ -38,11 +39,11 @@ function messageReference(value: unknown): AssistantMessageReference {
 export function assistantSessionSummary(value: unknown): AssistantSessionSummary {
   const row = object(value)
   if (row.moduleCode !== 'UNIVERSAL' && row.moduleCode !== 'SCREENWRITER' && row.moduleCode !== 'SPATIAL_PREVIS' && row.moduleCode !== 'PREVIZ_3DBOX')
-    throw new Error('助手模块不可识别')
+    throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.d442a156'))
   return {
     sessionId: id(row.sessionId), moduleCode: row.moduleCode,
     mode: row.mode === 'CRAFT' || row.mode === 'ADAPT' ? row.mode : undefined,
-    title: String(row.title || '新对话'), revision: revision(row.stateRevision),
+    title: String(row.title || translateGlobal('components.supporting.utils.assistant.assistant.wire.15410133')), revision: revision(row.stateRevision),
     projectId: row.projectId == null ? undefined : id(row.projectId),
     episodeId: row.episodeId == null ? undefined : id(row.episodeId),
     workspaceId: row.workspaceId == null ? undefined : id(row.workspaceId),
@@ -77,7 +78,7 @@ export function assistantRun(value: unknown): AssistantRun | null {
 export function assistantAnswerDraft(value: unknown): AssistantAnswerDraft {
   const row = object(value)
   const state = row.answerState
-  if (state !== 'ANSWERED' && state !== 'PARTIAL' && state !== 'UNANSWERED' && state !== 'CLEARED') throw new Error('答案状态不可识别')
+  if (state !== 'ANSWERED' && state !== 'PARTIAL' && state !== 'UNANSWERED' && state !== 'CLEARED') throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.0e1cc862'))
   return { questionId: String(row.questionId), revision: revision(row.draftRevision),
     selectedOptionIds: Array.isArray(row.selectedOptionIds) ? row.selectedOptionIds.map(String) : [],
     freeText: row.freeText == null ? '' : String(row.freeText), state }
@@ -90,7 +91,7 @@ function inputRequest(value: unknown): AssistantInputRequest | null {
   const questions = (Array.isArray(row.questions) ? row.questions : []).map((value): AssistantQuestion => {
     const question = object(value)
     const kind = kinds[String(question.type)]
-    if (!kind) throw new Error('当前问题类型尚不支持，请更新客户端')
+    if (!kind) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.b8aaff40'))
     return { id: String(question.questionId), kind, title: String(question.title),
       description: question.description == null ? undefined : String(question.description),
       required: question.required === true, allowFreeText: question.allowFreeText === true,
@@ -166,13 +167,13 @@ export function assistantSessionSnapshot(value: unknown, actorId: string): Assis
 
 export function assistantSessionPage(value: unknown): AssistantPage<AssistantSessionSummary> {
   const row = object(value)
-  if (!Array.isArray(row.items)) throw new Error('会话列表格式无效')
+  if (!Array.isArray(row.items)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.166cce4d'))
   return { rows: row.items.map(assistantSessionSummary), nextCursor: row.nextCursor == null ? null : String(row.nextCursor) }
 }
 
 export function assistantEventsPage(value: unknown): AssistantEventsPage {
   const row = object(value)
-  if (!Array.isArray(row.items)) throw new Error('事件列表格式无效')
+  if (!Array.isArray(row.items)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.7695d28a'))
   return {
     events: row.items as AssistantEventsPage['events'], nextSeq: revision(row.scannedThroughSeq),
     hasMore: row.hasMore === true, snapshotRequired: row.snapshotRequired === true
@@ -184,15 +185,15 @@ function optionalText(value: unknown): string | undefined { return value == null
 function optionalRevision(value: unknown): number | undefined { return value == null ? undefined : revision(value) }
 function artifactInputRefs(value: unknown): string[] {
   if (value == null) return []
-  if (!Array.isArray(value) || value.some((ref) => typeof ref !== 'string' || !ref)) throw new Error('计划产物输入无效，请重新读取')
+  if (!Array.isArray(value) || value.some((ref) => typeof ref !== 'string' || !ref)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.01bf6f58'))
   return value as string[]
 }
 function artifactInputBindings(value: unknown): AssistantPlan['steps'][number]['inputArtifactBindings'] {
   if (value == null) return []
-  if (!Array.isArray(value)) throw new Error('计划产物绑定无效，请重新读取')
+  if (!Array.isArray(value)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.a7c5111a'))
   return value.map((entry) => {
     const binding = object(entry)
-    if (typeof binding.sourceStableStepId !== 'string' || !binding.sourceStableStepId || typeof binding.logicalArtifactId !== 'string' || !binding.logicalArtifactId || typeof binding.artifactType !== 'string' || !binding.artifactType) throw new Error('计划产物绑定缺少来源或类型，请重新读取')
+    if (typeof binding.sourceStableStepId !== 'string' || !binding.sourceStableStepId || typeof binding.logicalArtifactId !== 'string' || !binding.logicalArtifactId || typeof binding.artifactType !== 'string' || !binding.artifactType) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.652cc969'))
     return { sourceStableStepId: binding.sourceStableStepId, logicalArtifactId: binding.logicalArtifactId, artifactType: binding.artifactType }
   })
 }
@@ -221,6 +222,6 @@ function assistantArtifact(value: unknown): AssistantArtifact {
 function assistantOperationApproval(value: unknown): AssistantOperationApproval | null {
   if (value == null) return null
   const row = object(value)
-  if (typeof row.maxCharge !== 'string') throw new Error('操作费用格式无效')
+  if (typeof row.maxCharge !== 'string') throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.wire.d4a87821'))
   return { approvalId: id(row.approvalId), approvalRevision: revision(row.approvalRevision), scopeKind: String(row.scopeKind), status: String(row.status), planRevision: revision(row.planRevision), stepId: optionalText(row.stepId), operationKind: optionalText(row.operationKind), title: optionalText(row.title), summary: optionalText(row.summary), toolCode: optionalText(row.toolCode), skillCode: optionalText(row.skillCode), modelCode: optionalText(row.modelCode), capabilityCodes: strings(row.capabilityCodes), mediaTypes: strings(row.mediaTypes), quoteId: optionalText(row.quoteId), quotedUpperBound: typeof row.quotedUpperBound === 'string' ? row.quotedUpperBound : '', hardUpperBoundAvailable: row.hardUpperBoundAvailable === true, maxCharge: row.maxCharge, currencyUnit: String(row.currencyUnit), expiresAt: optionalText(row.expiresAt), targetRefs: Array.isArray(row.targetRefs) ? row.targetRefs.map(object) : [], allowedActions: strings(row.allowedActions) }
 }

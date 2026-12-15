@@ -1,6 +1,7 @@
 'use client'
 
 
+import { translate as translateGlobal } from '@/locales'
 import { useState } from 'react'
 import { parseServerStoryboardId } from '@/hooks/use-storyboard-workbench-mutations'
 import { shouldKeepVideoBatchLoadingAfterFollowMessage } from '@/utils/storyboard-image-batch-restore-gate'
@@ -87,7 +88,7 @@ function createStoryboardVideoBatchGenerate() {
 
     const pairs = core.collectPairs(payload.scriptPanels, payload.videoPanels)
     if (!pairs.length) {
-      return { ok: false, message: '分镜尚未保存到服务器，请先生成分镜脚本' }
+      return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.ec954d41') }
     }
 
     const storyboardIds = pairs.map((p) => p.storyboardId)
@@ -100,14 +101,14 @@ function createStoryboardVideoBatchGenerate() {
     const promptOutcome = await promptFollow.runBatchVideoPrompt(payload.overwritePrompt)
     if (!core.matchesScope(routeCtx)) {
       core.keepVideoBatchLoadingForScope(routeCtx)
-      return { ok: false, message: '已切换作品，任务仍在后台进行' }
+      return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.b06df085') }
     }
     if (state.stopRequested) {
       working = working.map((p) => ({ ...p, generating: false }))
       payload.onPanelsUpdate(working)
       core.clearPanelGeneratingStatuses(storyboardIds)
       core.stopVideoBatchGeneration()
-      return { ok: false, message: '已停止生成' }
+      return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.1658ca94') }
     }
     if (!promptOutcome.ok) {
       if (shouldKeepVideoBatchLoadingAfterFollowMessage(promptOutcome.message)) {
@@ -125,23 +126,23 @@ function createStoryboardVideoBatchGenerate() {
           targetStoryboardIds: storyboardIds,
           onPanelsUpdate: payload.onPanelsUpdate
         })
-        return { ok: false, message: promptOutcome.message || '视频提交失败' }
+        return { ok: false, message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5') }
       }
       working = core.applyBatchFailureToLocalPanels(
         working,
         payload.scriptPanels,
         storyboardIds,
-        promptOutcome.message || '视频提示词生成失败'
+        promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b')
       )
       core.persistBatchTargetPanelErrors(
         pairs,
-        promptOutcome.message || '视频提示词生成失败',
+        promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b'),
         storyboardIds
       )
       payload.onPanelsUpdate(working)
       getStore().setStoryboardVideoBatchError(promptOutcome.message || null)
       core.abortVideoBatchUi(storyboardIds)
-      return { ok: false, message: promptOutcome.message || '视频提示词生成失败' }
+      return { ok: false, message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b') }
     }
 
     if (state.stopRequested) {
@@ -149,11 +150,11 @@ function createStoryboardVideoBatchGenerate() {
       payload.onPanelsUpdate(working)
       core.clearPanelGeneratingStatuses(storyboardIds)
       core.stopVideoBatchGeneration()
-      return { ok: false, message: '已停止生成' }
+      return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.1658ca94') }
     }
     if (!core.matchesScope(routeCtx)) {
       core.keepVideoBatchLoadingForScope(routeCtx)
-      return { ok: false, message: '已切换作品，任务仍在后台进行' }
+      return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.b06df085') }
     }
 
     const videoOutcome = await videoFollow.followVideoGenerateAfterPrompt(
@@ -165,7 +166,7 @@ function createStoryboardVideoBatchGenerate() {
     )
     if (!core.matchesScope(routeCtx)) {
       core.keepVideoBatchLoadingForScope(routeCtx)
-      return { ok: false, message: '已切换作品，任务仍在后台进行' }
+      return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.b06df085') }
     }
 
     if (!videoOutcome.ok) {
@@ -180,17 +181,17 @@ function createStoryboardVideoBatchGenerate() {
         working,
         payload.scriptPanels,
         storyboardIds,
-        videoOutcome.message || '视频生成失败'
+        videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
       )
       core.persistBatchTargetPanelErrors(
         pairs,
-        videoOutcome.message || '视频生成失败',
+        videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3'),
         storyboardIds
       )
       payload.onPanelsUpdate(working)
       getStore().setStoryboardVideoBatchError(videoOutcome.message || null)
       core.abortVideoBatchUi(storyboardIds)
-      return { ok: false, message: videoOutcome.message || '视频生成失败' }
+      return { ok: false, message: videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3') }
     }
 
     if (promptOutcome.chainFailed) {
@@ -204,16 +205,16 @@ function createStoryboardVideoBatchGenerate() {
         ),
         onPanelsUpdate: payload.onPanelsUpdate
       })
-      return { ok: false, message: promptOutcome.message || '视频提交失败' }
+      return { ok: false, message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5') }
     }
 
     core.finishVideoBatchUi(storyboardIds)
 
     if (state.stopRequested) {
-      return { ok: false, message: '已停止生成' }
+      return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.1658ca94') }
     }
     if (videoOutcome.partial) {
-      return { ok: false, message: videoOutcome.message || '部分分镜视频生成失败，可点击重新生成重试' }
+      return { ok: false, message: videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.3af0b424') }
     }
     return { ok: true }
   }
@@ -228,7 +229,7 @@ function createStoryboardVideoBatchGenerate() {
   }): Promise<{ ok: boolean; message?: string }> {
     const storyboardId = parseServerStoryboardId(payload.scriptPanel.id)
     if (storyboardId == null) {
-      return { ok: false, message: '分镜尚未保存到服务器' }
+      return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.c03fa3f1') }
     }
 
     const scriptPanels =
@@ -269,7 +270,7 @@ function createStoryboardVideoBatchGenerate() {
       if (!pairs.length) {
         return {
           ok: false,
-          message: payload.overwrite === true ? '请选择要生成的分镜' : '所选分镜均已有分镜视频'
+          message: payload.overwrite === true ? translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.90bfbc17') : translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.5e7d5182')
         }
       }
 
@@ -289,7 +290,7 @@ function createStoryboardVideoBatchGenerate() {
 
       if (core.isVideoBatchOperationInterrupted(routeCtx, generationAtEntry)) {
         core.keepVideoBatchLoadingForScope(routeCtx)
-        return { ok: false, message: '已切换作品，任务仍在后台进行' }
+        return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.b06df085') }
       }
       if (state.stopRequested) {
         working = working.map((p) => ({ ...p, generating: false }))
@@ -297,7 +298,7 @@ function createStoryboardVideoBatchGenerate() {
         core.clearPanelGeneratingStatuses(storyboardIds)
         core.clearVideoBatchTargetIds()
         getStore().setGeneratingStoryboardVideo(false)
-        return { ok: false, message: '已停止生成' }
+        return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.1658ca94') }
       }
 
       const submitOutcome = await promptFollow.submitVideoWithPromptBatch({
@@ -310,10 +311,10 @@ function createStoryboardVideoBatchGenerate() {
         if (submitOutcome.taskId) {
           core.keepVideoBatchLoadingForScope(routeCtx, { promptTaskId: submitOutcome.taskId })
         }
-        return { ok: false, message: '已切换作品，任务仍在后台进行' }
+        return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.b06df085') }
       }
       if (!submitOutcome.ok || !submitOutcome.taskId) {
-        const errMsg = submitOutcome.message || '视频生成失败'
+        const errMsg = submitOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
         core.persistBatchTargetPanelErrors(pairs, errMsg, storyboardIds)
         getStore().syncStep4PlusLiveGenToCurrentScope()
         core.clearVideoBatchTargetIds()
@@ -330,7 +331,7 @@ function createStoryboardVideoBatchGenerate() {
         return { ok: false, message: errMsg }
       }
 
-      if (state.stopRequested) return { ok: false, message: '已停止生成' }
+      if (state.stopRequested) return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.1658ca94') }
 
       const promptOutcome = await promptFollow.followPromptTask(
         submitOutcome.taskId,
@@ -344,14 +345,14 @@ function createStoryboardVideoBatchGenerate() {
           promptTaskId: submitOutcome.taskId,
           videoTaskId: promptOutcome.chainChildTaskIds?.[0]
         })
-        return { ok: false, message: '已切换作品，任务仍在后台进行' }
+        return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.b06df085') }
       }
       if (state.stopRequested) {
         working = working.map((p) => ({ ...p, generating: false }))
         payload.onPanelsUpdate(working)
         core.clearPanelGeneratingStatuses(storyboardIds)
         core.stopVideoBatchGeneration()
-        return { ok: false, message: '已停止生成' }
+        return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.1658ca94') }
       }
       if (!promptOutcome.ok && !promptOutcome.partial && !promptOutcome.chainChildTaskIds?.length) {
         if (shouldKeepVideoBatchLoadingAfterFollowMessage(promptOutcome.message)) {
@@ -369,23 +370,23 @@ function createStoryboardVideoBatchGenerate() {
             targetStoryboardIds: storyboardIds,
             onPanelsUpdate: payload.onPanelsUpdate
           })
-          return { ok: false, message: promptOutcome.message || '视频提交失败' }
+          return { ok: false, message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5') }
         }
         working = core.applyBatchFailureToLocalPanels(
           working,
           payload.scriptPanels,
           storyboardIds,
-          promptOutcome.message || '视频提示词生成失败'
+          promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b')
         )
         core.persistBatchTargetPanelErrors(
           pairs,
-          promptOutcome.message || '视频提示词生成失败',
+          promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b'),
           storyboardIds
         )
         payload.onPanelsUpdate(working)
         getStore().setStoryboardVideoBatchError(promptOutcome.message || null)
         core.abortVideoBatchUi(storyboardIds)
-        return { ok: false, message: promptOutcome.message || '视频提示词生成失败' }
+        return { ok: false, message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50033c0b') }
       }
 
       const videoOutcome = await videoFollow.followVideoGenerateAfterPrompt(
@@ -400,7 +401,7 @@ function createStoryboardVideoBatchGenerate() {
           promptTaskId: submitOutcome.taskId,
           videoTaskId: videoOutcome.taskId ?? promptOutcome.chainChildTaskIds?.[0]
         })
-        return { ok: false, message: '已切换作品，任务仍在后台进行' }
+        return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.b06df085') }
       }
 
       if (!videoOutcome.ok) {
@@ -415,17 +416,17 @@ function createStoryboardVideoBatchGenerate() {
           working,
           payload.scriptPanels,
           storyboardIds,
-          videoOutcome.message || '视频生成失败'
+          videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3')
         )
         core.persistBatchTargetPanelErrors(
           pairs,
-          videoOutcome.message || '视频生成失败',
+          videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3'),
           storyboardIds
         )
         payload.onPanelsUpdate(working)
         getStore().setStoryboardVideoBatchError(videoOutcome.message || null)
         core.abortVideoBatchUi(storyboardIds)
-        return { ok: false, message: videoOutcome.message || '视频生成失败' }
+        return { ok: false, message: videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.574ce1f3') }
       }
 
       if (promptOutcome.chainFailed) {
@@ -439,16 +440,16 @@ function createStoryboardVideoBatchGenerate() {
           ),
           onPanelsUpdate: payload.onPanelsUpdate
         })
-        return { ok: false, message: promptOutcome.message || '视频提交失败' }
+        return { ok: false, message: promptOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.50aaabb5') }
       }
 
       core.finishVideoBatchUi(storyboardIds)
 
       if (state.stopRequested) {
-        return { ok: false, message: '已停止生成' }
+        return { ok: false, message: translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.1658ca94') }
       }
       if (videoOutcome.partial) {
-        return { ok: false, message: videoOutcome.message || '部分分镜视频生成失败，可点击重新生成重试' }
+        return { ok: false, message: videoOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.video.batch.generate.3af0b424') }
       }
       return { ok: true }
     } finally {

@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export class AnimationSamples {
   readonly times: number[] = [];
   readonly values: number[] = [];
@@ -13,7 +15,7 @@ export class AnimationSamples {
 
   append(time: number, value: readonly number[]) {
     if (this.previous && this.previous.length !== value.length)
-      throw new Error("动画采样期间属性维数发生变化");
+      throw new Error(translateGlobal('components.supporting.utils.previz.animation.samples.dba99eed'));
     const changed = !this.previous || value.some((v, i) => v !== this.previous![i]);
     if (changed) {
       if (this.previous && this.times[this.times.length - 1] !== this.previousTime) {

@@ -1,13 +1,14 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasId, CanvasTaskProjection } from '@/types/canvas-api'
 import { canvasProjectDelete, canvasWorkspaceActiveTasks } from '@/utils/business/canvas'
 import { userTaskCancel } from '@/utils/business/task'
 
 function taskLabel(task: CanvasTaskProjection): string {
-  if (task.sourceType === 'RUNTIME_RUN') return 'Agent 或 Skill 运行'
+  if (task.sourceType === 'RUNTIME_RUN') return translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.35a20af5')
   const status = String(task.status || '').toUpperCase()
-  if (status === 'QUEUED') return '排队任务'
-  if (status === 'PENDING') return '待处理任务'
-  return '正在执行的生成任务'
+  if (status === 'QUEUED') return translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.f2462bd7')
+  if (status === 'PENDING') return translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.e8349087')
+  return translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.70bd6a1c')
 }
 
 export async function deleteCanvasProjectAfterCancellingQueuedTasks(
@@ -20,7 +21,7 @@ export async function deleteCanvasProjectAfterCancellingQueuedTasks(
     || task.taskId == null
     || task.canCancel !== true)
   if (blocked) {
-    throw new Error(`项目仍有${taskLabel(blocked)}，请先停止或等待任务结束后再删除`)
+    throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.36fae247', { p0: (taskLabel(blocked)) ?? '' }))
   }
 
   for (const task of active.items) {
@@ -29,7 +30,7 @@ export async function deleteCanvasProjectAfterCancellingQueuedTasks(
   if (active.items.length > 0) {
     const refreshed = await canvasWorkspaceActiveTasks(workspaceId)
     if (refreshed.items.length > 0) {
-      throw new Error('排队任务的取消状态尚未同步，请稍后重试删除项目')
+      throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.project.deletion.b1068a11'))
     }
   }
 

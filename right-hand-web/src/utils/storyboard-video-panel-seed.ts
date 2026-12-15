@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 
 export type StoryboardVideoSeedItem = {
   id: string
@@ -31,7 +33,7 @@ export function buildMainVideoItemFromFinalUrl(options: {
   return {
     id: finalVideoId != null ? String(finalVideoId) : `final-video-${sid || 'unknown'}`,
     url,
-    title: String(options.title ?? '').trim() || '分镜原视频',
+    title: String(options.title ?? '').trim() || translateGlobal('components.supporting.utils.storyboard.video.panel.seed.c4a39723'),
     source: '生成记录',
     isStoryboardVideo: true,
     isSelected: true,

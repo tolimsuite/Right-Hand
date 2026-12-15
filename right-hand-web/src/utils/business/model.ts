@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { request } from '@/utils/api'
 import { canvasApiPost } from '@/utils/canvas/canvas-api-client'
 import { CANVAS_QUOTE_TIMEOUT_MS, canvasQuoteIdentity } from '@/utils/canvas/canvas-quote'
@@ -75,7 +76,7 @@ export async function canvasUserModelList(body: UserModelListRequest = {}, force
   const key = `${identity}:${modelRequestKey(body)}`
   return runListDedupe(key, modelListInflight, modelListBurst, async () => {
     const response = await canvasApiPost<UserModelListItem[]>('/api/user/model/list', body, { requestTimeoutMs: CANVAS_QUOTE_TIMEOUT_MS })
-    if (canvasQuoteIdentity() !== identity) throw new Error('画布账号或连接已变化，请重新读取模型')
+    if (canvasQuoteIdentity() !== identity) throw new Error(translateGlobal('components.supporting.utils.business.model.c752eb0a'))
     const data = unwrap(response)
     return Array.isArray(data) ? data : []
   }, force ? 0 : MODEL_CATALOG_BURST_MS)
@@ -120,7 +121,7 @@ export async function canvasUserModelListByFuncCodes(funcCodes: readonly string[
   const key = `${identity}:${modelRequestKey({ ...body, funcCodes: [...codes].sort() })}`
   return runListDedupe(key, modelListByFuncInflight, modelListByFuncBurst, async () => {
     const response = await canvasApiPost<UserModelListByFuncGroupVO[] | UserModelListItem[]>('/api/user/model/listByFunc', body, { requestTimeoutMs: CANVAS_QUOTE_TIMEOUT_MS })
-    if (canvasQuoteIdentity() !== identity) throw new Error('画布账号或连接已变化，请重新读取模型')
+    if (canvasQuoteIdentity() !== identity) throw new Error(translateGlobal('components.supporting.utils.business.model.c752eb0a'))
     return normalizeListByFuncGroups(unwrap(response), codes)
   }, force ? 0 : MODEL_CATALOG_BURST_MS)
 }

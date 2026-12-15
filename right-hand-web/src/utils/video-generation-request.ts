@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserModelListItem } from '@/types/business-api'
 import { coerceVideoGenerationSettings, parseModelCapability } from '@/utils/model-capability'
 
@@ -20,8 +21,8 @@ export function resolveVideoGenerationRequestSettings(
     quality: value.quality ?? '', duration: String(value.duration ?? snapshot.defaultDurationSeconds),
     aspectRatio: value.aspectRatio ?? '', count: 1, audio: 'silent'
   }, snapshot)
-  if (!snapshot.sizeOptions.length) throw new Error('当前模型没有可用清晰度')
-  if (model.supportsDuration !== false && !snapshot.durationOptions.length) throw new Error('当前模型没有可用时长')
+  if (!snapshot.sizeOptions.length) throw new Error(translateGlobal('components.supporting.utils.video.generation.request.5bb50cb4'))
+  if (model.supportsDuration !== false && !snapshot.durationOptions.length) throw new Error(translateGlobal('components.supporting.utils.video.generation.request.fe8eb393'))
   return {
     ...(snapshot.supportsDuration ? { durationSeconds: Number(settings.duration) } : {}),
     ...(snapshot.aspectRatioOptions.length ? { aspectRatio: settings.aspectRatio } : {}),

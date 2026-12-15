@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export type AgentThinkingStepKind =
   | 'read_document'
   | 'read_skill'
@@ -142,26 +144,26 @@ export function buildAgentThinkingSteps(
   }
 
   if (referenceCount > 0) {
-    push('read_document', `正在阅读 ${referenceCount} 个文档`)
+    push('read_document', translateGlobal('components.supporting.utils.agent.thinking.steps.50454c1b', { p0: (referenceCount) ?? '' }))
   }
-  push('read_skill', '正在读取创作规划技能')
-  push('analyze', `正在理解创作要求：“${subject}”`)
+  push('read_skill', translateGlobal('components.supporting.utils.agent.thinking.steps.22836595'))
+  push('analyze', translateGlobal('components.supporting.utils.agent.thinking.steps.38e25d60', { p0: (subject) ?? '' }))
   if (generatedCount > 0) {
-    push('brainstorm', '已完成任务拆分')
-    push('organize', `已拆分 ${generatedCount} 个生成任务`, 'active')
+    push('brainstorm', translateGlobal('components.supporting.utils.agent.thinking.steps.e2d9728d'))
+    push('organize', translateGlobal('components.supporting.utils.agent.thinking.steps.f12f9c10', { p0: (generatedCount) ?? '' }), 'active')
   } else {
-    push('brainstorm', '已完成上下文分析')
-    push('organize', '整理中…', 'active')
+    push('brainstorm', translateGlobal('components.supporting.utils.agent.thinking.steps.a999f2a1'))
+    push('organize', translateGlobal('components.supporting.utils.agent.thinking.steps.c9d9df01'), 'active')
   }
   return steps
 }
 
 export function buildFlowAgentPreflightStep(skillName: string): AgentThinkingStep {
-  const label = String(skillName || '').trim() || '创作'
+  const label = String(skillName || '').trim() || translateGlobal('components.supporting.utils.agent.thinking.steps.5f0a8e26')
   return {
     id: 'flow-preflight-skill',
     kind: 'read_skill',
-    label: `正在读取 ${label} 技能`,
+    label: translateGlobal('components.supporting.utils.agent.thinking.steps.ecb25e65', { p0: (label) ?? '' }),
     status: 'active'
   }
 }

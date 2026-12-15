@@ -1,5 +1,6 @@
 import type { CanvasRuntimeMember, CanvasRuntimeOutputKind, CanvasRuntimeStatus } from '@/types/canvas-runtime-api'
 import type { NodeKind as StudioNodeKind } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 
 export type StudioRuntimeWorkspaceView = 'run' | 'library'
 
@@ -9,19 +10,19 @@ const NODE_KIND_OUTPUT: Partial<Record<StudioNodeKind, CanvasRuntimeOutputKind>>
   video: 'VIDEO'
 }
 
-const NODE_KIND_LABEL: Partial<Record<StudioNodeKind, string>> = {
-  text: '文本节点',
-  image: '图片节点',
-  video: '视频节点'
+const NODE_KIND_LABEL_KEY: Partial<Record<StudioNodeKind, string>> = {
+  text: 'components.utils.studio.runtime.workspace.8bf3cf59',
+  image: 'components.utils.studio.runtime.workspace.8fbee908',
+  video: 'components.utils.studio.runtime.workspace.65b3e815'
 }
 
-const STATUS_COPY: Record<CanvasRuntimeStatus, string> = {
-  CREATED: '已创建',
-  RUNNING: '运行中',
-  WAITING_INPUT: '等待回复',
-  SUCCEEDED: '已完成',
-  FAILED: '失败',
-  CANCELED: '已取消'
+const STATUS_KEY: Record<CanvasRuntimeStatus, string> = {
+  CREATED: 'components.utils.studio.runtime.workspace.56e8794f',
+  RUNNING: 'components.utils.studio.runtime.workspace.c2f177c4',
+  WAITING_INPUT: 'components.utils.studio.runtime.workspace.e1c59eaa',
+  SUCCEEDED: 'components.utils.studio.runtime.workspace.5e7b376a',
+  FAILED: 'components.utils.studio.runtime.workspace.eb208cd0',
+  CANCELED: 'components.utils.studio.runtime.workspace.212e800b'
 }
 
 export function studioRuntimeOutputKind(kind: StudioNodeKind): CanvasRuntimeOutputKind | null {
@@ -29,7 +30,8 @@ export function studioRuntimeOutputKind(kind: StudioNodeKind): CanvasRuntimeOutp
 }
 
 export function studioRuntimeNodeKindLabel(kind: StudioNodeKind): string {
-  return NODE_KIND_LABEL[kind] ?? '当前节点'
+  const key = NODE_KIND_LABEL_KEY[kind]
+  return key ? translateGlobal(key) : translateGlobal('components.utils.studio.runtime.workspace.41c2c9c0')
 }
 
 export function compatibleCanvasRuntimeMembers(
@@ -40,7 +42,8 @@ export function compatibleCanvasRuntimeMembers(
 }
 
 export function studioRuntimeStatusCopy(status: string): string {
-  return STATUS_COPY[status as CanvasRuntimeStatus] ?? status
+  const key = STATUS_KEY[status as CanvasRuntimeStatus]
+  return key ? translateGlobal(key) : status
 }
 
 export function studioRuntimeMemberTypeCopy(type: string): string {
@@ -55,7 +58,9 @@ export function studioRuntimeRunLabel(run: {
   status: string
   runId?: string | number | null
 }): string {
-  const title = run.memberCode || studioRuntimeMemberTypeCopy(String(run.memberType || '运行'))
+  const title = run.memberCode || studioRuntimeMemberTypeCopy(
+    String(run.memberType || translateGlobal('components.utils.studio.runtime.workspace.79630067'))
+  )
   const id = run.runId == null || String(run.runId).trim() === '' ? '' : ` · ${run.runId}`
   return `${title} · ${studioRuntimeStatusCopy(run.status)}${id}`
 }

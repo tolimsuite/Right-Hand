@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasNode, Task } from '@/types'
 
 export function deleteReason(nodes: CanvasNode[], tasks: Task[]): string | null {
@@ -8,15 +9,15 @@ export function deleteReason(nodes: CanvasNode[], tasks: Task[]): string | null 
   if (activeTask || nodes.some(({ data }) =>
     ['queued', 'generating'].includes(data.status)
     || ['QUEUED', 'PENDING', 'PROCESSING'].includes(data.storyboardPromptTaskStatus ?? ''))) {
-    return '这些节点关联尚未完成的任务。可取消的排队任务会先停止；已开始执行或不可取消的任务需等待结束后再删除。'
+    return translateGlobal('components.utils.studio.delete.policy.60112ef6')
   }
   if (nodes.some(({ data }) => (data.storyboardRows?.length ?? 0) > 0
     || data.gridStoryboard?.cells.some((cell) => cell.mediaUrl || cell.status === 'generating' || cell.status === 'uploading')
     || data.layerSeparation?.dirty)) {
-    return '这些节点包含分镜内容、宫格素材或未保存的图层编辑，删除会同时移除这些编辑数据。'
+    return translateGlobal('components.utils.studio.delete.policy.8519c583')
   }
   if (nodes.some(({ data }) => data.mediaUrl?.startsWith('blob:'))) {
-    return '节点包含尚未持久化的本地媒体，删除后撤销可能无法恢复该临时文件，请先保存素材。'
+    return translateGlobal('components.utils.studio.delete.policy.80d696f4')
   }
   return null
 }

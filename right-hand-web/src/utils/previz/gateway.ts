@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { digestSha256Hex } from '../sha256';
 import type {
   PrevizAgentRequest,
@@ -20,7 +21,7 @@ import {
 
 export class PrevizConflictError extends Error {
   constructor() {
-    super("此工程已在另一窗口保存。当前草稿已保留，请选择重新载入或另存副本。");
+    super(translateGlobal('components.supporting.utils.previz.gateway.ec2b7761'));
     this.name = "PrevizConflictError";
   }
 }
@@ -69,7 +70,7 @@ function unpackProject(value: StoredProject): PrevizProject {
     for (const asset of scene.assets)
       if (asset.dataUrl.startsWith("@asset:")) {
         const source = value.localAssetPool[Number(asset.dataUrl.slice(7))];
-        if (!source) throw new Error("本地资产记录损坏，请导入工程备份");
+        if (!source) throw new Error(translateGlobal('components.supporting.utils.previz.gateway.7d52ad6d'));
         asset.dataUrl = source;
       }
   delete value.localAssetPool;
@@ -88,9 +89,9 @@ function openDb(owner: string): Promise<IDBDatabase> {
       resolve(req.result);
     };
     req.onerror = () =>
-      reject(new Error("本地工程库无法打开，请允许浏览器存储后重试"));
+      reject(new Error(translateGlobal('components.supporting.utils.previz.gateway.dccb0cbf')));
     req.onblocked = () =>
-      reject(new Error("工程库升级被其他窗口阻止，请关闭旧窗口后重试"));
+      reject(new Error(translateGlobal('components.supporting.utils.previz.gateway.4e4c3b88')));
   });
 }
 async function read<T>(owner: string, store: string, id?: string): Promise<T> {
@@ -115,7 +116,7 @@ async function read<T>(owner: string, store: string, id?: string): Promise<T> {
     };
     tx.onabort = tx.onerror = () => {
       db.close();
-      reject(tx.error ?? new Error("读取本地工程失败"));
+      reject(tx.error ?? new Error(translateGlobal('components.supporting.utils.previz.gateway.d9d44893')));
     };
   });
 }
@@ -142,7 +143,7 @@ async function write<T>(
       reject(
         failure ??
           tx.error ??
-          new Error("保存失败，可能是浏览器存储空间不足；请导出工程备份"),
+          new Error(translateGlobal('components.supporting.utils.previz.gateway.919cea23')),
       );
     };
     try {
@@ -176,7 +177,7 @@ export function createPrevizWorkingCopyStore(owner: string): PrevizWorkingCopySt
         const req = projects.get(project.id);
         req.onsuccess = () => {
           if (req.result) {
-            abort(new Error("工程 ID 已存在"));
+            abort(new Error(translateGlobal('components.supporting.utils.previz.gateway.28c511f3')));
             return;
           }
           projects.add(packProject(project));
@@ -202,12 +203,12 @@ export function createPrevizWorkingCopyStore(owner: string): PrevizWorkingCopySt
               receipt.result.projectId !== project.id ||
               receipt.result.fingerprint !== fingerprint
             ) {
-              abort(new Error("同一操作 ID 不允许用于不同保存请求"));
+              abort(new Error(translateGlobal('components.supporting.utils.previz.gateway.162ee9ac')));
               return;
             }
             const existing = projects.get(project.id);
             existing.onsuccess = () => {
-              if (!existing.result) abort(new Error("工程已删除"));
+              if (!existing.result) abort(new Error(translateGlobal('components.supporting.utils.previz.gateway.ab0d17ba')));
               else done(unpackProject(existing.result));
             };
             return;
@@ -215,7 +216,7 @@ export function createPrevizWorkingCopyStore(owner: string): PrevizWorkingCopySt
           const current = projects.get(project.id);
           current.onsuccess = () => {
             if (!current.result) {
-              abort(new Error("工程已删除，请另存副本"));
+              abort(new Error(translateGlobal('components.supporting.utils.previz.gateway.e05c142a')));
               return;
             }
             if (current.result.revision !== expectedRevision) {
@@ -237,7 +238,7 @@ export function createPrevizWorkingCopyStore(owner: string): PrevizWorkingCopySt
                   id: previous.versionId,
                   revision: previous.revision,
                   createdAt: previous.updatedAt,
-                  summary: summary || "编辑场景",
+                  summary: summary || translateGlobal('components.supporting.utils.previz.gateway.f935371b'),
                   scene: previous.scene,
                 },
               ].slice(-20);
@@ -286,11 +287,11 @@ export function createMockPrevizGateway(owner: string): PrevizGateway {
     ...createPrevizWorkingCopyStore(owner),
     capabilities: {
       mode: "mock",
-      models: [{ code: "mock-previz-v1", name: "白模演示智能体" }],
+      models: [{ code: "mock-previz-v1", name: translateGlobal('components.supporting.utils.previz.gateway.e9817d1e') }],
       cloudSave: false,
       officialExport: false,
       delivery: false,
-      reason: "仅本地白模演示，不代表模型生成或服务器执行结果",
+      reason: translateGlobal('components.supporting.utils.previz.gateway.f8403c08'),
     },
     generate: mockGenerate,
     deliver: (request: PrevizDeliveryRequest) =>
@@ -301,14 +302,14 @@ export function createMockPrevizGateway(owner: string): PrevizGateway {
             !current.result ||
             current.result.versionId !== request.versionId
           ) {
-            abort(new Error("来源工程已变化，请从当前版本重新导出"));
+            abort(new Error(translateGlobal('components.supporting.utils.previz.gateway.33a73a2c')));
             return;
           }
           if (
             request.target.kind === "CANVAS" &&
             !request.target.workspaceId?.trim()
           ) {
-            abort(new Error("请输入目标画布 ID"));
+            abort(new Error(translateGlobal('components.supporting.utils.previz.gateway.a9902432')));
             return;
           }
           if (
@@ -317,7 +318,7 @@ export function createMockPrevizGateway(owner: string): PrevizGateway {
               !request.target.episodeId?.trim() ||
               !request.target.storyboardId?.trim())
           ) {
-            abort(new Error("请输入目标项目、剧集和分镜 ID"));
+            abort(new Error(translateGlobal('components.supporting.utils.previz.gateway.d5fe1ca3')));
             return;
           }
           const receipt = receipts.get(request.operationId);
@@ -325,7 +326,7 @@ export function createMockPrevizGateway(owner: string): PrevizGateway {
             const fingerprint = JSON.stringify(request);
             if (receipt.result) {
               if (receipt.result.fingerprint !== fingerprint) {
-                abort(new Error("交付操作 ID 已用于其他请求"));
+                abort(new Error(translateGlobal('components.supporting.utils.previz.gateway.b41da26e')));
                 return;
               }
               done(receipt.result.result);
@@ -343,7 +344,7 @@ function delay(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const abort = () => {
       clearTimeout(timer);
-      reject(new DOMException("已停止", "AbortError"));
+      reject(new DOMException(translateGlobal('components.supporting.utils.previz.gateway.25ede959'), "AbortError"));
     };
     const timer = setTimeout(() => {
       signal.removeEventListener("abort", abort);
@@ -359,18 +360,18 @@ export async function mockGenerate(
   stage: (stage: string) => void,
 ): Promise<PrevizCandidate> {
   const prompt = request.prompt.trim();
-  if (!prompt || prompt.length > 4000) throw new Error("描述须为 1–4000 字");
+  if (!prompt || prompt.length > 4000) throw new Error(translateGlobal('components.supporting.utils.previz.gateway.fe73126c'));
   validateScene(request.scene);
   for (const text of [
-    "正在分析空间与镜头",
-    "正在构建可编辑白模",
-    "正在校验动画与镜头区间",
+    translateGlobal('components.supporting.utils.previz.gateway.1a7070c3'),
+    translateGlobal('components.supporting.utils.previz.gateway.6e5c9a60'),
+    translateGlobal('components.supporting.utils.previz.gateway.ae6bacf7'),
   ]) {
     stage(text);
     await delay(420, signal);
   }
   if (/模拟失败|模拟错误/.test(prompt))
-    throw new Error("演示任务失败：未应用任何场景改动，可修改描述后重试");
+    throw new Error(translateGlobal('components.supporting.utils.previz.gateway.d1d32ecb'));
   const commands: PrevizCommand[] = [],
     scene = request.scene;
   const selected = scene.nodes.filter(
@@ -402,7 +403,7 @@ export async function mockGenerate(
       );
     else commands.push({ type: "scene.replace", scene: next });
     summary =
-      "生成了可编辑人物、语义道具、走位和两个硬切镜头。演示智能体按会面、街巷或追逐模板构建，不进行真实模型推理。";
+      translateGlobal('components.supporting.utils.previz.gateway.1770fc1f');
   } else if (/夜|白天|灯光|背景/.test(prompt)) {
     const preset = /夜/.test(prompt) ? "night" : "day";
     commands.push({
@@ -416,15 +417,15 @@ export async function mockGenerate(
         },
       },
     });
-    summary = "调整了环境与布光，其他对象、轨道和镜头保持不变。";
+    summary = translateGlobal('components.supporting.utils.previz.gateway.9809ab50');
   } else if (/时长|延长|缩短/.test(prompt)) {
     const seconds = prompt.match(/(\d+)\s*秒/);
     if (!seconds)
-      throw new Error("请给出 1–60 秒的明确时长，例如“时长改为 10 秒”");
+      throw new Error(translateGlobal('components.supporting.utils.previz.gateway.1bedd86c'));
     if (+seconds[1] < 1 || +seconds[1] > 60)
-      throw new Error("时长范围为 1–60 秒");
+      throw new Error(translateGlobal('components.supporting.utils.previz.gateway.5236153f'));
     commands.push(resizeDuration(scene, +seconds[1] * 30));
-    summary = "按比例调整镜头区间与关键帧，保留对象及手工设置。";
+    summary = translateGlobal('components.supporting.utils.previz.gateway.4def6803');
   } else if (/添加|增加/.test(prompt)) {
     const kind = /椅/.test(prompt)
       ? "CHAIR"
@@ -454,11 +455,11 @@ export async function mockGenerate(
       node.localTransform.position[0] +=
         scene.nodes.filter((n) => n.kind === kind).length * 1.5;
     commands.push({ type: "node.add", node });
-    summary = `添加了${node.name}，现有内容保持不变。`;
+    summary = translateGlobal('components.supporting.utils.previz.gateway.5f02f5c9', { p0: (node.name) ?? '' });
   } else if (/删除|移除/.test(prompt)) {
-    if (!selected.length) throw new Error("请先选择要删除的对象");
+    if (!selected.length) throw new Error(translateGlobal('components.supporting.utils.previz.gateway.c20e05ce'));
     selected.forEach((n) => commands.push({ type: "node.remove", id: n.id }));
-    summary = "移除了所选对象及其轨道。";
+    summary = translateGlobal('components.supporting.utils.previz.gateway.dda519dc');
   } else if (/近景|焦距|机位|镜头/.test(prompt)) {
     const camera =
       selected.find((n) => n.kind === "CAMERA") ??
@@ -476,7 +477,7 @@ export async function mockGenerate(
         camera: { ...camera.camera!, fov: /广角|远/.test(prompt) ? 65 : 30 },
       },
     });
-    summary = `调整了${camera.name}的视野，保留镜头切换时间。`;
+    summary = translateGlobal('components.supporting.utils.previz.gateway.81dd8fc1', { p0: (camera.name) ?? '' });
   } else if (
     target &&
     /走|跑|挥手|坐|停止|移动|左|右|前|后|颜色/.test(prompt)
@@ -539,10 +540,10 @@ export async function mockGenerate(
               : "#d5c5a1",
         },
       });
-    summary = `局部修改了${target.name}，其他对象和镜头保持不变。`;
+    summary = translateGlobal('components.supporting.utils.previz.gateway.53802683', { p0: (target.name) ?? '' });
   } else
     throw new Error(
-      "演示支持生成会面／街巷／追逐、添加道具、所选对象移动／动作／颜色、近景、夜景与时长修改。请具体描述上述操作。",
+      translateGlobal('components.supporting.utils.previz.gateway.5d575dec'),
     );
   return {
     id: request.clientRequestId,

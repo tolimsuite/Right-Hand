@@ -1,20 +1,22 @@
 import type { CanvasNode, GridStoryboard } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 import { createEmptyGridStoryboard } from '@/utils/studio/image-grid-session'
 import { nodeDimensions } from '@/utils/studio/node-lod'
 
 export const GRID_STORYBOARD_MERGE_MAX = 25
-export const GRID_STORYBOARD_MERGE_TOOLTIP =
-  '分镜组仅支持图片节点，且组内节点数量不可超过25个'
+export const GRID_STORYBOARD_MERGE_TOOLTIP_KEY =
+  'components.utils.studio.group-storyboard-bridge.05769e37'
+export const gridStoryboardMergeTooltip = () => translateGlobal(GRID_STORYBOARD_MERGE_TOOLTIP_KEY)
 
 export function canMergeNodesToGridStoryboard(
   nodes: CanvasNode[]
-): { ok: true } | { ok: false; reason: typeof GRID_STORYBOARD_MERGE_TOOLTIP } {
+): { ok: true } | { ok: false; reason: string } {
   const count = nodes.length
   if (count < 2 || count > GRID_STORYBOARD_MERGE_MAX) {
-    return { ok: false, reason: GRID_STORYBOARD_MERGE_TOOLTIP }
+    return { ok: false, reason: gridStoryboardMergeTooltip() }
   }
   if (!nodes.every((node) => node.data.kind === 'image')) {
-    return { ok: false, reason: GRID_STORYBOARD_MERGE_TOOLTIP }
+    return { ok: false, reason: gridStoryboardMergeTooltip() }
   }
   return { ok: true }
 }
@@ -74,7 +76,7 @@ export function buildMergedGridStoryboardFromNodes(nodes: CanvasNode[]): {
     rows,
     columns,
     gridStoryboard,
-    title: `分镜组 ${ordered.length} 个节点`,
+    title: translateGlobal('components.utils.studio.group-storyboard-bridge.b844ed07', { p0: ordered.length }),
     position: { x: left, y: top },
     removeNodeIds: ordered.map((node) => node.id)
   }

@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 const TAG_RE = /<[^>]+>/g
 
 export function htmlToPlainText(html: string): string {
@@ -311,7 +313,7 @@ function assistantMarkdownTable(lines: string[], start: number): { html: string;
   }
   const head = `<thead><tr>${headers.map(cell => `<th scope="col">${applyAssistantTableInlineMarkdown(cell)}</th>`).join('')}</tr></thead>`
   const body = rows.length ? `<tbody>${rows.map(row => `<tr>${row.map(cell => `<td>${applyAssistantTableInlineMarkdown(cell)}</td>`).join('')}</tr>`).join('')}</tbody>` : ''
-  return { html: `<div class="assistant-markdown-table-scroll" role="region" aria-label="表格内容" tabindex="0"><table>${head}${body}</table></div>`, next }
+  return { html: translateGlobal('components.supporting.utils.html.plain.4e5b3f54', { p0: (head) ?? '', p1: (body) ?? '' }), next }
 }
 
 function assistantMarkdownFence(lines: string[], start: number): { html: string; next: number } | null {
@@ -326,8 +328,8 @@ function assistantMarkdownFence(lines: string[], start: number): { html: string;
     next += 1
   }
   if (next < lines.length) next += 1
-  const language = opening[2] ? `，${opening[2]}代码` : ''
-  return { html: `<pre class="assistant-markdown-code" tabindex="0" aria-label="代码内容${language}"><code>${escapeHtml(content.join('\n'))}</code></pre>`, next }
+  const language = opening[2] ? translateGlobal('components.supporting.utils.html.plain.a4165ae6', { p0: (opening[2]) ?? '' }) : ''
+  return { html: translateGlobal('components.supporting.utils.html.plain.e572008e', { p0: (language) ?? '', p1: (escapeHtml(content.join('\n'))) ?? '' }), next }
 }
 
 function markdownHeading(line: string, assistantSections?: boolean) {

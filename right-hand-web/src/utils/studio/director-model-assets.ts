@@ -1,12 +1,13 @@
 import type { DirectorModelAsset, DirectorSceneData } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 import { createDirectorActor, createDirectorProp, resolveDirectorObjectSpawnPosition } from './director-scene'
 export { DIRECTOR_BUILTIN_MODELS, createDirectorBuiltinModelAsset, directorBuiltinModelUrl, type DirectorBuiltinModel } from './director-model-catalog'
 
 export function addDirectorModelAssetInstance(scene: DirectorSceneData, asset: DirectorModelAsset) {
   const assets = scene.modelAssets ?? []
   const registered = assets.find(item => item.id === asset.id)
-  if (!registered && assets.length >= 100) throw new Error('模型资产最多 100 个，请先移除不再使用的模型')
-  if (scene.objects.length >= 2000) throw new Error('场景对象最多 2000 个，请先移除不再使用的对象')
+  if (!registered && assets.length >= 100) throw new Error(translateGlobal('components.utils.studio.director-model-assets.d4337f2d'))
+  if (scene.objects.length >= 2000) throw new Error(translateGlobal('components.utils.studio.director-model-assets.5859505b'))
   const source = registered ?? asset
   const count = scene.objects.filter(object => object.kind === source.kind).length + 1
   const base = source.kind === 'actor' ? createDirectorActor(count, source.name) : createDirectorProp(count)

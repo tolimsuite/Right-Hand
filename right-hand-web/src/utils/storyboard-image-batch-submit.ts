@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { userStoryboardGenerateImageWithPrompt } from '@/utils/business-api'
 import {
   STORYBOARD_GEN_CONFIG_SCENE_CODES,
@@ -53,7 +54,7 @@ export async function submitStoryboardImageWithPromptBatch(
         : {})
     })
     const taskId = parseImageBatchTaskId(submitted.taskId)
-    if (!taskId) return { ok: false, message: '提交失败：未返回任务ID' }
+    if (!taskId) return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.image.batch.submit.d8affc76') }
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('create-flow-global-tasks-updated'))
     }

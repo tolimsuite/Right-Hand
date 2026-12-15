@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {
   canvasApiAuthHeaders,
   canvasApiBaseUrl,
@@ -41,7 +42,7 @@ export async function fetchCanvasPublicationFile(
     credentials: 'omit',
     headers: protectedApi ? canvasApiAuthHeaders() : undefined,
   })
-  if (!response.ok) throw new Error(`素材读取失败（${response.status}）`)
+  if (!response.ok) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.publication.files.8bb6afb3', { p0: (response.status) ?? '' }))
   return response.blob()
 }
 

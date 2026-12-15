@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasNode, FlowEdge, NodeKind } from '@/types'
 
 const RECOMMENDED_TARGETS: Partial<Record<NodeKind, readonly NodeKind[] | 'any'>> = {
@@ -52,7 +53,7 @@ export function createRecommendationEdges(input: {
         zIndex: 0,
         className: 'edge--recommendation',
         style: { stroke: '#aebbd0', strokeWidth: 1.15, opacity: 0.34 },
-        data: { kind: 'flow', label: '推荐下一步' }
+        data: { kind: 'flow', label: translateGlobal('components.utils.studio.flow.recommendations.797ebfae') }
       }
     })
 }

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantContextRef, AssistantSessionSnapshot } from '@/types/assistant-api'
 import type { CanvasProjectWorkspaceRuntime } from '@/hooks/studio/use-canvas-project-workspace'
 import { getWorkspaceData, useUiStore } from '@/stores/canvas/ui'
@@ -37,53 +38,53 @@ function referenceFingerprint(ids: string[]): string {
 
 export async function prepareCanvasAssistantContextRefresh(runtime: CanvasProjectWorkspaceRuntime, scopeKey: string): Promise<void> {
   const workspaceId = runtime.project?.workspace.workspaceId
-  if (!workspaceId || !runtime.canEdit || !runtime.canMutate || useUiStore.getState().scopeKey !== scopeKey) throw new Error('当前画布不可更新引用，请确认连接和编辑权限')
+  if (!workspaceId || !runtime.canEdit || !runtime.canMutate || useUiStore.getState().scopeKey !== scopeKey) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.93a63799'))
   await runtime.saveNow()
   if (useUiStore.getState().scopeKey !== scopeKey || String(runtime.project?.workspace.workspaceId) !== String(workspaceId)
-    || useUiStore.getState().dirtyRevision > 0) throw new Error('画布已切换或尚未保存，请核对后重试')
+    || useUiStore.getState().dirtyRevision > 0) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.755ce4bf'))
 }
 
 export function captureCanvasAssistantContext(runtime: CanvasProjectWorkspaceRuntime, scopeKey: string, nodeIds: string[]): AssistantContextRef[] {
   const workspaceId = runtime.project?.workspace.workspaceId
   const state = useUiStore.getState()
-  if (!workspaceId || !runtime.canEdit || state.scopeKey !== scopeKey) throw new Error('当前画布不可引用，请确认连接和编辑权限')
-  if (state.dirtyRevision > 0) throw new Error('引用内容尚未保存，请先保存画布后加入队列')
+  if (!workspaceId || !runtime.canEdit || state.scopeKey !== scopeKey) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.5d39389b'))
+  if (state.dirtyRevision > 0) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.6fcf90fa'))
   return [...new Set(nodeIds)].map((id): AssistantContextRef => {
     const node = state.nodes.find(item => item.id === id), version = runtime.getNodeVersion(id)
     if (!node || node.data.flowBinding || node.data.canvasTransient || runtime.isNodeBusy(id)
-      || !Number.isSafeInteger(version) || !version || version < 1) throw new Error('引用节点尚无可用的已保存版本，请完成保存后加入队列')
+      || !Number.isSafeInteger(version) || !version || version < 1) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.c1316c78'))
     return { kind: 'FREE_CANVAS', workspaceId: String(workspaceId), objectId: id, objectVersion: version, label: String(node.data.title || node.data.label || id) }
   })
 }
 
 export async function resolveCanvasAssistantContext(runtime: CanvasProjectWorkspaceRuntime, scopeKey: string, nodeIds: string[], selectionPolicy: 'CURRENT' | 'FIXED' = 'CURRENT'): Promise<AssistantContextRef[]> {
   const workspaceId = runtime.project?.workspace.workspaceId
-  if (!workspaceId || !runtime.canEdit || !runtime.canMutate) throw new Error('当前画布不可引用，请确认连接和编辑权限')
+  if (!workspaceId || !runtime.canEdit || !runtime.canMutate) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.5d39389b'))
   const ids = [...new Set(nodeIds)]
-  if (!ids.length) throw new Error('请先选择需要引用的画布节点')
+  if (!ids.length) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.a8b1b750'))
   const before = useUiStore.getState()
-  if (before.scopeKey !== scopeKey) throw new Error('画布已切换，请重新选择')
+  if (before.scopeKey !== scopeKey) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.2e2843f5'))
   for (const id of ids) {
     const node = before.nodes.find((item) => item.id === id)
-    if (!node || node.data.flowBinding || node.data.canvasTransient || runtime.isNodeBusy(id)) throw new Error('选中节点仍在处理或不可引用，请等待完成后重新选择')
+    if (!node || node.data.flowBinding || node.data.canvasTransient || runtime.isNodeBusy(id)) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.62cc5b97'))
   }
   const fingerprint = referenceFingerprint(ids)
   await runtime.saveNow()
   const after = useUiStore.getState()
-  if (after.scopeKey !== scopeKey || (selectionPolicy === 'CURRENT' && stableCanvasJson([...after.chatContextNodeIds].sort()) !== stableCanvasJson([...ids].sort()))) throw new Error('画布或选区已变化，请重新发送')
-  if (fingerprint !== referenceFingerprint(ids)) throw new Error('引用节点在保存期间发生修改，请核对后重新发送')
+  if (after.scopeKey !== scopeKey || (selectionPolicy === 'CURRENT' && stableCanvasJson([...after.chatContextNodeIds].sort()) !== stableCanvasJson([...ids].sort()))) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.6b070cbe'))
+  if (fingerprint !== referenceFingerprint(ids)) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.5dc551c5'))
   return ids.map((id): AssistantContextRef => {
     const node = after.nodes.find((item) => item.id === id)
     const version = runtime.getNodeVersion(id)
-    if (!node || !version || !Number.isSafeInteger(version) || version < 1 || node.data.canvasTransient || runtime.isNodeBusy(id)) throw new Error('节点尚无可引用的已保存版本')
+    if (!node || !version || !Number.isSafeInteger(version) || version < 1 || node.data.canvasTransient || runtime.isNodeBusy(id)) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.964e928d'))
     return { kind: 'FREE_CANVAS', workspaceId: String(workspaceId), objectId: id, objectVersion: version, label: String(node.data.title || node.data.label || id) }
   })
 }
 
 export function locateCanvasAssistantTarget(runtime: CanvasProjectWorkspaceRuntime, scopeKey: string, ref: AssistantContextRef): void {
   const state = useUiStore.getState()
-  if (ref.kind !== 'FREE_CANVAS' || ref.workspaceId !== String(runtime.project?.workspace.workspaceId) || state.scopeKey !== scopeKey) throw new Error('该产物属于其他画布，无法在此定位')
-  if (!state.nodes.some((node) => node.id === ref.objectId)) throw new Error('关联节点已删除或尚未同步，请先保存并刷新画布')
+  if (ref.kind !== 'FREE_CANVAS' || ref.workspaceId !== String(runtime.project?.workspace.workspaceId) || state.scopeKey !== scopeKey) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.5bb1b2a6'))
+  if (!state.nodes.some((node) => node.id === ref.objectId)) throw new Error(translateGlobal('components.utils.studio.canvas.assistant.context.d27b79c6'))
   state.selectNodes([ref.objectId])
   window.requestAnimationFrame(() => {
     if (useUiStore.getState().scopeKey === scopeKey) window.dispatchEvent(new CustomEvent('canvas:focus-node', { detail: { nodeId: ref.objectId } }))

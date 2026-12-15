@@ -1,4 +1,5 @@
 'use client'
+import { useTranslation } from '@/locales'
 import { createRandomUuid } from '@/utils/client-id'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -100,6 +101,7 @@ export function useVirtualCameraHost({
   onCameraRejected?: (cameraId: string) => void
   onError?: (message: string) => void
 }) {
+  const translate = useTranslation()
   const runtime = useCanvasProjectRuntime()
   const projectId = runtime?.project?.projectId
   const actorId = useUserStore(state => state.user?.id)
@@ -189,10 +191,10 @@ export function useVirtualCameraHost({
     const origin = writerOrigin.current
     if (!recordingRef.current || !origin || !sameRecordingOrigin(origin)) return false
     stopCapture()
-    const text = '录制连接或授权已中断，已保存前缀可稍后恢复'
+    const text = translate('components.supporting.hooks.studio.use.virtual.camera.host.5b89ded4')
     setRecordingStatus('error'); setRecordingError(text); errorRef.current?.(text)
     return true
-  }, [sameRecordingOrigin, stopCapture])
+  }, [sameRecordingOrigin, stopCapture, translate])
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (!mountedRef.current) return
@@ -249,22 +251,22 @@ export function useVirtualCameraHost({
   }, [projectId, runtime])
 
   const applyRecording = useCallback(async (view: DirectorRecordingView, timelineStartMs: number, selectedCameraId: string, origin: RecordingOrigin) => {
-    if (!runtime?.project || !projectId) throw new Error('画布项目已变化，请重新打开录制')
+    if (!runtime?.project || !projectId) throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.892746b2'))
     const scope = { projectId: String(projectId), workspaceId: String(runtime.project.workspace.workspaceId) }
     const sceneId = origin.sceneId, scopeKey = origin.scopeKey
     const current = () => {
       if (!mountedRef.current || useStudioUiStore.getState().scopeKey !== scopeKey || sceneRef.current.id !== sceneId
         || localStorage.getItem('token') !== origin.token || occupiedCameraIdRef.current !== selectedCameraId
-        || !resolveDirectorCamera(sceneRef.current, selectedCameraId)) throw new Error('画布或机位已变化，请从草稿恢复')
+        || !resolveDirectorCamera(sceneRef.current, selectedCameraId)) throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.c4cf81bf'))
     }
     current()
     let applied = view
     if (view.state !== 'APPLIED') {
-      if (view.state !== 'READY') throw new Error('录制尚未完整保存')
+      if (view.state !== 'READY') throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.c822e3d9'))
       if (!applyPlan.current || applyPlan.current.takeId !== view.takeId || applyPlan.current.contextVersion !== view.contextVersion) {
         const authoritative = await directorCameraApi.detail(scope, sceneId)
         current()
-        if (authoritative.revision !== sceneRef.current.revision) throw new Error('场景版本已变化，请同步场景后恢复录制')
+        if (authoritative.revision !== sceneRef.current.revision) throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.b2f9a3a7'))
         applyPlan.current = { takeId: view.takeId, contextVersion: view.contextVersion, scene: directorRecordingSaveScene(sceneRef.current, authoritative.scene, selectedCameraId),
           saveId: createRandomUuid(), timelineStartMs }
       }
@@ -285,7 +287,7 @@ export function useVirtualCameraHost({
       }
     }
     current()
-    if (applied.state !== 'APPLIED' || !applied.clipId) throw new Error('服务端尚未确认应用录制')
+    if (applied.state !== 'APPLIED' || !applied.clipId) throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.ddb21deb'))
     setRecordingTake(applied)
     setRecordingDrafts(items => items.map(item => item.takeId === applied.takeId ? applied : item))
     const [detail, durable] = await Promise.all([directorCameraApi.detail(scope, sceneId), readDirectorRecording(view.takeId)])
@@ -296,23 +298,23 @@ export function useVirtualCameraHost({
     if (state.scopeKey === scopeKey && state.nodes.some(node => node.data.kind === 'director' && node.data.directorSceneId === sceneId)) state.setDirectorScene(next)
     setRecordingTake(applied); writerRef.current = null; applyPlan.current = null; setRecordingStatus('idle'); setRecordingError('')
     void refreshRecordings(undefined, true)
-  }, [projectId, refreshRecordings, runtime])
+  }, [projectId, refreshRecordings, runtime, translate])
 
   const beginRecording = useCallback(() => {
     if (recordingRef.current || recordingFlight.current) return
     if (!sessionRef.current || !connectedRef.current || !socketRef.current?.can('RECORD')) {
-      const text = '机位录制授权尚未就绪，请稍候或重新连接'
+      const text = translate('components.supporting.hooks.studio.use.virtual.camera.host.dca63040')
       setRecordingStatus('error'); setRecordingError(text); errorRef.current?.(text)
       return
     }
-    if (writerRef.current?.view && writerRef.current.view.state !== 'PREPARING') { recordingFailed(new Error('请先保存或丢弃当前录制草稿')); return }
+    if (writerRef.current?.view && writerRef.current.view.state !== 'PREPARING') { recordingFailed(new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.4361ccaa'))); return }
     const sceneId = sceneRef.current.id, selectedCameraId = occupiedCameraIdRef.current, scopeKey = useStudioUiStore.getState().scopeKey
     const origin: RecordingOrigin = { sceneId, cameraId: selectedCameraId, scopeKey, token: localStorage.getItem('token') }
     setRecordingStatus('starting'); setRecordingError('')
     const task = (async () => {
       const room = await directorCameraApi.state(sessionRef.current!.sessionId)
       if (!mountedRef.current || sceneRef.current.id !== sceneId || occupiedCameraIdRef.current !== selectedCameraId
-        || useStudioUiStore.getState().scopeKey !== scopeKey || !connectedRef.current || !socketRef.current?.can('RECORD')) throw new Error('连接或机位已变化，请重新开始')
+        || useStudioUiStore.getState().scopeKey !== scopeKey || !connectedRef.current || !socketRef.current?.can('RECORD')) throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.841baac0'))
       sessionRef.current = room
       if (!writerRef.current) {
         writerOrigin.current = origin
@@ -321,7 +323,7 @@ export function useVirtualCameraHost({
       }
       await writerRef.current.begin()
       if (!mountedRef.current || !connectedRef.current || sceneRef.current.id !== sceneId || occupiedCameraIdRef.current !== selectedCameraId
-        || useStudioUiStore.getState().scopeKey !== scopeKey || !socketRef.current?.can('RECORD')) throw new Error('连接或授权已变化，录制草稿可稍后恢复')
+        || useStudioUiStore.getState().scopeKey !== scopeKey || !socketRef.current?.can('RECORD')) throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.d7233a2e'))
       recordingRef.current = true; setRecording(true); setRecordingStatus('recording')
       recordingStartRef.current = useDirectorPlaybackStore.getState().playhead
       captureStartedAt.current = performance.now(); captureLastMs.current = -1; sampleNow()
@@ -333,7 +335,7 @@ export function useVirtualCameraHost({
       if (stopAfterStart.current) { stopAfterStart.current = false; endRecordingRef.current(true) }
     })
     recordingFlight.current = task
-  }, [recordingFailed, sameRecordingOrigin, sampleNow, send])
+  }, [recordingFailed, sameRecordingOrigin, sampleNow, send, translate])
 
   const endRecording = useCallback((commit = true) => {
     if (recordingFlight.current) { if (recordingStatus === 'starting') stopAfterStart.current = true; return }
@@ -343,7 +345,7 @@ export function useVirtualCameraHost({
     stopCapture()
     send({ type: 'record', recording: 'stop' })
     if (!commit || !connectedRef.current || !socketRef.current?.can('RECORD')) {
-      recordingFailed(new Error('录制连接已中断，已保存前缀可稍后恢复')); return
+      recordingFailed(new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.f7df09b5'))); return
     }
     setRecordingStatus('saving'); setRecordingError('')
     const selectedCameraId = occupiedCameraIdRef.current
@@ -351,7 +353,7 @@ export function useVirtualCameraHost({
       .catch(error => { if (sameRecordingOrigin(origin)) recordingFailed(error) })
       .finally(() => { if (recordingFlight.current === task) recordingFlight.current = null })
     recordingFlight.current = task
-  }, [applyRecording, recordingFailed, recordingStatus, sameRecordingOrigin, sampleNow, send, stopCapture])
+  }, [applyRecording, recordingFailed, recordingStatus, sameRecordingOrigin, sampleNow, send, stopCapture, translate])
   useEffect(() => { endRecordingRef.current = endRecording }, [endRecording])
 
   const recoverRecording = useCallback((take: DirectorRecordingView) => {
@@ -359,16 +361,16 @@ export function useVirtualCameraHost({
     const selectedCameraId = occupiedCameraIdRef.current, room = sessionRef.current
     const origin: RecordingOrigin = { sceneId: sceneRef.current.id, cameraId: selectedCameraId,
       scopeKey: useStudioUiStore.getState().scopeKey, token: localStorage.getItem('token') }
-    if (!room && take.state !== 'APPLIED') { recordingFailed(new Error('请先重新建立机位会话后恢复')); return }
+    if (!room && take.state !== 'APPLIED') { recordingFailed(new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.694aa257'))); return }
     setRecordingStatus('saving'); setRecordingError('')
     const task = (async () => {
       let view = await directorRecordingApi.state(take.takeId)
       if (view.state !== 'APPLIED') {
-        if (!room) throw new Error('请先重新建立机位会话后恢复')
+        if (!room) throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.694aa257'))
         view = await directorRecordingApi.recover({ takeId: view.takeId, expectedContextVersion: view.contextVersion, sessionId: room.sessionId })
         if (writerRef.current?.view?.takeId === view.takeId) writerRef.current = null
         const durable = await readDirectorRecording(view.takeId)
-        if (durable.samples.length < 2) throw new Error('已保存片段不足两帧，请丢弃草稿')
+        if (durable.samples.length < 2) throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.54060afc'))
         if (view.state !== 'READY') view = await directorRecordingApi.finalize({ takeId: view.takeId, contextVersion: view.contextVersion,
           expectedLastChunkNo: durable.view.expectedChunkNo - 1, expectedFrameCount: durable.view.frameCount, mode: 'RECOVER_PREFIX' })
       }
@@ -376,14 +378,14 @@ export function useVirtualCameraHost({
     })().catch(error => { if (sameRecordingOrigin(origin)) recordingFailed(error) })
       .finally(() => { if (recordingFlight.current === task) recordingFlight.current = null })
     recordingFlight.current = task
-  }, [applyRecording, recordingFailed, sameRecordingOrigin])
+  }, [applyRecording, recordingFailed, sameRecordingOrigin, translate])
   const discardRecording = useCallback((take: DirectorRecordingView) => {
     if (recordingFlight.current || recordingRef.current || take.state === 'APPLIED') return
     const origin: RecordingOrigin = { scopeKey: useStudioUiStore.getState().scopeKey, sceneId: sceneRef.current.id,
       cameraId: occupiedCameraIdRef.current, token: localStorage.getItem('token') }
     setRecordingStatus('saving')
     const task = directorRecordingApi.discard(take.takeId).then(view => {
-      if (view.state !== 'DISCARDED') throw new Error('服务端尚未确认丢弃草稿')
+      if (view.state !== 'DISCARDED') throw new Error(translate('components.supporting.hooks.studio.use.virtual.camera.host.acdb4fa4'))
       if (!sameRecordingOrigin(origin)) return
       if (writerRef.current?.view?.takeId === take.takeId) writerRef.current = null
       applyPlan.current = null
@@ -391,7 +393,7 @@ export function useVirtualCameraHost({
     }).catch(error => { if (sameRecordingOrigin(origin)) recordingFailed(error) })
       .finally(() => { if (recordingFlight.current === task) recordingFlight.current = null })
     recordingFlight.current = task
-  }, [recordingFailed, refreshRecordings, sameRecordingOrigin])
+  }, [recordingFailed, refreshRecordings, sameRecordingOrigin, translate])
 
   const applyControl = useCallback(
     (control: VirtualCameraControl) => {
@@ -400,7 +402,7 @@ export function useVirtualCameraHost({
       const camera = resolveDirectorCamera(current, id)
       if (!camera) return
       if (isDirectorCameraLocked(current, id)) {
-        send({ type: 'error', code: 'CAMERA_LOCKED', message: '请先在电脑解锁机位' })
+        send({ type: 'error', code: 'CAMERA_LOCKED', message: translate('components.supporting.hooks.studio.use.virtual.camera.host.924baea6') })
         return
       }
       const previous = lastControlAtRef.current
@@ -433,7 +435,7 @@ export function useVirtualCameraHost({
         if (sent) lastCameraFeedback.current = { camera: effectiveCamera, recording, at: now }
       }
     },
-    [beginRecording, endRecording, readLiveScene, send]
+    [beginRecording, endRecording, readLiveScene, send, translate]
   )
 
   const handleMessageRef = useRef<(raw: unknown) => void>(() => {})
@@ -459,13 +461,13 @@ export function useVirtualCameraHost({
   useEffect(() => {
     if (!projectId) {
       setConnection('error')
-      setConnectionError('画布项目尚未就绪，暂时无法建立信令会话')
+      setConnectionError(translate('components.supporting.hooks.studio.use.virtual.camera.host.d5ddf944'))
       return
     }
     if (!video) return
     if (!actorId) {
       setConnection('error')
-      setConnectionError('当前工作区无法连接手机')
+      setConnectionError(translate('components.supporting.hooks.studio.use.virtual.camera.host.c107a35b'))
       return
     }
     let disposed = false,
@@ -594,7 +596,7 @@ export function useVirtualCameraHost({
     const previous = occupiedCameraIdRef.current
     if (previous === cameraId) return
     if (recordingRef.current || recordingFlight.current) {
-      errorRef.current?.('请先停止录制')
+      errorRef.current?.(translate('components.supporting.hooks.studio.use.virtual.camera.host.c792b45e'))
       rejectRef.current?.(previous)
       return
     }
@@ -691,8 +693,8 @@ export function useVirtualCameraHost({
       })
   }, [connection, retry, session])
 
-  const recordingStartBlockedReason = connection !== 'connected' ? '请先连接手机机位'
-    : !recordingAuthorized ? '正在等待机位录制授权，请稍候' : ''
+  const recordingStartBlockedReason = connection !== 'connected' ? translate('components.supporting.hooks.studio.use.virtual.camera.host.c62204dd')
+    : !recordingAuthorized ? translate('components.supporting.hooks.studio.use.virtual.camera.host.31233b8d') : ''
   return { connection, connectionError, session, qrUrl, recording, toggleRecording, retry, refreshQr, refreshing, recordingStartBlockedReason,
     recordingStatus, recordingError: recordingError || draftsError, recordingTake, recordingDrafts, recordingCursor, recordingsLoading,
     recordingBusy: recordingStatus === 'starting' || recordingStatus === 'saving',

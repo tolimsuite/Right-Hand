@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantSessionSnapshot } from '@/types/assistant-api'
 
 type ControlAction = 'approve' | 'confirmPlan' | 'approveOperation'
@@ -31,7 +32,7 @@ const digest = (value: unknown): value is string => typeof value === 'string' &&
 export function assistantAcceptedControlFromAck(action: string, body: Record<string, unknown>, result: unknown,
   sessionId: string | null, snapshot: AssistantSessionSnapshot | null, replay: boolean): AssistantAcceptedControl | null {
   if (!assistantIsApprovalControl(action)) return null
-  const fail = (): never => { throw new Error('确认回执尚不完整，请核实原操作；未创建新的确认请求') }
+  const fail = (): never => { throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.accepted.control.1d65a7d3')) }
   if (!id(sessionId) || typeof body.clientRequestId !== 'string' || !body.clientRequestId || !object(result)
     || !id(result.runId) || !revision(body.expectedRunRevision) || !revision(result.runRevision)
     || result.runRevision !== body.expectedRunRevision + 1 || !revision(result.lastEventSeq)) return fail()
@@ -61,15 +62,15 @@ export function assistantAcceptedControlFromAck(action: string, body: Record<str
 
 export function assistantAcceptedControlRecords(value: unknown): AssistantAcceptedControl[] {
   if (value === undefined) return []
-  if (!Array.isArray(value) || value.length > ASSISTANT_ACCEPTED_CONTROL_LIMIT + 1) throw new Error('本地确认记录容量或格式异常，请先核实已受理操作')
+  if (!Array.isArray(value) || value.length > ASSISTANT_ACCEPTED_CONTROL_LIMIT + 1) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.accepted.control.97a71e33'))
   return value.map((row: unknown) => {
-    if (!object(row) || !assistantIsApprovalControl(String(row.action))) throw new Error('本地确认记录不完整')
+    if (!object(row) || !assistantIsApprovalControl(String(row.action))) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.accepted.control.3e5b47e1'))
     const action = row.action as ControlAction
     const body = { clientRequestId: row.clientRequestId, runId: row.runId, expectedRunRevision: row.expectedRunRevision,
       approvalId: row.approvalId, expectedApprovalRevision: row.expectedApprovalRevision, planRevision: row.planRevision, definitionDigest: row.definitionDigest }
     const result = { ...row, status: action === 'approve' ? 'READY' : 'ACCEPTED', nextAction: action === 'approve' ? 'ADVANCE_AGENT' : action === 'confirmPlan' ? 'CONTINUE_AGENT_REQUIRED' : 'EXECUTE_PLAN_OPERATION', planStatus: 'APPROVED', runStatus: 'WAITING_APPROVAL' }
     const parsed = assistantAcceptedControlFromAck(action, body, result, row.sessionId as string, null, true)!
-    if (Object.keys(row).some((key) => !(key in parsed))) throw new Error('本地确认记录含未知字段')
+    if (Object.keys(row).some((key) => !(key in parsed))) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.accepted.control.51c2f9c1'))
     return parsed
   })
 }
@@ -84,10 +85,10 @@ export function assistantAcceptedControlMatches(records: AssistantAcceptedContro
 export function assistantAcceptedControlAdd(records: AssistantAcceptedControl[], record: AssistantAcceptedControl): AssistantAcceptedControl[] {
   const same = records.find((item) => item.action === record.action && item.sessionId === record.sessionId && item.clientRequestId === record.clientRequestId)
   if (same) {
-    if (JSON.stringify(same) !== JSON.stringify(record)) throw new Error('原确认回执不一致，请核实原操作')
+    if (JSON.stringify(same) !== JSON.stringify(record)) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.accepted.control.0ee38264'))
     return records
   }
-  if (records.length > ASSISTANT_ACCEPTED_CONTROL_LIMIT) throw new Error('已受理确认记录已满，请同步权威状态后继续')
+  if (records.length > ASSISTANT_ACCEPTED_CONTROL_LIMIT) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.accepted.control.e5ab007b'))
   return [...records, record]
 }
 

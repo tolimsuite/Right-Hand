@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasObjectRecord, CanvasOperation, CanvasWorkspaceLoad } from '@/types/canvas-api'
 
 const OBJECT_OPERATIONS = new Set(['MUTATE', 'COPY', 'UNDO', 'IMPORT'])
@@ -7,7 +8,7 @@ const PROJECTION_OPERATIONS = new Set([
 
 export class CanvasDeltaGapError extends Error {
   constructor() {
-    super('画布增量不连续，需要重新载入快照')
+    super(translateGlobal('components.supporting.utils.canvas.canvas.workspace.delta.77e4f618'))
   }
 }
 

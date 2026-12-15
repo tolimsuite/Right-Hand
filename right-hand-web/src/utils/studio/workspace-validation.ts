@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   CanvasNode,
   ChatMessage,
@@ -62,7 +63,7 @@ function normalizeNode(value: unknown): CanvasNode | null {
       ...(value.data as CanvasNode['data']),
       ...(kind === 'smart_edit' ? { smartEdit: normalizeSmartEditState(value.data.smartEdit) } : {}),
       kind: kind as CanvasNode['data']['kind'],
-      title: text(value.data.title, '未命名节点', 500),
+      title: text(value.data.title, translateGlobal('components.utils.studio.workspace.validation.be96c6a3'), 500),
       prompt: text(value.data.prompt),
       status: status as CanvasNode['data']['status']
     }
@@ -88,7 +89,7 @@ function normalizeGroup(value: unknown, nodeIds: Set<string>): Group | null {
   return {
     ...(value as unknown as Group),
     id,
-    title: text(value.title, '分组', 500),
+    title: text(value.title, translateGlobal('components.utils.studio.workspace.validation.a0fd9032'), 500),
     position: { x: finite(value.position.x, 0), y: finite(value.position.y, 0) },
     width: Math.max(1, finite(value.width, 320)),
     height: Math.max(1, finite(value.height, 240)),
@@ -105,7 +106,7 @@ function normalizeTask(value: unknown): Task | null {
   return {
     ...(value as unknown as Task),
     id,
-    title: text(value.title, '未命名任务', 500),
+    title: text(value.title, translateGlobal('components.utils.studio.workspace.validation.a6e22931'), 500),
     stage: text(value.stage, '', 1_000),
     status: status as Task['status'],
     progress: Math.min(100, Math.max(0, finite(value.progress, 0))),

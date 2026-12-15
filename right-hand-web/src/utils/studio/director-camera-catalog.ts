@@ -4,9 +4,13 @@ import type {
   DirectorLensSpec,
   DirectorSensorFormat,
 } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 
 export interface DirectorCameraBodyOption {
   id: DirectorCameraBodyId
+  labelKey: string
+  summaryKey: string
+  nativeIsoKey?: string
   label: string
   summary: string
   maxResolution: string
@@ -19,6 +23,8 @@ export interface DirectorCameraBodyOption {
 
 export interface DirectorLensSeriesOption {
   id: DirectorLensSeriesId
+  labelKey: string
+  summaryKey: string
   label: string
   summary: string
   lensType: DirectorLensSpec['lensType']
@@ -28,94 +34,178 @@ export interface DirectorLensSeriesOption {
   defaultAperture: number
 }
 
+function withLocalizedFields<T extends object, K extends keyof T>(
+  base: Omit<T, K>,
+  keys: Record<K, string>
+): T {
+  const result = { ...base } as T
+  for (const [field, key] of Object.entries(keys)) {
+    Object.defineProperty(result, field, {
+      enumerable: true,
+      configurable: true,
+      get: () => translateGlobal(String(key))
+    })
+  }
+  return result
+}
+
 export const DIRECTOR_CAMERA_BODIES: DirectorCameraBodyOption[] = [
-  {
+  withLocalizedFields<DirectorCameraBodyOption, 'label' | 'summary' | 'nativeIso'>({
     id: 'virtual-production',
-    label: '虚拟制片机',
-    summary: '高动态范围 · LED 虚拟棚与实时合成',
+    labelKey: 'components.studio.director.director.camera.catalog.9723baa5',
+    summaryKey: 'components.studio.director.director.camera.catalog.59b98966',
+    nativeIsoKey: 'components.studio.director.director.camera.catalog.2184ea66',
     maxResolution: '8K Open Gate',
     frameRate: '4K 120fps',
-    nativeIso: '双原生 ISO 800 / 3200',
     mount: 'PL / LPL',
     sensorFormats: ['full-frame', 'super-35'],
     defaultSensorFormat: 'full-frame',
-  },
-  {
+  }, {
+    label: 'components.studio.director.director.camera.catalog.9723baa5',
+    summary: 'components.studio.director.director.camera.catalog.59b98966',
+    nativeIso: 'components.studio.director.director.camera.catalog.2184ea66'
+  }),
+  withLocalizedFields<DirectorCameraBodyOption, 'label' | 'summary' | 'nativeIso'>({
     id: 'lightweight-handheld',
-    label: '轻量手持机',
-    summary: '机动拍摄 · 肩扛、稳定器与纪录片',
+    labelKey: 'components.studio.director.director.camera.catalog.703697c6',
+    summaryKey: 'components.studio.director.director.camera.catalog.83991227',
+    nativeIsoKey: 'components.studio.director.director.camera.catalog.00093e56',
     maxResolution: '6K Open Gate',
     frameRate: '4K 120fps',
-    nativeIso: '双原生 ISO 800 / 2500',
     mount: 'E / RF',
     sensorFormats: ['super-35', 'aps-c'],
     defaultSensorFormat: 'super-35',
-  },
-  {
+  }, {
+    label: 'components.studio.director.director.camera.catalog.703697c6',
+    summary: 'components.studio.director.director.camera.catalog.83991227',
+    nativeIso: 'components.studio.director.director.camera.catalog.00093e56'
+  }),
+  withLocalizedFields<DirectorCameraBodyOption, 'label' | 'summary' | 'nativeIso'>({
     id: 'digital-cinema',
-    label: '数字电影机',
-    summary: '标准电影流程 · 高宽容度与专业附件',
+    labelKey: 'components.studio.director.director.camera.catalog.b5a0f855',
+    summaryKey: 'components.studio.director.director.camera.catalog.a6ed8ac0',
+    nativeIsoKey: 'components.studio.director.director.camera.catalog.2184ea66',
     maxResolution: '6K DCI',
     frameRate: '4K 120fps',
-    nativeIso: '双原生 ISO 800 / 3200',
     mount: 'PL',
     sensorFormats: ['super-35', 'full-frame'],
     defaultSensorFormat: 'full-frame',
-  },
+  }, {
+    label: 'components.studio.director.director.camera.catalog.b5a0f855',
+    summary: 'components.studio.director.director.camera.catalog.a6ed8ac0',
+    nativeIso: 'components.studio.director.director.camera.catalog.2184ea66'
+  }),
 ]
 
 export const DIRECTOR_LENS_SERIES: DirectorLensSeriesOption[] = [
-  {
+  withLocalizedFields<DirectorLensSeriesOption, 'label' | 'summary'>({
     id: 'cine-prime',
-    label: '电影定焦组',
-    summary: '低呼吸效应 · 统一色彩与齿位',
+    labelKey: 'components.studio.director.director.camera.catalog.982a9bc4',
+    summaryKey: 'components.studio.director.director.camera.catalog.92a01798',
     lensType: 'prime',
     focalLengths: [18, 24, 28, 35, 50, 65, 85, 100, 135],
     apertures: [1.4, 2, 2.8, 4, 5.6, 8, 11, 16],
     defaultFocalLength: 50,
     defaultAperture: 2.8,
-  },
-  {
+  }, {
+    label: 'components.studio.director.director.camera.catalog.982a9bc4',
+    summary: 'components.studio.director.director.camera.catalog.92a01798'
+  }),
+  withLocalizedFields<DirectorLensSeriesOption, 'label' | 'summary'>({
     id: 'cine-zoom',
-    label: '电影变焦组',
-    summary: '恒定光圈 · 适合推拉与快速改构图',
+    labelKey: 'components.studio.director.director.camera.catalog.c985dfd4',
+    summaryKey: 'components.studio.director.director.camera.catalog.8c1a31a4',
     lensType: 'zoom',
     focalLengths: [18, 24, 28, 35, 50, 70, 85, 100, 135, 200],
     apertures: [2.8, 4, 5.6, 8, 11, 16],
     defaultFocalLength: 50,
     defaultAperture: 2.8,
-  },
-  {
+  }, {
+    label: 'components.studio.director.director.camera.catalog.c985dfd4',
+    summary: 'components.studio.director.director.camera.catalog.8c1a31a4'
+  }),
+  withLocalizedFields<DirectorLensSeriesOption, 'label' | 'summary'>({
     id: 'anamorphic-prime',
-    label: '变形宽银幕组',
-    summary: '2× 横向压缩 · 椭圆焦外与横向眩光',
+    labelKey: 'components.studio.director.director.camera.catalog.3a8c6080',
+    summaryKey: 'components.studio.director.director.camera.catalog.2aee5a7e',
     lensType: 'prime',
     focalLengths: [32, 40, 50, 75, 100, 135],
     apertures: [2, 2.8, 4, 5.6, 8, 11],
     defaultFocalLength: 50,
     defaultAperture: 2.8,
-  },
-  {
+  }, {
+    label: 'components.studio.director.director.camera.catalog.3a8c6080',
+    summary: 'components.studio.director.director.camera.catalog.2aee5a7e'
+  }),
+  withLocalizedFields<DirectorLensSeriesOption, 'label' | 'summary'>({
     id: 'documentary-zoom',
-    label: '轻量纪录变焦组',
-    summary: '轻量内变焦 · 手持与长时间跟拍',
+    labelKey: 'components.studio.director.director.camera.catalog.78fcae9d',
+    summaryKey: 'components.studio.director.director.camera.catalog.97659191',
     lensType: 'zoom',
     focalLengths: [18, 24, 35, 50, 70, 105, 135],
     apertures: [2.8, 4, 5.6, 8, 11, 16],
     defaultFocalLength: 35,
     defaultAperture: 4,
-  },
+  }, {
+    label: 'components.studio.director.director.camera.catalog.78fcae9d',
+    summary: 'components.studio.director.director.camera.catalog.97659191'
+  }),
 ]
 
 export const DIRECTOR_SENSOR_FORMATS: Array<{
   id: DirectorSensorFormat
+  labelKey?: string
+  summaryKey: string
   label: string
   sensorWidthMm: number
   summary: string
 }> = [
-  { id: 'full-frame', label: '全画幅', sensorWidthMm: 36, summary: '36.0 mm · 更广视角' },
-  { id: 'super-35', label: 'Super 35', sensorWidthMm: 24.89, summary: '24.89 mm · 电影标准' },
-  { id: 'aps-c', label: 'APS-C', sensorWidthMm: 23.6, summary: '23.6 mm · 轻量机身' },
+  withLocalizedFields<{
+    id: DirectorSensorFormat
+    labelKey?: string
+    summaryKey: string
+    label: string
+    sensorWidthMm: number
+    summary: string
+  }, 'label' | 'summary'>({
+    id: 'full-frame',
+    labelKey: 'components.studio.director.director.camera.catalog.10c4ca24',
+    summaryKey: 'components.studio.director.director.camera.catalog.88fac489',
+    sensorWidthMm: 36
+  }, {
+    label: 'components.studio.director.director.camera.catalog.10c4ca24',
+    summary: 'components.studio.director.director.camera.catalog.88fac489'
+  }),
+  withLocalizedFields<{
+    id: DirectorSensorFormat
+    labelKey?: string
+    summaryKey: string
+    label: string
+    sensorWidthMm: number
+    summary: string
+  }, 'summary'>({
+    id: 'super-35',
+    label: 'Super 35',
+    summaryKey: 'components.studio.director.director.camera.catalog.64e7423d',
+    sensorWidthMm: 24.89
+  }, {
+    summary: 'components.studio.director.director.camera.catalog.64e7423d'
+  }),
+  withLocalizedFields<{
+    id: DirectorSensorFormat
+    labelKey?: string
+    summaryKey: string
+    label: string
+    sensorWidthMm: number
+    summary: string
+  }, 'summary'>({
+    id: 'aps-c',
+    label: 'APS-C',
+    summaryKey: 'components.studio.director.director.camera.catalog.1859f94d',
+    sensorWidthMm: 23.6
+  }, {
+    summary: 'components.studio.director.director.camera.catalog.1859f94d'
+  }),
 ]
 
 export const DEFAULT_DIRECTOR_LENS_SPEC: DirectorLensSpec = {

@@ -1,11 +1,17 @@
 export interface SettingSelectOption {
   key: string
   value: string
+  label?: string
   image?: string
   description?: string
 }
 
 export const NONE: SettingSelectOption = { key: 'none', value: '无', image: '' }
+
+export const PROMPT_LABEL_KEYS = {
+  none: 'components.supporting.prompt_labels.none',
+  itemFallback: 'components.supporting.prompt_labels.item_fallback'
+} as const
 
 export const PROMPT_TYPE = {
   style: 'style',
@@ -132,4 +138,37 @@ const LEGACY_LABEL_BY_PROMPT_TYPE: Record<string, Record<string, string>> = {
 
 export function legacyLabelForKey(promptType: string, key: string): string | undefined {
   return LEGACY_LABEL_BY_PROMPT_TYPE[promptType]?.[key]
+}
+
+export function legacyLabelTranslationKey(promptType: string, key: string): string | undefined {
+  if (!LEGACY_LABEL_BY_PROMPT_TYPE[promptType]?.[key]) return undefined
+  return key === 'none'
+    ? PROMPT_LABEL_KEYS.none
+    : `components.supporting.prompt_labels.${promptType}.${key}`
+}
+
+const PROMPT_LABEL_KEY_BY_TEXT = new Map<string, string>()
+for (const [promptType, labels] of Object.entries(LEGACY_LABEL_BY_PROMPT_TYPE)) {
+  for (const [key, label] of Object.entries(labels)) {
+    const translationKey = legacyLabelTranslationKey(promptType, key)
+    if (translationKey && !PROMPT_LABEL_KEY_BY_TEXT.has(label)) {
+      PROMPT_LABEL_KEY_BY_TEXT.set(label, translationKey)
+    }
+  }
+}
+
+export function localizePromptLabel(
+  value: string,
+  translate: (key: string) => string
+): string {
+  const key = PROMPT_LABEL_KEY_BY_TEXT.get(value)
+  return key ? translate(key) : value
+}
+
+export function promptOptionLabel(
+  option: SettingSelectOption,
+  translate: (key: string) => string
+): string {
+  const localized = localizePromptLabel(option.value, translate)
+  return localized !== option.value ? localized : option.label || option.value
 }

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   CanvasNode as StudioCanvasNode,
   StoryboardAssetKind as StudioStoryboardAssetKind,
@@ -30,7 +31,7 @@ function duration(value: unknown): number {
 export function createStudioStoryboardRow(index: number): StudioStoryboardTableRow {
   return {
     id: localId('shot'),
-    shot: `镜头 ${index}`,
+    shot: translateGlobal('components.utils.studio.storyboard.script.71f26509', { p0: (index) ?? '' }),
     duration: 5,
     description: '',
     shotSize: '',
@@ -65,7 +66,7 @@ export function normalizeStudioStoryboardRows(value: unknown): StudioStoryboardT
     const source = item as Partial<StudioStoryboardTableRow> & { title?: unknown }
     return [{
       id: text(source.id) || `shot-${index + 1}`,
-      shot: text(source.shot) || `镜头 ${index + 1}`,
+      shot: text(source.shot) || translateGlobal('components.utils.studio.storyboard.script.71f26509', { p0: index + 1 }),
       duration: duration(source.duration),
       description: text(source.description) || text(source.title),
       shotSize: text(source.shotSize),
@@ -112,7 +113,7 @@ export function normalizeStudioStoryboardAssets(
     if (!nodeId || !imageUrl || seen.has(source.kind)) return []
     if (availableNodeIds && !availableNodeIds.has(nodeId)) return []
     seen.add(source.kind)
-    return [{ kind: source.kind, nodeId, title: text(source.title) || '未命名图片', imageUrl }]
+    return [{ kind: source.kind, nodeId, title: text(source.title) || translateGlobal('components.utils.studio.storyboard.script.8312a236'), imageUrl }]
   }).sort((left, right) => order[left.kind] - order[right.kind])
 }
 
@@ -120,28 +121,31 @@ function dialogueText(items: StudioStoryboardDialogueItem[]): string {
   return items
     .filter((item) => item.content.trim())
     .map((item) => item.kind === 'narration'
-      ? `旁白：${item.content.trim()}`
-      : `${item.speaker?.trim() || '未绑定角色'}：${item.content.trim()}`)
-    .join('；')
+      ? translateGlobal('components.utils.studio.storyboard.script.12099480', { p0: (item.content.trim()) ?? '' })
+      : translateGlobal('components.utils.studio.storyboard.script.376c2438', {
+        p0: item.speaker?.trim() || translateGlobal('components.utils.studio.storyboard.script.58242635'),
+        p1: item.content.trim()
+      }))
+    .join(translateGlobal('common.sentence.separator'))
 }
 
 export function composeBalancedStoryboardPrompt(row: StudioStoryboardTableRow): Pick<StudioStoryboardTableRow, 'finalPrompt' | 'motionPrompt'> {
   const dialogue = dialogueText(row.dialogue)
   const visual = [
-    `${row.shot}，${row.duration}秒`,
-    row.shotSize && `景别：${row.shotSize}`,
-    row.description && `画面：${row.description}`,
-    row.lighting && `光影氛围：${row.lighting}`,
-    dialogue && `对白与旁白：${dialogue}`,
-    row.soundEffect && `音效：${row.soundEffect}`
-  ].filter(Boolean).join('。')
+    translateGlobal('components.utils.studio.storyboard.script.5aca66fa', { p0: (row.shot) ?? '', p1: (row.duration) ?? '' }),
+    row.shotSize && translateGlobal('components.utils.studio.storyboard.script.8b22d452', { p0: (row.shotSize) ?? '' }),
+    row.description && translateGlobal('components.utils.studio.storyboard.script.25651a59', { p0: (row.description) ?? '' }),
+    row.lighting && translateGlobal('components.utils.studio.storyboard.script.188175f4', { p0: (row.lighting) ?? '' }),
+    dialogue && translateGlobal('components.utils.studio.storyboard.script.d730458e', { p0: (dialogue) ?? '' }),
+    row.soundEffect && translateGlobal('components.utils.studio.storyboard.script.f8db34fd', { p0: (row.soundEffect) ?? '' })
+  ].filter(Boolean).join(translateGlobal('components.utils.studio.storyboard.script.a3bded96'))
   const motion = [
-    `${row.duration}秒连续镜头`,
-    row.cameraMovement && `运镜：${row.cameraMovement}`,
-    row.description && `动作与画面保持：${row.description}`,
-    dialogue && `表演节奏匹配：${dialogue}`,
-    row.soundEffect && `声音节奏：${row.soundEffect}`
-  ].filter(Boolean).join('。')
+    translateGlobal('components.utils.studio.storyboard.script.98b5ab8b', { p0: (row.duration) ?? '' }),
+    row.cameraMovement && translateGlobal('components.utils.studio.storyboard.script.2af40560', { p0: (row.cameraMovement) ?? '' }),
+    row.description && translateGlobal('components.utils.studio.storyboard.script.8cc0ce7a', { p0: (row.description) ?? '' }),
+    dialogue && translateGlobal('components.utils.studio.storyboard.script.c5b88d7a', { p0: (dialogue) ?? '' }),
+    row.soundEffect && translateGlobal('components.utils.studio.storyboard.script.6f071b3d', { p0: (row.soundEffect) ?? '' })
+  ].filter(Boolean).join(translateGlobal('components.utils.studio.storyboard.script.a3bded96'))
   return { finalPrompt: visual, motionPrompt: motion }
 }
 
@@ -169,15 +173,15 @@ export function storyboardRowsToPrompt(rows: StudioStoryboardTableRow[]): string
   return rows.map((row, index) => {
     const dialogue = dialogueText(row.dialogue)
     const details = [
-      `${index + 1}. ${row.shot}（${row.duration}秒）`,
-      row.description && `画面：${row.description}`,
-      row.shotSize && `景别：${row.shotSize}`,
-      row.lighting && `光影：${row.lighting}`,
-      dialogue && `对白旁白：${dialogue}`,
-      row.soundEffect && `音效：${row.soundEffect}`,
-      row.cameraMovement && `运镜：${row.cameraMovement}`,
-      row.finalPrompt && `分镜提示词：${row.finalPrompt}`,
-      row.motionPrompt && `视频运动提示词：${row.motionPrompt}`
+      translateGlobal('components.utils.studio.storyboard.script.10aa7bd8', { p0: index + 1, p1: (row.shot) ?? '', p2: (row.duration) ?? '' }),
+      row.description && translateGlobal('components.utils.studio.storyboard.script.25651a59', { p0: (row.description) ?? '' }),
+      row.shotSize && translateGlobal('components.utils.studio.storyboard.script.8b22d452', { p0: (row.shotSize) ?? '' }),
+      row.lighting && translateGlobal('components.utils.studio.storyboard.script.4d8fe137', { p0: (row.lighting) ?? '' }),
+      dialogue && translateGlobal('components.utils.studio.storyboard.script.fdb85293', { p0: (dialogue) ?? '' }),
+      row.soundEffect && translateGlobal('components.utils.studio.storyboard.script.f8db34fd', { p0: (row.soundEffect) ?? '' }),
+      row.cameraMovement && translateGlobal('components.utils.studio.storyboard.script.2af40560', { p0: (row.cameraMovement) ?? '' }),
+      row.finalPrompt && translateGlobal('components.utils.studio.storyboard.script.7b7eb2f7', { p0: (row.finalPrompt) ?? '' }),
+      row.motionPrompt && translateGlobal('components.utils.studio.storyboard.script.bc44315f', { p0: (row.motionPrompt) ?? '' })
     ].filter(Boolean)
     return details.join('\n')
   }).join('\n\n')
@@ -222,12 +226,17 @@ export function buildStoryboardSynthesisInstruction(
     soundEffect: row.soundEffect,
     cameraMovement: row.cameraMovement
   }))
+  const shotFormat = JSON.stringify({
+    id: translateGlobal('components.utils.studio.storyboard.script.206a8a85'),
+    finalPrompt: translateGlobal('components.utils.studio.storyboard.script.6b105a5d'),
+    motionPrompt: translateGlobal('components.utils.studio.storyboard.script.dc405eaa')
+  })
   return [
-    '请为以下分镜镜头合成可直接用于分镜图和视频运动生成的专业提示词。',
-    '只输出 JSON 对象，不要 Markdown、解释或额外字段；顶层格式必须为 {"shots":[...]}。',
-    'shots 每项格式必须为 {"id":"原镜头id","finalPrompt":"分镜画面提示词","motionPrompt":"视频运动提示词"}。',
-    `可用资产：${JSON.stringify(assets.map((asset) => ({ kind: asset.kind, title: asset.title })))}`,
-    `镜头：${JSON.stringify(input)}`
+    translateGlobal('components.utils.studio.storyboard.script.fd3c344c'),
+    translateGlobal('components.utils.studio.storyboard.script.747f93e7', { p0: '{"shots":[...]}' }),
+    translateGlobal('components.utils.studio.storyboard.script.111296bb', { p0: shotFormat }),
+    translateGlobal('components.utils.studio.storyboard.script.c0b0f071', { p0: (JSON.stringify(assets.map((asset) => ({ kind: asset.kind, title: asset.title })))) ?? '' }),
+    translateGlobal('components.utils.studio.storyboard.script.de088116', { p0: (JSON.stringify(input)) ?? '' })
   ].join('\n')
 }
 
@@ -237,11 +246,11 @@ function jsonPayload(raw: string): unknown {
   const candidate = fenced || trimmed
   const start = candidate.indexOf('{')
   const end = candidate.lastIndexOf('}')
-  if (start < 0 || end <= start) throw new Error('模型未返回镜头对象')
+  if (start < 0 || end <= start) throw new Error(translateGlobal('components.utils.studio.storyboard.script.c9b4ae6e'))
   try {
     return JSON.parse(candidate.slice(start, end + 1))
   } catch {
-    throw new Error('模型返回格式异常')
+    throw new Error(translateGlobal('components.utils.studio.storyboard.script.c967e283'))
   }
 }
 
@@ -250,27 +259,27 @@ export function applyStoryboardSynthesisResult(
   raw: string
 ): StudioStoryboardTableRow[] {
   const value = jsonPayload(raw)
-  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('模型返回格式异常')
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(translateGlobal('components.utils.studio.storyboard.script.c967e283'))
   const root = value as Record<string, unknown>
-  if (Object.keys(root).length !== 1 || !Array.isArray(root.shots)) throw new Error('模型返回格式异常')
+  if (Object.keys(root).length !== 1 || !Array.isArray(root.shots)) throw new Error(translateGlobal('components.utils.studio.storyboard.script.c967e283'))
   const shots = root.shots
-  if (shots.length !== rows.length) throw new Error('模型返回的镜头数量不完整')
+  if (shots.length !== rows.length) throw new Error(translateGlobal('components.utils.studio.storyboard.script.553ee3e8'))
   const expectedIds = new Set(rows.map((row) => row.id))
   const byId = new Map<string, Pick<StudioStoryboardTableRow, 'finalPrompt' | 'motionPrompt'>>()
   shots.forEach((item) => {
-    if (!item || typeof item !== 'object') throw new Error('模型返回格式异常')
+    if (!item || typeof item !== 'object') throw new Error(translateGlobal('components.utils.studio.storyboard.script.c967e283'))
     const source = item as Record<string, unknown>
-    if (Object.keys(source).length !== 3) throw new Error('模型返回格式异常')
+    if (Object.keys(source).length !== 3) throw new Error(translateGlobal('components.utils.studio.storyboard.script.c967e283'))
     const id = text(source.id)
     const finalPrompt = text(source.finalPrompt)
     const motionPrompt = text(source.motionPrompt)
     if (!expectedIds.has(id) || byId.has(id) || !finalPrompt || !motionPrompt) {
-      throw new Error('模型返回的镜头数据不完整')
+      throw new Error(translateGlobal('components.utils.studio.storyboard.script.c60084ad'))
     }
     byId.set(id, { finalPrompt, motionPrompt })
   })
   if (byId.size !== rows.length) {
-    throw new Error('模型返回的镜头数量不完整')
+    throw new Error(translateGlobal('components.utils.studio.storyboard.script.553ee3e8'))
   }
   return rows.map((row) => ({ ...row, ...byId.get(row.id)! }))
 }

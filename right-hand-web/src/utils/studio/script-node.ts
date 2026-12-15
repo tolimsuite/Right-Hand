@@ -1,11 +1,10 @@
-import { STUDIO_NODE_META } from './catalog'
+import { isStudioDefaultPrompt } from './catalog'
 import type { NodeData } from '@/types'
 import { isStoryboardImageNode } from '@/utils/studio/image-node'
 
 export function resolveScriptNodeText(data: NodeData): string {
   if (typeof data.documentContent === 'string') return data.documentContent.trim()
-  const meta = STUDIO_NODE_META[data.kind]
-  const fromPrompt = data.prompt !== meta.defaultPrompt ? data.prompt : ''
+  const fromPrompt = isStudioDefaultPrompt(data) ? '' : data.prompt
   const body = (fromPrompt || data.resultSummary || '').trim()
   if (body || data.kind === 'storyboard_script') return body
   return String(data.subtitle || '').trim()

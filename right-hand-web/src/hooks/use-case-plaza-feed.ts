@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { CasePlazaCardItem } from '@/types/case-plaza'
 import type { PublicDiscoveryItem, PublicProjectVideoRow } from '@/types/business-api'
@@ -48,14 +49,14 @@ export interface UseCasePlazaFeedResult {
 export function normalizeCasePlazaFeedItem(row: PublicProjectVideoRow): CasePlazaFeedItem {
   return {
     id: row.id,
-    title: row.projectName || `公开项目 #${row.id}`,
+    title: row.projectName || '',
     coverImage: String(row.coverUrl || '').trim() || emptyImageIconUrl,
     previewVideoUrl: String(row.previewVideoUrl || row.finalVideoUrl || '').trim(),
-    authorName: String(row.authorNickname || '').trim() || '作者',
+    authorName: String(row.authorNickname || '').trim(),
     authorAvatar: null,
     projectDesc: String(row.projectDesc || '').trim(),
     viewCount: Number(row.episodeCount) > 0 ? Number(row.episodeCount) : 0,
-    categoryLabel: row.projectType === 'series' ? '连续剧' : '电影/短片',
+    category: row.projectType === 'series' ? 'series' : 'film',
     sourceKind: 'project',
     mediaType: 'video',
     sourceType: 'project',
@@ -71,19 +72,17 @@ export function normalizeDiscoveryFeedItem(row: PublicDiscoveryItem): CasePlazaF
   const mediaType = row.mediaType === 'image' ? 'image' : 'video'
   return {
     id: row.id,
-    title: String(row.name || '').trim() || `发现作品 #${row.id}`,
+    title: String(row.name || '').trim(),
     coverImage: resolveDiscoveryCardCover(row) || emptyImageIconUrl,
     previewVideoUrl:
       mediaType === 'video'
         ? String(row.previewVideoUrl || row.mediaUrl || '').trim()
         : '',
-    authorName:
-      String(row.publisherName || '').trim() ||
-      (String(row.sourceType || '').toUpperCase() === 'ADMIN' ? '平台精选' : '用户'),
+    authorName: String(row.publisherName || '').trim(),
     authorAvatar: String(row.publisherAvatar || '').trim() || null,
     projectDesc: String(row.description || '').trim(),
     viewCount: 0,
-    categoryLabel: mediaType === 'video' ? '视频' : '图片',
+    category: mediaType,
     sourceKind: 'discovery',
     mediaType,
     sourceType: String(row.sourceType || '').trim(),
@@ -100,6 +99,7 @@ export function useCasePlazaFeed({
   searchQuery,
   pageSize = CASE_PLAZA_PAGE_SIZE
 }: UseCasePlazaFeedOptions): UseCasePlazaFeedResult {
+  const translate = useTranslation()
   const [state, dispatch] = useReducer(
     reduceCasePlazaFeed<CasePlazaFeedItem>,
     undefined,
@@ -167,12 +167,17 @@ export function useCasePlazaFeed({
         }
       } catch {
         if (requestGenerationRef.current !== generation) return
-        dispatch({ type: 'pageFailed', scopeKey, pageNum, error: '加载失败，请重试' })
+        dispatch({
+          type: 'pageFailed',
+          scopeKey,
+          pageNum,
+          error: translate('common.case.load_failed')
+        })
       } finally {
         requestingPagesRef.current.delete(requestKey)
       }
     },
-    [activeTab, effectiveSearchQuery, pageSize, scopeKey]
+    [activeTab, effectiveSearchQuery, pageSize, scopeKey, translate]
   )
 
   useEffect(() => {

@@ -3,6 +3,7 @@ import {
   emotionVisionFileset
 } from '@/assets/studio/emotion'
 import { FaceDetector } from '@mediapipe/tasks-vision'
+import { translate as translateGlobal } from '@/locales'
 import type { EmotionFace } from '@/types'
 import { normalizeEmotionRect } from './emotion-session'
 import { loadCanvasImage } from './canvas-image-load'
@@ -45,7 +46,7 @@ function toFaces(candidates: EmotionFaceCandidate[]): EmotionFace[] {
     .sort((a, b) => a.x - b.x || a.y - b.y)
     .slice(0, 20)
     .map((rect, index) => ({
-      id: `auto-${index}`, label: `角色${index + 1}`, rect,
+      id: `auto-${index}`, label: translateGlobal('components.utils.studio.emotion-detection.457d1a09', { p0: index + 1 }), rect,
       source: 'auto', affinity: 0, arousal: 0
     }))
 }
@@ -59,12 +60,12 @@ async function scanLocalEmotionFaces(
   void engineReady.catch(() => undefined)
   const image = await loadCanvasImage(sourceUrl, signal)
   try {
-    if (image.width < 1 || image.height < 1) throw new Error('无效的图片尺寸')
+    if (image.width < 1 || image.height < 1) throw new Error(translateGlobal('components.utils.studio.emotion-detection.3d99c6de'))
     const engine = await engineReady
     signal.throwIfAborted()
     const canvas = document.createElement('canvas')
     const context = canvas.getContext('2d', { willReadFrequently: true })
-    if (!context) throw new Error('Canvas unavailable')
+    if (!context) throw new Error(translateGlobal('components.utils.studio.emotion-detection.35d61c63'))
     const candidates: EmotionFaceCandidate[] = []
     const side = Math.min(image.width, image.height) * 0.8
     const steps = (extent: number) => Math.min(6, Math.max(1, Math.ceil((extent - side) / (side * 0.65))))

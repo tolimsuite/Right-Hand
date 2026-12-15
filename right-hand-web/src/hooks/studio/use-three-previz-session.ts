@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useRef, useState } from 'react'
 import type { DirectorSceneData } from '@/types'
 import type { PrevizProject } from '@/types/previz'
@@ -20,6 +21,7 @@ export function useThreePrevizSession(options: {
   save: (adoption?: Omit<CanvasSceneAdoption, 'sceneId'>) => Promise<void>
   cloud: boolean
 }): PrevizEditorSession {
+  const translate = useTranslation()
   const handlers = useRef(options)
   handlers.current = options
   const source = useRef(options.scene)
@@ -64,7 +66,7 @@ export function useThreePrevizSession(options: {
     canRedo: options.canRedo,
     flush: async adoption => { await handlers.current.save(adoption) },
     canvasManaged: options.cloud,
-    saveState: options.cloud ? '保存到当前画布' : '完整工程保存在本机',
+    saveState: options.cloud ? translate('components.supporting.hooks.studio.use.three.previz.session.dbe70a70') : translate('components.supporting.hooks.studio.use.three.previz.session.5fa40bcf'),
     error,
     setError,
     conflict: false,

@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { Modal } from 'antd'
 import { getRouteLikeSnapshot } from '@/hooks/use-route-like'
 import { useCreationStore } from '@/stores/canvas/creation'
@@ -7,10 +8,6 @@ import { hasProjectSceneCharacterPropAssets } from '@/utils/project-config-asset
 import { normalizeScriptContent } from '@/utils/script-content-fingerprint'
 import { scriptExtractBaselineStore } from '@/utils/script-extract-baseline'
 import { resolveStoryScriptSaveContext } from '@/utils/story-script-save-context'
-
-const SCRIPT_CHANGE_MODAL_TITLE = '剧本已更新'
-const SCRIPT_CHANGE_MODAL_CONTENT =
-  '检测到剧本有实质性更新，且素材库已有内容。可继续提取以补充新角色/场景/道具，或重新提取（会删除此前自动提取的内容并重新计费）。'
 
 async function resolvePromptContext(): Promise<{
   projectId: number
@@ -69,10 +66,10 @@ async function confirmLeaveScriptToPrepare(): Promise<boolean> {
 
   return await new Promise<boolean>((resolve) => {
     Modal.confirm({
-      title: SCRIPT_CHANGE_MODAL_TITLE,
-      content: SCRIPT_CHANGE_MODAL_CONTENT,
-      okText: '去提取',
-      cancelText: '暂不提取',
+      title: translateGlobal('components.supporting.hooks.use.script.change.extract.gate.modal_title'),
+      content: translateGlobal('components.supporting.hooks.use.script.change.extract.gate.modal_content'),
+      okText: translateGlobal('components.supporting.hooks.use.script.change.extract.gate.17b13620'),
+      cancelText: translateGlobal('components.supporting.hooks.use.script.change.extract.gate.41a55b0e'),
       centered: true,
       onOk: () => {
         const store = useCreationStore.getState()

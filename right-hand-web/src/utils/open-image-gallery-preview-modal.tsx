@@ -1,3 +1,4 @@
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { LeftOutlined,RightOutlined } from '@ant-design/icons'
 import { Modal } from 'antd'
 import { useState } from 'react'
@@ -14,6 +15,7 @@ function GalleryPreviewContent({
   list: Array<{ url: string; title: string }>
   initialIndex: number
 }) {
+  const translate = useTranslation()
   const [index, setIndex] = useState(() =>
     Math.min(Math.max(initialIndex, 0), list.length - 1)
   )
@@ -30,13 +32,12 @@ function GalleryPreviewContent({
           <button
             className="image-gallery-preview-modal__nav image-gallery-preview-modal__nav--prev"
             type="button"
-            aria-label="上一张"
+            aria-label={translate('components.supporting.utils.open.image.gallery.preview.modal.0d5bb5cd')}
             onClick={goPrev}
           >
             <LeftOutlined />
           </button>
         ) : null}
-        undefined
         <ImagePreviewViewer
           key={index}
           url={current.url}
@@ -49,7 +50,7 @@ function GalleryPreviewContent({
           <button
             className="image-gallery-preview-modal__nav image-gallery-preview-modal__nav--next"
             type="button"
-            aria-label="下一张"
+            aria-label={translate('components.supporting.utils.open.image.gallery.preview.modal.9f831ac9')}
             onClick={goNext}
           >
             <RightOutlined />
@@ -72,7 +73,7 @@ export function openImageGalleryPreviewModal(
   const list = images
     .map((item) => ({
       url: String(item.url || '').trim(),
-      title: String(item.title || '').trim() || '参考图'
+      title: String(item.title || '').trim() || translateGlobal('components.supporting.utils.open.image.gallery.preview.modal.044b17cd')
     }))
     .filter((item) => item.url)
   if (!list.length) return

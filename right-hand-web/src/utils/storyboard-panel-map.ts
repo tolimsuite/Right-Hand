@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { StoryboardPanel } from '@/types/creation'
 import type { UserStoryboardListRow } from '@/types/business-api'
 import { parseServerStoryboardId } from '@/hooks/use-storyboard-workbench-mutations'
@@ -33,7 +34,7 @@ function mapFinalImageToPanelImages(row: UserStoryboardListRow): StoryboardPanel
       id: imageId != null ? String(imageId) : `final-image-${row.id}`,
       url,
       thumbnail: url,
-      title: '分镜图',
+      title: translateGlobal('components.supporting.utils.storyboard.panel.map.69249bbd'),
       isSelected: true,
       _fromServer: true,
       _serverRow: { id: imageId ?? undefined, isSelected: 1 }

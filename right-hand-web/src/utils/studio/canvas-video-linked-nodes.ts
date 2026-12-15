@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasNode, ComposerRef, NodeData } from '@/types'
 import { nodeToComposerRef } from '@/utils/studio/reference-picker'
 import { isComposerRefStripVisible, composerRefNodeId } from './composer-refs'
@@ -13,10 +14,9 @@ export interface CanvasVideoCapabilityAvailability {
   disabledHint?: string
 }
 
-const IMAGE_TO_VIDEO_HINT = '需要连接图片节点（至少1个）'
-const START_END_HINT = '需要连接图片节点（1-2个）'
-const REFERENCE_HINT = '需要链接图片/视频节点（1-10个）'
-export const CANVAS_VIDEO_REFERENCE_LIMIT_REASON = '仅支持一个参考视频'
+export function canvasVideoReferenceLimitReason(): string {
+  return translateGlobal('components.utils.studio.canvas.video.linked.nodes.3b4b2d59')
+}
 
 type LinkEdge = {
   source: string
@@ -62,19 +62,19 @@ export function canvasVideoLinkedRefs(input: CanvasVideoReferenceInput): Compose
     const declaredRole = edge.data?.inputRole
     const role = declaredRole ?? (source?.data.kind === 'voice' ? 'audio' : undefined)
     if (role !== undefined && !['reference', 'first_frame', 'last_frame', 'text', 'audio'].includes(role)) {
-      invalid(edge.source, '引用连线的素材角色无效，请检查连线')
+      invalid(edge.source, translateGlobal('components.utils.studio.canvas.video.linked.nodes.11a58246'))
       continue
     }
     if (source && ((role === 'first_frame' || role === 'last_frame') && source.data.kind !== 'image'
       || role === 'audio' && source.data.kind !== 'voice' || role === 'text' && source.data.kind !== 'text')) {
-      invalid(edge.source, '连线的素材类型与引用角色不一致')
+      invalid(edge.source, translateGlobal('components.utils.studio.canvas.video.linked.nodes.4ba97a4e'))
       continue
     }
     if (seen.has(edge.source)) {
       const existing = selectedBySource.get(edge.source)
       if (existing && role && (declaredRole || !existing.inputRole)) {
         if (existing.inputRole && existing.inputRole !== role) {
-          existing.inputError = '同一素材的引用角色冲突，请检查连线'
+          existing.inputError = translateGlobal('components.utils.studio.canvas.video.linked.nodes.9dd0fd68')
           continue
         }
         existing.inputRole = role
@@ -84,7 +84,7 @@ export function canvasVideoLinkedRefs(input: CanvasVideoReferenceInput): Compose
     if (!source || (source.data.kind !== 'image' && source.data.kind !== 'video'
       && !(role === 'audio' && source.data.kind === 'voice')
       && !(role === 'text' && source.data.kind === 'text'))) {
-      if (role !== undefined) invalid(edge.source, '引用来源不存在或尚不能作为当前视频的媒体输入')
+      if (role !== undefined) invalid(edge.source, translateGlobal('components.utils.studio.canvas.video.linked.nodes.ff79d581'))
       continue
     }
     seen.add(source.id)
@@ -98,7 +98,7 @@ export function canvasVideoLinkedRefs(input: CanvasVideoReferenceInput): Compose
 export function canvasVideoReferenceAddDisabledReason(input: CanvasVideoReferenceInput, sourceNodeId?: string): string | undefined {
   const videos = canvasVideoLinkedRefs(input).filter(ref => isComposerRefStripVisible(ref) && !ref.inputError && ref.mediaKind === 'video')
   if (sourceNodeId && videos.some(ref => ref.nodeId === sourceNodeId)) return undefined
-  return videos.length ? CANVAS_VIDEO_REFERENCE_LIMIT_REASON : undefined
+  return videos.length ? canvasVideoReferenceLimitReason() : undefined
 }
 
 export function canvasVideoNodeLinks(refs: readonly ComposerRef[]): CanvasVideoNodeLinks {
@@ -173,13 +173,19 @@ function disabledHint(choice: LinkChoice, links: CanvasVideoNodeLinks): string |
   const text = `${choice.code} ${choice.label ?? ''}`
   if (/全能参考|参考生视频|reference_to_video|omni_reference|multimodal_reference/.test(text)) {
     if (links.audioCount && choice.referenceAudioRequiresVisualInput) {
-      return '当前模型引用音频时需要同时添加图片或视频'
+      return translateGlobal('components.utils.studio.canvas.video.linked.nodes.89b018e6')
     }
-    return choice.maxReferenceImages === undefined ? REFERENCE_HINT : `需要连接参考素材（最多 ${choice.maxReferenceImages} 张图片）`
+    return choice.maxReferenceImages === undefined
+      ? translateGlobal('components.utils.studio.canvas.video.linked.nodes.5fb1c8ab')
+      : translateGlobal('components.utils.studio.canvas.video.linked.nodes.f44e0fea', { p0: (choice.maxReferenceImages) ?? '' })
   }
-  if (/首尾帧|收尾帧|start_end_to_video|first_last|edge_to_video/.test(text)) return START_END_HINT
+  if (/首尾帧|收尾帧|start_end_to_video|first_last|edge_to_video/.test(text)) {
+    return translateGlobal('components.utils.studio.canvas.video.linked.nodes.ad933198')
+  }
   if (choice.code === 'image_to_video' || /图生视频|image_to_video/.test(text)) {
-    return choice.maxReferenceImages === 1 ? '需要连接 1 个首帧图片节点' : IMAGE_TO_VIDEO_HINT
+    return choice.maxReferenceImages === 1
+      ? translateGlobal('components.utils.studio.canvas.video.linked.nodes.4bd9b543')
+      : translateGlobal('components.utils.studio.canvas.video.linked.nodes.42ecefff')
   }
   return undefined
 }

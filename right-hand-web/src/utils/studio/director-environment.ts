@@ -1,4 +1,5 @@
 import type { DirectorLight } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 
 export const DIRECTOR_ENVIRONMENTS = ['day', 'night', 'studio'] as const
 export type DirectorEnvironment = typeof DIRECTOR_ENVIRONMENTS[number]
@@ -12,12 +13,17 @@ export const DIRECTOR_ENVIRONMENT_COLORS: Record<DirectorEnvironment, string> = 
   studio: '#090b0e',
 }
 
-const lightNames = { ambient: '环境光', key: '主光', fill: '补光', rim: '轮廓光' }
+const lightNameKeys = {
+  ambient: 'components.utils.studio.director-environment.a3fbd5b9',
+  key: 'components.utils.studio.director-environment.21897761',
+  fill: 'components.utils.studio.director-environment.846597fa',
+  rim: 'components.utils.studio.director-environment.4b7005c0'
+} as const
 
 function light(
-  id: keyof typeof lightNames, color: string, intensity: number, position: DirectorLight['position'], enabled = true,
+  id: keyof typeof lightNameKeys, color: string, intensity: number, position: DirectorLight['position'], enabled = true,
 ): DirectorLight {
-  return { id, name: lightNames[id], kind: id === 'ambient' ? 'ambient' : id === 'rim' ? 'spot' : 'directional', color, intensity, position, enabled }
+  return { id, name: translateGlobal(lightNameKeys[id]), kind: id === 'ambient' ? 'ambient' : id === 'rim' ? 'spot' : 'directional', color, intensity, position, enabled }
 }
 
 export function createDirectorEnvironmentLights(preset: DirectorEnvironment): DirectorLight[] {

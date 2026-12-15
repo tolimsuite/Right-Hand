@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   ScriptDetailRow,
   UserAssetRpsFormRow,
@@ -124,7 +125,7 @@ export async function loadStudioFlowProject(
   const project = options?.project ?? await userProjectDetail(projectId)
   const episodeId = project.projectType === 'movie' ? 0 : normalizeEpisodeId(requestedEpisodeId)
   if (project.projectType === 'series' && episodeId === null) {
-    throw new Error('剧集作品必须先选择具体剧集。')
+    throw new Error(translateGlobal('components.utils.studio.flow.project.ccc46637'))
   }
   const resolvedEpisodeId = episodeId ?? 0
   const settled = await Promise.allSettled([
@@ -158,9 +159,13 @@ export async function loadStudioFlowProject(
   }
   const errors = settled.flatMap((result, index) => {
     if (result.status === 'fulfilled') return []
-    return [`${SOURCE_LABELS[index]}：${errorMessage(result.reason)}`]
+    const labelKey = SOURCE_LABEL_KEYS[index]
+    return [translateGlobal('components.utils.studio.flow.project.376c2438', {
+      p0: labelKey ? translateGlobal(labelKey) : '',
+      p1: errorMessage(result.reason) ?? ''
+    })]
   })
-  if (episodeScopeMismatch) errors.push('剧集：所选剧集不属于当前作品')
+  if (episodeScopeMismatch) errors.push(translateGlobal('components.utils.studio.flow.project.53335aa6'))
   const failedSteps = Array.from(new Set(settled.flatMap((result, index) =>
     result.status === 'rejected' ? FAILED_SOURCE_STEPS[index] : []
   ).concat(episodeScopeMismatch ? ['preview'] : [])))
@@ -437,7 +442,20 @@ export function filterStudioFlowTasksForScope(
   return filterUserTaskRowsForEpisode(rows, 0)
 }
 
-const SOURCE_LABELS = ['剧本', '角色', '场景', '道具', '分镜', '任务', '剧集'] as const
+const RPS_ASSET_LABEL_KEYS: Record<'character' | 'scene' | 'prop', string> = {
+  character: 'components.utils.studio.flow.project.f07d3c17',
+  scene: 'components.utils.studio.flow.project.9b3f6f21',
+  prop: 'components.utils.studio.flow.project.fc405cb4'
+}
+const SOURCE_LABEL_KEYS = [
+  'components.utils.studio.flow.project.39fb1497',
+  RPS_ASSET_LABEL_KEYS.character,
+  RPS_ASSET_LABEL_KEYS.scene,
+  RPS_ASSET_LABEL_KEYS.prop,
+  'components.utils.studio.flow.project.47cee22c',
+  'components.utils.studio.flow.project.f8ab5f1c',
+  'components.utils.studio.flow.project.c30babfa'
+] as const
 const FAILED_SOURCE_STEPS: StudioFlowStep[][] = [
   ['story-script'],
   ['scene-character'],
@@ -475,8 +493,8 @@ export function buildStudioFlowProjectGraph(source: StudioFlowProjectSource, sco
   const edges: StudioFlowEdge[] = []
   const scriptText = String(script?.originalText ?? '').trim()
   const scriptNode = createBoundNode('text', 'story-script', 0, {
-    title: '故事剧本',
-    subtitle: scriptText ? '服务端剧本正文' : '尚未创建剧本',
+    title: translateGlobal('components.utils.studio.flow.project.b409003e'),
+    subtitle: scriptText ? translateGlobal('components.utils.studio.flow.project.1b286c3a') : translateGlobal('components.utils.studio.flow.project.eea3601a'),
     prompt: scriptText,
     resultSummary: scriptText,
     status: taskAwareStatus(scriptText ? 'success' : 'empty', tasks, 'story-script', { singleton: true }),
@@ -494,8 +512,11 @@ export function buildStudioFlowProjectGraph(source: StudioFlowProjectSource, sco
     const prompt = assetPrompt(asset)
     const mediaUrl = assetImage(asset)
     return createBoundNode('image', 'scene-character', index, {
-      title: asset.assetName || `${assetType} ${index + 1}`,
-      subtitle: asset.forms?.length ? `${asset.forms.length} 个形态` : '尚未添加形态',
+      title: asset.assetName || translateGlobal('components.utils.studio.flow.project.576b6f2b', {
+        p0: translateGlobal(RPS_ASSET_LABEL_KEYS[assetType]),
+        p1: index + 1
+      }),
+      subtitle: asset.forms?.length ? translateGlobal('components.utils.studio.flow.project.d348fc42', { p0: (asset.forms.length) ?? '' }) : translateGlobal('components.utils.studio.flow.project.a471ac18'),
       prompt,
       resultSummary: prompt,
       status: taskAwareStatus(mediaUrl ? 'success' : 'empty', tasks, 'scene-character', {
@@ -526,11 +547,11 @@ export function buildStudioFlowProjectGraph(source: StudioFlowProjectSource, sco
   const dubbingNodes: StudioCanvasNode[] = []
   sortedStoryboards.forEach((row, index) => {
     const prompt = String(row.storyScript || row.imagePrompt || '').trim()
-    const title = String(row.title || `分镜 ${index + 1}`)
+    const title = String(row.title || translateGlobal('components.utils.studio.flow.project.0d854b4a', { p0: index + 1 }))
     const lane = skipStoryboardImage ? undefined : storyboardLanePosition(index)
     const storyboard = createBoundNode('storyboard_script', 'storyboard-script', index, {
       title,
-      subtitle: skipStoryboardImage ? '当前模式仅需分镜脚本' : '分镜脚本',
+      subtitle: skipStoryboardImage ? translateGlobal('components.utils.studio.flow.project.56edbf47') : translateGlobal('components.utils.studio.flow.project.e84170b9'),
       prompt,
       resultSummary: prompt,
       status: taskAwareStatus(
@@ -548,8 +569,8 @@ export function buildStudioFlowProjectGraph(source: StudioFlowProjectSource, sco
     }, lane?.script)
     const stillUrl = String(row.finalImageUrl || '').trim()
     const storyboardImage = skipStoryboardImage ? undefined : createBoundNode('image', 'storyboard-script', index, {
-      title: `${title} · 分镜图`,
-      subtitle: stillUrl ? '服务端分镜主图' : '尚未生成分镜图',
+      title: translateGlobal('components.utils.studio.flow.project.17a9d999', { p0: (title) ?? '' }),
+      subtitle: stillUrl ? translateGlobal('components.utils.studio.flow.project.e68c1c71') : translateGlobal('components.utils.studio.flow.project.52eb5a26'),
       prompt,
       resultSummary: prompt,
       status: taskAwareStatus(
@@ -569,8 +590,8 @@ export function buildStudioFlowProjectGraph(source: StudioFlowProjectSource, sco
     }, lane?.image)
     const videoUrl = String(row.finalVideoUrl || '').trim()
     const video = createBoundNode('video', 'storyboard-video', index, {
-      title: `${title} · 视频`,
-      subtitle: videoUrl ? '服务端主视频' : '尚未生成视频',
+      title: translateGlobal('components.utils.studio.flow.project.a6c1e604', { p0: (title) ?? '' }),
+      subtitle: videoUrl ? translateGlobal('components.utils.studio.flow.project.cb4d485c') : translateGlobal('components.utils.studio.flow.project.13fdece8'),
       prompt: String(row.videoPrompt || row.videoPromptImage || prompt).trim(),
       recommendedDurationSeconds: row.recommendedDurationSeconds,
       recommendedDurationSource: row.recommendedDurationSource,
@@ -587,8 +608,8 @@ export function buildStudioFlowProjectGraph(source: StudioFlowProjectSource, sco
     }, lane?.video)
     const composeUrl = String(row.finalComposeVideoUrl || '').trim()
     const dubbing = createBoundNode('voice', 'dubbing', index, {
-      title: `${title} · 配音`,
-      subtitle: row.audioStatus === 'SUCCEEDED' ? '配音已完成' : '台词、字幕与音画同步',
+      title: translateGlobal('components.utils.studio.flow.project.9e1958cd', { p0: (title) ?? '' }),
+      subtitle: row.audioStatus === 'SUCCEEDED' ? translateGlobal('components.utils.studio.flow.project.b3d7abed') : translateGlobal('components.utils.studio.flow.project.20405104'),
       prompt: String(row.dialogueText || row.subtitleText || '').trim(),
       resultSummary: String(row.subtitleText || row.dialogueText || '').trim(),
       status: taskAwareStatus(
@@ -622,9 +643,9 @@ export function buildStudioFlowProjectGraph(source: StudioFlowProjectSource, sco
     : String(project.finalVideoUrl || '').trim()
   const preview = createBoundNode('video', 'preview', 0, {
     title: project.projectType === 'series'
-      ? `${episode?.comicTitle || project.projectName} · 成片`
-      : `${project.projectName} · 成片`,
-    subtitle: previewUrl ? '时间轴导出成片' : '打开时间轴进行预览和导出',
+      ? translateGlobal('components.utils.studio.flow.project.a877cbd1', { p0: (episode?.comicTitle || project.projectName) ?? '' })
+      : translateGlobal('components.utils.studio.flow.project.a877cbd1', { p0: (project.projectName) ?? '' }),
+    subtitle: previewUrl ? translateGlobal('components.utils.studio.flow.project.3baefb40') : translateGlobal('components.utils.studio.flow.project.3605aa60'),
     prompt: '',
     status: previewUrl ? 'success' : 'empty',
     mediaUrl: previewUrl || undefined,
@@ -689,7 +710,7 @@ function resolveStoryboardAssetDependencies(
 }
 
 function normalizedDependencyText(value: unknown): string {
-  return String(value ?? '').trim().toLocaleLowerCase('zh-CN')
+  return String(value ?? '').trim().toLowerCase()
 }
 
 function createStepNodes(source: StudioFlowProjectSource, episodeId: number): StudioCanvasNode[] {
@@ -701,17 +722,17 @@ function createStepNodes(source: StudioFlowProjectSource, episodeId: number): St
     title: string
     entityType: StudioFlowBinding['entityType']
   }> = [
-    { step: 'global-setting', kind: 'text', title: '项目配置', entityType: 'project' },
-    { step: 'story-script', kind: 'text', title: '剧本创作', entityType: 'story_script' },
-    { step: 'scene-character', kind: 'image', title: '素材准备', entityType: 'rps_asset' },
-    { step: 'storyboard-script', kind: 'storyboard_script', title: '分镜脚本', entityType: 'storyboard' },
-    { step: 'storyboard-video', kind: 'video', title: '分镜视频', entityType: 'storyboard_video' },
-    { step: 'dubbing', kind: 'voice', title: '音画同步', entityType: 'dubbing' },
-    { step: 'preview', kind: 'video', title: '成品预览', entityType: 'preview' }
+    { step: 'global-setting', kind: 'text', title: translateGlobal('components.utils.studio.flow.project.2a17fedd'), entityType: 'project' },
+    { step: 'story-script', kind: 'text', title: translateGlobal('components.utils.studio.flow.project.5fac275a'), entityType: 'story_script' },
+    { step: 'scene-character', kind: 'image', title: translateGlobal('components.utils.studio.flow.project.a6159fec'), entityType: 'rps_asset' },
+    { step: 'storyboard-script', kind: 'storyboard_script', title: translateGlobal('components.utils.studio.flow.project.e84170b9'), entityType: 'storyboard' },
+    { step: 'storyboard-video', kind: 'video', title: translateGlobal('components.utils.studio.flow.project.201273e6'), entityType: 'storyboard_video' },
+    { step: 'dubbing', kind: 'voice', title: translateGlobal('components.utils.studio.flow.project.c3eb66eb'), entityType: 'dubbing' },
+    { step: 'preview', kind: 'video', title: translateGlobal('components.utils.studio.flow.project.6cf91e95'), entityType: 'preview' }
   ]
   return definitions.map(({ step, kind, title, entityType }) => createBoundNode(kind, step, -1, {
     title,
-    subtitle: '流程步骤控制节点',
+    subtitle: translateGlobal('components.utils.studio.flow.project.bb3db409'),
     prompt: '',
     status: taskAwareStatus('success', tasks, step, {
       stepControl: true,
@@ -818,7 +839,7 @@ function assetFormsPreview(asset: UserAssetRpsRow): NonNullable<StudioCanvasNode
     }
     return {
       formId: form.id,
-      name: String(form.name ?? '').trim() || `形态 ${form.id}`,
+      name: String(form.name ?? '').trim() || translateGlobal('components.utils.studio.flow.project.b268abd5', { p0: (form.id) ?? '' }),
       prompt: [form.descriptions, form.prompt, form.promptText, form.introduction, form.summary]
         .map((value) => String(value ?? '').trim())
         .find(Boolean) ?? '',
@@ -1062,17 +1083,17 @@ export function hasOngoingStudioFlowTasks(tasks: UserTaskRow[]): boolean {
 
 function taskTitle(taskType: string | null | undefined): string {
   const type = String(taskType || '').trim()
-  if (!type) return '流程生成任务'
+  if (!type) return translateGlobal('components.utils.studio.flow.project.d448eee2')
   return type.replaceAll('_', ' ').toLowerCase().replace(/(^|\s)\S/g, (value) => value.toUpperCase())
 }
 
 function taskStage(status: StudioTaskStatus): string {
-  if (status === 'queued') return '等待服务端调度'
-  if (status === 'running') return '服务端正在生成'
-  if (status === 'succeeded') return '服务端任务已完成'
-  if (status === 'failed') return '服务端任务失败'
-  if (status === 'cancelled') return '服务端任务已取消'
-  return '等待确认'
+  if (status === 'queued') return translateGlobal('components.utils.studio.flow.project.1f972904')
+  if (status === 'running') return translateGlobal('components.utils.studio.flow.project.b7bc5cf2')
+  if (status === 'succeeded') return translateGlobal('components.utils.studio.flow.project.b991afa8')
+  if (status === 'failed') return translateGlobal('components.utils.studio.flow.project.49763b01')
+  if (status === 'cancelled') return translateGlobal('components.utils.studio.flow.project.47652e2f')
+  return translateGlobal('components.utils.studio.flow.project.d2cd193b')
 }
 
 function taskMatchesStep(taskType: string | null | undefined, step: StudioFlowStep): boolean {
@@ -1107,5 +1128,5 @@ function fulfilledValue<T>(result: PromiseSettledResult<T>): T | undefined {
 function errorMessage(reason: unknown): string {
   if (reason instanceof Error) return reason.message
   if (reason && typeof reason === 'object' && 'msg' in reason) return String(reason.msg)
-  return String(reason || '加载失败')
+  return String(reason || translateGlobal('components.utils.studio.flow.project.dcd749cf'))
 }

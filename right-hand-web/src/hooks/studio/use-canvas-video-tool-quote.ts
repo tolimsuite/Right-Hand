@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useEffect, useMemo, useRef } from 'react'
 import type { CanvasProjectWorkspaceRuntime } from './use-canvas-project-workspace'
 import type { RunVideoOperationInput } from './use-video-operation'
@@ -15,6 +16,7 @@ export function useCanvasVideoToolQuote(
   input: RunVideoOperationInput | null,
   runtime: CanvasProjectWorkspaceRuntime | null
 ) {
+  const translate = useTranslation()
   const workspaceId = runtime?.project?.workspace?.workspaceId
   const ownerNodeId = useUiStore(state => state.activeNodeId)
   const sourceResource = input && runtime?.nodeResources(input.source.id).find(resource => resource.mediaType === 'VIDEO' && canvasResourceMatchesNodeMedia(resource, input.source.data))
@@ -49,27 +51,27 @@ export function useCanvasVideoToolQuote(
     const source = stableInput
     if (!source || !currentRuntime || !workspaceId || !source.modelCode || !sourceVersion
       || String(currentRuntime.project?.workspace?.workspaceId) !== String(workspaceId)
-      || currentRuntime.getNodeVersion(source.source.id) !== sourceVersion) throw new Error('源视频或画布已变化，请重新报价')
+      || currentRuntime.getNodeVersion(source.source.id) !== sourceVersion) throw new Error(translate('components.supporting.hooks.studio.use.canvas.video.tool.quote.bb6f7db5'))
     signal.throwIfAborted()
     const route = canvasVideoToolRoute(source.operation)
-    if (!route) throw new Error('当前视频工具暂不支持报价')
-    if (!sourceResource || sourceResource.mediaType !== 'VIDEO') throw new Error('原视频尚未准备好，请先补齐引用后报价')
+    if (!route) throw new Error(translate('components.supporting.hooks.studio.use.canvas.video.tool.quote.6cf4020c'))
+    if (!sourceResource || sourceResource.mediaType !== 'VIDEO') throw new Error(translate('components.supporting.hooks.studio.use.canvas.video.tool.quote.7020657b'))
     const replacementIds = source.operation === 'SUBJECT_REPLACE'
       ? (source.subjectEdits ?? []).map(mark => mark.replacementResourceId) : []
-    if (replacementIds.some(id => !id)) throw new Error('请重新登记主体替换参考图')
+    if (replacementIds.some(id => !id)) throw new Error(translate('components.supporting.hooks.studio.use.canvas.video.tool.quote.62a9c0fc'))
     const imageIds = [...new Set(replacementIds.filter((id): id is string => Boolean(id)))]
     const request = await canvasVideoToolRequest(source, source.modelCode, route.capabilityCode, imageIds)
     signal.throwIfAborted()
     const registeredSourceVersion = currentRuntime.getNodeVersion(source.source.id)
-    if (!registeredSourceVersion || registeredSourceVersion !== sourceVersion) throw new Error('源视频已变化，请重新报价')
+    if (!registeredSourceVersion || registeredSourceVersion !== sourceVersion) throw new Error(translate('components.supporting.hooks.studio.use.canvas.video.tool.quote.17a62aab'))
     return canvasQuoteVideoTool({
       workspaceId, resourceIds: [sourceResource.resourceId, ...imageIds],
       videoTool: { operation: route.operation, sourceObjectId: source.source.id,
         sourceExpectedVersion: registeredSourceVersion, sourceResourceId: sourceResource.resourceId },
       request
     }, signal)
-  }, key && !sourceVersion ? '源视频节点尚未保存' : key && !input?.modelCode ? '请先选择视频模型'
-    : key && !sourceResource ? '原视频尚未准备好，请先补齐引用后报价' : '')
+  }, key && !sourceVersion ? translate('components.supporting.hooks.studio.use.canvas.video.tool.quote.dd3baffb') : key && !input?.modelCode ? translate('components.supporting.hooks.studio.use.canvas.video.tool.quote.6547178e')
+    : key && !sourceResource ? translate('components.supporting.hooks.studio.use.canvas.video.tool.quote.7020657b') : '')
   return { ...quote, quote: preparation.busy || preparation.error ? null : quote.quote,
     loading: preparation.busy || quote.loading,
     status: preparation.busy ? 'LOADING' as const : preparation.error ? 'BLOCKED' as const : quote.status,

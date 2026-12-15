@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { digestSha256Hex } from '@/utils/sha256'
 import { canvasResourceMatchesNodeMedia } from '@/utils/canvas/canvas-current-result-resource'
 import {
@@ -293,6 +294,7 @@ export function useCanvasProjectWorkspace(
   projectId: string | null,
   enabled: boolean
 ): CanvasProjectWorkspaceRuntime {
+  const translate = useTranslation()
   const beginLoad = useUiStore((state) => state.beginLoad)
   const hydrate = useUiStore((state) => state.hydrate)
   const setLoadError = useUiStore((state) => state.setLoadError)
@@ -413,11 +415,11 @@ export function useCanvasProjectWorkspace(
   const reserveGenerationNode = useCallback((nodeId: string) => {
     const state = useUiStore.getState()
     if (state.scopeKey !== scopeKey || !state.nodes.some((node) => node.id === nodeId)) {
-      throw new Error('生成目标节点不存在')
+      throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.2d5804dd'))
     }
     if (!reservedGenerationNodeIdsRef.current.has(nodeId)) reservedGenerationNodeIdsRef.current.set(nodeId, 'preparing')
     updateCanvasNodeRuntime(scopeKey, nodeId, { status: 'queued', errorMessage: undefined })
-  }, [scopeKey])
+  }, [scopeKey, translate])
 
   const releaseGenerationNode = useCallback((nodeId: string) => {
     if (generationPromisesRef.current.has(nodeId) || activeTaskNodeIdsRef.current.has(nodeId)
@@ -476,18 +478,18 @@ export function useCanvasProjectWorkspace(
   const acquireNodeEditLease = useCallback(async (nodeId: string) => {
     const detail = projectRef.current
     const workspaceId = workspaceIdRef.current
-    if (!detail || !workspaceId || detail.roleCode === 'VIEWER') throw new Error('当前画布不可编辑')
+    if (!detail || !workspaceId || detail.roleCode === 'VIEWER') throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.66017b87'))
     const members = await canvasMemberList(detail.projectId)
-    if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error('画布已切换')
+    if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.922b1598'))
     if (!shouldLockSmartEdit({ hasCanvasRuntime: true, isTeamProject: members.items.length > 1 || detail.roleCode !== 'OWNER' })) return null
     const sessionId = await waitForSession()
-    if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error('画布已切换')
+    if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.922b1598'))
     return editLeasesRef.current.acquire(workspaceId, sessionId, [nodeId])
-  }, [waitForSession])
+  }, [waitForSession, translate])
   const nodeEditLockOwner = useCallback((nodeId: string) => {
     const lock = collaboration?.locks.find((item) => String(item.objectId) === nodeId && item.sessionId !== sessionIdRef.current)
-    return lock ? lock.nickName || '其他成员' : null
-  }, [collaboration])
+    return lock ? lock.nickName || translate('components.supporting.hooks.studio.use.canvas.project.workspace.5822448b') : null
+  }, [collaboration, translate])
 
   const refreshProject = useCallback(async () => {
     if (!projectId) return null
@@ -651,13 +653,13 @@ export function useCanvasProjectWorkspace(
         updateCanvasNodeRuntime(scopeKey, nodeId, { status: 'failed', errorMessage: stoppedMessage })
       } else if (awaitingResult && stalledTerminalTaskIdsRef.current.has(taskId)) {
         updateCanvasNodeRuntime(scopeKey, nodeId, {
-          status: 'failed', errorMessage: '任务已完成，但结果未同步到画布。请在生成历史确认结果'
+          status: 'failed', errorMessage: translate('components.supporting.hooks.studio.use.canvas.project.workspace.c9a6647e')
         })
       } else if ((taskIsActive && !isCanvasTaskTerminal(task.status)) || taskIsPendingResult) {
         void taskTrackerRef.current?.follow(taskId, nodeId, task)
       }
     }
-  }, [hydrate, scopeKey])
+  }, [hydrate, scopeKey, translate])
 
   const applyAuthoritativeSnapshot = useCallback((
     detail: CanvasProjectDetail,
@@ -730,7 +732,7 @@ export function useCanvasProjectWorkspace(
         }
         await reconcileTerminalTasks()
         if (pendingTerminalResultsRef.current.has(taskId)) {
-          throw new Error('等待生成结果同步')
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.57694794'))
         }
         activeTaskNodeIdsRef.current.delete(nodeId)
         releaseDeferredNodePosition(nodeId)
@@ -742,27 +744,27 @@ export function useCanvasProjectWorkspace(
         activeTaskNodeIdsRef.current.delete(nodeId)
         releaseDeferredNodePosition(nodeId)
         if (generationPromisesRef.current.has(nodeId)) unreconciledTerminalTaskIdsRef.current.add(taskId)
-        const message = '任务已结束，但结果未同步到画布。请刷新确认生成历史，避免重复付费'
+        const message = translate('components.supporting.hooks.studio.use.canvas.project.workspace.c49791a3')
         updateCanvasNodeRuntime(scopeKey, nodeId, {
           status: 'failed', errorMessage: message, canvasLatestTaskStatus: String(task.status).toUpperCase()
         })
         antdMessage.error(message)
         useUiStore.getState().patchTask(taskId, {
           status: isCanvasTaskTerminal(task.status) && task.status.toUpperCase() === 'SUCCEEDED' ? 'succeeded' : 'failed',
-          stage: '结果同步未完成',
+          stage: translate('components.supporting.hooks.studio.use.canvas.project.workspace.8d7dd818'),
           errorMessage: message
         })
       },
       onUnavailable: (taskId) => {
-        useUiStore.getState().patchTask(taskId, { status: 'waiting', stage: '任务状态重连中' })
+        useUiStore.getState().patchTask(taskId, { status: 'waiting', stage: translate('components.supporting.hooks.studio.use.canvas.project.workspace.a6c25b73') })
       },
       onQueryStopped: (taskId, nodeId, error) => {
-        const message = `无法继续查询任务：${apiErrorMessage(error)}。任务可能仍在服务端进行，请刷新或重新登录后查看，勿重复提交`
+        const message = translate('components.supporting.hooks.studio.use.canvas.project.workspace.d904388a', { p0: (apiErrorMessage(error)) ?? '' })
         stoppedTaskQueriesRef.current.set(taskId, message)
         updateCanvasNodeRuntime(scopeKey, nodeId, { status: 'failed', errorMessage: message })
         antdMessage.error(message)
         useUiStore.getState().patchTask(taskId, {
-          status: 'waiting', stage: '查询已停止', errorMessage: message
+          status: 'waiting', stage: translate('components.supporting.hooks.studio.use.canvas.project.workspace.13ecb186'), errorMessage: message
         })
       }
     })
@@ -820,7 +822,7 @@ export function useCanvasProjectWorkspace(
   useEffect(() => {
     if (!enabled || !projectId) return
     let cancelled = false
-    sessionGateRef.current.fail(new Error('画布已切换'))
+    sessionGateRef.current.fail(new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.922b1598')))
     sessionGateRef.current = createCanvasSessionGate()
     ownUserIdRef.current = useUserStore.getState().user?.id == null
       ? null : String(useUserStore.getState().user?.id)
@@ -883,12 +885,12 @@ export function useCanvasProjectWorkspace(
       if (cancelled || stoppedRef.current || automaticReconnectBlocked) return
       if (!environmentReady()) {
         deferredForEnvironment = true
-        pauseConnection(navigator.onLine === false ? '网络不可用，恢复后将重新连接' : '页面重新激活后将恢复协作连接')
+        pauseConnection(navigator.onLine === false ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.a5039d6a') : translate('components.supporting.hooks.studio.use.canvas.project.workspace.654d97aa'))
         return
       }
       if (!canvasCollaborationShouldAutoReconnect(hadConnected, reconnectAttempt)) {
         automaticReconnectBlocked = true
-        pauseConnection(hadConnected ? '实时协作多次重连失败，请手动重试' : '实时协作握手失败，请手动重试')
+        pauseConnection(hadConnected ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.a64c1aef') : translate('components.supporting.hooks.studio.use.canvas.project.workspace.44e77052'))
         return
       }
       if (reconnectRef.current != null) window.clearTimeout(reconnectRef.current)
@@ -918,7 +920,7 @@ export function useCanvasProjectWorkspace(
       if (connecting || (websocketRef.current && websocketRef.current.readyState < WebSocket.CLOSING)) return
       if (!environmentReady()) {
         deferredForEnvironment = true
-        pauseConnection(navigator.onLine === false ? '网络不可用，恢复后将连接协作通道' : '页面重新激活后将连接协作通道')
+        pauseConnection(navigator.onLine === false ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.99647569') : translate('components.supporting.hooks.studio.use.canvas.project.workspace.c1d0fe00'))
         return
       }
       deferredForEnvironment = false
@@ -995,7 +997,7 @@ export function useCanvasProjectWorkspace(
           if (type === 'SESSION_CLOSED') {
             automaticReconnectBlocked = true
             stopSocket()
-            pauseConnection('当前协作会话已结束，请手动重新连接')
+            pauseConnection(translate('components.supporting.hooks.studio.use.canvas.project.workspace.f02b1b75'))
             void refreshProject()
             return
           }
@@ -1034,7 +1036,7 @@ export function useCanvasProjectWorkspace(
           if (cancelled || stoppedRef.current || automaticReconnectBlocked) return
           if (!hadConnected) {
             automaticReconnectBlocked = true
-            pauseConnection('实时协作握手失败，请手动重试')
+            pauseConnection(translate('components.supporting.hooks.studio.use.canvas.project.workspace.44e77052'))
             return
           }
           scheduleReconnect()
@@ -1043,7 +1045,7 @@ export function useCanvasProjectWorkspace(
         if (cancelled || stoppedRef.current) return
         const role = projectRef.current?.roleCode
         if (role === 'OWNER' || role === 'EDITOR') {
-          markSaveError(apiErrorMessage(error, '实时协作连接失败，当前画布暂时只读'))
+          markSaveError(apiErrorMessage(error, translate('components.supporting.hooks.studio.use.canvas.project.workspace.bdc9e748')))
         }
         const status = (error as { response?: { status?: number }; status?: number; code?: number })?.response?.status
           ?? (error as { status?: number; code?: number })?.status
@@ -1052,7 +1054,7 @@ export function useCanvasProjectWorkspace(
           collaborationDenied = true
           automaticReconnectBlocked = true
           setCollaborationRecoverable(false)
-          const text = apiErrorMessage(error, '画布协作连接无权限')
+          const text = apiErrorMessage(error, translate('components.supporting.hooks.studio.use.canvas.project.workspace.6ddb2920'))
           setCollaborationStatus('paused')
           setCollaborationError(text)
           sessionGateRef.current.fail(new Error(text))
@@ -1102,7 +1104,7 @@ export function useCanvasProjectWorkspace(
         await entitlementLoad
         void connect()
       } catch (error: unknown) {
-        if (!cancelled) setLoadError(apiErrorMessage(error, '自由画布加载失败'))
+        if (!cancelled) setLoadError(apiErrorMessage(error, translate('components.supporting.hooks.studio.use.canvas.project.workspace.11f11591')))
       }
     })()
 
@@ -1112,7 +1114,7 @@ export function useCanvasProjectWorkspace(
       resourceAccess.dispose()
       window.removeEventListener('online', resumeDeferredConnection)
       document.removeEventListener('visibilitychange', resumeDeferredConnection)
-      sessionGateRef.current.fail(new Error('画布已关闭'))
+      sessionGateRef.current.fail(new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.a50b7c07')))
       requestConnectionRef.current = () => undefined
       stopSocket()
     }
@@ -1138,7 +1140,7 @@ export function useCanvasProjectWorkspace(
     const bypassedTaskDeletion = [...ownedNodeIds].find((nodeId) =>
       baselineRef.current.get(nodeId)?.objectType === 'NODE' && !currentObjectIds.has(nodeId))
     if (bypassedTaskDeletion) {
-      const text = '生成任务关联节点必须先停止排队任务，再通过节点删除入口移除'
+      const text = translate('components.supporting.hooks.studio.use.canvas.project.workspace.105ff728')
       markSaveError(text)
       throw new Error(text)
     }
@@ -1160,13 +1162,13 @@ export function useCanvasProjectWorkspace(
       if (adoption && pendingSceneAdoptionRef.current === pending) pendingSceneAdoptionRef.current = null
     }
     if (detail.roleCode === 'VIEWER' && ordered.length > 0) {
-      const text = '只读成员不能提交画布内容修改，请刷新后重试'
+      const text = translate('components.supporting.hooks.studio.use.canvas.project.workspace.16467198')
       markSaveError(text)
       throw new Error(text)
     }
     markSaving()
     try {
-      if (!currentSceneScope()) throw new Error('画布或身份已切换，未提交本次修改')
+      if (!currentSceneScope()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7e53fe71'))
       const batches = planCanvasMutationBatches(ordered, baseObjects)
 
       const actorId = useUserStore.getState().user?.id ?? ownUserIdRef.current
@@ -1177,19 +1179,19 @@ export function useCanvasProjectWorkspace(
         current: currentSceneScope
       }) : undefined
       const recovered = scenePlan?.recovered
-      if (!currentSceneScope()) throw new Error('画布或身份已切换，未提交本次修改')
+      if (!currentSceneScope()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7e53fe71'))
       if (recovered && Object.keys(recovered).length) useUiStore.setState(state => ({
         directorScenes: { ...recovered, ...state.directorScenes }
       }))
       const write = scenePlan?.write
       const sceneWrite = write ? { expectedVersion: write.expectedVersion, document: write.document, adoption } : undefined
-      if (adoption && !write) throw new Error('未找到待采纳的场景修改，请重新读取场景')
+      if (adoption && !write) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.d9070288'))
       if (sceneWrite && baseSnapshot?.atomicSceneCommit !== true) {
-        throw new Error('当前服务端尚未支持3D预演原子保存，场景修改仍保留在本机')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.52c51a9d'))
       }
       const sessionId = ordered.length > 0 || sceneWrite ? await waitForSession() : sessionIdRef.current
       for (const batch of sceneWrite ? [ordered] : batches) {
-        if (baselineRef.current !== baseObjects) throw new Error('画布节点版本已刷新，请重新保存')
+        if (baselineRef.current !== baseObjects) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.ccbe9114'))
         const objectIds = batch.map(({ object }) => object.objectId)
         const saveLease = batch.length ? await editLeasesRef.current.acquire(workspaceId, sessionId, objectIds) : undefined
         const locks = saveLease?.locks ?? []
@@ -1219,27 +1221,27 @@ export function useCanvasProjectWorkspace(
         saveRequestKeysRef.current.set(fingerprint, operationId)
         ownOperationIdsRef.current.add(operationId)
         try {
-          if (!currentSceneScope()) throw new Error('画布或身份已切换，未提交本次修改')
-          if (baselineRef.current !== baseObjects) throw new Error('画布节点版本已刷新，请重新保存')
+          if (!currentSceneScope()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7e53fe71'))
+          if (baselineRef.current !== baseObjects) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.ccbe9114'))
           const result = await canvasWorkspaceMutate({ workspaceId, operationId, sessionId, mutations, sceneWrite })
           if (adoption && result.adoptionReplay === true) {
             const current = result.adoptionDocument as CanvasSceneDocument | undefined
             if (!write || !current || !sameAdoptionScene(write.document, current, adoption.sceneId)
                 || !currentSceneScope() || useUiStore.getState().dirtyRevision !== localRevision) {
-              throw new Error('结果已在另一窗口采纳。当前草稿已保留，请核对后重新打开场景')
+              throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.c68ba2c1'))
             }
             saveRequestKeysRef.current.delete(fingerprint)
             await clearCanvasDirectorCheckpoints(write.checkpoints)
             if (!currentSceneScope() || useUiStore.getState().dirtyRevision !== localRevision) {
-              throw new Error('采纳已保存。核对回执期间又有修改，当前草稿已保留')
+              throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.b76e8769'))
             }
             markSaved(new Date().toISOString(), localRevision)
             await applyAuthoritativeSnapshot(detail, true)
             settleAdoption()
             return
           }
-          if (!currentSceneScope() || baselineRef.current !== baseObjects) throw new Error('画布或节点版本已变化，请重新读取后保存')
-          if (sceneWrite && result.sceneVersion == null) throw new Error('提交回执缺少场景版本，请重新读取核对')
+          if (!currentSceneScope() || baselineRef.current !== baseObjects) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.ea46e3d7'))
+          if (sceneWrite && result.sceneVersion == null) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.04e7b80d'))
           saveRequestKeysRef.current.delete(fingerprint)
           eventSeqRef.current = Math.max(eventSeqRef.current, Number(result.eventSeq) || 0)
           for (const object of result.objects || []) {
@@ -1271,7 +1273,7 @@ export function useCanvasProjectWorkspace(
         return
       }
       try {
-        if (!currentSceneScope()) throw new Error('画布或身份已切换，未提交场景修改')
+        if (!currentSceneScope()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.b138b66f'))
         const viewResult = await saveCanvasPersonalView({
           view: serializeCanvasPersonalView(workspace.viewport),
           version: viewVersionRef.current,
@@ -1288,7 +1290,7 @@ export function useCanvasProjectWorkspace(
         }
         throw error
       }
-      if (!currentSceneScope()) throw new Error('画布或身份已切换')
+      if (!currentSceneScope()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.069d7740'))
       markSaved(new Date().toISOString(), localRevision)
       if (pendingAuthoritativeReloadRef.current && projectRef.current) {
         pendingAuthoritativeReloadRef.current = false
@@ -1299,41 +1301,41 @@ export function useCanvasProjectWorkspace(
         }
       }
     } catch (error: unknown) {
-      const text = apiErrorMessage(error, '画布保存失败，请刷新后重试')
+      const text = apiErrorMessage(error, translate('components.supporting.hooks.studio.use.canvas.project.workspace.8323ae8a'))
       if (currentSceneScope()) markSaveError(text)
       throw error
     }
-  }, [applyAuthoritativeSnapshot, enabled, markSaveError, markSaved, markSaving, scopeKey, taskOwnedNodeIds, waitForSession])
+  }, [applyAuthoritativeSnapshot, enabled, markSaveError, markSaved, markSaving, scopeKey, taskOwnedNodeIds, waitForSession, translate])
 
   const saveNow = useCallback((adoption?: CanvasSceneAdoption) => {
     const pending = pendingSceneAdoptionRef.current
     if (adoption && pending?.scope === scopeKey && stableCanvasJson(adoption) !== stableCanvasJson(pending.adoption)) {
-      return Promise.reject(new Error('请先完成上一次场景采纳，当前结果已保留'))
+      return Promise.reject(new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.6f526ef0')))
     }
     if (adoption && pending?.scope !== scopeKey) pendingSceneAdoptionRef.current = { scope: scopeKey, adoption }
     return saveQueueRef.current.run(performSave)
-  }, [performSave, scopeKey])
+  }, [performSave, scopeKey, translate])
 
   const deleteNodes = useCallback((nodeIds: string[]): Promise<void> => {
     if (structuralPromiseRef.current) {
-      return Promise.reject(new Error('另一项画布结构操作正在进行，请稍后重试'))
+      return Promise.reject(new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.300f3794')))
     }
     structuralUndoBaselineRef.current = undoStackRef.current.at(-1)?.operationId
     const promise = (async () => {
       const detail = projectRef.current
       const workspaceId = workspaceIdRef.current
       if (!detail || !workspaceId || detail.roleCode === 'VIEWER') {
-        throw new Error('当前画布暂时不能删除节点')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.d46f9afe'))
       }
       const state = useUiStore.getState()
-      if (state.scopeKey !== scopeKey) throw new Error('画布已切换，请重新删除')
+      if (state.scopeKey !== scopeKey) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.c43819c3'))
       const existingIds = new Set(state.nodes.map((node) => node.id))
       const targets = [...new Set(nodeIds)].filter((nodeId) => existingIds.has(nodeId))
       if (!targets.length) return
       const targetIds = new Set(targets)
 
       const active = await canvasWorkspaceActiveTasks(workspaceId)
-      if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error('画布已切换，请重新删除')
+      if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.c43819c3'))
       activeTaskNodeIdsRef.current = new Set(active.items
         .filter((item) => item.objectId != null)
         .map((item) => String(item.objectId)))
@@ -1345,14 +1347,14 @@ export function useCanvasProjectWorkspace(
         || task.canCancel !== true)
       if (blocked) {
         const node = state.nodes.find((item) => item.id === String(blocked.objectId))
-        const title = node?.data.title ? `“${node.data.title}”` : '所选节点'
+        const title = node?.data.title ? `“${node.data.title}”` : translate('components.supporting.hooks.studio.use.canvas.project.workspace.993575a5')
         if (blocked.sourceType === 'RUNTIME_RUN') {
-          throw new Error(`${title}的 Agent 或 Skill 仍在运行，请先停止运行或等待结束后再删除`)
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.6e35cc4d', { p0: (title) ?? '' }))
         }
         if (String(blocked.status || '').toUpperCase() !== 'QUEUED') {
-          throw new Error(`${title}的生成任务已开始执行，请等待任务结束后再删除`)
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.0c079a50', { p0: (title) ?? '' }))
         }
-        throw new Error(`${title}的排队任务当前不可取消，请稍后重试或由任务发起人停止任务`)
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.716f00e9', { p0: (title) ?? '' }))
       }
 
       for (const task of targetTasks) {
@@ -1360,12 +1362,12 @@ export function useCanvasProjectWorkspace(
       }
       if (targetTasks.length > 0) {
         const refreshed = await canvasWorkspaceActiveTasks(workspaceId)
-        if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error('画布已切换，请重新删除')
+        if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.c43819c3'))
         activeTaskNodeIdsRef.current = new Set(refreshed.items
           .filter((item) => item.objectId != null)
           .map((item) => String(item.objectId)))
         if (refreshed.items.some((task) => task.objectId != null && targetIds.has(String(task.objectId)))) {
-          throw new Error('排队任务的取消状态尚未同步，请稍后重试删除')
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.b4eeb9a2'))
         }
       }
 
@@ -1374,12 +1376,12 @@ export function useCanvasProjectWorkspace(
         && (reservedGenerationNodeIdsRef.current.has(nodeId)
           || generationPromisesRef.current.has(nodeId)
           || [...pendingTerminalResultsRef.current.values()].some((pending) => pending.nodeId === nodeId)))
-      if (localBusy) throw new Error('生成任务正在提交或同步结果，请等待状态确认后再删除')
+      if (localBusy) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.3eefc483'))
 
       targets.forEach((nodeId) => deletingNodeIdsRef.current.add(nodeId))
       try {
         const current = useUiStore.getState()
-        if (current.scopeKey !== scopeKey) throw new Error('画布已切换，请重新删除')
+        if (current.scopeKey !== scopeKey) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.c43819c3'))
         current.deleteNodes(targets, (next) => {
           const desired = serializeCanvasWorkspace({ ...getWorkspaceData(), ...next })
           const baseline = baselineRef.current
@@ -1395,7 +1397,7 @@ export function useCanvasProjectWorkspace(
       if (structuralPromiseRef.current === promise) structuralPromiseRef.current = null
     }).catch(() => undefined)
     return promise
-  }, [saveNow, scopeKey])
+  }, [saveNow, scopeKey, translate])
 
   const copyNodes = useCallback((nodeIds: string[]): Promise<void> => {
     if (structuralPromiseRef.current) return structuralPromiseRef.current
@@ -1404,14 +1406,14 @@ export function useCanvasProjectWorkspace(
       const detail = projectRef.current
       const workspaceId = workspaceIdRef.current
       if (!detail || !workspaceId || detail.roleCode === 'VIEWER' || !sessionIdRef.current) {
-        throw new Error('当前画布暂时不能复制节点')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.44db054e'))
       }
       await saveNow()
       const selected = new Set(nodeIds.filter((id) => baselineRef.current.get(id)?.objectType === 'NODE'))
       const { nodes, directorScenes } = useUiStore.getState()
       if (nodes.some(({ id, data }) => selected.has(id) && data.kind === 'director'
         && (!data.directorSceneId || !Object.hasOwn(directorScenes, data.directorSceneId)))) {
-        throw new Error('所选3D预演节点的场景尚未恢复，暂不能复制')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.c2c09da7'))
       }
       const relatedEdges = Array.from(baselineRef.current.values())
         .filter((item) => item.objectType === 'EDGE'
@@ -1419,8 +1421,8 @@ export function useCanvasProjectWorkspace(
           && selected.has(String(item.payload.targetObjectId || '')))
         .map((item) => item.objectId)
       const sourceIds = [...selected, ...relatedEdges]
-      if (!sourceIds.length) throw new Error('请先选择要复制的节点')
-      if (sourceIds.length > 100) throw new Error('一次最多复制 100 个节点和连线')
+      if (!sourceIds.length) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.f4a217f1'))
+      if (sourceIds.length > 100) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.471d09ca'))
       const sources = sourceIds.map((id) => ({ sourceObjectId: id, expectedVersion: baselineRef.current.get(id)!.version }))
       const fingerprint = stableCanvasJson(sources)
       const operationId = copyRequestKeysRef.current.get(fingerprint) || canvasOperationId('copy')
@@ -1443,13 +1445,13 @@ export function useCanvasProjectWorkspace(
         if (copiedNodeIds.length) useUiStore.getState().selectNodes(copiedNodeIds)
       } catch {
         pendingAuthoritativeReloadRef.current = true
-        antdMessage.warning('复制已提交，画布刷新暂时失败，请稍后刷新')
+        antdMessage.warning(translate('components.supporting.hooks.studio.use.canvas.project.workspace.89f7921a'))
       }
     })()
     structuralPromiseRef.current = promise
     void promise.finally(() => { if (structuralPromiseRef.current === promise) structuralPromiseRef.current = null }).catch(() => undefined)
     return promise
-  }, [applyAuthoritativeSnapshot, saveNow])
+  }, [applyAuthoritativeSnapshot, saveNow, translate])
 
   const undoLast = useCallback((id?: string): Promise<void> => {
     if (pendingUndoRef.current) return pendingUndoRef.current
@@ -1458,17 +1460,17 @@ export function useCanvasProjectWorkspace(
     const requestedWorkspace = workspaceIdRef.current
     const promise = Promise.resolve(preceding).then(async () => {
       if (stoppedRef.current || workspaceIdRef.current !== requestedWorkspace || useUiStore.getState().scopeKey !== scopeKey) {
-        throw new Error('画布已切换，请重新撤销')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.1dd85c81'))
       }
       const detail = projectRef.current
       const workspaceId = workspaceIdRef.current
       const sessionId = sessionIdRef.current
       const target = undoStackRef.current.at(-1)
-      if (!detail || !workspaceId || !sessionId || detail.roleCode === 'VIEWER') throw new Error('当前画布暂时不能撤销')
+      if (!detail || !workspaceId || !sessionId || detail.roleCode === 'VIEWER') throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.b659417b'))
       if (!target || (id && target.operationId !== id) || (preceding && target.operationId === previousTop)) {
-        throw new Error('没有可撤销的已保存操作')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.42ea8bfd'))
       }
-      if (useUiStore.getState().dirtyRevision > 0) throw new Error('请先处理未保存的本地修改')
+      if (useUiStore.getState().dirtyRevision > 0) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.d56861d2'))
       const lease = target.objectIds.length ? await editLeasesRef.current.acquire(workspaceId, sessionId, target.objectIds) : undefined
       const locks = lease?.locks ?? []
       const operationId = undoRequestKeysRef.current.get(target.operationId) || canvasOperationId('undo')
@@ -1488,7 +1490,7 @@ export function useCanvasProjectWorkspace(
           await applyAuthoritativeSnapshot(detail, true)
         } catch {
           pendingAuthoritativeReloadRef.current = true
-          antdMessage.warning('撤销已提交，画布刷新暂时失败，请稍后刷新')
+          antdMessage.warning(translate('components.supporting.hooks.studio.use.canvas.project.workspace.65b96edf'))
         }
       } finally {
         await lease?.release().catch(() => undefined)
@@ -1501,7 +1503,7 @@ export function useCanvasProjectWorkspace(
       if (structuralPromiseRef.current === promise) structuralPromiseRef.current = null
     }).catch(() => undefined)
     return promise
-  }, [applyAuthoritativeSnapshot, scopeKey])
+  }, [applyAuthoritativeSnapshot, scopeKey, translate])
 
   const loadDrafts = useCallback(async (): Promise<CanvasDraft[]> => {
     if (!workspaceIdRef.current) return []
@@ -1512,7 +1514,7 @@ export function useCanvasProjectWorkspace(
     const object = baselineRef.current.get(nodeId)
     const node = useUiStore.getState().nodes.find((item) => item.id === nodeId)
     if (!workspaceIdRef.current || projectRef.current?.roleCode === 'VIEWER' || !object || !node) {
-      throw new Error('当前节点不能保存个人草稿')
+      throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.be6b0d9a'))
     }
     return canvasWorkspaceDraftSave({
       workspaceId: workspaceIdRef.current,
@@ -1521,12 +1523,12 @@ export function useCanvasProjectWorkspace(
       baseObjectVersion: object.version,
       payload: { prompt: node.data.prompt || '', documentContent: node.data.documentContent || '' }
     })
-  }, [])
+  }, [translate])
 
   const deleteNodeDraft = useCallback(async (nodeId: string, draftVersion: number): Promise<void> => {
-    if (!workspaceIdRef.current) throw new Error('工作区尚未载入')
+    if (!workspaceIdRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7c566974'))
     await canvasWorkspaceDraftDelete({ workspaceId: workspaceIdRef.current, objectId: nodeId, expectedDraftVersion: draftVersion })
-  }, [])
+  }, [translate])
 
   const applyNodeDraft = useCallback((draft: CanvasDraft, acceptStale = false) => {
     const nodeId = String(draft.objectId)
@@ -1534,14 +1536,14 @@ export function useCanvasProjectWorkspace(
     const payload = draft.payload && typeof draft.payload === 'object' && !Array.isArray(draft.payload)
       ? draft.payload as Record<string, unknown> : null
     if (!object || !payload || ((draft.stale || object.version !== draft.baseObjectVersion) && !acceptStale)) {
-      throw new Error('共享节点已变化，请先比较草稿与当前内容')
+      throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.16c6d904'))
     }
     useUiStore.getState().updateNodeData(nodeId, {
       prompt: typeof payload.prompt === 'string' ? payload.prompt : '',
       documentContent: typeof payload.documentContent === 'string' ? payload.documentContent : ''
     })
     useUiStore.getState().selectNodes([nodeId])
-  }, [])
+  }, [translate])
 
   const nodeResources = useCallback((nodeId: string): CanvasResource[] => {
     const node = useUiStore.getState().nodes.find((item) => item.id === nodeId)
@@ -1554,13 +1556,13 @@ export function useCanvasProjectWorkspace(
   const prepareGenerationQuote = useCallback<CanvasProjectWorkspaceRuntime['prepareGenerationQuote']>((kind, node, model, prompt, sessionId) => {
     const detail = projectRef.current
     const workspaceId = workspaceIdRef.current
-    if (!detail || !workspaceId || stoppedRef.current) throw new Error('画布工作区尚未就绪，暂不可报价')
+    if (!detail || !workspaceId || stoppedRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.ab8621c4'))
     const workspace = useUiStore.getState()
     return buildCanvasGenerationQuote({ kind, node, model, prompt, sessionId, snapshot: {
       projectId: String(detail.projectId), workspaceId, nodes: workspace.nodes, edges: workspace.edges,
       resource: id => resourcesRef.current.get(id), version: id => baselineRef.current.get(id)?.version
     } })
-  }, [])
+  }, [translate])
 
   const transferResource = useCallback((resourceId: string, assetName: string): Promise<void> => {
     const inFlight = transferPromisesRef.current.get(resourceId)
@@ -1568,10 +1570,10 @@ export function useCanvasProjectWorkspace(
     const workspaceId = workspaceIdRef.current
     const resource = resourcesRef.current.get(resourceId)
     if (!workspaceId || !resource || projectRef.current?.roleCode === 'VIEWER') {
-      return Promise.reject(new Error('当前素材不可转存'))
+      return Promise.reject(new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.f778b992')))
     }
     if (resource.mediaType !== 'IMAGE' && resource.mediaType !== 'VIDEO') {
-      return Promise.reject(new Error('当前仅支持转存图片和视频素材'))
+      return Promise.reject(new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.26a97731')))
     }
     const name = assetName.slice(0, 100)
     const fingerprint = stableCanvasJson({ resourceId, assetName: name, targetCategory: resource.mediaType === 'IMAGE' ? 'file' : null })
@@ -1587,7 +1589,7 @@ export function useCanvasProjectWorkspace(
     transferPromisesRef.current.set(resourceId, promise)
     void promise.finally(() => transferPromisesRef.current.delete(resourceId)).catch(() => undefined)
     return promise
-  }, [])
+  }, [translate])
 
   const generateNodeResult = useCallback((kind: UserGenerationKind, nodeId: string, prompt: string, generationOptions?: CanvasNodeGenerationOptions): Promise<CanvasNodeGenerationResult> => {
     void requestDesktopNotificationPermission()
@@ -1603,19 +1605,19 @@ export function useCanvasProjectWorkspace(
       const detail = projectRef.current
       const workspaceId = workspaceIdRef.current
       if (!detail || !workspaceId || detail.roleCode === 'VIEWER') {
-        return { status: 'blocked', reason: '当前画布不可生成' }
+        return { status: 'blocked', reason: translate('components.supporting.hooks.studio.use.canvas.project.workspace.57cae87a') }
       }
       if (!canUseFeature('canvas.generate')) {
-        return { status: 'blocked', reason: '当前账号没有画布生成权限' }
+        return { status: 'blocked', reason: translate('components.supporting.hooks.studio.use.canvas.project.workspace.ee5e93f1') }
       }
       if (!canUseFeature('canvas.collaborate')) {
-        return { status: 'blocked', reason: '当前账号没有画布协作权限，无法建立生成会话' }
+        return { status: 'blocked', reason: translate('components.supporting.hooks.studio.use.canvas.project.workspace.95050c6a') }
       }
       if (activeTaskNodeIdsRef.current.has(nodeId)) {
-        return { status: 'blocked', reason: '该节点已有进行中的生成任务' }
+        return { status: 'blocked', reason: translate('components.supporting.hooks.studio.use.canvas.project.workspace.f6bab239') }
       }
       const initialNode = useUiStore.getState().nodes.find((item) => item.id === nodeId)
-      if (!initialNode) throw new Error('目标节点不存在')
+      if (!initialNode) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.edaf086d'))
       const videoTool = generationOptions?.videoTool
       const legacyPortrait = videoTool?.operation === 'PORTRAIT_FOREGROUND' && videoTool.requestPrompt === undefined
       const nodePrompt = legacyPortrait ? initialNode.data.prompt : prompt
@@ -1634,32 +1636,32 @@ export function useCanvasProjectWorkspace(
       }
       updateCanvasNodeRuntime(scopeKey, nodeId, { status: 'queued', errorMessage: undefined })
       const sessionId = await waitForSession()
-      if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error('画布已切换，请重新发送')
+      if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.4e6e9bd0'))
       generationLease = await editLeasesRef.current.acquire(workspaceId, sessionId, [nodeId])
       await saveQueueRef.current.run(performSave, () => reservedGenerationNodeIdsRef.current.set(nodeId, 'saved'))
 
       const node = useUiStore.getState().nodes.find((item) => item.id === nodeId)
       const object = baselineRef.current.get(nodeId)
-      if (!node || !object) throw new Error('请先保存目标节点后再生成')
+      if (!node || !object) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.b4d9c5d2'))
       if (node.data.prompt !== nodePrompt || (videoTool && stableCanvasJson(node.data.videoSubjectEdit) !== subjectEdit)) {
-        throw new Error('节点输入已变化，请重新发送')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.78c3c725'))
       }
       const upscale = generationOptions?.imageUpscale
       const imageEdit = generationOptions?.imageEdit
       const imageDescribe = kind === 'text' ? node.data.imageDescribe : undefined
-      if (imageDescribe && generationOptions?.sessionId) throw new Error('图片描述不使用文本续聊会话，请重新发送')
+      if (imageDescribe && generationOptions?.sessionId) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.147a45d0'))
       const taskTitle = videoTool && node.data.kind === 'voice'
-        ? '音频提取' : kind === 'audio' ? '音频生成' : kind === 'text' ? '文本生成' : kind === 'image' ? '图片生成' : '视频生成'
+        ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.bcd2a502') : kind === 'audio' ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.dc5a75bc') : kind === 'text' ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.988a3632') : kind === 'image' ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.6e18e986') : translate('components.supporting.hooks.studio.use.canvas.project.workspace.e8651a35')
       if (videoTool && (kind !== 'video' || upscale || imageEdit || node.data.model !== videoTool.modelCode
         || node.data.videoToolOptions?.sourceNodeId !== videoTool.sourceNodeId)) {
-        throw new Error('视频工具结果节点与源视频或所选模型不匹配')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.58a8e75a'))
       }
       if (imageEdit && (kind !== 'image' || upscale || node.data.model !== imageEdit.modelCode)) {
-        throw new Error('图片编辑结果节点与所选模型不匹配')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.29c47c3f'))
       }
       if (upscale && (kind !== 'image' || node.data.imagePurpose !== 'hd'
         || node.data.imageToolOptions?.sourceNodeId !== upscale.sourceNodeId)) {
-        throw new Error('高清结果节点与原图不匹配，请重新发起高清')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.abf3f71f'))
       }
       const noticeTask = {
         kind,
@@ -1738,7 +1740,7 @@ export function useCanvasProjectWorkspace(
         const currentResourceId = resourceFromNode(node, 'IMAGE') ?? await registerTaskResult(node, 'IMAGE').catch(() => undefined)
         if (currentResourceId) candidates.push({
           resourceId: currentResourceId,
-          title: '当前图片',
+          title: translate('components.supporting.hooks.studio.use.canvas.project.workspace.41fe4f75'),
           mediaType: 'IMAGE',
           role: 'REFERENCE'
         })
@@ -1747,17 +1749,17 @@ export function useCanvasProjectWorkspace(
       const allNodes = useUiStore.getState().nodes
       if (imageDescribe) {
         const source = allNodes.find(item => item.id === imageDescribe.sourceNodeId)
-        if (source?.data.kind !== 'image' || !source.data.mediaUrl) throw new Error('原图已失效，请重新选择图片')
+        if (source?.data.kind !== 'image' || !source.data.mediaUrl) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.a73bb1aa'))
         const resourceId = resourceFromNode(source, 'IMAGE') ?? await registerTaskResult(source, 'IMAGE')
-        if (!resourceId) throw new Error('原图未登记为当前工作区图片素材，请重新上传或生成')
-        candidates.push({ resourceId, title: '原图', mediaType: 'IMAGE', role: 'REFERENCE' })
+        if (!resourceId) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.44c1e955'))
+        candidates.push({ resourceId, title: translate('components.supporting.hooks.studio.use.canvas.project.workspace.728e2833'), mediaType: 'IMAGE', role: 'REFERENCE' })
       }
       if (upscale) {
         const source = allNodes.find((item) => item.id === upscale.sourceNodeId)
-        if (!source?.data.mediaUrl || source.data.kind !== 'image') throw new Error('原图节点已失效，请重新发起高清')
+        if (!source?.data.mediaUrl || source.data.kind !== 'image') throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.370f69ed'))
         const resourceId = resourceFromNode(source, 'IMAGE') ?? await registerTaskResult(source, 'IMAGE')
-        if (!resourceId) throw new Error('原图未登记为当前工作区图片素材，请重新上传或生成原图')
-        candidates.push({ resourceId, title: '原图', mediaType: 'IMAGE', role: 'REFERENCE' })
+        if (!resourceId) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.cfd6a693'))
+        candidates.push({ resourceId, title: translate('components.supporting.hooks.studio.use.canvas.project.workspace.728e2833'), mediaType: 'IMAGE', role: 'REFERENCE' })
       }
       const textNodeCandidates: Array<{ objectId: string; expectedVersion: number; title: string }> = []
       let imageEditSourceResourceId: string | undefined
@@ -1766,40 +1768,40 @@ export function useCanvasProjectWorkspace(
       let refreshVideoToolQuote = false
       if (imageEdit) {
         const source = allNodes.find((item) => item.id === imageEdit.sourceNodeId)
-        if (source?.data.kind !== 'image' || !source.data.mediaUrl) throw new Error('图片编辑原图已失效')
+        if (source?.data.kind !== 'image' || !source.data.mediaUrl) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.91894daa'))
         imageEditSourceResourceId = resourceFromNode(source, 'IMAGE') ?? await registerTaskResult(source, 'IMAGE')
-        if (!imageEditSourceResourceId) throw new Error('原图未登记为当前工作区图片素材')
+        if (!imageEditSourceResourceId) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.891cd922'))
         if (imageEdit.funcCode === 'canvas.image.layer_split') {
           const sourceObject = baselineRef.current.get(source.id)
           if (imageEdit.imageEdit.sourceObjectId !== source.id
             || imageEdit.imageEdit.sourceExpectedVersion !== sourceObject?.version
             || imageEdit.sourceResourceId !== imageEditSourceResourceId) {
-            throw new Error('原图资源或节点版本已变化，请重新报价')
+            throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.8229ef64'))
           }
         }
       }
       if (videoTool) {
         const source = allNodes.find((item) => item.id === videoTool.sourceNodeId)
-        if (source?.data.kind !== 'video' || !source.data.mediaUrl) throw new Error('源视频节点已失效')
+        if (source?.data.kind !== 'video' || !source.data.mediaUrl) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.699b2f7e'))
         videoToolSourceVersion = baselineRef.current.get(source.id)?.version
-        if (!videoToolSourceVersion) throw new Error('源视频节点尚未保存')
+        if (!videoToolSourceVersion) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.dd3baffb'))
         const quotedSource = videoTool.sourceResourceId == null
           ? undefined : resourcesRef.current.get(videoTool.sourceResourceId)
         videoToolSourceResourceId = quotedSource?.mediaType === 'VIDEO'
           && canvasResourceMatchesNodeMedia(quotedSource, source.data)
           ? String(quotedSource.resourceId)
           : resourceFromNode(source, 'VIDEO') ?? await registerTaskResult(source, 'VIDEO')
-        if (!videoToolSourceResourceId) throw new Error('源视频未登记为当前工作区资源')
+        if (!videoToolSourceResourceId) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.6651a070'))
         refreshVideoToolQuote = videoTool.sourceExpectedVersion != null && videoTool.sourceExpectedVersion !== videoToolSourceVersion
         if ((videoTool.sourceResourceId != null || refreshVideoToolQuote)
           && videoTool.sourceResourceId !== videoToolSourceResourceId) {
-          throw new Error('源视频已变化，请重新报价')
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.17a62aab'))
         }
-        candidates.push({ resourceId: videoToolSourceResourceId, title: '源视频', mediaType: 'VIDEO', role: 'REFERENCE' })
+        candidates.push({ resourceId: videoToolSourceResourceId, title: translate('components.supporting.hooks.studio.use.canvas.project.workspace.68068102'), mediaType: 'VIDEO', role: 'REFERENCE' })
         for (const imageId of videoTool.referenceImageResourceIds ?? []) {
           if (resourceMediaTypeRef.current.get(imageId) !== 'IMAGE'
-            || !resourcesRef.current.has(imageId)) throw new Error('主体替换参考图未登记在当前画布')
-          candidates.push({ resourceId: imageId, title: '主体替换参考图', mediaType: 'IMAGE', role: 'REFERENCE' })
+            || !resourcesRef.current.has(imageId)) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.1fb10d1f'))
+          candidates.push({ resourceId: imageId, title: translate('components.supporting.hooks.studio.use.canvas.project.workspace.5d02428b'), mediaType: 'IMAGE', role: 'REFERENCE' })
         }
       }
       const generationRefs = videoTool || imageDescribe ? [] : (videoGenerationRefs ?? node.data.composerRefs ?? [])
@@ -1811,7 +1813,7 @@ export function useCanvasProjectWorkspace(
           const source = allNodes.find((item) => item.id === ref.nodeId)
           const sourceObject = baselineRef.current.get(ref.nodeId)
           if (!source || source.data.kind !== 'text' || !sourceObject) {
-            throw new Error(`文本引用「${ref.title}」已失效，请重新选择`)
+            throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.ef5c852c', { p0: (ref.title) ?? '' }))
           }
           textNodeCandidates.push({ objectId: ref.nodeId, expectedVersion: sourceObject.version, title: ref.title })
           continue
@@ -1831,7 +1833,7 @@ export function useCanvasProjectWorkspace(
           ? mediaTypeForKind(resourceMediaTypeRef.current.get(resourceId))
           : undefined
         if (!resourceId || !mediaType || wanted && mediaType !== wanted) {
-          throw new Error(`引用「${ref.title}」已失效，请重新选择后报价`)
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.b021b299', { p0: (ref.title) ?? '' }))
         }
         const role = canvasGenerationReferenceRole(kind, node, ref, mediaType)
         candidates.push({ resourceId, title: ref.title, mediaType, role })
@@ -1840,7 +1842,7 @@ export function useCanvasProjectWorkspace(
       const prepared = buildCanvasGenerationReferences({
         kind, prompt: videoTool?.requestPrompt ?? (legacyPortrait ? '' : prompt), candidates
       })
-      if (new Set(textNodeCandidates.map(item => item.objectId)).size > 20) throw new Error('文本节点引用不能超过20个')
+      if (new Set(textNodeCandidates.map(item => item.objectId)).size > 20) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.19212483'))
       const textNodes = textNodeCandidates.length
         ? buildCanvasTextNodeReferences({
             prompt: prepared.prompt,
@@ -1878,30 +1880,30 @@ export function useCanvasProjectWorkspace(
         }
         generationModel = selected && ordinaryVideo ? modelForCapability(selected, requiredCapability) ?? selected : selected
         if (imageEdit && !modelSupportsCapability(selected, requiredCapability)) {
-          throw new Error('所选模型不在当前图片工具的可用能力中，请重新选择')
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.dafe4490'))
         }
         if (videoTool && !modelSupportsCapability(selected, requiredCapability)) {
-          throw new Error('所选模型不在当前视频工具的可用能力中，请重新选择')
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.257d5c09'))
         }
         if (upscale && (upscale.modelCode !== node.data.model || prepared.references.length !== 1 || !selected)) {
-          throw new Error('高清型号或原图资源已变化，请重新确认')
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.e3f127b9'))
         }
         if (!modelSupportsCapability(selected, requiredCapability)) {
           const modeName = kind === 'image'
-            ? (requiredCapability === 'text_to_image' ? '纯文本' : '图片参考')
+            ? (requiredCapability === 'text_to_image' ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.e80f297e') : translate('components.supporting.hooks.studio.use.canvas.project.workspace.3c60eb03'))
             : canvasVideoCapabilityLabel(requiredCapability)
-          throw new Error(`当前${kind === 'image' ? '图片' : '视频'}模型不支持${modeName}生成，请选择匹配的模型`)
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.f25b3f86', { p0: (kind === 'image' ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.1f7ddfb7') : translate('components.supporting.hooks.studio.use.canvas.project.workspace.f0387568')) ?? '', p1: (modeName) ?? '' }))
         }
         capabilityCode = requiredCapability
         if (upscale) {
-          if (capabilityCode !== 'image_upscale') throw new Error('所选型号未声明图片高清能力')
+          if (capabilityCode !== 'image_upscale') throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.540f7eaa'))
           const width = upscale.sourceWidth * upscale.scale
           const height = upscale.sourceHeight * upscale.scale
           const maxPixels = selected.capability?.maxOutputPixels
           if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1
             || width > 32000 || height > 32000
             || (typeof maxPixels === 'number' && maxPixels > 0 && width * height > maxPixels)) {
-            throw new Error('目标尺寸超过所选高清型号的能力范围')
+            throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.dcdeca4f'))
           }
         }
       } else {
@@ -1914,14 +1916,14 @@ export function useCanvasProjectWorkspace(
           : await canvasUserModelList({ modelType: 'text' })
         const selected = models.find((model) => model.modelCode === node.data.model)
         generationModel = selected
-        if (!selected) throw new Error(kind === 'audio' ? '当前音频模型不可用，请重新选择' : '当前文本模型不可用，请重新选择')
+        if (!selected) throw new Error(kind === 'audio' ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.6b70c146') : translate('components.supporting.hooks.studio.use.canvas.project.workspace.a3fd00ba'))
         if (kind === 'audio') {
           const code = node.data.generationOptions?.audioCapability || selected.capabilityCode
           const cap = selected.availableCapabilities?.find(item => item.code === code)
-          if (!cap?.audio) throw new Error('请选择业务开放的音频能力')
+          if (!cap?.audio) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.27dc8475'))
           generationModel = { ...selected, capabilityCode: cap.code, audio: cap.audio, billing: cap.billing }
           const values = audioParametersWithPrompt(cap.audio, audioParametersWithFiles(node.data.generationOptions?.audioParameters ?? {}, node.data.generationOptions?.audioFiles, id => resourcesRef.current.get(id)?.resourceUrl), prompt)
-          if (Object.keys(audioParameterErrors(cap.audio, values)).length) throw new Error('请完善音频参数')
+          if (Object.keys(audioParameterErrors(cap.audio, values)).length) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.e295456f'))
           capabilityCode = cap.code
         } else {
           capabilityCode = selected.capabilityCode || undefined
@@ -1965,7 +1967,7 @@ export function useCanvasProjectWorkspace(
       }
       try {
         const lock = generationLease?.locks[0]
-        if (!lock?.lockToken) throw new Error('未取得节点编辑租约')
+        if (!lock?.lockToken) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7665dfd5'))
         lockToken = lock.lockToken
         ownOperationIdsRef.current.add(clientRequestId)
         const ordinaryRequest = buildCanvasGenerationRequest({
@@ -1987,7 +1989,7 @@ export function useCanvasProjectWorkspace(
           session: kind === 'text'
             ? generationOptions?.sessionId
               ? { sessionId: generationOptions.sessionId }
-              : { title: node.data.title || '文本讨论' }
+              : { title: node.data.title || translate('components.supporting.hooks.studio.use.canvas.project.workspace.94d33676') }
             : undefined,
           capabilityCode
         })
@@ -2052,7 +2054,7 @@ export function useCanvasProjectWorkspace(
               textStream = startCanvasTextGenerationStream(requestBody as UserTextGenerationRequest, () => {
                 if (sawDelta) return
                 sawDelta = true
-                if (taskId) useUiStore.getState().patchTask(taskId, { stage: '正在接收文本' })
+                if (taskId) useUiStore.getState().patchTask(taskId, { stage: translate('components.supporting.hooks.studio.use.canvas.project.workspace.00012a6b') })
               })
               textStreamsRef.current.add(textStream)
               void textStream.finished.then(() => {
@@ -2078,7 +2080,7 @@ export function useCanvasProjectWorkspace(
             })
           }
           if (videoTool && (!live() || baselineRef.current.get(videoTool.sourceNodeId)?.version !== videoToolSourceVersion)) {
-            throw new Error('视频工具输入已变化，请重新报价')
+            throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.2f627511'))
           }
           response = await submitGeneration()
         } catch (submitError: unknown) {
@@ -2114,7 +2116,7 @@ export function useCanvasProjectWorkspace(
               canvasOperationId: clientRequestId,
               canCancel: false,
               title: taskTitle,
-              stage: '正在恢复任务',
+              stage: translate('components.supporting.hooks.studio.use.canvas.project.workspace.ebafe118'),
               progress: 0,
               status: 'waiting',
               createdAt: active.createTime || new Date().toISOString(),
@@ -2122,13 +2124,13 @@ export function useCanvasProjectWorkspace(
             })
             clearRun()
             await applyAuthoritativeSnapshot(detail, true).catch(() => undefined)
-            antdMessage.info('生成请求已受理，正在恢复任务')
+            antdMessage.info(translate('components.supporting.hooks.studio.use.canvas.project.workspace.41b6df73'))
             return { status: 'accepted' }
           } else {
             throw submitError
           }
         }
-        if (!response?.task?.taskId) throw new Error('生成接口未返回任务编号')
+        if (!response?.task?.taskId) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.8b9e47b0'))
         accepted = true
         await handoffGenerationLease()
         taskId = String(response.task.taskId)
@@ -2151,7 +2153,7 @@ export function useCanvasProjectWorkspace(
           canCancel: kind !== 'text' && String(response.task.status || '').toUpperCase() === 'QUEUED',
           resultKind: kind === 'text' ? undefined : kind,
           title: taskTitle,
-          stage: String(response.task.status || '').toUpperCase() === 'QUEUED' ? '排队中' : '生成中',
+          stage: String(response.task.status || '').toUpperCase() === 'QUEUED' ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.0eddabe7') : translate('components.supporting.hooks.studio.use.canvas.project.workspace.11f883ff'),
           progress: 0,
           status: String(response.task.status || '').toUpperCase() === 'QUEUED' ? 'queued' : 'running',
           createdAt: now,
@@ -2164,7 +2166,7 @@ export function useCanvasProjectWorkspace(
         if (!latest) return { status: 'accepted' }
 
         if (unreconciledTerminalTaskIdsRef.current.delete(taskId)) {
-          return { status: 'accepted', reason: '任务已结束，结果尚未同步，请查看节点历史' }
+          return { status: 'accepted', reason: translate('components.supporting.hooks.studio.use.canvas.project.workspace.321ddb46') }
         }
 
         const finalStatus = String(latest.status || '').toUpperCase()
@@ -2177,7 +2179,7 @@ export function useCanvasProjectWorkspace(
         if (finalStatus !== 'SUCCEEDED') {
           canvasRetryLedger.clear(generationScope, fingerprint)
           terminalFailed = true
-          const failure = canvasGenerationTaskMessage(latest, finalStatus.startsWith('CANCEL') ? '生成任务已取消' : '生成失败')
+          const failure = canvasGenerationTaskMessage(latest, finalStatus.startsWith('CANCEL') ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.a0168bb4') : translate('components.supporting.hooks.studio.use.canvas.project.workspace.f133f05a'))
           handleSseErrorRecharge({
             needRecharge: latest.needRecharge,
             rechargeOwner: latest.rechargeOwner || undefined,
@@ -2195,7 +2197,7 @@ export function useCanvasProjectWorkspace(
           if (canNotify) notifyGenerationComplete(noticeTask)
           useUiStore.getState().patchTask(taskId, {
             status: 'succeeded',
-            stage: '已完成，输入已变更',
+            stage: translate('components.supporting.hooks.studio.use.canvas.project.workspace.6b1e86b8'),
             progress: 100,
             updatedAt: new Date().toISOString()
           })
@@ -2204,7 +2206,7 @@ export function useCanvasProjectWorkspace(
         }
 
         if (kind === 'text' && !String(latest.textContent ?? '').trim()) {
-          throw new Error('文本任务已完成，但没有返回正文')
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.162517b2'))
         }
         terminalSucceeded = true
         canvasRetryLedger.clear(generationScope, fingerprint)
@@ -2214,14 +2216,14 @@ export function useCanvasProjectWorkspace(
         return { status: 'completed' }
       } catch (error: unknown) {
         if (!terminalSucceeded && live()) {
-          const failure = apiErrorMessage(error, '生成失败')
+          const failure = apiErrorMessage(error, translate('components.supporting.hooks.studio.use.canvas.project.workspace.f133f05a'))
           updateCanvasNodeRuntime(scopeKey, nodeId, accepted && !terminalFailed
-            ? { status: 'generating', errorMessage: '任务已受理，状态暂时无法查询' }
+            ? { status: 'generating', errorMessage: translate('components.supporting.hooks.studio.use.canvas.project.workspace.28178d49') }
             : { status: 'failed', errorMessage: failure })
           if (taskId) {
             useUiStore.getState().patchTask(taskId, {
               status: accepted && !terminalFailed ? 'waiting' : 'failed',
-              stage: accepted && !terminalFailed ? '状态恢复中' : '生成失败',
+              stage: accepted && !terminalFailed ? translate('components.supporting.hooks.studio.use.canvas.project.workspace.6079fe00') : translate('components.supporting.hooks.studio.use.canvas.project.workspace.f133f05a'),
               errorMessage: failure,
               updatedAt: new Date().toISOString()
             })
@@ -2230,7 +2232,7 @@ export function useCanvasProjectWorkspace(
         if (!accepted && !isCanvasGenerationResponseUnknown(error)) canvasRetryLedger.clear(generationScope, fingerprint)
         clearRun()
         if (accepted && !terminalFailed && !terminalSucceeded) {
-          return { status: 'accepted', reason: '任务已受理，状态暂时无法查询', recoveryError: error }
+          return { status: 'accepted', reason: translate('components.supporting.hooks.studio.use.canvas.project.workspace.28178d49'), recoveryError: error }
         }
         throw error
       } finally {
@@ -2242,7 +2244,7 @@ export function useCanvasProjectWorkspace(
       if (state.scopeKey === scopeKey && current?.data.status === 'queued') {
         updateCanvasNodeRuntime(scopeKey, nodeId, {
           status: 'failed',
-          errorMessage: apiErrorMessage(error, '生成失败')
+          errorMessage: apiErrorMessage(error, translate('components.supporting.hooks.studio.use.canvas.project.workspace.f133f05a'))
         })
       }
       throw error
@@ -2269,7 +2271,7 @@ export function useCanvasProjectWorkspace(
     holder.promise = promise
     generationPromisesRef.current.set(nodeId, promise)
     return promise
-  }, [applyAuthoritativeSnapshot, canUseFeature, performSave, releaseDeferredNodePosition, waitForSession])
+  }, [applyAuthoritativeSnapshot, canUseFeature, performSave, releaseDeferredNodePosition, waitForSession, translate])
 
   const generateNode = useCallback<CanvasProjectWorkspaceRuntime['generateNode']>(async (...args) => {
     const result = await generateNodeResult(...args)
@@ -2282,9 +2284,9 @@ export function useCanvasProjectWorkspace(
   }, [generateNodeResult])
 
   const loadNodeHistory = useCallback(async (nodeId: string, pageNum = 1) => {
-    if (!workspaceIdRef.current) throw new Error('工作区尚未载入')
+    if (!workspaceIdRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7c566974'))
     return canvasGenerateHistory({ workspaceId: workspaceIdRef.current, objectId: nodeId, pageNum, pageSize: 20 })
-  }, [])
+  }, [translate])
 
   const selectNodeResult = useCallback((nodeId: string, resultId: string): Promise<void> => {
     const inFlight = resultSelectionPromisesRef.current.get(nodeId)
@@ -2294,10 +2296,10 @@ export function useCanvasProjectWorkspace(
     const sessionId = sessionIdRef.current
     const detail = projectRef.current
     const object = baselineRef.current.get(nodeId)
-    if (!workspaceId || !sessionId || !detail || !object || detail.roleCode === 'VIEWER') throw new Error('当前画布暂时不能切换节点结果')
+    if (!workspaceId || !sessionId || !detail || !object || detail.roleCode === 'VIEWER') throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.bb3d4c95'))
     const lease = await editLeasesRef.current.acquire(workspaceId, sessionId, [nodeId])
     const lock = lease.locks[0]
-    if (!lock?.lockToken) throw new Error('未取得节点编辑租约')
+    if (!lock?.lockToken) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7665dfd5'))
     const fingerprint = stableCanvasJson({ nodeId, resultId, expectedVersion: object.version })
     const selectionScope = `select:${workspaceId}:${nodeId}`
     const operationId = canvasRetryLedger.getOrCreate(selectionScope, fingerprint, () => canvasOperationId('select_result'))
@@ -2322,7 +2324,7 @@ export function useCanvasProjectWorkspace(
       if (resultSelectionPromisesRef.current.get(nodeId) === promise) resultSelectionPromisesRef.current.delete(nodeId)
     }).catch(() => undefined)
     return promise
-  }, [applyAuthoritativeSnapshot])
+  }, [applyAuthoritativeSnapshot, translate])
 
   const applyNodeTextResult = useCallback(async (
     nodeId: string,
@@ -2334,12 +2336,12 @@ export function useCanvasProjectWorkspace(
     const object = baselineRef.current.get(nodeId)
     const node = useUiStore.getState().nodes.find((item) => item.id === nodeId)
     if (!detail || detail.roleCode === 'VIEWER' || !sessionIdRef.current || !object || !node) {
-      throw new Error('当前画布暂时不能应用文本结果')
+      throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.a4f3fb90'))
     }
     if (object.version !== inputObjectVersion) {
-      throw new Error('节点内容已变化，不能覆盖为旧版本的文本结果')
+      throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.13c892ab'))
     }
-    if (!textContent.trim()) throw new Error('文本结果为空，无法应用')
+    if (!textContent.trim()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.a1d148a5'))
     useUiStore.getState().updateNodeData(nodeId, {
       documentContent: textContent,
       ...(node.data.kind === 'voice' ? { audioTextTaskId: taskId, audioTextSelectionVersion: node.data.canvasAudioSelectionVersion ?? 0, mediaUrl: undefined } : {}),
@@ -2350,40 +2352,40 @@ export function useCanvasProjectWorkspace(
       errorMessage: undefined
     })
     await saveNow()
-  }, [saveNow])
+  }, [saveNow, translate])
 
   const uploadResource = useCallback(async (file: File, mediaType: CanvasMediaType) => {
     const workspaceId = workspaceIdRef.current
     const detail = projectRef.current
-    if (!workspaceId || !detail || stoppedRef.current) throw new Error('工作区尚未载入，请稍后重试')
+    if (!workspaceId || !detail || stoppedRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.f36d3d73'))
     const disabledReason = canvasAttachmentUploadDisabledReason(detail.roleCode)
     if (disabledReason) throw new Error(disabledReason)
     const resource = await uploadRegistryRef.current.run(workspaceId, mediaType, file, async () => {
       const resources = await canvasResourceUpload(workspaceId, [{ file, mediaType }])
       const uploaded = resources[0]
-      if (!uploaded) throw new Error('素材上传未返回有效结果')
+      if (!uploaded) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.9dd6bbdc'))
       return uploaded
     })
     if (stoppedRef.current || workspaceIdRef.current !== workspaceId || projectRef.current?.projectId !== detail.projectId) {
-      throw new Error('画布已切换，请在当前工作区重新上传素材')
+      throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.8392e3fc'))
     }
     resourceMediaTypeRef.current.set(String(resource.resourceId), resource.mediaType)
     resourcesRef.current.set(String(resource.resourceId), resource)
     return resource
-  }, [])
+  }, [translate])
 
   const resolveResourceReference = useCallback(async (ref: ComposerRef, options?: { isCurrent?: () => boolean }): Promise<CanvasResource> => {
     const expectedIdentity = canvasQuoteIdentity()
     const current = () => canvasQuoteConnected() && canvasQuoteIdentity() === expectedIdentity && options?.isCurrent?.() !== false
-    if (!current()) throw new Error('画布或引用已变化，请重新准备')
+    if (!current()) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.6d9df9a0'))
     const workspaceId = workspaceIdRef.current
-    if (!workspaceId) throw new Error('工作区尚未加载')
+    if (!workspaceId) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7f59ae3c'))
     const expectedProjectId = projectRef.current?.projectId
     const expectedScope = useUiStore.getState().scopeKey
     const assertCurrent = () => {
       if (!current() || stoppedRef.current || workspaceIdRef.current !== workspaceId
         || projectRef.current?.projectId !== expectedProjectId || useUiStore.getState().scopeKey !== expectedScope) {
-        throw new Error('画布或引用已变化，请重新准备')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.6d9df9a0'))
       }
     }
     const register = (request: Parameters<typeof canvasResourceRegister>[0]) => {
@@ -2431,9 +2433,9 @@ export function useCanvasProjectWorkspace(
     }
     assertCurrent()
     const currentSource = source ? useUiStore.getState().nodes.find(node => node.id === source.id) : undefined
-    if (source && (!currentSource || currentSource.data.mediaUrl !== sourceUrl || baselineRef.current.get(source.id)?.version !== sourceVersion)) throw new Error('源素材已变化，请重新选择')
+    if (source && (!currentSource || currentSource.data.mediaUrl !== sourceUrl || baselineRef.current.get(source.id)?.version !== sourceVersion)) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.ed0ffa60'))
     if (!resource || resource.mediaType !== expected || (source?.data.mediaUrl && !canvasResourceMatchesNodeMedia(resource, source.data))) {
-      throw new Error('所选引用暂时不可用，请重新选择素材')
+      throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.64862f69'))
     }
     const id = String(resource.resourceId)
     resourcesRef.current.set(id, resource)
@@ -2451,23 +2453,23 @@ export function useCanvasProjectWorkspace(
     }
     assertCurrent()
     return resource
-  }, [saveNow])
+  }, [saveNow, translate])
 
   const prepareLayerSplitSource = useCallback(async (nodeId: string) => {
     await saveNow()
     const node = useUiStore.getState().nodes.find((item) => item.id === nodeId)
     const object = baselineRef.current.get(nodeId)
     if (!node || node.data.kind !== 'image' || !node.data.mediaUrl || !object) {
-      throw new Error('原图节点尚未保存或已失效')
+      throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.927f9078'))
     }
     const resource = await resolveResourceReference(nodeToComposerRef(node))
     const resourceId = String(resource.resourceId)
     const latestNode = useUiStore.getState().nodes.find((item) => item.id === nodeId)
     if (!(latestNode?.data.canvasResourceIds || []).map(String).includes(resourceId)) {
-      throw new Error('原图资源已登记，但尚未保存到源节点，请重试')
+      throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.9b4db020'))
     }
     return { resourceId, expectedVersion: baselineRef.current.get(nodeId)?.version ?? object.version }
-  }, [resolveResourceReference, saveNow])
+  }, [resolveResourceReference, saveNow, translate])
 
   const splitImageInternal = useCallback((sourceNodeId: string, rows: number, columns: number, selectedCells?: Array<{ row: number; col: number }>, region?: { x: number; y: number; width: number; height: number }) => {
     const requestKey = `${sourceNodeId}:${region ? `region:${stableCanvasJson(region)}` : `${rows}x${columns}:${JSON.stringify(selectedCells || [])}`}`
@@ -2476,21 +2478,21 @@ export function useCanvasProjectWorkspace(
     const promise = (async (): Promise<CanvasImageSplitResult> => {
       const detail = projectRef.current
       const workspaceId = workspaceIdRef.current
-      if (!workspaceId || !detail || detail.roleCode === 'VIEWER') throw new Error('当前画布没有图片切分权限')
+      if (!workspaceId || !detail || detail.roleCode === 'VIEWER') throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.023f9184'))
       if (!region && (!Number.isInteger(rows) || !Number.isInteger(columns) || rows < 1 || columns < 1 || rows > 5 || columns > 5 || rows * columns < 2)) {
-        throw new Error('宫格行列必须为 1 至 5，且至少分成两格')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.d07bbedf'))
       }
       if (region && (!Number.isInteger(region.x) || !Number.isInteger(region.y) || !Number.isInteger(region.width) || !Number.isInteger(region.height) || region.x < 0 || region.y < 0 || region.width < 1 || region.height < 1)) {
-        throw new Error('自定义切分区域必须是有效原图像素矩形')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.2ef69b5c'))
       }
       const initial = useUiStore.getState().nodes.find((item) => item.id === sourceNodeId)
-      if (initial?.data.kind !== 'image' || !initial.data.mediaUrl) throw new Error('请先上传或生成源图片')
+      if (initial?.data.kind !== 'image' || !initial.data.mediaUrl) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.9657b90a'))
       const sourceUrl = initial.data.mediaUrl
       await saveNow()
       await waitForSession()
-      if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error('画布已切换，请重新切分')
+      if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.9101ae4e'))
       let source = useUiStore.getState().nodes.find((item) => item.id === sourceNodeId)
-      if (!source || source.data.mediaUrl !== sourceUrl) throw new Error('源图片已变化，请重新切分')
+      if (!source || source.data.mediaUrl !== sourceUrl) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.661f6d4c'))
       let resourceId = [String(source.data.canvasPrimaryResourceId || ''), ...(source.data.canvasResourceIds || []).map(String)]
         .find((id) => /^\d+$/.test(id) && id !== '0' && resourceMediaTypeRef.current.get(id) === 'IMAGE'
           && resourcesRef.current.get(id)?.resourceUrl === sourceUrl)
@@ -2499,7 +2501,7 @@ export function useCanvasProjectWorkspace(
         await saveNow()
         source = useUiStore.getState().nodes.find((item) => item.id === sourceNodeId)
       }
-      if (!source || source.data.mediaUrl !== sourceUrl) throw new Error('源图片已变化，请重新切分')
+      if (!source || source.data.mediaUrl !== sourceUrl) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.661f6d4c'))
       if (!resourceId) {
         const selectedResultId = String(source.data.canvasCurrentResultId || '')
         if (/^\d+$/.test(selectedResultId) && selectedResultId !== '0') {
@@ -2513,10 +2515,10 @@ export function useCanvasProjectWorkspace(
       }
       if (!resourceId) {
         const taskId = String(source.data.canvasCurrentTaskId || '')
-        if (!/^\d+$/.test(taskId) || taskId === '0') throw new Error('源图片尚未登记为画布素材，请重新上传图片')
+        if (!/^\d+$/.test(taskId) || taskId === '0') throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.6c921644'))
         const registered = await canvasResourceRegister({ workspaceId, sourceType: 'MEDIA_TASK', sourceId: taskId })
         if (registered.mediaType !== 'IMAGE' || registered.resourceUrl !== sourceUrl) {
-          throw new Error('当前显示图片与已登记的任务素材不一致，请重新选择图片')
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.2e209dec'))
         }
         resourceId = String(registered.resourceId)
         resourcesRef.current.set(resourceId, registered)
@@ -2532,7 +2534,7 @@ export function useCanvasProjectWorkspace(
       }
       const expectedVersion = baselineRef.current.get(sourceNodeId)?.version
       if (!source || source.data.mediaUrl !== sourceUrl || !resourceId || !expectedVersion) {
-        throw new Error('源图片版本已变化，请刷新后重新切分')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.89fa7811'))
       }
       const result = await canvasImageSplit({
         workspaceId,
@@ -2543,9 +2545,9 @@ export function useCanvasProjectWorkspace(
         mode: region ? 'REGIONS' : 'GRID',
         ...(region ? { regions: [region] } : { rows, columns, ...(selectedCells?.length ? { selectedCells } : {}) })
       })
-      if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error('画布已切换，切分结果未加入当前画布')
+      if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.a5cb298a'))
       const current = useUiStore.getState().nodes.find((item) => item.id === sourceNodeId)
-      if (!current || current.data.mediaUrl !== sourceUrl) throw new Error('源图片已变化，切分结果未加入画布')
+      if (!current || current.data.mediaUrl !== sourceUrl) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.25719cde'))
       for (const output of result.outputs) {
         const id = String(output.resourceId)
         const registered: CanvasResource = { resourceId: id, workspaceId, mediaType: 'IMAGE', resourceUrl: output.resourceUrl }
@@ -2559,7 +2561,7 @@ export function useCanvasProjectWorkspace(
       if (imageSplitPromisesRef.current.get(requestKey) === promise) imageSplitPromisesRef.current.delete(requestKey)
     }).catch(() => undefined)
     return promise
-  }, [saveNow, waitForSession])
+  }, [saveNow, waitForSession, translate])
 
   const splitImage = useCallback((sourceNodeId: string, rows: number, columns: number, selectedCells?: Array<{ row: number; col: number }>) =>
     splitImageInternal(sourceNodeId, rows, columns, selectedCells), [splitImageInternal])
@@ -2575,19 +2577,19 @@ export function useCanvasProjectWorkspace(
       const detail = projectRef.current
       const workspaceId = workspaceIdRef.current
       if (!workspaceId || !detail || detail.roleCode === 'VIEWER') {
-        throw new Error('\u5f53\u524d\u753b\u5e03\u6ca1\u6709\u56fe\u5c42\u5408\u5e76\u6743\u9650')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7067d304'))
       }
-      if (!initialState?.layers.length) throw new Error('\u6ca1\u6709\u53ef\u5408\u5e76\u7684\u56fe\u5c42')
+      if (!initialState?.layers.length) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.c8c8989d'))
       const validateState = (state: LayerSeparationState) => {
         const ids = [state.backgroundResourceId, ...state.layers.map((layer) => layer.resourceId)]
           .filter((id): id is string => Boolean(id))
         if (ids.length !== state.layers.length + (state.backgroundResourceId ? 1 : 0)
           || ids.some((id) => !/^\d+$/.test(id) || id === '0')) {
-          throw new Error('\u56fe\u5c42\u5c1a\u672a\u7ed1\u5b9a\u753b\u5e03\u8d44\u6e90\uff0c\u8bf7\u91cd\u65b0\u5206\u5c42\u540e\u518d\u5408\u5e76')
+          throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.481ef175'))
         }
         for (const id of ids) {
           if (resourcesRef.current.get(id)?.mediaType !== 'IMAGE') {
-            throw new Error('\u56fe\u5c42\u8d44\u6e90\u5df2\u5931\u6548\uff0c\u8bf7\u5237\u65b0\u753b\u5e03')
+            throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.4e2e25ab'))
           }
         }
       }
@@ -2596,19 +2598,19 @@ export function useCanvasProjectWorkspace(
       await saveNow()
       await waitForSession()
       if (workspaceIdRef.current !== workspaceId || stoppedRef.current) {
-        throw new Error('\u753b\u5e03\u5df2\u5207\u6362\uff0c\u8bf7\u91cd\u65b0\u5408\u5e76')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.1fd54d11'))
       }
       const currentNode = useUiStore.getState().nodes.find((item) => item.id === sourceNodeId)
       const state = currentNode?.data.layerSeparation
       if (!state || stableCanvasJson(state) !== inputFingerprint) {
-        throw new Error('\u56fe\u5c42\u5185\u5bb9\u5df2\u53d8\u5316\uff0c\u8bf7\u91cd\u65b0\u5408\u5e76')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.a750f18b'))
       }
       validateState(state)
       let width = Number(state.canvasWidth) || 0
       let height = Number(state.canvasHeight) || 0
       if (width < 1 || height < 1) {
         const sourceUrl = state.backgroundUrl || state.layers.find((layer) => layer.mediaUrl)?.mediaUrl
-        if (!sourceUrl) throw new Error('\u65e0\u6cd5\u786e\u5b9a\u5408\u5e76\u753b\u5e03\u5c3a\u5bf8')
+        if (!sourceUrl) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.422f3333'))
         const image = await loadCanvasImage(sourceUrl)
         try {
           width = image.width
@@ -2618,7 +2620,7 @@ export function useCanvasProjectWorkspace(
         }
       }
       const expectedVersion = baselineRef.current.get(sourceNodeId)?.version
-      if (!expectedVersion) throw new Error('\u6e90\u8282\u70b9\u7248\u672c\u5df2\u53d8\u5316\uff0c\u8bf7\u5237\u65b0\u540e\u91cd\u8bd5')
+      if (!expectedVersion) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.117c0ae0'))
       const fingerprint = stableCanvasJson({ sourceNodeId, expectedVersion, width, height, state })
       const scope = `image-layer-merge:${workspaceId}:${sourceNodeId}`
       const clientRequestId = canvasRetryLedger.getOrCreate(scope, fingerprint, () => canvasOperationId('layer_merge'))
@@ -2648,7 +2650,7 @@ export function useCanvasProjectWorkspace(
       canvasRetryLedger.clear(scope, fingerprint)
       const latestState = useUiStore.getState().nodes.find((item) => item.id === sourceNodeId)?.data.layerSeparation
       if (!latestState || stableCanvasJson(latestState) !== inputFingerprint) {
-        throw new Error('\u56fe\u5c42\u5185\u5bb9\u5df2\u53d8\u5316\uff0c\u672c\u6b21\u5408\u5e76\u7ed3\u679c\u672a\u5199\u5165\u8282\u70b9')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.e2143eb8'))
       }
       const id = String(result.resourceId)
       const resource: CanvasResource = {
@@ -2667,7 +2669,7 @@ export function useCanvasProjectWorkspace(
       if (imageLayerMergePromisesRef.current.get(requestKey) === promise) imageLayerMergePromisesRef.current.delete(requestKey)
     }).catch(() => undefined)
     return promise
-  }, [saveNow, waitForSession])
+  }, [saveNow, waitForSession, translate])
 
   const importNodeText = useCallback((nodeId: string, file: File): Promise<void> => {
     const workspaceId = workspaceIdRef.current
@@ -2675,31 +2677,31 @@ export function useCanvasProjectWorkspace(
     const initial = useUiStore.getState()
     const node = initial.nodes.find((item) => item.id === nodeId)
     if (!workspaceId || stoppedRef.current || !detail || canvasAttachmentUploadDisabledReason(detail.roleCode) || node?.data.kind !== 'text') {
-      return Promise.reject(new Error('当前文本节点不可导入'))
+      return Promise.reject(new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.6fdd4d08')))
     }
     const key = `${workspaceId}:${nodeId}`
-    if (textImportFlightsRef.current.has(key)) return Promise.reject(new Error('此节点正在导入文本，请等待完成'))
+    if (textImportFlightsRef.current.has(key)) return Promise.reject(new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.d15f8c10')))
     const promise = (async () => {
       const result = await canvasTextImport(workspaceId, file)
       const store = useUiStore.getState()
       if (workspaceIdRef.current !== workspaceId || store.scopeKey !== initial.scopeKey
-        || projectRef.current?.projectId !== detail.projectId) throw new Error('画布已切换，请重新导入')
+        || projectRef.current?.projectId !== detail.projectId) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.cb0daf55'))
       const target = store.nodes.find(item => item.id === nodeId)
-      if (!target || target.data.kind !== 'text') throw new Error('文本节点已删除，请重新选择节点')
+      if (!target || target.data.kind !== 'text') throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.6d5008c9'))
       if (target.data.documentContent !== node.data.documentContent || target.data.resultSummary !== node.data.resultSummary
         || node.data.documentContent === undefined && target.data.prompt !== node.data.prompt) {
-        throw new Error('文本正文已修改，导入结果未覆盖当前内容，请重新导入')
+        throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.bee6ff6b'))
       }
       store.updateNodeData(nodeId, { documentContent: result.textContent, mediaKind: 'text', status: 'success' })
       try { await saveNow() }
-      catch (error) { throw new Error(`文本已导入，但画布保存失败：${apiErrorMessage(error, '请重试保存')}`) }
+      catch (error) { throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7c97077f', { p0: (apiErrorMessage(error, translate('components.supporting.hooks.studio.use.canvas.project.workspace.d92b4e90'))) ?? '' })) }
     })()
     textImportFlightsRef.current.set(key, promise)
     void promise.finally(() => {
       if (textImportFlightsRef.current.get(key) === promise) textImportFlightsRef.current.delete(key)
     }).catch(() => undefined)
     return promise
-  }, [saveNow])
+  }, [saveNow, translate])
 
   const invokeMember = useCallback(async (
     nodeId: string,
@@ -2707,18 +2709,18 @@ export function useCanvasProjectWorkspace(
   ) => {
     const detail = projectRef.current
     const workspaceId = workspaceIdRef.current
-    if (!detail || !workspaceId || detail.roleCode === 'VIEWER') throw new Error('当前画布不可运行能力')
-    if (!canUseFeature('canvas.generate')) throw new Error('当前账号没有画布生成权限')
+    if (!detail || !workspaceId || detail.roleCode === 'VIEWER') throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.1452ef3a'))
+    if (!canUseFeature('canvas.generate')) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.ee5e93f1'))
     await saveNow()
     const sessionId = await waitForSession()
     const object = baselineRef.current.get(nodeId)
-    if (!object || workspaceIdRef.current !== workspaceId) throw new Error('节点已变化，请重新提交')
+    if (!object || workspaceIdRef.current !== workspaceId) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.a8a2e325'))
     const fingerprint = stableCanvasJson({ nodeId, version: object.version, request })
     const scope = `runtime:${workspaceId}:${nodeId}`
     const clientRequestId = canvasRetryLedger.getOrCreate(scope, fingerprint, () => canvasOperationId('runtime'))
     const lease = await editLeasesRef.current.acquire(workspaceId, sessionId, [nodeId])
     const lock = lease.locks[0]
-    if (!lock?.lockToken) throw new Error('未取得节点编辑租约')
+    if (!lock?.lockToken) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7665dfd5'))
     let accepted = false
     try {
       const run = await canvasRuntimeInvoke({
@@ -2743,16 +2745,16 @@ export function useCanvasProjectWorkspace(
         await lease.release().catch(() => undefined)
       }
     }
-  }, [applyAuthoritativeSnapshot, canUseFeature, saveNow, waitForSession])
+  }, [applyAuthoritativeSnapshot, canUseFeature, saveNow, waitForSession, translate])
 
   const adoptRun = useCallback(async (nodeId: string, runId: string, mode: 'REPLACE' | 'APPEND' | 'CREATE_NODE') => {
     const detail = projectRef.current
     const workspaceId = workspaceIdRef.current
-    if (!detail || !workspaceId || detail.roleCode === 'VIEWER') throw new Error('当前画布不可采纳结果')
+    if (!detail || !workspaceId || detail.roleCode === 'VIEWER') throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.5f7e445b'))
     await saveNow()
     const sessionId = await waitForSession()
     const object = baselineRef.current.get(nodeId)
-    if (!object) throw new Error('文本节点尚未保存')
+    if (!object) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.77a43620'))
     const expectedVersion = mode === 'CREATE_NODE' ? 0 : object.version
     const fingerprint = stableCanvasJson({ nodeId, runId, mode, expectedVersion })
     const scope = `adopt:${workspaceId}:${nodeId}`
@@ -2760,20 +2762,20 @@ export function useCanvasProjectWorkspace(
     const targetId = mode === 'CREATE_NODE' ? `text_${operationId}`.slice(0, 64) : nodeId
     const lease = await editLeasesRef.current.acquire(workspaceId, sessionId, [targetId])
     const lock = lease.locks[0]
-    if (!lock?.lockToken) throw new Error('未取得节点编辑租约')
+    if (!lock?.lockToken) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.7665dfd5'))
     try {
       await canvasTextResultAdopt({
         workspaceId, runId, mode, objectId: targetId,
         expectedVersion, sessionId,
         lockToken: lock.lockToken, operationId,
-        ...(mode === 'CREATE_NODE' ? { title: '文本结果' } : {})
+        ...(mode === 'CREATE_NODE' ? { title: translate('components.supporting.hooks.studio.use.canvas.project.workspace.9dade8a8') } : {})
       })
       canvasRetryLedger.clear(scope, fingerprint)
       await applyAuthoritativeSnapshot(detail, true)
     } finally {
       await lease.release().catch(() => undefined)
     }
-  }, [applyAuthoritativeSnapshot, saveNow, waitForSession])
+  }, [applyAuthoritativeSnapshot, saveNow, waitForSession, translate])
 
   useEffect(() => {
     if (!enabled || !projectId || dirtyRevision === 0) return
@@ -2782,7 +2784,7 @@ export function useCanvasProjectWorkspace(
     const timer = window.setTimeout(() => {
       void saveNow().catch((error: unknown) => {
         if (useUiStore.getState().scopeKey === scopeKey && canvasQuoteIdentity() === identity) {
-          antdMessage.error(apiErrorMessage(error, '画布自动保存失败'))
+          antdMessage.error(apiErrorMessage(error, translate('components.supporting.hooks.studio.use.canvas.project.workspace.12e1de23')))
         }
       })
     }, 650)
@@ -2803,16 +2805,16 @@ export function useCanvasProjectWorkspace(
   const acquireNodeMutationLease = useCallback(async (nodeId: string) => {
     const detail = projectRef.current
     const workspaceId = workspaceIdRef.current
-    if (!detail || !workspaceId || detail.roleCode === 'VIEWER') throw new Error('当前画布不可编辑')
+    if (!detail || !workspaceId || detail.roleCode === 'VIEWER') throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.66017b87'))
     await saveNow()
     const editSessionId = await waitForSession()
-    if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error('画布已切换')
+    if (workspaceIdRef.current !== workspaceId || stoppedRef.current) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.922b1598'))
     const objectVersion = baselineRef.current.get(nodeId)?.version
-    if (!objectVersion || !Number.isSafeInteger(objectVersion)) throw new Error('目标节点尚未保存')
+    if (!objectVersion || !Number.isSafeInteger(objectVersion)) throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.19e979ff'))
     const lease = await editLeasesRef.current.acquire(workspaceId, editSessionId, [nodeId])
-    if (workspaceIdRef.current !== workspaceId || stoppedRef.current) { await lease.release(); throw new Error('画布已切换') }
+    if (workspaceIdRef.current !== workspaceId || stoppedRef.current) { await lease.release(); throw new Error(translate('components.supporting.hooks.studio.use.canvas.project.workspace.922b1598')) }
     return { editSessionId, objectVersion, lease }
-  }, [saveNow, waitForSession])
+  }, [saveNow, waitForSession, translate])
   const getNodeVersion = useCallback((nodeId: string) => baselineRef.current.get(nodeId)?.version ?? null, [])
   const observeRun = useCallback((runId: string, nodeId: string, onHint: () => void) =>
     taskTrackerRef.current?.observeRun(runId, nodeId, onHint) ?? (() => undefined), [])

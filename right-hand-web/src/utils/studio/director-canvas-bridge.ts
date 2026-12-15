@@ -2,19 +2,20 @@ import { useUiStore } from '@/stores/canvas/ui'
 import type { DirectorSceneData } from '@/types'
 import { createDefaultDirectorScene } from './director-scene'
 import { nodeToComposerRef } from './reference-picker'
+import { translate as translateGlobal } from '@/locales'
 
-export const DIRECTOR_FINISH_PROMPT =
-  '素材职责：白模视频只提供机位运动、切点、人物走位与速度；灰白几何与色块人形不保留。\n参考图定义美术、材质、光影与服饰细节。\n保持：同一主体、切点对齐、硬切无转场。'
+export const DIRECTOR_FINISH_PROMPT_KEY = 'components.utils.studio.director-canvas-bridge.ac503d04'
+export const directorFinishPrompt = () => translateGlobal(DIRECTOR_FINISH_PROMPT_KEY)
 export function createPrevizFromImage(sourceNodeId?: string, position?: { x: number; y: number }) {
   const store = useUiStore.getState()
   const source = store.nodes.find((n) => n.id === sourceNodeId)
   store.beginGraphTransaction()
   const scene = createDefaultDirectorScene()
-  scene.name = '主场景'
+  scene.name = translateGlobal('components.utils.studio.director-canvas-bridge.d4d0067b')
   const id = store.addNode(
     'director',
     position ?? (source ? { x: source.position.x + 360, y: source.position.y } : undefined),
-    { title: '3D预演', directorSceneId: scene.id },
+    { title: translateGlobal('components.utils.studio.director-canvas-bridge.2c6bdb8a'), directorSceneId: scene.id },
   )
   store.setDirectorScene(scene)
   if (source)
@@ -37,13 +38,13 @@ export function addDirectorPrevizVideo(
 ) {
   const store = useUiStore.getState()
   const source = store.nodes.find((n) => n.id === nodeId)
-  if (!source) throw new Error('3D预演节点已删除')
+  if (!source) throw new Error(translateGlobal('components.utils.studio.director-canvas-bridge.2352d5bb'))
   store.beginGraphTransaction()
   const id = store.addNode(
     'video',
     { x: source.position.x + 360, y: source.position.y + 100 },
     {
-      title: `白模预演 · ${media.duration}s`,
+      title: translateGlobal('components.utils.studio.director-canvas-bridge.d9d29566', { p0: media.duration }),
       status: 'success',
       mediaKind: 'video',
       mediaUrl: media.url,
@@ -69,10 +70,10 @@ export function addDirectorPrevizVideo(
 export function beginDirectorPrevizVideo(nodeId: string, sceneId: string) {
   const store = useUiStore.getState()
   const source = store.nodes.find(node => node.id === nodeId)
-  if (!source) throw new Error('3D预演节点已删除')
+  if (!source) throw new Error(translateGlobal('components.utils.studio.director-canvas-bridge.2352d5bb'))
   store.beginGraphTransaction()
   const id = store.addNode('video', { x: source.position.x + 360, y: source.position.y + 100 }, {
-    title: '白模预演 · 正在录制', status: 'generating', mediaKind: 'video',
+    title: translateGlobal('components.utils.studio.director-canvas-bridge.4b09877c'), status: 'generating', mediaKind: 'video',
     canvasTransient: true, operationOrigin: 'director_recording', previzOfSceneId: sceneId, previzOfNodeId: nodeId
   })
   store.addConnection({ source: nodeId, target: id, sourceHandle: null, targetHandle: null }, 'reference')
@@ -94,7 +95,7 @@ export function findDirectorPrevizVideo(nodeId: string, sceneId: string) {
 export function openDirectorFinishComposer(nodeId: string, scene: DirectorSceneData) {
   const store = useUiStore.getState()
   const video = findDirectorPrevizVideo(nodeId, scene.id)
-  if (!video) throw new Error('没有可用的白模视频，请重新录制或上传')
+  if (!video) throw new Error(translateGlobal('components.utils.studio.director-canvas-bridge.1c6e2380'))
   const image = store.nodes.find(node => node.data.kind === 'image' && node.data.mediaUrl
     && scene.scenePackage?.sourceImageMediaIds.includes(node.data.mediaId ?? ''))
     ?? store.nodes.find(node => node.data.kind === 'image' && node.data.mediaUrl && scene.sourceNodeIds?.includes(node.id))
@@ -104,10 +105,10 @@ export function openDirectorFinishComposer(nodeId: string, scene: DirectorSceneD
     'video',
     { x: video.position.x + 360, y: video.position.y },
     {
-      title: '预演成片',
+      title: translateGlobal('components.utils.studio.director-canvas-bridge.2d96ad11'),
       operationOrigin: 'director_reference',
       status: 'empty',
-      prompt: DIRECTOR_FINISH_PROMPT,
+      prompt: directorFinishPrompt(),
       generationOptions: { videoMode: 'multiParam' },
       composerRefs: references.map(nodeToComposerRef),
     },

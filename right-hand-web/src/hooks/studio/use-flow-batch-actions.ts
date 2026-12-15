@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useRef } from 'react'
 import { message } from 'antd'
 import type { CanvasNode as StudioCanvasNode } from '@/types'
@@ -20,6 +21,7 @@ import { waitStudioFlowTaskStreamDone } from '@/utils/studio/flow-auto-pipeline-
 import { sseTaskProgressPatch as studioSseTaskProgressPatch } from '@/utils/studio/sse-task-progress'
 
 export function useStudioFlowBatchActions() {
+  const translate = useTranslation()
   const runtime = useStudioFlowRuntime()
   const storyboardImageBatch = useStoryboardImageBatchGenerate()
   const storyboardVideoBatch = useStoryboardVideoBatchGenerate()
@@ -31,7 +33,7 @@ export function useStudioFlowBatchActions() {
     prompt?: string
   ) => {
     if (runningRef.current) {
-      message.warning('已有批量任务执行中，请稍候')
+      message.warning(translate('components.supporting.hooks.studio.use.flow.batch.actions.3aa2a227'))
       return false
     }
     runningRef.current = true
@@ -44,17 +46,17 @@ export function useStudioFlowBatchActions() {
             store.formData.storyboardScript?.panels ?? []
           )
           if (!panels.length) {
-            message.warning('未找到对应的分镜脚本，请先同步分镜数据')
+            message.warning(translate('components.supporting.hooks.studio.use.flow.batch.actions.e084a481'))
             return false
           }
           const result = await storyboardImageBatch.runBatchForPanels(panels, Boolean(prompt?.trim()), {
             genScenario: prompt?.trim() || undefined
           })
           if (!result.ok) {
-            message.warning(result.message || '批量分镜图提交失败')
+            message.warning(result.message || translate('components.supporting.hooks.studio.use.flow.batch.actions.417e85f5'))
             return false
           }
-          message.success('已完成批量分镜图任务')
+          message.success(translate('components.supporting.hooks.studio.use.flow.batch.actions.20fa7df9'))
           await runtime?.refresh({ taskIntent: 'mutate' })
           return true
         }
@@ -64,7 +66,7 @@ export function useStudioFlowBatchActions() {
             store.formData.storyboardScript?.panels ?? []
           )
           if (!scriptPanels.length) {
-            message.warning('未找到对应的分镜脚本，请先同步分镜数据')
+            message.warning(translate('components.supporting.hooks.studio.use.flow.batch.actions.e084a481'))
             return false
           }
           const videoPanels = [...(store.formData.storyboardVideo?.panels ?? [])]
@@ -84,10 +86,10 @@ export function useStudioFlowBatchActions() {
             }
           })
           if (!result.ok) {
-            message.warning(result.message || '批量分镜视频提交失败')
+            message.warning(result.message || translate('components.supporting.hooks.studio.use.flow.batch.actions.2f0f1bd2'))
             return false
           }
-          message.success('已完成批量分镜视频任务')
+          message.success(translate('components.supporting.hooks.studio.use.flow.batch.actions.e4d920bb'))
           await runtime?.refresh({ taskIntent: 'mutate' })
           return true
         }
@@ -95,7 +97,7 @@ export function useStudioFlowBatchActions() {
           const formIds = collectFormIdsForRpsFlowNodes(nodes, { missingImageOnly: true })
           const fallbackFormIds = formIds.length ? formIds : collectFormIdsForRpsFlowNodes(nodes)
           if (!fallbackFormIds.length) {
-            message.warning('所选节点没有可生成的形态，请先完成形态提取')
+            message.warning(translate('components.supporting.hooks.studio.use.flow.batch.actions.80461591'))
             return false
           }
           const extractAgents = store.extractAgents
@@ -103,7 +105,7 @@ export function useStudioFlowBatchActions() {
             extractAgents?.scene || extractAgents?.character || extractAgents?.prop || ''
           ).trim()
           if (!agentCode) {
-            message.warning('请先在生成配置中选择形态图 Agent')
+            message.warning(translate('components.supporting.hooks.studio.use.flow.batch.actions.d0e00691'))
             return false
           }
           const submit = await userAssetExtractFormGenerateImage({
@@ -112,7 +114,7 @@ export function useStudioFlowBatchActions() {
           })
           const taskId = extractSubmittedTaskId(submit)
           if (!taskId) {
-            message.error('批量形态图提交失败：未返回任务 ID')
+            message.error(translate('components.supporting.hooks.studio.use.flow.batch.actions.082b155f'))
             return false
           }
           const projectId = Number(store.currentProjectId ?? 0)
@@ -138,10 +140,10 @@ export function useStudioFlowBatchActions() {
           const studioTaskIds = targetNodeIds.map((nodeId) => {
             const id = `studio-flow-${taskId}:${nodeId}`
             useStudioUiStore.getState().upsertTask({
-              ...createStudioTask('批量形态图', {
+              ...createStudioTask(translate('components.supporting.hooks.studio.use.flow.batch.actions.66f00be4'), {
                 nodeId,
                 remoteTaskId: taskId,
-                stage: '任务已提交',
+                stage: translate('components.supporting.hooks.studio.use.flow.batch.actions.a1888caf'),
                 progress: 0,
                 status: 'running'
               }),
@@ -156,32 +158,32 @@ export function useStudioFlowBatchActions() {
           })
           const studio = useStudioUiStore.getState()
           studioTaskIds.forEach((id) => studio.patchTask(id, outcome.ok
-            ? { status: 'succeeded', stage: '已完成', progress: 100 }
-            : { status: 'failed', stage: outcome.message || '执行失败' }))
+            ? { status: 'succeeded', stage: translate('components.supporting.hooks.studio.use.flow.batch.actions.5e7b376a'), progress: 100 }
+            : { status: 'failed', stage: outcome.message || translate('components.supporting.hooks.studio.use.flow.batch.actions.dff35996') }))
           if (!outcome.ok) {
-            message.warning(outcome.message || '批量形态图生成失败')
+            message.warning(outcome.message || translate('components.supporting.hooks.studio.use.flow.batch.actions.26029ecf'))
             return false
           }
-          message.success(`已完成 ${fallbackFormIds.length} 个形态的批量生图任务`)
+          message.success(translate('components.supporting.hooks.studio.use.flow.batch.actions.90e4d11e', { p0: (fallbackFormIds.length) ?? '' }))
           await runtime?.refresh({ taskIntent: 'mutate' })
           return true
         }
         case 'batch-dubbing':
-          message.info('批量配音将在 Agent 对话中接入现有音画同步批量能力')
+          message.info(translate('components.supporting.hooks.studio.use.flow.batch.actions.9242272f'))
           return false
         case 'batch-delete-storyboard':
-          message.info('批量删除分镜需二次确认，请先在步骤页或后续 Agent 指令中执行')
+          message.info(translate('components.supporting.hooks.studio.use.flow.batch.actions.73e64986'))
           return false
         default:
           return false
       }
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '批量任务提交失败')
+      message.error(error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.flow.batch.actions.9ae8b0eb'))
       return false
     } finally {
       runningRef.current = false
     }
-  }, [runtime, storyboardImageBatch, storyboardVideoBatch])
+  }, [runtime, storyboardImageBatch, storyboardVideoBatch, translate])
 
   return { runBatch }
 }

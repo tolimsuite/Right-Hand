@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useCanvasAssistantIdentity } from './use-canvas-assistant-identity'
 import type { CanvasRuntimeGroup, CanvasRuntimeMember } from '@/types/canvas-runtime-api'
@@ -23,6 +24,7 @@ async function allPages<T>(read: (pageNum: number) => Promise<{ data?: T[]; item
 }
 
 export function useCanvasSkillCatalog() {
+  const translate = useTranslation()
   const { identity, actorId } = useCanvasAssistantIdentity()
   const [catalog, setCatalog] = useState<{ identity: string; loading: boolean; error: string; groups: CanvasRuntimeGroup[]; items: CanvasSkillItem[] } | null>(null)
   const [favoriteState, setFavoriteState] = useState<{ key: string; values: string[] }>({ key: '', values: [] })
@@ -54,9 +56,9 @@ export function useCanvasSkillCatalog() {
       if (!current()) return
       setCatalog({ identity, loading: false, error: '', groups: nextGroups, items: buildCanvasSkillItems({ groups: nextGroups, members: groupMembers.flat(), mine: nextMine }) })
     } catch (cause) {
-      if (current()) setCatalog(previous => ({ identity, loading: false, error: cause instanceof Error ? cause.message : 'Skill 目录加载失败', groups: previous?.identity === identity ? previous.groups : [], items: previous?.identity === identity ? previous.items : [] }))
+      if (current()) setCatalog(previous => ({ identity, loading: false, error: cause instanceof Error ? cause.message : translate('components.supporting.hooks.studio.use.canvas.skill.catalog.40f69250'), groups: previous?.identity === identity ? previous.groups : [], items: previous?.identity === identity ? previous.items : [] }))
     }
-  }, [identity, actorId])
+  }, [identity, actorId, translate])
 
   useEffect(() => { void reload(); return () => { generation.current++ } }, [reload])
 

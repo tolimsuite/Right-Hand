@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { RouteLikeLocation } from '@/types/route-like'
 import type {
   UserAssetRpsFormImageRow,
@@ -145,7 +146,7 @@ export function step3SelectNeedsFetch(store: CreationStore, type: Step3SelectAss
 }
 
 function parseSceneAssets(sortedRps: UserAssetRpsRow[]) {
-  const sceneNames = sortedRps.map((r, i) => r.assetName || `场景${i + 1}`)
+  const sceneNames = sortedRps.map((r, i) => r.assetName || translateGlobal('components.supporting.utils.step3.asset.select.loader.af63fe21', { p0: i + 1 }))
   const sceneImagesNext: Record<number, any[]> = {}
   sortedRps.forEach((raw, i) => {
     const date = raw.updateTime || raw.createTime || ''
@@ -173,7 +174,7 @@ function parseSceneAssets(sortedRps: UserAssetRpsRow[]) {
           id: Number.isFinite(imageId) ? `img-${imageId}` : `form-${formId}`,
           rpsFormId: Number(formId),
           ...(Number.isFinite(imageId) ? { rpsImageId: imageId } : {}),
-          title: String(img?.name || f.name || '主图'),
+          title: String(img?.name || f.name || translateGlobal('components.supporting.utils.step3.asset.select.loader.50598988')),
           url,
           thumbnail: url,
           source: 'server',
@@ -193,7 +194,7 @@ function parseSceneAssets(sortedRps: UserAssetRpsRow[]) {
         imgs.push({
           id: `form-${formId}`,
           rpsFormId: Number(formId),
-          title: f.name?.trim() || '主图',
+          title: f.name?.trim() || translateGlobal('components.supporting.utils.step3.asset.select.loader.50598988'),
           url: fallbackUrl,
           thumbnail: fallbackUrl,
           source: 'server',
@@ -211,7 +212,7 @@ function parseSceneAssets(sortedRps: UserAssetRpsRow[]) {
 }
 
 function parseFormBasedAssets(sortedRps: UserAssetRpsRow[], type: 'character' | 'prop') {
-  const names = sortedRps.map((r, i) => r.assetName || `${type === 'character' ? '角色' : '道具'}${i + 1}`)
+  const names = sortedRps.map((r, i) => r.assetName || `${type === 'character' ? translateGlobal('components.supporting.utils.step3.asset.select.loader.f07d3c17') : translateGlobal('components.supporting.utils.step3.asset.select.loader.fc405cb4')}${i + 1}`)
   const imagesNext: Record<number, any[]> = {}
   const formImagesNext: Record<string, any[]> = {}
   const formsNext: Record<
@@ -238,7 +239,7 @@ function parseFormBasedAssets(sortedRps: UserAssetRpsRow[], type: 'character' | 
             id: Number.isFinite(imageId) ? `img-${imageId}` : `form-${formId}`,
             rpsFormId: formId,
             ...(Number.isFinite(imageId) ? { rpsImageId: imageId } : {}),
-            title: String(img?.name || f.name || `形态图${fi + 1}`),
+            title: String(img?.name || f.name || translateGlobal('components.supporting.utils.step3.asset.select.loader.10a20fe6', { p0: fi + 1 })),
             url,
             thumbnail: url,
             source: 'server',
@@ -258,7 +259,7 @@ function parseFormBasedAssets(sortedRps: UserAssetRpsRow[], type: 'character' | 
       const fallback = {
         id: `form-${formId}`,
         rpsFormId: formId,
-        title: f.name?.trim() || `形态图${fi + 1}`,
+        title: f.name?.trim() || translateGlobal('components.supporting.utils.step3.asset.select.loader.10a20fe6', { p0: fi + 1 }),
         url: fallbackUrl,
         thumbnail: fallbackUrl,
         source: 'server',
@@ -276,11 +277,11 @@ function parseFormBasedAssets(sortedRps: UserAssetRpsRow[], type: 'character' | 
     const voiceFields = type === 'character' ? roleVoiceBindingToFormFields(sortedRps[i].voiceBinding) : {}
     if (rawForms.length > 0) {
       formsNext[i] = rawForms.map((f, idx) => ({
-        name: f.name?.trim() ? f.name : `形态${idx + 1}: 未命名`,
+        name: f.name?.trim() ? f.name : translateGlobal('components.supporting.utils.step3.asset.select.loader.77350061', { p0: idx + 1 }),
         ...voiceFields
       }))
     } else {
-      formsNext[i] = [{ name: '形态1: 未命名', ...voiceFields }]
+      formsNext[i] = [{ name: translateGlobal('components.supporting.utils.step3.asset.select.loader.24d52266'), ...voiceFields }]
     }
   }
 

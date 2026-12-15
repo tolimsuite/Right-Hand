@@ -1,6 +1,7 @@
 'use client'
 
 
+import { translate as translateGlobal } from '@/locales'
 import { useState } from 'react'
 import { captureCreationLiveGenScope } from '@/hooks/use-creation-live-gen-scope-guard'
 import { getRouteLikeSnapshot } from '@/hooks/use-route-like'
@@ -12,14 +13,13 @@ import { createStoryboardImageBatchCore } from '@/utils/storyboard-image-batch-f
 import { createStoryboardImageBatchPromptFollow } from '@/utils/storyboard-image-batch-prompt-follow'
 import { createStoryboardImageBatchRestore } from '@/utils/storyboard-image-batch-restore'
 import {
-TASK_BACKGROUND_RUNNING_MESSAGE,
 isStoryboardImagePromptBatchTask,
 parseImageBatchTaskId as parseTaskId,
 type StoryboardImageBatchState
 } from '@/utils/storyboard-image-batch-shared'
 import { resolveStoryScriptSaveContext } from '@/utils/story-script-save-context'
 import { isStoryboardImageGenerateTaskType,resumeUserTask } from '@/utils/task-partial-failed'
-import { shouldKeepImageBatchLoadingAfterFollowMessage } from '@/utils/task-sse-silent-disconnect'
+import { getTaskBackgroundRunningMessage,shouldKeepImageBatchLoadingAfterFollowMessage } from '@/utils/task-sse-silent-disconnect'
 import { requestCancelUserTaskById } from '@/utils/user-task-cancel-flow'
 
 export {
@@ -69,10 +69,10 @@ function createStoryboardImageBatchGenerate() {
     try {
       const ctx = await resolveStoryScriptSaveContext(getStore(), getRouteLikeSnapshot())
       if (!ctx) {
-        return { ok: false, panels, message: '缺少项目信息，请从「我的作品」打开作品后再操作' }
+        return { ok: false, panels, message: translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.7465eb32') }
       }
       if (core.isBatchOperationInterrupted(scopeAtEntry, generationAtEntry)) {
-        return { ok: false, panels, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+        return { ok: false, panels, message: getTaskBackgroundRunningMessage() }
       }
 
       let storyboardIds = panels
@@ -85,12 +85,12 @@ function createStoryboardImageBatchGenerate() {
       }
 
       if (!storyboardIds.length) {
-        return { ok: false, panels, message: '请选择要生成的分镜' }
+        return { ok: false, panels, message: translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.90bfbc17') }
       }
 
       const targets = core.resolveBatchImageTargets(panels, storyboardIds, overwrite)
       if (!targets.length) {
-        return { ok: false, panels, message: '所选分镜均已有分镜图' }
+        return { ok: false, panels, message: translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.ac0b7514') }
       }
 
       core.setImageBatchTargetIds(targets)
@@ -110,13 +110,13 @@ function createStoryboardImageBatchGenerate() {
         core.keepLoadingAfterFollowInterrupt(scopeAtEntry, storyboardIds, panels, {
           promptTaskId: submitOutcome.taskId
         })
-        return { ok: false, panels, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+        return { ok: false, panels, message: getTaskBackgroundRunningMessage() }
       }
       if (!submitOutcome.ok || !submitOutcome.taskId) {
         getStore().setStoryboardImageBatchGenerating(false)
         core.clearPanelGeneratingStatuses(targets)
         core.clearImageBatchTargetIds()
-        return { ok: false, panels, message: submitOutcome.message || '批量生成分镜图失败' }
+        return { ok: false, panels, message: submitOutcome.message || translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.9529243d') }
       }
 
       let promptOutcome = await follow.followPromptTask(submitOutcome.taskId, storyboardIds, {
@@ -129,7 +129,7 @@ function createStoryboardImageBatchGenerate() {
           promptTaskId: submitOutcome.taskId,
           imageTaskId: promptOutcome.chainChildTaskIds?.[0]
         })
-        return { ok: false, panels, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+        return { ok: false, panels, message: getTaskBackgroundRunningMessage() }
       }
 
       core.ensureImageBatchLoadingUi(targets, panels)
@@ -138,7 +138,7 @@ function createStoryboardImageBatchGenerate() {
         getStore().setStoryboardImageBatchGenerating(false)
         core.clearPanelGeneratingStatuses(targets)
         core.clearImageBatchTargetIds()
-        return { ok: false, panels, message: '已停止生成' }
+        return { ok: false, panels, message: translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.1658ca94') }
       }
 
       if (!promptOutcome.ok) {
@@ -153,7 +153,7 @@ function createStoryboardImageBatchGenerate() {
               imageTaskId: (promptOutcome as { chainChildTaskIds?: number[] })
                 .chainChildTaskIds?.[0]
             })
-            return { ok: false, panels, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+            return { ok: false, panels, message: getTaskBackgroundRunningMessage() }
           }
         }
         if (!promptOutcome.ok && !promptOutcome.partial) {
@@ -181,7 +181,7 @@ function createStoryboardImageBatchGenerate() {
           promptTaskId: submitOutcome.taskId,
           imageTaskId: promptChildIds?.[0]
         })
-        return { ok: false, panels: workingPanels, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+        return { ok: false, panels: workingPanels, message: getTaskBackgroundRunningMessage() }
       }
 
       const imageOutcome = await follow.followImageGenerateAfterPrompt(
@@ -196,7 +196,7 @@ function createStoryboardImageBatchGenerate() {
           promptTaskId: submitOutcome.taskId,
           imageTaskId: promptChildIds?.[0]
         })
-        return { ok: false, panels: workingPanels, message: TASK_BACKGROUND_RUNNING_MESSAGE }
+        return { ok: false, panels: workingPanels, message: getTaskBackgroundRunningMessage() }
       }
 
       if (typeof window !== 'undefined' && imageOutcome.ok) {
@@ -226,7 +226,7 @@ function createStoryboardImageBatchGenerate() {
       return {
         ok: true,
         panels: workingPanels,
-        message: promptOutcome.partial || imageOutcome.partial ? '部分分镜图生成失败' : undefined
+        message: promptOutcome.partial || imageOutcome.partial ? translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.99eefc06') : undefined
       }
     } finally {
       state.batchRunInFlight = false
@@ -389,7 +389,7 @@ function createStoryboardImageBatchGenerate() {
           onDone?.({
             ok: false,
             panels,
-            message: err?.msg || err?.message || '续生失败'
+            message: err?.msg || err?.message || translateGlobal('components.supporting.hooks.use.storyboard.image.batch.generate.7978b694')
           })
         }
       } finally {

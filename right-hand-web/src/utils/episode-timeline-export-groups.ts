@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { EpisodeExportComposeGroup,TimelineData } from '@/types/business-api'
 function persistableMediaUrl(url: unknown): string {
   const raw = String(url || '').trim()
@@ -21,10 +22,10 @@ export function mapTimelineToExportGroups(timeline: TimelineData): {
     .map((s) => {
       const storyboardId = Number(s.storyboardId)
       if (!Number.isInteger(storyboardId) || storyboardId <= 0) {
-        throw new Error('分镜数据异常，请重新初始化时间线')
+        throw new Error(translateGlobal('components.supporting.utils.episode.timeline.export.groups.a625bb26'))
       }
       if (storyboardIds.has(storyboardId)) {
-        throw new Error('分镜数据重复，请重新初始化时间线')
+        throw new Error(translateGlobal('components.supporting.utils.episode.timeline.export.groups.a8489eb7'))
       }
       storyboardIds.add(storyboardId)
       const videoUrl = String(s.video.url).trim()

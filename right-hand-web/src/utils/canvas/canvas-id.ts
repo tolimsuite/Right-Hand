@@ -1,9 +1,10 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasApiId, CanvasId } from '@/types/canvas-api'
 
 export function normalizeCanvasId(value: CanvasApiId | null | undefined): CanvasId {
-  if (typeof value === 'number' && !Number.isSafeInteger(value)) throw new Error('画布编号超出安全整数范围')
+  if (typeof value === 'number' && !Number.isSafeInteger(value)) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.id.c3345968'))
   const id = String(value ?? '').trim()
-  if (!/^\d+$/.test(id) || id === '0') throw new Error('画布编号无效')
+  if (!/^\d+$/.test(id) || id === '0') throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.id.f98ff076'))
   return id
 }
 

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useCallback,useContext,useRef } from 'react'
 import { waitForCreationStoreHydrated } from '@/hooks/use-creation-store-hydration'
@@ -18,6 +19,7 @@ resolveRouteProjectId
 import { createFlowShellContext } from '@/utils/create-flow-injection'
 
 export function useGlobalSettingProjectHydrate() {
+  const translate = useTranslation()
   const navigator = useRouteLikeNavigator()
   const createFlowShell = useContext(createFlowShellContext)
   const hydratingRef = useRef(false)
@@ -56,7 +58,7 @@ export function useGlobalSettingProjectHydrate() {
           return false
         }
         const err = e as { msg?: string; message?: string }
-        message.error(err?.msg || err?.message || '加载项目信息失败，请稍后重试')
+        message.error(err?.msg || err?.message || translate('components.supporting.hooks.use.global.setting.project.hydrate.9e2b70e1'))
         return false
       } finally {
         if (gen === hydrateGenRef.current) {
@@ -64,7 +66,7 @@ export function useGlobalSettingProjectHydrate() {
         }
       }
     },
-    [createFlowShell?.embeddedEpisodeId, navigator]
+    [createFlowShell?.embeddedEpisodeId, navigator, translate]
   )
 
   return {

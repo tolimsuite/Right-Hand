@@ -26,7 +26,12 @@ import { resolveDirectorActiveCameraId } from '@/components/studio/director/dire
 import { restoreDirectorModelAsset } from './director-model-catalog'
 import { normalizeDirectorLensSpec } from './director-camera-catalog'
 import { DEFAULT_DIRECTOR_OBSERVER_CAMERA, normalizeDirectorCamera, resolveDirectorObserverCamera } from './director-camera-pose'
-import { buildDirectorPosePresets } from '@/components/studio/director/director-pose-presets'
+import { buildDirectorPosePresets } from './director-pose-presets'
+import { translate as translateGlobal } from '@/locales'
+import {
+  DIRECTOR_LEGACY_ACTOR_PRESET_LABELS,
+  DIRECTOR_LEGACY_OBLIQUE_PRESET_ID
+} from './director-compatibility'
 import {
   createDefaultDirectorTimeline,
   normalizeDirectorTimeline,
@@ -43,45 +48,45 @@ export {
 
 export const DIRECTOR_JOINT_GROUPS = [
   {
-    label: '躯干与头部',
+    get label() { return translateGlobal('components.utils.studio.director-scene.1eab1331') },
     joints: ['neck', 'headX', 'headY', 'spine', 'chest']
   },
   {
-    label: '左臂',
+    get label() { return translateGlobal('components.utils.studio.director-scene.9468ea0c') },
     joints: ['leftShoulder', 'leftElbow', 'leftWrist', 'leftThumb', 'leftFingers']
   },
   {
-    label: '右臂',
+    get label() { return translateGlobal('components.utils.studio.director-scene.7e93b159') },
     joints: ['rightShoulder', 'rightElbow', 'rightWrist', 'rightThumb', 'rightFingers']
   },
   {
-    label: '腿部',
+    get label() { return translateGlobal('components.utils.studio.director-scene.ca18a517') },
     joints: ['leftHip', 'leftKnee', 'leftAnkle', 'rightHip', 'rightKnee', 'rightAnkle']
   }
 ] as const
 
 export const DIRECTOR_JOINT_LABELS: Record<string, string> = {
-  neck: '颈部侧倾',
-  headX: '头部俯仰',
-  headY: '头部转向',
-  spine: '腰部弯曲',
-  chest: '胸腔转向',
-  leftShoulder: '左肩',
-  leftElbow: '左肘',
-  leftWrist: '左腕',
-  leftThumb: '左拇指',
-  leftFingers: '左手指',
-  rightShoulder: '右肩',
-  rightElbow: '右肘',
-  rightWrist: '右腕',
-  rightThumb: '右拇指',
-  rightFingers: '右手指',
-  leftHip: '左髋',
-  leftKnee: '左膝',
-  leftAnkle: '左踝',
-  rightHip: '右髋',
-  rightKnee: '右膝',
-  rightAnkle: '右踝'
+  get neck() { return translateGlobal('components.utils.studio.director-scene.d3296da6') },
+  get headX() { return translateGlobal('components.utils.studio.director-scene.4ee1445c') },
+  get headY() { return translateGlobal('components.utils.studio.director-scene.60ca6551') },
+  get spine() { return translateGlobal('components.utils.studio.director-scene.28576b3b') },
+  get chest() { return translateGlobal('components.utils.studio.director-scene.9ffafb29') },
+  get leftShoulder() { return translateGlobal('components.utils.studio.director-scene.00fb7955') },
+  get leftElbow() { return translateGlobal('components.utils.studio.director-scene.970e2ed7') },
+  get leftWrist() { return translateGlobal('components.utils.studio.director-scene.14bec1ee') },
+  get leftThumb() { return translateGlobal('components.utils.studio.director-scene.10c25608') },
+  get leftFingers() { return translateGlobal('components.utils.studio.director-scene.e7e1a6d9') },
+  get rightShoulder() { return translateGlobal('components.utils.studio.director-scene.8253375d') },
+  get rightElbow() { return translateGlobal('components.utils.studio.director-scene.3cf8cda1') },
+  get rightWrist() { return translateGlobal('components.utils.studio.director-scene.93a03a7d') },
+  get rightThumb() { return translateGlobal('components.utils.studio.director-scene.b92b5aff') },
+  get rightFingers() { return translateGlobal('components.utils.studio.director-scene.6fd7b4df') },
+  get leftHip() { return translateGlobal('components.utils.studio.director-scene.9c459c36') },
+  get leftKnee() { return translateGlobal('components.utils.studio.director-scene.d5b141a3') },
+  get leftAnkle() { return translateGlobal('components.utils.studio.director-scene.1b39151a') },
+  get rightHip() { return translateGlobal('components.utils.studio.director-scene.486ae802') },
+  get rightKnee() { return translateGlobal('components.utils.studio.director-scene.ddf69de7') },
+  get rightAnkle() { return translateGlobal('components.utils.studio.director-scene.be5fb9ef') }
 }
 
 export const DIRECTOR_POSE_PRESETS: Record<string, Record<string, number>> = buildDirectorPosePresets()
@@ -95,7 +100,7 @@ export const DIRECTOR_CAMERA_PRESETS: Record<string, DirectorCamera> = {
   侧面近景: { position: [4.2, 2.2, 0], target: [0, 1.55, 0], fov: 36 },
   背面中景: { position: [0, 2.6, -7.2], target: [0, 1.35, 0], fov: 42 },
   背面全景: { position: [0, 3.4, -11.5], target: [0, 1.25, 0], fov: 46 },
-  '45° 斜拍': { position: [6.2, 3.1, 6.2], target: [0, 1.45, 0], fov: 40 },
+  [DIRECTOR_LEGACY_OBLIQUE_PRESET_ID]: { position: [6.2, 3.1, 6.2], target: [0, 1.45, 0], fov: 40 },
   低角度仰拍: { position: [4.8, 0.7, 5.5], target: [0, 1.85, 0], fov: 48 },
   低角度广角: { position: [5.5, 0.55, 6.8], target: [0, 1.65, 0], fov: 64 },
   过肩镜头: { position: [2.2, 2.0, 3.2], target: [-0.5, 1.55, -0.6], fov: 38 },
@@ -104,7 +109,7 @@ export const DIRECTOR_CAMERA_PRESETS: Record<string, DirectorCamera> = {
 }
 
 export const DIRECTOR_ASPECT_RATIOS: Array<{ value: DirectorAspectRatio; label: string; ratio: number | null }> = [
-  { value: 'adaptive', label: '自适应', ratio: null },
+  { value: 'adaptive', get label() { return translateGlobal('components.utils.studio.director-scene.468a17c0') }, ratio: null },
   { value: '21:9', label: '21:9', ratio: 21 / 9 },
   { value: '16:9', label: '16:9', ratio: 16 / 9 },
   { value: '4:3', label: '4:3', ratio: 4 / 3 },
@@ -114,13 +119,13 @@ export const DIRECTOR_ASPECT_RATIOS: Array<{ value: DirectorAspectRatio; label: 
 ]
 
 export const DIRECTOR_PROP_SHAPES: Array<{ value: DirectorPropShape; label: string }> = [
-  { value: 'box', label: '立方体' },
-  { value: 'sphere', label: '球体' },
-  { value: 'cylinder', label: '圆柱体' },
-  { value: 'torus', label: '环状体' },
-  { value: 'cone', label: '圆锥' },
-  { value: 'pyramid', label: '棱锥' },
-  { value: 'capsule', label: '胶囊体' }
+  { value: 'box', get label() { return translateGlobal('components.utils.studio.director-scene.d9bf71d0') } },
+  { value: 'sphere', get label() { return translateGlobal('components.utils.studio.director-scene.64218ac9') } },
+  { value: 'cylinder', get label() { return translateGlobal('components.utils.studio.director-scene.9c352395') } },
+  { value: 'torus', get label() { return translateGlobal('components.utils.studio.director-scene.08d66a44') } },
+  { value: 'cone', get label() { return translateGlobal('components.utils.studio.director-scene.2cc5c214') } },
+  { value: 'pyramid', get label() { return translateGlobal('components.utils.studio.director-scene.5dd3651c') } },
+  { value: 'capsule', get label() { return translateGlobal('components.utils.studio.director-scene.c20bbe6a') } }
 ]
 
 export function cloneDirectorScene(scene: DirectorSceneData): DirectorSceneData {
@@ -212,8 +217,11 @@ export function resolveDirectorObjectSpawnPosition(index: number, kind: 'actor' 
   return [x, y, z]
 }
 
-export function createDirectorActor(index: number, preset = '标准角色'): DirectorObject {
-  const scale = preset === '儿童' ? 0.72 : preset === '少年' ? 0.86 : preset === '宽厚' ? 1.15 : preset === '纤细' ? 0.9 : 1
+export function createDirectorActor(index: number, preset = translateGlobal('components.utils.studio.director-scene.0927fbe4')): DirectorObject {
+  const scale = preset === DIRECTOR_LEGACY_ACTOR_PRESET_LABELS.child || preset === translateGlobal('components.utils.studio.director-scene.d3f38ea8') ? 0.72
+    : preset === DIRECTOR_LEGACY_ACTOR_PRESET_LABELS.youth || preset === translateGlobal('components.utils.studio.director-scene.07958701') ? 0.86
+    : preset === DIRECTOR_LEGACY_ACTOR_PRESET_LABELS.stout || preset === translateGlobal('components.utils.studio.director-scene.54f0640a') ? 1.15
+    : preset === DIRECTOR_LEGACY_ACTOR_PRESET_LABELS.slim || preset === translateGlobal('components.utils.studio.director-scene.35f02e88') ? 0.9 : 1
   return {
     id: createId('actor'),
     kind: 'actor',
@@ -235,7 +243,7 @@ export function createDirectorProp(index: number, shape: DirectorPropShape = ind
   return {
     id: createId('prop'),
     kind: 'prop',
-    name: `${DIRECTOR_PROP_SHAPES.find((item) => item.value === shape)?.label ?? '道具'} ${index}`,
+    name: `${DIRECTOR_PROP_SHAPES.find((item) => item.value === shape)?.label ?? translateGlobal('components.utils.studio.director-scene.fc405cb4')} ${index}`,
     color: DIRECTOR_VIEWPORT_GEOMETRY_COLOR,
     visible: true,
     locked: false,
@@ -262,8 +270,8 @@ export function createDirectorActorGroup(
   return Array.from({ length: safeRows * safeColumns }, (_, offset) => {
     const row = Math.floor(offset / safeColumns)
     const column = offset % safeColumns
-    const actor = createDirectorActor(startIndex + offset, '群演')
-    actor.name = `群演 ${startIndex + offset}`
+    const actor = createDirectorActor(startIndex + offset)
+    actor.name = translateGlobal('components.utils.studio.director-scene.dfd7c2b0', { p0: startIndex + offset })
     actor.crowdGroupId = crowdGroupId
     actor.color = ['#37c874', '#ffcc4a', '#ff6d6d', '#4f8cff', '#ab5be8'][offset % 5]
     actor.transform.position = [
@@ -284,7 +292,7 @@ export function createDirectorCameraBookmark(
 ): DirectorCameraBookmark {
   return {
     id: createId('camera'),
-    name: name || `机位 ${index}`,
+    name: name || translateGlobal('components.utils.studio.director-scene.e7847987', { p0: index }),
     camera: normalizeDirectorCamera(structuredClone(camera)),
     lens: normalizeDirectorLensSpec(lens),
     preset,
@@ -323,7 +331,7 @@ export function createDirectorLight(index: number, kind: 'point' | 'spot'): Dire
   return {
     id: createId('light'),
     kind,
-    name: `${kind === 'point' ? '点光' : '聚光'} ${index}`,
+    name: `${kind === 'point' ? translateGlobal('components.utils.studio.director-scene.0516ef64') : translateGlobal('components.utils.studio.director-scene.5e52c938')} ${index}`,
     color: '#fff0d0',
     intensity: 1.5,
     position: [2 + index * 0.4, 4, 2],

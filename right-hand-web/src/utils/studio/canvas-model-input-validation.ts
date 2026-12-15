@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserModelListItem } from '@/types/business-api'
 import type { UserGenerationReference } from '@/types/generation-api'
 import { resolveCapabilityRecord } from '@/utils/model-capability'
@@ -15,8 +16,16 @@ interface ReferenceContext {
 
 type ReferenceRule = (context: ReferenceContext) => string | undefined
 
-const modeLabels: Record<string, string> = {
-  image_to_video: '首帧', last_frame_to_video: '尾帧', image_to_image: '图生图', text_to_image: '文生图'
+const MODE_LABEL_KEYS: Record<string, string> = {
+  image_to_video: 'components.utils.studio.canvas.model.input.validation.b562915a',
+  last_frame_to_video: 'components.utils.studio.canvas.model.input.validation.f38a87a5',
+  image_to_image: 'components.utils.studio.canvas.model.input.validation.e58cf130',
+  text_to_image: 'components.utils.studio.canvas.model.input.validation.e2925727'
+}
+
+function modeLabel(code: string): string | undefined {
+  const key = MODE_LABEL_KEYS[code]
+  return key ? translateGlobal(key) : undefined
 }
 
 function limits(sources: Capability[], field: string): number[] {
@@ -30,23 +39,27 @@ const referenceCounts: ReferenceRule = ({ inputs, sources, mode }) => {
     if (media === 'IMAGE' || media === 'VIDEO' || media === 'AUDIO') counts[media]++
   }
   const maximums = [
-    ['maxReferenceImages', counts.IMAGE, '参考图', '张'],
-    ['maxReferenceVideos', counts.VIDEO, '参考视频', '个'],
-    ['maxReferenceAudios', counts.AUDIO, '参考音频', '个'],
-    ['maxReferenceMaterials', counts.IMAGE + counts.VIDEO + counts.AUDIO, '参考素材', '个']
+    ['maxReferenceImages', counts.IMAGE, translateGlobal('components.utils.studio.canvas.model.input.validation.044b17cd'), translateGlobal('components.utils.studio.canvas.model.input.validation.78a9c81d')],
+    ['maxReferenceVideos', counts.VIDEO, translateGlobal('components.utils.studio.canvas.model.input.validation.5035bce6'), translateGlobal('components.utils.studio.canvas.model.input.validation.8b0cb652')],
+    ['maxReferenceAudios', counts.AUDIO, translateGlobal('components.utils.studio.canvas.model.input.validation.af088f31'), translateGlobal('components.utils.studio.canvas.model.input.validation.8b0cb652')],
+    ['maxReferenceMaterials', counts.IMAGE + counts.VIDEO + counts.AUDIO, translateGlobal('components.utils.studio.canvas.model.input.validation.b7a3ff19'), translateGlobal('components.utils.studio.canvas.model.input.validation.8b0cb652')]
   ] as const
   for (const [field, count, label, unit] of maximums) {
     const max = Math.min(...limits(sources, field))
     if (count > max) return max === 0
-      ? `${mode}下，该模型不支持${label}，请移除该素材或切换模式、模型`
-      : `${mode}下，该模型最多支持 ${max} ${unit}${label}，已选 ${count} ${unit}，请移除多余素材或切换模式、模型`
+      ? translateGlobal('components.utils.studio.canvas.model.input.validation.70690170', { p0: (mode) ?? '', p1: (label) ?? '' })
+      : translateGlobal('components.utils.studio.canvas.model.input.validation.3b528ec4', { p0: (mode) ?? '', p1: (max) ?? '', p2: (unit) ?? '', p3: (label) ?? '', p4: (count) ?? '', p5: (unit) ?? '' })
   }
   const minimum = Math.max(...limits(sources, 'minReferenceImages'))
-  if (counts.IMAGE < minimum) return `${mode}至少需要 ${minimum} 张参考图，已选 ${counts.IMAGE} 张，请添加参考图或切换模式。`
+  if (counts.IMAGE < minimum) return translateGlobal('components.utils.studio.canvas.model.input.validation.c17ff995', { p0: (mode) ?? '', p1: (minimum) ?? '', p2: (counts.IMAGE) ?? '' })
 }
 
-const mediaLabels: Record<string, string> = {
-  image: '参考图', video: '参考视频', audio: '参考音频', firstframe: '首帧图片', lastframe: '尾帧图片'
+const MEDIA_LABEL_KEYS: Record<string, string> = {
+  image: 'components.utils.studio.canvas.model.input.validation.044b17cd',
+  video: 'components.utils.studio.canvas.model.input.validation.5035bce6',
+  audio: 'components.utils.studio.canvas.model.input.validation.af088f31',
+  firstframe: 'components.utils.studio.canvas.model.input.validation.d4fc35fa',
+  lastframe: 'components.utils.studio.canvas.model.input.validation.2416d173'
 }
 
 function inputName(input: string) {
@@ -60,13 +73,15 @@ const referenceTypes: ReferenceRule = ({ inputs, sources, mode }) => {
   for (const { media, role } of inputs) {
     const frame = role === 'FIRST_FRAME' || role === 'LAST_FRAME'
     const name = inputName(frame ? role : media)
-    if (!mediaLabels[name]) continue
+    const mediaLabelKey = MEDIA_LABEL_KEYS[name]
+    if (!mediaLabelKey) continue
+    const mediaLabel = translateGlobal(mediaLabelKey)
     for (const source of sources) {
       const allowed = Array.isArray(source.allowedInputs) ? source.allowedInputs.filter((v): v is string => typeof v === 'string').map(inputName) : []
       if ((name === 'video' && source.supportsVideoInput === false)
         || (name === 'audio' && source.supportsReferenceAudio === false)
         || (allowed.length > 0 && !allowed.includes(name) && !(frame && allowed.includes('image')))) {
-        return `${mode}不支持${mediaLabels[name]}，请移除该素材或切换模式、模型`
+        return translateGlobal('components.utils.studio.canvas.model.input.validation.6f3cd16b', { p0: (mode) ?? '', p1: (mediaLabel) ?? '' })
       }
     }
   }
@@ -87,8 +102,14 @@ export function validateCanvasGenerationReferenceLimits(
   const defaultCode = model.capabilityCode || model.generateMode
   const sources = [!defaultCode || defaultCode === code ? capability : undefined, sceneRule, option?.presentation]
     .filter((source): source is Capability => source != null)
-  const label = modeLabels[modeCode] ?? canvasVideoCapabilityLabel(modeCode, option?.label)
-  const mode = !label || label === modeCode ? '当前模式' : label.endsWith('模式') ? label : `${label}模式`
+  const label = modeLabel(modeCode) ?? canvasVideoCapabilityLabel(modeCode, option?.label)
+  const modeSuffix = '\u6a21\u5f0f'
+  const hasModeSuffix = label.endsWith(modeSuffix) || /\bmode$/i.test(label)
+  const mode = !label || label === modeCode
+    ? translateGlobal('components.utils.studio.canvas.model.input.validation.ca225a43')
+    : hasModeSuffix
+      ? label
+      : translateGlobal('components.utils.studio.canvas.model.input.validation.b1832c7c', { p0: label })
   const media = new Map(candidates.map(item => [item.resourceId, item.mediaType]))
   const inputs = references.map(ref => ({ media: media.get(ref.resourceId) ?? '', role: ref.role }))
   for (const rule of referenceRules) {

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { getRouteLikeSnapshot } from '@/hooks/use-route-like'
 import {
   fetchUserTaskDetailOnce,
@@ -14,12 +15,12 @@ import {
   buildImageBatchScopePreserveOnContextSwitch
 } from '@/utils/storyboard-image-batch-restore-gate'
 import {
+  getTaskBackgroundRunningMessage,
   isNavigationOrSuspendBatchMessage,
   isTaskBackgroundRunningMessage,
   shouldKeepImageBatchLoadingAfterFollowMessage
 } from '@/utils/task-sse-silent-disconnect'
 import {
-  TASK_BACKGROUND_RUNNING_MESSAGE,
   imageBatchSleep,
   isOngoingImageBatchTaskStatus,
   parseImageBatchTaskId,
@@ -102,9 +103,9 @@ export function createStoryboardImageGenerateFollow(
       if (terminal.kind === 'succeeded') result = { ok: true, taskId }
       else if (terminal.kind === 'partial_failed') result = { ok: true, taskId, partial: true }
       else if (terminal.kind === 'cancelled') {
-        result = { ok: false, errorMessage: terminal.message || '任务已取消' }
+        result = { ok: false, errorMessage: terminal.message || translateGlobal('components.supporting.utils.storyboard.image.generate.follow.44e60ec3') }
       } else if (terminal.kind === 'failed') {
-        result = { ok: false, errorMessage: terminal.errorMessage || '分镜图生成失败' }
+        result = { ok: false, errorMessage: terminal.errorMessage || translateGlobal('components.supporting.utils.storyboard.image.generate.follow.02dd55a3') }
       } else {
         result = await followStoryboardImageBatchGenerateTask({
           taskId,
@@ -127,9 +128,9 @@ export function createStoryboardImageGenerateFollow(
             imageTaskId: taskId
           })
         )
-        return { ok: false, message: '已切换作品，任务仍在后台进行' }
+        return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.image.generate.follow.b06df085') }
       }
-      const resultMessage = 'errorMessage' in result ? result.errorMessage : '分镜图生成失败'
+      const resultMessage = 'errorMessage' in result ? result.errorMessage : translateGlobal('components.supporting.utils.storyboard.image.generate.follow.02dd55a3')
       const deferred = 'deferred' in result && Boolean(result.deferred)
       if (
         !result.ok &&
@@ -141,7 +142,7 @@ export function createStoryboardImageGenerateFollow(
         return {
           ok: false,
           message: isNavigationOrSuspendBatchMessage(resultMessage)
-            ? TASK_BACKGROUND_RUNNING_MESSAGE
+            ? getTaskBackgroundRunningMessage()
             : resultMessage
         }
       }

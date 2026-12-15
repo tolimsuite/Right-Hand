@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
 AccountBindRequest,
 AccountCancelRequest,
@@ -170,7 +171,7 @@ export function userProfileResponse(): Promise<ApiEnvelope<UserInfoFromApi>> {
   const promise = request
     .post<ApiEnvelope<UserInfoFromApi>>('/api/user/profile', {})
     .then((res) => {
-      if (scope !== userProfileScope()) throw new Error('登录状态已变化，旧账号资料未应用')
+      if (scope !== userProfileScope()) throw new Error(translateGlobal('components.supporting.utils.business.auth.eb3bd313'))
       return res
     })
     .finally(() => {

@@ -1,4 +1,5 @@
 import { DIRECTOR_BUILTIN_MODEL_ASSETS } from '@/assets/director/model-catalog'
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorModelAsset } from '@/types'
 
 export const DIRECTOR_BUILTIN_MODELS = DIRECTOR_BUILTIN_MODEL_ASSETS
@@ -28,6 +29,6 @@ export function restoreDirectorModelAsset(asset: DirectorModelAsset): DirectorMo
   if (asset.resourceId && asset.bundle) return asset
   if (asset.source !== 'builtin') return asset
   const model = findDirectorBuiltinModel(asset.id)
-  if (!model || asset.format !== 'glb' || asset.kind !== 'prop') throw new Error('工程引用了未知或无效的官方模型，请更新客户端')
+  if (!model || asset.format !== 'glb' || asset.kind !== 'prop') throw new Error(translateGlobal('components.utils.studio.director-model-catalog.af674332'))
   return { ...createDirectorBuiltinModelAsset(model), createdAt: asset.createdAt }
 }

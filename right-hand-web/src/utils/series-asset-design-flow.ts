@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import {
 fetchUserTaskDetailOnce,
@@ -81,16 +82,16 @@ export function validateSeriesAssetDesignForm(
 ): string | null {
   if (assetType === 'character') {
     const f = form as SeriesCharacterDesignForm
-    if (!f.name.trim()) return '请填写名称'
-    if (!f.gender.trim()) return '请选择性别'
-    if (!f.ageRange.trim()) return '请选择年龄'
-    if (!f.introduction.trim()) return '请填写人物描述'
+    if (!f.name.trim()) return translateGlobal('components.supporting.utils.series.asset.design.flow.9b221f0f')
+    if (!f.gender.trim()) return translateGlobal('components.supporting.utils.series.asset.design.flow.a5f819d4')
+    if (!f.ageRange.trim()) return translateGlobal('components.supporting.utils.series.asset.design.flow.643ad9bb')
+    if (!f.introduction.trim()) return translateGlobal('components.supporting.utils.series.asset.design.flow.7d99a79c')
     return null
   }
   const f = form as SeriesPropDesignForm
-  if (!f.name.trim()) return '请填写名称'
-  if (!f.summary.trim()) return '请填写道具概要'
-  if (!f.introduction.trim()) return '请填写道具描述'
+  if (!f.name.trim()) return translateGlobal('components.supporting.utils.series.asset.design.flow.9b221f0f')
+  if (!f.summary.trim()) return translateGlobal('components.supporting.utils.series.asset.design.flow.9011e672')
+  if (!f.introduction.trim()) return translateGlobal('components.supporting.utils.series.asset.design.flow.d8b9e3c5')
   return null
 }
 
@@ -99,8 +100,8 @@ async function resolveImageSubmitFields(projectId: number, assetType: SeriesAsse
   const sceneCode = FORM_IMAGE_SCENE_CODE_BY_TYPE[tab]
   const fields = await resolveProjectGenImageSubmitFields(projectId, sceneCode)
   if (!fields.agentCode) {
-    const label = assetType === 'character' ? '角色' : '道具'
-    throw new Error(`请先在「生成配置」中为「${label}图」配置智能体`)
+    const label = assetType === 'character' ? translateGlobal('components.supporting.utils.series.asset.design.flow.f07d3c17') : translateGlobal('components.supporting.utils.series.asset.design.flow.fc405cb4')
+    throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.bd6a6b83', { p0: (label) ?? '' }))
   }
   return fields
 }
@@ -133,12 +134,12 @@ async function ensureDefaultForm(
     episodeId,
     assetId,
     imageUrl: '',
-    name: '形态1: 未命名',
+    name: translateGlobal('components.supporting.utils.series.asset.design.flow.24d52266'),
     sourceType: 'official'
   })
   const form = (created.forms ?? []).find((f) => f?.id != null && Number.isFinite(Number(f.id)))
   if (form?.id != null) return Number(form.id)
-  throw new Error('形态初始化失败')
+  throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.ef4a39b1'))
 }
 
 export async function ensureSeriesAssetDraft(payload: {
@@ -162,7 +163,7 @@ export async function ensureSeriesAssetDraft(payload: {
   }
 
   const pendingName =
-    payload.form.name.trim() || (payload.assetType === 'character' ? '角色: 未命名' : '道具: 未命名')
+    payload.form.name.trim() || (payload.assetType === 'character' ? translateGlobal('components.supporting.utils.series.asset.design.flow.84f742c5') : translateGlobal('components.supporting.utils.series.asset.design.flow.833f889a'))
   const row = await userAssetRpsCreate({
     projectId: payload.projectId,
     episodeId: payload.episodeId,
@@ -170,7 +171,7 @@ export async function ensureSeriesAssetDraft(payload: {
     assetType: payload.assetType
   })
   const assetId = Number(row.id)
-  if (!Number.isFinite(assetId) || assetId <= 0) throw new Error('创建资产失败')
+  if (!Number.isFinite(assetId) || assetId <= 0) throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.d161a2e6'))
 
   await userAssetRpsUpdateMain(
     {
@@ -211,7 +212,7 @@ export async function uploadSeriesAssetManualImage(payload: {
   const created = await userAssetRpsFormImageCreate({
     formId: draft.formId,
     imageUrl: payload.imageUrl,
-    name: payload.form.name.trim() || '形态图',
+    name: payload.form.name.trim() || translateGlobal('components.supporting.utils.series.asset.design.flow.47e90a46'),
     sourceType: 'upload'
   })
   const imageId = resolveCreatedFormImageId(created)
@@ -263,7 +264,7 @@ export async function generateSeriesAssetImage(payload: {
   })
 
   const taskId = extractSubmittedTaskId(submit)
-  if (!taskId) throw new Error('角色图生成任务提交失败：未返回任务ID')
+  if (!taskId) throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.3333ca82'))
 
   const sse = await waitUserTaskSseTerminal({
     taskId,
@@ -274,18 +275,18 @@ export async function generateSeriesAssetImage(payload: {
     const detail = await fetchUserTaskDetailOnce(taskId)
     const st = String(detail?.status || '').toUpperCase()
     if (st !== 'SUCCEEDED' && st !== 'PARTIAL_FAILED') {
-      throw new Error('生成超时，请稍后在任务中心查看')
+      throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.92bff717'))
     }
   } else if (sse.event.type === 'error') {
-    throw new Error(sse.event.errorMessage || '生成失败')
+    throw new Error(sse.event.errorMessage || translateGlobal('components.supporting.utils.series.asset.design.flow.f133f05a'))
   } else if (sse.event.type === 'cancelled') {
-    throw new Error(sse.event.message || '任务已取消')
+    throw new Error(sse.event.message || translateGlobal('components.supporting.utils.series.asset.design.flow.44e60ec3'))
   } else if (sse.event.type === 'partial_failed') {
-    throw new Error('部分生成失败，请稍后重试')
+    throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.e15b2a96'))
   }
 
   const imageUrl = await pickLatestFormImageUrl(draft.formId)
-  if (!imageUrl) throw new Error('生成成功但未获取到图片，请稍后刷新')
+  if (!imageUrl) throw new Error(translateGlobal('components.supporting.utils.series.asset.design.flow.4b649af5'))
 
   const list = await userAssetRpsFormImageList({ formId: draft.formId })
   const inUse = (Array.isArray(list) ? list : []).find((x) => Number(x.isUse) === 1)
@@ -296,7 +297,7 @@ export async function generateSeriesAssetImage(payload: {
     await setFormImageInUse(imageId, { projectId: payload.projectId })
   }
 
-  message.success(payload.assetType === 'character' ? '角色图生成成功' : '道具图生成成功')
+  message.success(payload.assetType === 'character' ? translateGlobal('components.supporting.utils.series.asset.design.flow.685092ae') : translateGlobal('components.supporting.utils.series.asset.design.flow.f04e84d5'))
 
   return {
     ...draft,

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { assistantCommandWasRejected, assistantErrorCode, assistantErrorEnvelope } from './assistant-request-coordinator'
 import { assistantBudgetUnits } from './assistant-budget'
 import type { AssistantPlanningApproval, AssistantSessionSnapshot } from '@/types/assistant-api'
@@ -105,17 +106,17 @@ export function assistantPlanningRequoteFromRead(error: unknown, snapshot: Snaps
 }
 export function assistantPlanningRequoteRecords(value: unknown): AssistantPlanningRequote[] {
   if (value === undefined) return []
-  if (!Array.isArray(value) || value.length > 16) throw new Error('旧报价恢复记录异常，请核实当前报价后重试')
+  if (!Array.isArray(value) || value.length > 16) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.planning.requote.e1a0fedb'))
   return value.map(row => {
     const projected = project(row?.sessionId, row)
-    if (!projected || Object.keys(row).length !== keys.length || Object.keys(row).some(key => !keys.includes(key))) throw new Error('旧报价恢复记录异常，请核实当前报价后重试')
+    if (!projected || Object.keys(row).length !== keys.length || Object.keys(row).some(key => !keys.includes(key))) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.planning.requote.e1a0fedb'))
     return projected
   })
 }
 const tuple = (r: AssistantPlanningRequote) => [r.sessionId, r.runId, r.runRevision, r.approvalId, r.approvalRevision].join(':')
 export function assistantPlanningRequoteAdd(records: AssistantPlanningRequote[], next: AssistantPlanningRequote): AssistantPlanningRequote[] {
   if (records.some(r => tuple(r) === tuple(next))) return records
-  if (records.length >= 16) throw new Error('旧报价核实记录已满，当前页面暂停写入，请先核实运行状态')
+  if (records.length >= 16) throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.planning.requote.81e056c9'))
   return [...records, next]
 }
 export function assistantPlanningRequoteBlocked(records: AssistantPlanningRequote[], snapshot: Snapshot, approval: Approval | null): boolean {

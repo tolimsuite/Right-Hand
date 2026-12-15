@@ -415,10 +415,14 @@ export interface NodeData extends Record<string, unknown> {
   labelColor?: import('@/utils/studio/node-labels').LabelId
   kind: NodeKind
   title: string
+  defaultTitleKey?: string
+  defaultTitleSource?: string
   subtitle?: string
   zoneId?: string
   status: NodeStatus
   prompt: string
+  defaultPromptKey?: string
+  defaultPromptSource?: string
   documentContent?: string
   emptyNextStepConsumed?: boolean
   textEditingEnabled?: boolean

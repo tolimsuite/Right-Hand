@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import * as THREE from "three";
 
 export function pruneGlbObjectSubset(root:THREE.Object3D,ids:string[]|undefined,clips:THREE.AnimationClip[]) {
@@ -7,7 +8,7 @@ export function pruneGlbObjectSubset(root:THREE.Object3D,ids:string[]|undefined,
   if(!ids)return {knownIds,clips};
   const geometry=new Set<THREE.Object3D>(),allowed=new Set<THREE.Object3D>([root]);
   const ancestors=(object:THREE.Object3D)=>{for(let current:THREE.Object3D|null=object;current;current=current.parent)allowed.add(current);};
-  for(const id of ids){const object=knownIds.has(id)?byId.get(id):undefined;if(!object)throw new Error("采用范围中的对象不存在或标识不唯一");
+  for(const id of ids){const object=knownIds.has(id)?byId.get(id):undefined;if(!object)throw new Error(translateGlobal('components.supporting.utils.previz.glb.subset.66b50c14'));
     object.traverse(child=>{geometry.add(child);allowed.add(child);});ancestors(object);
   }
   for(const object of geometry)if(object instanceof THREE.SkinnedMesh)for(const bone of object.skeleton.bones)ancestors(bone);

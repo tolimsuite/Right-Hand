@@ -1,7 +1,10 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasNode, FlowEdge, SmartEditAudioClip, SmartEditClipRange, SmartEditPlaybook, SmartEditTimeline, SmartEditVideoClip, SmartEditState } from '@/types'
 
 export const SMART_EDIT_PLAYBOOKS: ReadonlyArray<{ id: SmartEditPlaybook; label: string }> = [
-  { id: 'mix', label: '素材混剪' }, { id: 'talk', label: '口播视频' }, { id: 'explain', label: '讲解视频' }
+  { id: 'mix', get label() { return translateGlobal('components.utils.studio.smart.edit.f28da750') } },
+  { id: 'talk', get label() { return translateGlobal('components.utils.studio.smart.edit.a98770eb') } },
+  { id: 'explain', get label() { return translateGlobal('components.utils.studio.smart.edit.6586fa44') } }
 ]
 export const SMART_EDIT_OVERLAY_RECT = { x: 0.62, y: 0.08, w: 0.32, h: 0.32 }
 export const SMART_EDIT_SOURCE_LIMIT = 24

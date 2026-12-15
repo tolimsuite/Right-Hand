@@ -1,4 +1,5 @@
 import type { DirectorCamera, DirectorSceneData } from '@/types'
+import { translate as translateGlobal } from '@/locales'
 import type { PrevizNode, PrevizProject, PrevizScene } from '@/types/previz'
 import type { ThreePrevizDirectorLayer, ThreePrevizProjectPackage } from '@/types/three-previz'
 import { createNode, createProject, validateScene, resizeDuration, applyCommands } from '@/utils/previz/core'
@@ -15,7 +16,7 @@ const radians = (degrees: number) => degrees * Math.PI / 180
 const degrees = (radians: number) => radians * 180 / Math.PI
 
 export function createThreePrevizModeling(scene: DirectorSceneData): PrevizProject {
-  const project = createProject(scene.name || '3D预演')
+  const project = createProject(scene.name || translateGlobal('components.utils.studio.three-previz-document.2c6bdb8a'))
   project.id = `canvas-${scene.id}`
   project.scene.nodes = []
   project.scene.shots[0].cameraId = PREVIZ_DIRECTOR_VIEW_ID
@@ -79,15 +80,15 @@ export function applyThreePrevizProject(scene: DirectorSceneData, project: Previ
   if (!layer) return { ...scene, modeling: { schemaVersion: 1, project }, updatedAt: new Date().toISOString() }
   const bindings = layer.bindings
   for (const node of project.scene.nodes) {
-    if (!bindings[node.id] && node.directorBinding) throw new Error('请使用场景对象的复制操作，以保留姿态、镜头和资源数据')
-    if (bindings[node.id] && node.parentId) throw new Error('表演对象使用原有编组；模型对象支持父子层级')
-    if (!bindings[node.id] && node.parentId && bindings[node.parentId]) throw new Error('请在建模对象之间设置父子层级；表演对象可作为机位跟随目标')
-    if (bindings[node.id]?.kind === 'object' && (node.motionFacing || node.action && node.action !== 'idle')) throw new Error('请在动作库中设置人物动作')
-    if (bindings[node.id]?.kind === 'camera' && (node.camera?.projection === 'orthographic' || node.camera?.followNodeId || node.camera?.near !== 0.1 || node.camera?.far !== 200)) throw new Error('请在此机位的属性面板设置镜头与跟随；导入机位支持正交相机')
+    if (!bindings[node.id] && node.directorBinding) throw new Error(translateGlobal('components.utils.studio.three-previz-document.ab69cbdc'))
+    if (bindings[node.id] && node.parentId) throw new Error(translateGlobal('components.utils.studio.three-previz-document.54517d13'))
+    if (!bindings[node.id] && node.parentId && bindings[node.parentId]) throw new Error(translateGlobal('components.utils.studio.three-previz-document.47fc4ea5'))
+    if (bindings[node.id]?.kind === 'object' && (node.motionFacing || node.action && node.action !== 'idle')) throw new Error(translateGlobal('components.utils.studio.three-previz-document.05bba306'))
+    if (bindings[node.id]?.kind === 'camera' && (node.camera?.projection === 'orthographic' || node.camera?.followNodeId || node.camera?.near !== 0.1 || node.camera?.far !== 200)) throw new Error(translateGlobal('components.utils.studio.three-previz-document.5a929f7b'))
   }
   const duration = project.scene.timeline.frameCount / 30
   const directorTimeline = normalizeDirectorTimeline(scene.timeline)
-  if (duration + 1 / 30 < getDirectorMotionEnd(directorTimeline) && (directorTimeline.tracks.length || directorTimeline.cameraTracks.length || directorTimeline.poseTracks.length || directorTimeline.actionClips?.length || directorTimeline.pathClips?.length)) throw new Error('时长不能截断已有表演或手机轨迹，请先在时间轴调整对应片段')
+  if (duration + 1 / 30 < getDirectorMotionEnd(directorTimeline) && (directorTimeline.tracks.length || directorTimeline.cameraTracks.length || directorTimeline.poseTracks.length || directorTimeline.actionClips?.length || directorTimeline.pathClips?.length)) throw new Error(translateGlobal('components.utils.studio.three-previz-document.64aabb09'))
   const bySource = (kind: 'object' | 'camera' | 'light', sourceId: string) => project.scene.nodes.find(node => bindings[node.id]?.kind === kind && bindings[node.id]?.id === sourceId)
   const removed = scene.objects.filter(object => !bySource('object', object.id)).map(object => object.id)
   const next = removed.length ? removeDirectorObjects(scene, removed) : { ...scene }
@@ -153,7 +154,7 @@ export function serializeThreePreviz(scene: DirectorSceneData): string {
   const packed = packThreePrevizAssets(scene)
   const value: ThreePrevizProjectPackage = { format: THREE_PREVIZ_FORMAT, packageVersion: 1, ...packed }
   const text = JSON.stringify(value)
-  if (new TextEncoder().encode(text).byteLength > THREE_PREVIZ_MAX_BYTES) throw new Error('3D预演工程超过128MiB，请先清理不再使用的素材与版本')
+  if (new TextEncoder().encode(text).byteLength > THREE_PREVIZ_MAX_BYTES) throw new Error(translateGlobal('components.utils.studio.three-previz-document.cce179dc'))
   return text
 }
 
@@ -174,12 +175,12 @@ export function packThreePrevizAssets(scene: DirectorSceneData): { scene: Direct
 
 export function unpackThreePrevizAssets(scene: DirectorSceneData, assetPool?: string[]): DirectorSceneData {
   if (!assetPool) return scene
-  if (!Array.isArray(assetPool) || assetPool.length > 2048 || assetPool.some(value => typeof value !== 'string' || !/^data:(model\/gltf-binary|image\/(png|jpeg|webp));base64,/.test(value))) throw new Error('3D预演工程素材池无效')
+  if (!Array.isArray(assetPool) || assetPool.length > 2048 || assetPool.some(value => typeof value !== 'string' || !/^data:(model\/gltf-binary|image\/(png|jpeg|webp));base64,/.test(value))) throw new Error(translateGlobal('components.utils.studio.three-previz-document.c2b5ac3f'))
   const decode = (value: string) => {
     if (!value.startsWith('@asset:')) return value
     const match = /^@asset:(0|[1-9]\d*)$/.exec(value)
     const url = match ? assetPool[Number(match[1])] : undefined
-    if (!url) throw new Error('3D预演工程缺少被引用的素材')
+    if (!url) throw new Error(translateGlobal('components.utils.studio.three-previz-document.0555210c'))
     return url
   }
   const modeling = scene.modeling
@@ -196,9 +197,9 @@ export function isThreePrevizPackage(value: unknown): value is ThreePrevizProjec
 export function validateThreePrevizModeling(scene: DirectorSceneData) {
   if (!scene.modeling) return
   const { project, schemaVersion } = scene.modeling
-  if (schemaVersion !== 1 || typeof project?.id !== 'string' || !project.id) throw new Error('3D预演建模文档版本或身份无效')
-  if (!project.scene || project.scene.directorLayer || !Array.isArray(project.versions) || project.versions.length > 20 || !Array.isArray(project.annotations)) throw new Error('3D预演建模文档内容无效')
-  if (hasMissingThreePrevizBinding(scene)) throw new Error('建模分镜或轨道引用了不存在的场景对象')
+  if (schemaVersion !== 1 || typeof project?.id !== 'string' || !project.id) throw new Error(translateGlobal('components.utils.studio.three-previz-document.262a966e'))
+  if (!project.scene || project.scene.directorLayer || !Array.isArray(project.versions) || project.versions.length > 20 || !Array.isArray(project.annotations)) throw new Error(translateGlobal('components.utils.studio.three-previz-document.0c5be7dc'))
+  if (hasMissingThreePrevizBinding(scene)) throw new Error(translateGlobal('components.utils.studio.three-previz-document.184ea11e'))
   validateScene(projectThreePreviz(scene).scene)
   for (const version of project.versions) validateScene(version.scene)
 }

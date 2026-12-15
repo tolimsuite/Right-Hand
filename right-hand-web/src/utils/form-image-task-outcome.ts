@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 export interface FormImageBatchCompleteData {
   totalCount?: number
   successCount?: number
@@ -74,7 +76,7 @@ export function resolveFormImageBatchCompleteOutcome(data: unknown): FormImageBa
   )
 
   if (successCount <= 0 && failCount > 0) {
-    const errorMessage = uniqueJoinFailMessages(failMessages) || '形态图生成失败'
+    const errorMessage = uniqueJoinFailMessages(failMessages) || translateGlobal('components.supporting.utils.form.image.task.outcome.ec00724d')
     return { ok: false as const, errorMessage, failCount }
   }
 
@@ -100,13 +102,13 @@ export function resolveStep3FormImageTrackDoneOutcome(payload: {
   res: Step3FormImageTrackDoneRes | null | undefined
 }): { ok: boolean; errorMessage?: string } {
   if (!payload.didFinalizeStep3Task || payload.res == null) {
-    return { ok: false, errorMessage: '形态图生成未完成' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.utils.form.image.task.outcome.9fb87542') }
   }
   const res = payload.res
   if (res.type === 'error') {
     return {
       ok: false,
-      errorMessage: String(res.errorMessage || '').trim() || '形态图生成未完成'
+      errorMessage: String(res.errorMessage || '').trim() || translateGlobal('components.supporting.utils.form.image.task.outcome.9fb87542')
     }
   }
   if (res.type === 'complete' || res.type === 'partial_failed') {
@@ -116,5 +118,5 @@ export function resolveStep3FormImageTrackDoneOutcome(payload: {
     }
     return { ok: true }
   }
-  return { ok: false, errorMessage: '形态图生成未完成' }
+  return { ok: false, errorMessage: translateGlobal('components.supporting.utils.form.image.task.outcome.9fb87542') }
 }

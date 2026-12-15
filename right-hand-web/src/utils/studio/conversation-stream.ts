@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { buildUserApiAuthHeaders, resolveClientApiUrl } from '@/utils/api'
 import { parseSseEventBlock } from '@/utils/sse-event-block'
 
@@ -70,7 +71,7 @@ export function parseStudioConversationEvent(event: string, raw: string): Studio
     taskId: data.taskId == null ? undefined : Number(data.taskId)
   }
   if (event === 'done') return { type: 'done', runId: Number(data.runId) }
-  if (event === 'error') return { type: 'error', message: String(data.message ?? '对话任务失败'), code: data.code == null ? undefined : String(data.code) }
+  if (event === 'error') return { type: 'error', message: String(data.message ?? translateGlobal('components.utils.studio.conversation.stream.c446a3ca')), code: data.code == null ? undefined : String(data.code) }
   return null
 }
 
@@ -85,7 +86,7 @@ export async function streamStudioConversation(
     body: JSON.stringify(request),
     signal
   })
-  if (!response.ok || !response.body) throw new Error(`对话连接失败（${response.status}）`)
+  if (!response.ok || !response.body) throw new Error(translateGlobal('components.utils.studio.conversation.stream.d7b02bad', { p0: (response.status) ?? '' }))
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
   let buffer = ''
@@ -103,7 +104,7 @@ export async function streamStudioConversation(
         if (event) onEvent(event)
         boundary = buffer.indexOf('\n\n')
       }
-      if (buffer.length > MAX_BUFFER_CHARS) throw new Error('单条对话事件过长')
+      if (buffer.length > MAX_BUFFER_CHARS) throw new Error(translateGlobal('components.utils.studio.conversation.stream.5e536e9e'))
       if (done) {
         completed = true
         break

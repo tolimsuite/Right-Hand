@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { useCreationStore } from '@/stores/canvas/creation'
 import type { GlobalSettingData } from '@/types/creation'
 import type { UserProjectCreateRequest, UserProjectRow, UserProjectType } from '@/types/business-api'
@@ -27,12 +28,12 @@ export async function createStudioFlowProject(
     input.globalSetting.selectedStyle,
     input.globalSetting.style
   )
-  if (!styleFields) throw new StudioFlowProjectValidationError('请选择主题风格')
+  if (!styleFields) throw new StudioFlowProjectValidationError(translateGlobal('components.utils.studio.flow.project.create.01f4e241'))
   if (!styleFields.styleSource || !styleFields.styleAssetId) {
-    throw new StudioFlowProjectValidationError('请选择有效风格')
+    throw new StudioFlowProjectValidationError(translateGlobal('components.utils.studio.flow.project.create.1aae1710'))
   }
 
-  const title = input.title.trim() || '未命名作品'
+  const title = input.title.trim() || translateGlobal('components.utils.studio.flow.project.create.9a5f9082')
   const globalSetting: GlobalSettingData = {
     ...input.globalSetting,
     title,

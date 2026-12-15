@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 
 export type PromptAssetType = 'scene' | 'character' | 'prop' | 'other' | 'audio' | 'video'
 
@@ -117,7 +119,7 @@ export function buildPromptAssetsFromResolve(
   if (refs.length > 0) {
     return dedupePromptAssets(
       refs.map((ref, i) => {
-        const name = normalizePromptAssetPlaceholderName(ref?.name, `参考图${i + 1}`)
+        const name = normalizePromptAssetPlaceholderName(ref?.name, translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.d2e28ec1', { p0: i + 1 }))
         const imageIndex = Number(ref?.n) > 0 ? Number(ref.n) : i + 1
         const imageId = String(ref?.imageId ?? '')
         return {
@@ -299,21 +301,21 @@ export function collectStoryboardPromptAssets(
 
 export function formatAssetApiPlaceholder(imageIndex: number, name: string): string {
   const n = Math.max(1, Math.floor(Number(imageIndex) || 1))
-  const safeName = normalizePromptAssetPlaceholderName(name, '参考图')
-  return `@图片${n}[${safeName}]`
+  const safeName = normalizePromptAssetPlaceholderName(name, translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.044b17cd'))
+  return translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.94037ac1', { p0: (n) ?? '', p1: (safeName) ?? '' })
 }
 
 export function formatAudioApiPlaceholder(audioIndex: number, name: string): string {
   const n = Math.max(1, Math.floor(Number(audioIndex) || 1))
-  const raw = normalizePromptAssetPlaceholderName(name, '未命名')
-  const full = raw.startsWith('音频-') ? raw : `音频-${raw}`
-  return `@音频${n}[${full}]`
+  const raw = normalizePromptAssetPlaceholderName(name, translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.e62776b1'))
+  const full = raw.startsWith('音频-') ? raw : translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.8ae73655', { p0: (raw) ?? '' })
+  return translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.a066e7e5', { p0: (n) ?? '', p1: (full) ?? '' })
 }
 
 export function formatVideoApiPlaceholder(videoIndex: number, name: string): string {
   const n = Math.max(1, Math.floor(Number(videoIndex) || 1))
-  const safeName = normalizePromptAssetPlaceholderName(name, '未命名视频')
-  return `@视频${n}[${safeName}]`
+  const safeName = normalizePromptAssetPlaceholderName(name, translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.ce0d65d6'))
+  return translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.464ce3de', { p0: (n) ?? '', p1: (safeName) ?? '' })
 }
 
 export function collectPromptAudioAssetsFromMedia(
@@ -330,9 +332,9 @@ export function collectPromptAudioAssetsFromMedia(
   ;(audios || []).forEach((a, i) => {
     const nameRaw = normalizePromptAssetPlaceholderName(
       a?.name || a?.title,
-      `未命名${i + 1}`
+      translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.2c8382e5', { p0: i + 1 })
     )
-    const name = nameRaw.startsWith('音频-') ? nameRaw : `音频-${nameRaw}`
+    const name = nameRaw.startsWith('音频-') ? nameRaw : translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.8ae73655', { p0: (nameRaw) ?? '' })
     list.push({
       assetId: String(a?.id ?? a?.referenceAudioId ?? `audio-${i}-${name}`),
       assetType: 'audio',
@@ -358,7 +360,7 @@ export function collectPromptVideoAssetsFromMedia(
   return (videos || []).map((video, index) => {
     const name = normalizePromptAssetPlaceholderName(
       video?.name || video?.title,
-      `参考视频${index + 1}`
+      translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.0167b776', { p0: index + 1 })
     )
     return {
       assetId: String(
@@ -429,7 +431,7 @@ export function promptAssetToReferenceImageItem(
   const url = String(asset.url || '').trim()
   if (!url) return null
   const id = String(asset.assetId || '').trim() || `resolved-${asset.imageIndex}-${asset.name}`
-  const name = stripAt(String(asset.name || asset.label || '').trim()) || '参考图'
+  const name = stripAt(String(asset.name || asset.label || '').trim()) || translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.044b17cd')
   return {
     id,
     url,
@@ -524,10 +526,10 @@ export function promptAssetRefToPlaceholder(v: PromptAssetRefValue): string {
 export function promptAssetItemToRefValue(item: PromptAssetItem): PromptAssetRefValue {
   const fallbackName =
     item.assetType === 'audio'
-      ? '音频-未命名'
+      ? translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.4bf748a2')
       : item.assetType === 'video'
-        ? '未命名视频'
-        : '参考图'
+        ? translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.ce0d65d6')
+        : translateGlobal('components.supporting.utils.storyboard.prompt.asset.core.044b17cd')
   const name = normalizePromptAssetPlaceholderName(item.name || item.label, fallbackName)
   const labelName = normalizePromptAssetPlaceholderName(item.label || name, name)
   return {

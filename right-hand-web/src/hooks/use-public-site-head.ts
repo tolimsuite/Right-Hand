@@ -1,11 +1,11 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { usePathname } from 'next/navigation'
 import { useEffect } from 'react'
 import { loadPublicConfig,useAuthPublicConfig } from '@/hooks/use-auth-public-config'
 import { setBaseSeo } from '@/utils/seo-head'
 const DEFAULT_TITLE = 'Right-Hand'
-const DEFAULT_DESCRIPTION = 'Right-Hand AI 视觉创作画布'
 const DEFAULT_FAVICON = '/favicon.svg'
 const DEFAULT_APPLE_TOUCH_ICON = '/apple-touch-icon.png'
 
@@ -30,18 +30,19 @@ function upsertLink(rel: string, href: string, isSvgIcon: boolean) {
 }
 
 export function usePublicSiteHead() {
+  const translate = useTranslation()
   const { siteName, siteDescription, siteKeywords, faviconUrl } = useAuthPublicConfig()
   const pathname = usePathname()
 
   useEffect(() => {
     const route = pathname.replace(/\/+$/, '') || '/'
     const pageDefaults = route === '/faq'
-      ? { title: `常见问题 - ${siteName || DEFAULT_TITLE}`, description: '产品使用说明、常见问题与帮助中心' }
+      ? { title: translate('components.supporting.hooks.use.public.site.head.6f4c90d6', { p0: (siteName || DEFAULT_TITLE) ?? '' }), description: translate('components.supporting.hooks.use.public.site.head.9aedd872') }
       : route === '/about'
-        ? { title: `关于我们 - ${siteName || DEFAULT_TITLE}`, description: '了解产品、服务与创作平台' }
+        ? { title: translate('components.supporting.hooks.use.public.site.head.fbcb8cc0', { p0: (siteName || DEFAULT_TITLE) ?? '' }), description: translate('components.supporting.hooks.use.public.site.head.7d8f610a') }
         : null
     const title = pageDefaults?.title || siteName || DEFAULT_TITLE
-    const description = pageDefaults?.description || siteDescription || DEFAULT_DESCRIPTION
+    const description = pageDefaults?.description || siteDescription || translate('components.supporting.hooks.use.public.site.head.default_description')
     const keywords = siteKeywords
     const iconHref = faviconUrl || DEFAULT_FAVICON
     const isSvgIcon = /\.svg(?:$|\?)/i.test(iconHref)
@@ -50,7 +51,7 @@ export function usePublicSiteHead() {
     setBaseSeo({ title, description, keywords, robots })
     upsertLink('icon', iconHref, isSvgIcon)
     upsertLink('apple-touch-icon', faviconUrl || DEFAULT_APPLE_TOUCH_ICON, Boolean(faviconUrl) && isSvgIcon)
-  }, [siteName, siteDescription, siteKeywords, faviconUrl, pathname])
+  }, [siteName, siteDescription, siteKeywords, faviconUrl, pathname, translate])
 
   useEffect(() => {
     void loadPublicConfig()

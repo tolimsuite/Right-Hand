@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { PREVIZ_BOX_SIZE, PREVIZ_CONE_HEIGHT, PREVIZ_CONE_RADIUS, PREVIZ_HUMAN_HEIGHT_METERS, PREVIZ_SPHERE_RADIUS } from './scene-units'
 import * as THREE from "three";
 import { ThreePrevizDirectorRuntime } from "@/utils/studio/three-previz-runtime";
@@ -73,7 +74,7 @@ export function dataUrlBytes(url: string): ArrayBuffer {
 }
 export function inspectGlb(buffer: ArrayBuffer) {
   if (buffer.byteLength > PREVIZ_GLB_MAX_BYTES || buffer.byteLength < 20)
-    throw new Error("GLB 文件不能超过 32MB，且须包含有效模型");
+    throw new Error(translateGlobal('components.supporting.utils.previz.runtime.0ea579c9'));
   const view = new DataView(buffer);
   if (
     view.getUint32(0, true) !== 0x46546c67 ||
@@ -81,9 +82,9 @@ export function inspectGlb(buffer: ArrayBuffer) {
     view.getUint32(8, true) !== buffer.byteLength ||
     view.getUint32(16, true) !== 0x4e4f534a
   )
-    throw new Error("仅支持 GLB 2.0 二进制模型");
+    throw new Error(translateGlobal('components.supporting.utils.previz.runtime.45e5ba97'));
   const length = view.getUint32(12, true);
-  if (length + 20 > buffer.byteLength) throw new Error("GLB JSON 区间损坏");
+  if (length + 20 > buffer.byteLength) throw new Error(translateGlobal('components.supporting.utils.previz.runtime.cfa88999'));
   const json = JSON.parse(
     new TextDecoder().decode(new Uint8Array(buffer, 20, length)),
   );
@@ -93,7 +94,7 @@ export function inspectGlb(buffer: ArrayBuffer) {
     (json.meshes?.length ?? 0) > 1000 ||
     (json.textures?.length ?? 0) > 64
   )
-    throw new Error("GLB 格式或对象／纹理数量超出限制");
+    throw new Error(translateGlobal('components.supporting.utils.previz.runtime.c06b7b2d'));
   const nodeParents = new Map<number, number>();
   (json.nodes ?? []).forEach((node: { children?: number[] }, index: number) => {
     for (const child of node.children ?? []) {
@@ -103,7 +104,7 @@ export function inspectGlb(buffer: ArrayBuffer) {
         child >= json.nodes.length ||
         nodeParents.has(child)
       )
-        throw new Error("模型包含无效节点或多重父级");
+        throw new Error(translateGlobal('components.supporting.utils.previz.runtime.4434dd4e'));
       nodeParents.set(child, index);
     }
   });
@@ -111,9 +112,9 @@ export function inspectGlb(buffer: ArrayBuffer) {
     const visited = new Set([index]);
     let parent = nodeParents.get(index);
     while (parent !== undefined) {
-      if (visited.has(parent)) throw new Error("模型节点包含循环引用");
+      if (visited.has(parent)) throw new Error(translateGlobal('components.supporting.utils.previz.runtime.072306f6'));
       visited.add(parent);
-      if (visited.size > 100) throw new Error("模型层级超过 100 层");
+      if (visited.size > 100) throw new Error(translateGlobal('components.supporting.utils.previz.runtime.ec05453d'));
       parent = nodeParents.get(parent);
     }
   }
@@ -126,14 +127,14 @@ export function inspectGlb(buffer: ArrayBuffer) {
       (bufferView.byteOffset ?? 0) + bufferView.byteLength >
         (json.buffers?.[bufferView.buffer]?.byteLength ?? 0)
     )
-      throw new Error("模型缓冲区越界");
+      throw new Error(translateGlobal('components.supporting.utils.previz.runtime.b884d928'));
   for (const accessor of json.accessors ?? [])
     if (
       !Number.isInteger(accessor.count) ||
       accessor.count < 0 ||
       accessor.count > 1_500_000
     )
-      throw new Error("模型属性数量超出限制");
+      throw new Error(translateGlobal('components.supporting.utils.previz.runtime.14aee0e1'));
   if (
     (json.buffers ?? []).some((b: { uri?: string }) => b.uri) ||
     (json.images ?? []).some(
@@ -142,7 +143,7 @@ export function inspectGlb(buffer: ArrayBuffer) {
         !["image/png", "image/jpeg", "image/webp"].includes(i.mimeType ?? ""),
     )
   )
-    throw new Error("GLB 必须内嵌全部资源，仅支持 PNG／JPEG／WebP 纹理");
+    throw new Error(translateGlobal('components.supporting.utils.previz.runtime.caf1fa78'));
   const allowedExtensions = new Set([
     "KHR_lights_punctual",
     "KHR_materials_unlit",
@@ -167,7 +168,7 @@ export function inspectGlb(buffer: ArrayBuffer) {
       (extension: string) => !allowedExtensions.has(extension),
     )
   )
-    throw new Error("模型使用未支持的压缩或必需扩展，请导出为标准未压缩 GLB");
+    throw new Error(translateGlobal('components.supporting.utils.previz.runtime.18a78c8e'));
   let indices = 0;
   for (const mesh of json.meshes ?? [])
     for (const p of mesh.primitives ?? []) {
@@ -176,7 +177,7 @@ export function inspectGlb(buffer: ArrayBuffer) {
           ? json.accessors?.[p.attributes?.POSITION]?.count
           : json.accessors?.[p.indices]?.count) ?? 0;
     }
-  if (indices > 1_500_000) throw new Error("模型超过 50 万三角面，请简化模型");
+  if (indices > 1_500_000) throw new Error(translateGlobal('components.supporting.utils.previz.runtime.5b0ea3c4'));
   return json;
 }
 function material(color: string) {
@@ -449,8 +450,8 @@ async function runtimeObject(
     if (node.assetPivotId) {
       content.updateMatrixWorld(true);
       let pivot: THREE.Object3D | undefined;
-      content.traverse(child=>{if(child.userData.hf_id===node.assetPivotId){if(pivot)throw new Error("模型锚点重复");pivot=child;}});
-      if(!pivot||!Number.isFinite(pivot.matrixWorld.determinant())||Math.abs(pivot.matrixWorld.determinant())<1e-12)throw new Error("模型对象锚点无效");
+      content.traverse(child=>{if(child.userData.hf_id===node.assetPivotId){if(pivot)throw new Error(translateGlobal('components.supporting.utils.previz.runtime.1a2164c8'));pivot=child;}});
+      if(!pivot||!Number.isFinite(pivot.matrixWorld.determinant())||Math.abs(pivot.matrixWorld.determinant())<1e-12)throw new Error(translateGlobal('components.supporting.utils.previz.runtime.baee5b91'));
       const anchor=new THREE.Group();anchor.matrixAutoUpdate=false;anchor.matrix.copy(pivot.matrixWorld).invert();
       object=new THREE.Group();object.add(anchor);anchor.add(content);
     }
@@ -477,7 +478,7 @@ async function runtimeObject(
       );
     });
     if (vertices > 1_500_000 || textureTooLarge) {
-      throw new Error("解码后的模型或纹理超过限制（纹理最大 4096px）");
+      throw new Error(translateGlobal('components.supporting.utils.previz.runtime.49ee2110'));
     }
     if (subset.clips.length) {
       const mixer = initializeGlbAnimation(object, subset.clips);
@@ -684,7 +685,7 @@ export async function buildRuntime(
           if((child instanceof THREE.PerspectiveCamera||child instanceof THREE.OrthographicCamera)
             &&typeof child.userData.hf_id==="string"&&nativeCameraId(owner,child.userData.hf_id)===shot.cameraId)found=true;
         });
-        if(!found)throw new Error("镜头引用的原生相机不存在，原场景保持不变");
+        if(!found)throw new Error(translateGlobal('components.supporting.utils.previz.runtime.a562bd9a'));
       }
     } catch (error) {
       additions.forEach(release);
@@ -735,7 +736,7 @@ export async function buildRuntime(
       observer.updateProjectionMatrix();
       cameras.set(PREVIZ_DIRECTOR_VIEW_ID, observer);
     }
-    if(next.shots.some(shot=>!cameras.has(shot.cameraId)))throw new Error("镜头引用的原生相机不存在");
+    if(next.shots.some(shot=>!cameras.has(shot.cameraId)))throw new Error(translateGlobal('components.supporting.utils.previz.runtime.25f93f1d'));
     evaluator = compileSceneEvaluator(next);
     definitions = new Map(next.nodes.map((n) => [n.id, n]));
     assets = nextAssets;

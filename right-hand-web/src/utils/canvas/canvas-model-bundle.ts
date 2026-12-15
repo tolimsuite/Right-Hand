@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
@@ -15,19 +16,19 @@ export async function loadCanvasModelBundle(
   let bytes = 0
   try {
     if (!bundle.files.length || bundle.files.length > 256)
-      throw new Error('模型依赖清单无效')
+      throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.6dff7267'))
     for (const file of bundle.files) {
       const blob = await fetchCanvasPublicationFile(file.resourceUrl)
       bytes += blob.size
       if (blob.size > 64 * 1024 * 1024 || bytes > 256 * 1024 * 1024)
-        throw new Error('模型依赖超过大小限制')
+        throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.a8b48a40'))
       const url = URL.createObjectURL(blob)
       urls.set(file.path, url)
       known.add(url)
       blobs.set(file.path, blob)
     }
     const root = blobs.get(bundle.rootPath)
-    if (!root) throw new Error('模型根文件缺失')
+    if (!root) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.d35e5f08'))
     const aliases = new Map<string, Set<string>>()
     const add = (uri: string, path: string) => {
       const values = aliases.get(uri) || new Set<string>()
@@ -50,10 +51,10 @@ export async function loadCanvasModelBundle(
       if (known.has(uri) || /^(blob:|data:)/.test(uri)) return uri
       const relative = uri.replace(/^canvas-bundle:\/\/\//, '')
       const mapped = aliases.get(relative) || aliases.get(uri)
-      if (mapped && mapped.size !== 1) throw new Error('模型依赖路径有歧义')
+      if (mapped && mapped.size !== 1) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.49a56126'))
       const path = mapped ? [...mapped][0] : relative
       const result = urls.get(path)
-      if (!result) throw new Error('模型请求了未登记的外部依赖：' + relative)
+      if (!result) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.848975e2') + relative)
       return result
     }
     const manager = new THREE.LoadingManager()
@@ -94,10 +95,10 @@ export async function loadCanvasModelBundle(
       for (const match of text.matchAll(/^mtllib\s+(.+)$/gm)) {
         const requested = prefix + match[1].trim(),
           mapped = aliases.get(requested) || aliases.get(match[1].trim())
-        if (mapped && mapped.size !== 1) throw new Error('OBJ材质路径有歧义')
+        if (mapped && mapped.size !== 1) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.1689d784'))
         const path = mapped ? [...mapped][0] : requested,
           mtl = blobs.get(path)
-        if (!mtl) throw new Error('OBJ材质依赖缺失')
+        if (!mtl) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.47ffbd32'))
         const directory = path.includes('/')
           ? path.slice(0, path.lastIndexOf('/') + 1)
           : ''
@@ -118,7 +119,7 @@ export async function loadCanvasModelBundle(
     if (pending)
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(
-          () => reject(new Error('模型依赖读取超时')),
+          () => reject(new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.0987e982'))),
           30000,
         )
         finish = () => {
@@ -126,7 +127,7 @@ export async function loadCanvasModelBundle(
           resolve()
         }
       })
-    if (failed) throw new Error('模型依赖读取失败')
+    if (failed) throw new Error(translateGlobal('components.supporting.utils.canvas.canvas.model.bundle.f4a4322b'))
     return result
   } finally {
     urls.forEach((url) => URL.revokeObjectURL(url))

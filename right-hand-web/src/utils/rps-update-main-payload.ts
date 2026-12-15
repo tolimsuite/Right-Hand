@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserAssetRpsUpdateMainRequest } from '@/types/business-api'
 
 export type RpsExpectedAppearanceUpdateItem = {
@@ -45,7 +46,7 @@ export function expectedAppearancesFromPlain(text: string): RpsExpectedAppearanc
     const m2 = line.match(/^#(\d+)\s*$/)
     if (m2) {
       const id = Number(m2[1])
-      const name = `形象${id}`
+      const name = translateGlobal('components.supporting.utils.rps.update.main.payload.dcc0a7c1', { p0: (id) ?? '' })
       arr.push({ id, name, change_reason: name })
       continue
     }

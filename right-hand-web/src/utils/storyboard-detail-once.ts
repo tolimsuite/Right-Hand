@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { UserStoryboardListRow } from '@/types/business-api';
 import { userStoryboardDetail } from '@/utils/business-api';
 
@@ -11,7 +12,7 @@ export function fetchUserStoryboardDetailOnce(
 ): Promise<UserStoryboardListRow> {
   const id = Number(storyboardId)
   if (!Number.isFinite(id) || id <= 0) {
-    return Promise.reject(new Error('分镜ID无效'))
+    return Promise.reject(new Error(translateGlobal('components.supporting.utils.storyboard.detail.once.ea33ca66')))
   }
 
   const inflight = inflightByStoryboardId.get(id)

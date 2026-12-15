@@ -2,6 +2,7 @@ import { createRandomUuid } from '@/utils/client-id'
 import { maybeDecryptApiPayload } from '@/utils/api-crypto'
 import { canvasApiBaseUrl, prepareCanvasApiPayload, resolveCanvasApiUrl } from '@/utils/canvas/canvas-api-client'
 import { parseCanvasApiJson } from '@/utils/canvas/parse-canvas-api-json'
+import { translate as translateGlobal } from '@/locales'
 import type { DirectorSceneData } from '@/types'
 
 export interface DirectorScope {
@@ -64,8 +65,8 @@ export function directorCameraPost<T>(path: string, body: unknown, guestGrant?: 
       if (guestGrant) headers['X-Virtual-Camera-Grant'] = guestGrant
     } else {
       const token = localStorage.getItem('token')
-      if (!token) throw new DirectorCameraError('当前工作区无法连接手机', 'AUTH_REQUIRED', 401)
-      if (token !== identity) throw new DirectorCameraError('登录身份已变化，请重试', 'AUTH_CHANGED', 401)
+      if (!token) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.c107a35b'), 'AUTH_REQUIRED', 401)
+      if (token !== identity) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.537c16d3'), 'AUTH_CHANGED', 401)
       headers.Authorization = `Bearer ${token}`
     }
     const abort = new AbortController()
@@ -86,14 +87,14 @@ export function directorCameraPost<T>(path: string, body: unknown, guestGrant?: 
         data: T & { errorCode?: string }
       }>(parseCanvasApiJson(await response.text()), enc.aesKey, parseCanvasApiJson)
       if (guestGrant === undefined && localStorage.getItem('token') !== identity)
-        throw new DirectorCameraError('登录身份已变化，请重试', 'AUTH_CHANGED', 401)
+        throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.537c16d3'), 'AUTH_CHANGED', 401)
       if (!response.ok || data.code !== 200)
-        throw new DirectorCameraError(data.msg || '虚拟相机请求失败', data.data?.errorCode, response.status)
+        throw new DirectorCameraError(data.msg || translateGlobal('components.utils.studio.director-camera-api.a3426e85'), data.data?.errorCode, response.status)
       return data.data
     } catch (error) {
-      if (abort.signal.aborted) throw new DirectorCameraError('配对服务请求超时，请点此重试', 'REQUEST_TIMEOUT')
-      if (error instanceof SyntaxError) throw new DirectorCameraError('配对服务响应异常，请检查当前站点的网关配置', 'INVALID_RESPONSE')
-      if (error instanceof TypeError) throw new DirectorCameraError('无法访问配对服务，请检查手机网络后重试', 'NETWORK_UNAVAILABLE')
+      if (abort.signal.aborted) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.df0ac826'), 'REQUEST_TIMEOUT')
+      if (error instanceof SyntaxError) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.7b5f52a4'), 'INVALID_RESPONSE')
+      if (error instanceof TypeError) throw new DirectorCameraError(translateGlobal('components.utils.studio.director-camera-api.eba212d0'), 'NETWORK_UNAVAILABLE')
       throw error
     } finally {
       clearTimeout(timeout)
@@ -114,7 +115,7 @@ export const directorCameraApi = {
   join: (sessionId: string, pairingCode: string) =>
     directorCameraPost<DirectorCameraRoom>(
       'virtual-camera/session/join',
-      { sessionId, pairingCode, protocolVersion: 1, deviceName: '手机浏览器' },
+      { sessionId, pairingCode, protocolVersion: 1, deviceName: translateGlobal('components.utils.studio.director-camera-api.964f561c') },
       null
     ),
   state: (sessionId: string, grant?: string) =>
@@ -195,27 +196,24 @@ export function directorCameraScene(scene: DirectorSceneData) {
 }
 export function directorCameraErrorText(error: unknown) {
   const e = error as DirectorCameraError
-  return (
-    (
-      {
-        INVALID_PAIRING: '配对码已过期或已使用，请在电脑刷新二维码',
-        INVALID_GRANT: '配对授权已失效，请重新扫码',
-        GUEST_FULL: '已有手机连接，请在电脑重新配对',
-        CAPACITY_REACHED: '连接名额暂不可用。请关闭其他设备上的旧机位后重试',
-        PEER_OFFLINE: '电脑机位尚未在线，请在电脑端确认配对面板仍然打开',
-        SESSION_EXPIRED: '会话已过期，请重新连接',
-        SESSION_UNAVAILABLE: '电脑机位会话不可用，请从电脑重新扫码',
-        NETWORK_POLICY_REJECTED: '请让手机和电脑连接可互通的同一局域网',
-        RTC_NEGOTIATION_FAILED: '局域网直连协商超时，请重试',
-        VIDEO_NOT_READY: '未收到完整的机位视频，请重试',
-        CAMERA_BUSY: '机位已被占用，请先断开原会话',
-        FEATURE_DISABLED: '当前服务尚未启用手机运镜',
-        RESOURCE_UNAVAILABLE: '场景资源暂不可用',
-        STALE_STATE: '会话状态已变化，请重试',
-        FENCE_EXPIRED: '机位控制权已失效，请重新连接'
-      } as Record<string, string>
-    )[e?.code ?? ''] ??
-    e?.message ??
-    '连接中断，请重试'
-  )
+  const key = (
+    {
+      INVALID_PAIRING: 'components.utils.studio.director-camera-api.98be3a76',
+      INVALID_GRANT: 'components.utils.studio.director-camera-api.4a99ac09',
+      GUEST_FULL: 'components.utils.studio.director-camera-api.527f6d59',
+      CAPACITY_REACHED: 'components.utils.studio.director-camera-api.c23d2737',
+      PEER_OFFLINE: 'components.utils.studio.director-camera-api.3d62646e',
+      SESSION_EXPIRED: 'components.utils.studio.director-camera-api.466e2eab',
+      SESSION_UNAVAILABLE: 'components.utils.studio.director-camera-api.3718105a',
+      NETWORK_POLICY_REJECTED: 'components.utils.studio.director-camera-api.3bb1ba27',
+      RTC_NEGOTIATION_FAILED: 'components.utils.studio.director-camera-api.86c46f76',
+      VIDEO_NOT_READY: 'components.utils.studio.director-camera-api.921dc044',
+      CAMERA_BUSY: 'components.utils.studio.director-camera-api.d035ccfb',
+      FEATURE_DISABLED: 'components.utils.studio.director-camera-api.6d5ede51',
+      RESOURCE_UNAVAILABLE: 'components.utils.studio.director-camera-api.d6eaa681',
+      STALE_STATE: 'components.utils.studio.director-camera-api.7a428a1a',
+      FENCE_EXPIRED: 'components.utils.studio.director-camera-api.a20042ca'
+    } as Record<string, string>
+  )[e?.code ?? '']
+  return key ? translateGlobal(key) : e?.message ?? translateGlobal('components.utils.studio.director-camera-api.343244d8')
 }

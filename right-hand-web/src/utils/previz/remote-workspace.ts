@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { mainAssistantTransport } from "@/utils/business/assistant";
 import { assistantDigest, coordinateAssistantRequest } from "@/utils/assistant/assistant-request-coordinator";
 import { request } from "@/utils/api";
@@ -55,9 +56,9 @@ export function createPrevizWorkspaceApi() {
   const transport = mainAssistantTransport;
   const identity = transport.identityKey();
   async function post<T>(path: string, body: unknown): Promise<T> {
-    if (identity !== transport.identityKey()) throw new Error("账号已变化，请重新打开工程");
+    if (identity !== transport.identityKey()) throw new Error(translateGlobal('components.supporting.utils.previz.remote.workspace.14ed3598'));
     const response = await transport.post<T>(`/api/user/previz/${path}`, body);
-    if (identity !== transport.identityKey()) throw new Error("账号已变化，请重新打开工程");
+    if (identity !== transport.identityKey()) throw new Error(translateGlobal('components.supporting.utils.previz.remote.workspace.14ed3598'));
     if ((response.code !== 0 && response.code !== 200) || response.data == null) throw response;
     return response.data;
   }
@@ -89,7 +90,7 @@ export function createPrevizWorkspaceApi() {
     assetComplete: (projectId:string,uploadId:string) => write<unknown>("asset/upload/complete",{projectId,uploadId}),
     assetRead: (projectId:string,sha256:string,offset:number,limit:number) => read<{contentBase64:string;chunkSha256:string}>("asset/read-chunk",{projectId,sha256,offset,limit},true),
     create: (title: string, clientRequestId: string) => {
-      if (!clientRequestId) return Promise.reject(new Error("缺少操作标识"));
+      if (!clientRequestId) return Promise.reject(new Error(translateGlobal('components.supporting.utils.previz.remote.workspace.30731c9d')));
       return write<PrevizProjectMetadata>("project/create", { title, clientRequestId });
     },
     detail: (projectId: string, force = false) => read<PrevizProjectMetadata>("project/detail", { projectId }, force),
@@ -102,9 +103,9 @@ export function createPrevizWorkspaceApi() {
     nativeFile: (projectId: string, stepId: string) => coordinateAssistantRequest<Blob>({
       key: `previz:${identity}:native-file:${projectId}:${stepId}`, body: { projectId, stepId },
       execute: async () => {
-        if (identity !== transport.identityKey()) throw new Error("账号已变化");
+        if (identity !== transport.identityKey()) throw new Error(translateGlobal('components.supporting.utils.previz.remote.workspace.c76e068b'));
         const blob = await request.post<Blob>("/api/user/previz/build/native-file", { projectId, stepId }, { responseType: "blob" });
-        if (identity !== transport.identityKey()) throw new Error("账号已变化");
+        if (identity !== transport.identityKey()) throw new Error(translateGlobal('components.supporting.utils.previz.remote.workspace.c76e068b'));
         return blob;
       },
     }),

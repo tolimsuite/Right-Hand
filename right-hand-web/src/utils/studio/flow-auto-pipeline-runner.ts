@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { getRouteLikeSnapshot } from '@/hooks/use-route-like'
 import { useCreationStore } from '@/stores/canvas/creation'
 import type { AssetExtractType } from '@/types/business-api'
@@ -86,19 +87,19 @@ export interface StudioFlowAutoPipelineRunOptions {
   }>
 }
 
-const STAGE_TITLES: Record<StudioFlowAutoPipelineStage, string> = {
-  extract: '提取场景/角色/道具',
-  'form-text': '生成形态文案',
-  'form-image': '批量生成形态图',
-  'storyboard-script': '生成分镜脚本',
-  'storyboard-image': '批量生成分镜图',
-  'storyboard-video': '批量生成分镜视频',
-  dubbing: '批量配音',
-  done: '创作流水线完成'
+const STAGE_TITLE_KEYS: Record<StudioFlowAutoPipelineStage, string> = {
+  extract: 'components.utils.studio.flow.auto.pipeline.runner.5b753336',
+  'form-text': 'components.utils.studio.flow.auto.pipeline.runner.77555c39',
+  'form-image': 'components.utils.studio.flow.auto.pipeline.runner.bc3abfab',
+  'storyboard-script': 'components.utils.studio.flow.auto.pipeline.runner.a77b2769',
+  'storyboard-image': 'components.utils.studio.flow.auto.pipeline.runner.8d6dd413',
+  'storyboard-video': 'components.utils.studio.flow.auto.pipeline.runner.dd84ad78',
+  dubbing: 'components.utils.studio.flow.auto.pipeline.runner.609de123',
+  done: 'components.utils.studio.flow.auto.pipeline.runner.72834965'
 }
 
 export function studioFlowAutoPipelineStageTitle(stage: StudioFlowAutoPipelineStage): string {
-  return STAGE_TITLES[stage] || stage
+  return STAGE_TITLE_KEYS[stage] ? translateGlobal(STAGE_TITLE_KEYS[stage]) : stage
 }
 
 const PIPELINE_STAGE_ORDER: StudioFlowAutoPipelineStage[] = [
@@ -139,7 +140,7 @@ function reportProgress(
 ) {
   onProgress({
     stage,
-    title: STAGE_TITLES[stage],
+    title: studioFlowAutoPipelineStageTitle(stage),
     message,
     percent
   })
@@ -151,16 +152,16 @@ async function runExtractStage(
   const store = useCreationStore.getState()
   const route = getRouteLikeSnapshot()
   const ctx = await resolveStoryScriptSaveContext(store, route)
-  if (!ctx) return { ok: false, message: '缺少项目信息，无法提取素材' }
+  if (!ctx) return { ok: false, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f9ba76d8') }
 
   const existingCount = await countStudioFlowRpsAssets(ctx.projectId, ctx.episodeId)
   if (existingCount > 0) {
-    reportProgress(options.onProgress, 'extract', '已有素材，跳过提取')
+    reportProgress(options.onProgress, 'extract', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9642290a'))
     return { ok: true, skipped: true }
   }
 
   const extractTypes: AssetExtractType[] = ['scene', 'character', 'prop']
-  reportProgress(options.onProgress, 'extract', '正在提交提取任务…')
+  reportProgress(options.onProgress, 'extract', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.6ecb30ef'))
 
   const estimate = await userAssetExtractEstimate({
     projectId: ctx.projectId,
@@ -177,22 +178,22 @@ async function runExtractStage(
       modelCodes: store.extractModelCodes,
       overwrite: false
     })
-    if (!submitBody) return { ok: false as const, message: '无法构造提取请求' }
+    if (!submitBody) return { ok: false as const, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.342d3092') }
     const submit = await userAssetExtractParallel(submitBody)
     const taskId = extractSubmittedTaskId({
       taskId: (submit as { taskId?: number }).taskId ?? submit.id
     })
-    if (!taskId) return { ok: false as const, message: '提取任务提交失败' }
+    if (!taskId) return { ok: false as const, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.3db10493') }
 
     const outcome = await waitStudioFlowTaskStreamDone(taskId, (snapshot) => {
       reportProgress(
         options.onProgress,
         'extract',
-        snapshot.message || snapshot.stepTitle || '提取进行中…',
+        snapshot.message || snapshot.stepTitle || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.813f780b'),
         snapshot.progress
       )
     })
-    if (!outcome.ok) return { ok: false as const, message: outcome.message || '提取失败' }
+    if (!outcome.ok) return { ok: false as const, message: outcome.message || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.c7a98994') }
 
     await syncExtractedAssetsFromServer(ctx, types)
     return { ok: true as const }
@@ -202,7 +203,7 @@ async function runExtractStage(
     (extractTypes.includes('scene') || extractTypes.includes('prop'))) {
     const characterOutcome = await runOnce(['character'])
     if (!characterOutcome.ok) return characterOutcome
-    if (options.shouldCancel()) return { ok: false, message: '已取消' }
+    if (options.shouldCancel()) return { ok: false, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.212e800b') }
     const rest: AssetExtractType[] = []
     if (extractTypes.includes('scene')) rest.push('scene')
     if (extractTypes.includes('prop')) rest.push('prop')
@@ -220,13 +221,13 @@ async function runFormTextForTab(
   if (!assetIds.length) return { ok: true }
   const store = useCreationStore.getState()
   const projectId = store.currentProjectId
-  if (!projectId) return { ok: false, message: '缺少项目信息' }
+  if (!projectId) return { ok: false, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.404f67c8') }
 
-  const label = tab === 'scene' ? '场景' : tab === 'character' ? '角色' : '道具'
+  const label = tab === 'scene' ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9b3f6f21') : tab === 'character' ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f07d3c17') : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.fc405cb4')
   reportProgress(
     options.onProgress,
     'form-text',
-    `正在为 ${assetIds.length} 个${label}生成形态文案…`
+    translateGlobal('components.utils.studio.flow.auto.pipeline.runner.e678ec01', { p0: (assetIds.length) ?? '', p1: (label) ?? '' })
   )
 
   const fields = await resolveProjectGenLlmSubmitFields(
@@ -234,7 +235,7 @@ async function runFormTextForTab(
     FORM_GENERATE_SCENE_CODE_BY_TYPE[tab]
   )
   if (!fields.agentCode) {
-    return { ok: false, message: `请先在生成配置中为「${label}形态」配置智能体` }
+    return { ok: false, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.27853352', { p0: (label) ?? '' }) }
   }
 
   const submit = await userAssetExtractFormGenerate({
@@ -243,19 +244,19 @@ async function runFormTextForTab(
     ...(fields.modelCode ? { modelCode: fields.modelCode } : {})
   })
   const taskId = extractSubmittedTaskId(submit)
-  if (!taskId) return { ok: false, message: '形态文案任务提交失败' }
+  if (!taskId) return { ok: false, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.90f9762a') }
 
   const outcome = await waitStudioFlowTaskStreamDone(taskId, (snapshot) => {
     reportProgress(
       options.onProgress,
       'form-text',
-      snapshot.message || snapshot.stepTitle || `${label}形态文案生成中…`,
+      snapshot.message || snapshot.stepTitle || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.b867f094', { p0: (label) ?? '' }),
       snapshot.progress
     )
   })
   return outcome.ok
     ? { ok: true }
-    : { ok: false, message: outcome.message || `${label}形态文案生成失败` }
+    : { ok: false, message: outcome.message || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.89575618', { p0: (label) ?? '' }) }
 }
 
 async function runFormTextStage(
@@ -266,7 +267,7 @@ async function runFormTextStage(
   let ranAny = false
 
   for (const tab of tabs) {
-    if (options.shouldCancel()) return { ok: false, message: '已取消' }
+    if (options.shouldCancel()) return { ok: false, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.212e800b') }
     const assetIds = await collectStudioFlowAssetsMissingForms(projectId, episodeId, tab)
     if (!assetIds.length) continue
     ranAny = true
@@ -275,7 +276,7 @@ async function runFormTextStage(
   }
 
   if (!ranAny) {
-    reportProgress(options.onProgress, 'form-text', '形态文案已就绪，跳过')
+    reportProgress(options.onProgress, 'form-text', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f000a05f'))
     return { ok: true, skipped: true }
   }
   return { ok: true }
@@ -287,7 +288,7 @@ async function runFormImageStage(
   const { projectId, episodeId } = options
   const missingFormIds = await collectStudioFlowAllFormIdsMissingImages(projectId, episodeId)
   if (!missingFormIds.length) {
-    reportProgress(options.onProgress, 'form-image', '形态图已就绪，跳过出图')
+    reportProgress(options.onProgress, 'form-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.e79010bb'))
     return { ok: true, skipped: true }
   }
 
@@ -297,15 +298,15 @@ async function runFormImageStage(
   let ranAny = false
 
   for (const tab of tabs) {
-    if (options.shouldCancel()) return { ok: false, message: '已取消' }
+    if (options.shouldCancel()) return { ok: false, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.212e800b') }
     const tabFormIds = await collectStudioFlowFormIdsMissingImages(projectId, episodeId, tab)
     if (!tabFormIds.length) continue
 
-    const label = tab === 'scene' ? '场景' : tab === 'character' ? '角色' : '道具'
+    const label = tab === 'scene' ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9b3f6f21') : tab === 'character' ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f07d3c17') : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.fc405cb4')
     reportProgress(
       options.onProgress,
       'form-image',
-      `正在为 ${tabFormIds.length} 个${label}形态生成参考图…`
+      translateGlobal('components.utils.studio.flow.auto.pipeline.runner.3d6ac95e', { p0: (tabFormIds.length) ?? '', p1: (label) ?? '' })
     )
 
     const fields = await resolveProjectGenImageSubmitFields(
@@ -313,7 +314,7 @@ async function runFormImageStage(
       FORM_IMAGE_SCENE_CODE_BY_TYPE[tab]
     )
     if (!fields.agentCode) {
-      return { ok: false, message: `请先在生成配置中为「${label}图」配置智能体` }
+      return { ok: false, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.32a51a45', { p0: (label) ?? '' }) }
     }
 
     const submit = await userAssetExtractFormGenerateImage({
@@ -324,7 +325,7 @@ async function runFormImageStage(
       ...(fields.aspectRatio ? { aspectRatio: fields.aspectRatio } : {})
     })
     const taskId = extractSubmittedTaskId(submit)
-    if (!taskId) return { ok: false, message: '形态图任务提交失败' }
+    if (!taskId) return { ok: false, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.68b3690b') }
 
     ranAny = true
     seedStudioFlowTaskFormIdTargets({
@@ -342,15 +343,15 @@ async function runFormImageStage(
       reportProgress(
         options.onProgress,
         'form-image',
-        snapshot.message || snapshot.stepTitle || `${label}形态图生成中…`,
+        snapshot.message || snapshot.stepTitle || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.24a8fa85', { p0: (label) ?? '' }),
         snapshot.progress
       )
     })
-    if (!outcome.ok) return { ok: false, message: outcome.message || `${label}形态图生成失败` }
+    if (!outcome.ok) return { ok: false, message: outcome.message || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.87df9de0', { p0: (label) ?? '' }) }
   }
 
   if (!ranAny) {
-    reportProgress(options.onProgress, 'form-image', '形态图已就绪，跳过')
+    reportProgress(options.onProgress, 'form-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.376413e9'))
     return { ok: true, skipped: true }
   }
   return { ok: true }
@@ -364,12 +365,12 @@ async function runStoryboardScriptStage(
   reportProgress(
     options.onProgress,
     'storyboard-script',
-    panels.length ? '正在保留已有分镜并补充新的分镜脚本…' : '正在生成分镜脚本…'
+    panels.length ? translateGlobal('components.utils.studio.flow.auto.pipeline.runner.6a5bb998') : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.dcf1382a')
   )
   const result = await options.runStoryboardScriptBatch(panels)
   if (!result.ok) {
     maybeOpenStudioFlowRechargeFromMessage(result.message)
-    return { ok: false, message: result.message || '分镜脚本生成失败' }
+    return { ok: false, message: result.message || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.6d8d12a9') }
   }
   store.updateFormData({ storyboardScript: { panels: result.panels } })
   return { ok: true }
@@ -381,23 +382,23 @@ async function runStoryboardImageStage(
   const store = useCreationStore.getState()
   const creationMode = store.formData.globalSetting?.creationMode
   if (skipsStoryboardImageGeneration(creationMode)) {
-    reportProgress(options.onProgress, 'storyboard-image', '当前模式无需分镜图，跳过出图')
+    reportProgress(options.onProgress, 'storyboard-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.bd0429d4'))
     return { ok: true, skipped: true }
   }
   const panels = store.formData.storyboardScript?.panels ?? []
   if (!panels.length) {
-    reportProgress(options.onProgress, 'storyboard-image', '暂无分镜，跳过出图')
+    reportProgress(options.onProgress, 'storyboard-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.267f6baa'))
     return { ok: true, skipped: true }
   }
   if (panels.every((panel) => Boolean(resolveStoryboardPanelCoverImage(panel)))) {
-    reportProgress(options.onProgress, 'storyboard-image', '分镜图已就绪，保留现有节点并跳过')
+    reportProgress(options.onProgress, 'storyboard-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.dbaaef90'))
     return { ok: true, skipped: true }
   }
-  reportProgress(options.onProgress, 'storyboard-image', `正在为 ${panels.length} 个分镜生成图片…`)
+  reportProgress(options.onProgress, 'storyboard-image', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.81e253f3', { p0: (panels.length) ?? '' }))
   const result = await options.runStoryboardImageBatch(panels)
   if (!result.ok) {
     maybeOpenStudioFlowRechargeFromMessage(result.message)
-    return { ok: false, message: result.message || '分镜图生成失败' }
+    return { ok: false, message: result.message || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.02dd55a3') }
   }
   store.updateFormData({ storyboardScript: { panels: result.panels } })
   return { ok: true }
@@ -409,7 +410,7 @@ async function runStoryboardVideoStage(
   const store = useCreationStore.getState()
   const scriptPanels = store.formData.storyboardScript?.panels ?? []
   if (!scriptPanels.length) {
-    reportProgress(options.onProgress, 'storyboard-video', '暂无分镜，跳过视频')
+    reportProgress(options.onProgress, 'storyboard-video', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.b40f4ff7'))
     return { ok: true, skipped: true }
   }
   const videoPanels = [...(store.formData.storyboardVideo?.panels ?? [])]
@@ -418,18 +419,18 @@ async function runStoryboardVideoStage(
     return !panel || !panelHasStoryboardVideo(panel)
   })
   if (!hasMissingVideo) {
-    reportProgress(options.onProgress, 'storyboard-video', '分镜视频已就绪，保留现有节点并跳过')
+    reportProgress(options.onProgress, 'storyboard-video', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.5b86f629'))
     return { ok: true, skipped: true }
   }
   reportProgress(
     options.onProgress,
     'storyboard-video',
-    `正在为 ${scriptPanels.length} 个分镜生成视频…`
+    translateGlobal('components.utils.studio.flow.auto.pipeline.runner.9933e933', { p0: (scriptPanels.length) ?? '' })
   )
   const result = await options.runStoryboardVideoBatch({ scriptPanels, videoPanels })
   if (!result.ok) {
     maybeOpenStudioFlowRechargeFromMessage(result.message)
-    return { ok: false, message: result.message || '分镜视频生成失败' }
+    return { ok: false, message: result.message || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.60cc2864') }
   }
   return { ok: true }
 }
@@ -440,7 +441,7 @@ async function runDubbingStage(
   const store = useCreationStore.getState()
   const scriptPanels = store.formData.storyboardScript?.panels ?? []
   if (!scriptPanels.length) {
-    reportProgress(options.onProgress, 'dubbing', '暂无分镜，跳过配音')
+    reportProgress(options.onProgress, 'dubbing', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.32f27136'))
     return { ok: true, skipped: true }
   }
   const dubbingPanels = [...(store.formData.dubbing?.panels ?? [])]
@@ -448,13 +449,13 @@ async function runDubbingStage(
     .map((_, index) => index)
     .filter((index) => !studioFlowDubbingPanelCompleted(dubbingPanels[index]))
   if (!panelIndices.length) {
-    reportProgress(options.onProgress, 'dubbing', '配音已就绪，保留现有节点并跳过')
+    reportProgress(options.onProgress, 'dubbing', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.6c2f56ab'))
     return { ok: true, skipped: true }
   }
   reportProgress(
     options.onProgress,
     'dubbing',
-    `正在为 ${panelIndices.length} 个分镜生成配音…`
+    translateGlobal('components.utils.studio.flow.auto.pipeline.runner.f102e504', { p0: (panelIndices.length) ?? '' })
   )
   const result = await options.runDubbingBatch({
     scriptPanels,
@@ -463,7 +464,7 @@ async function runDubbingStage(
   })
   if (!result.ok) {
     maybeOpenStudioFlowRechargeFromMessage(result.message)
-    return { ok: false, message: result.message || '配音生成失败' }
+    return { ok: false, message: result.message || translateGlobal('components.utils.studio.flow.auto.pipeline.runner.659acc9e') }
   }
   return { ok: true }
 }
@@ -503,9 +504,9 @@ export async function runStudioFlowAutoPipeline(
 
   for (const stage of stagesToRun) {
     if (options.shouldCancel()) {
-      return { ok: false, failedStage: stage.id, message: '已取消自动创作' }
+      return { ok: false, failedStage: stage.id, message: translateGlobal('components.utils.studio.flow.auto.pipeline.runner.0e548d37') }
     }
-    reportProgress(options.onProgress, stage.id, STAGE_TITLES[stage.id])
+    reportProgress(options.onProgress, stage.id, studioFlowAutoPipelineStageTitle(stage.id))
     try {
       const outcome = await stage.run()
       if (!outcome.ok) {
@@ -516,12 +517,12 @@ export async function runStudioFlowAutoPipeline(
         await options.onStageComplete?.(stage.id)
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : '自动创作失败'
+      const message = error instanceof Error ? error.message : translateGlobal('components.utils.studio.flow.auto.pipeline.runner.a6b600b0')
       maybeOpenStudioFlowRechargeFromMessage(message)
       return { ok: false, failedStage: stage.id, message }
     }
   }
 
-  reportProgress(options.onProgress, 'done', '剧本已带入，后续节点已自动推进；可在顶栏「交付」菜单导出成片')
+  reportProgress(options.onProgress, 'done', translateGlobal('components.utils.studio.flow.auto.pipeline.runner.c0c731af'))
   return { ok: true }
 }

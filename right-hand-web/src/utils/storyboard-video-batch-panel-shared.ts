@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import {
 collectStoryboardVideoGenTaskEntriesInScopes,
 resolveStoryboardVideoGenEntriesByTaskId
@@ -30,7 +31,7 @@ export type CreationStoreState = ReturnType<typeof useCreationStore>
 
 export function videoBatchBizErr(e: unknown): string {
   const x = e as { msg?: string; message?: string }
-  return x?.msg || x?.message || '操作失败'
+  return x?.msg || x?.message || translateGlobal('components.supporting.utils.storyboard.video.batch.panel.shared.239244d4')
 }
 
 export type StoryboardVideoPromptFollowResult = {
@@ -347,7 +348,7 @@ export function applyStoryboardVideoPanelUiFromStore(
       creationStore.storyboardPanelVideoGenErrorByStoryboardId[key] ?? ''
     ).trim()
     const storeStatus = creationStore.storyboardPanelVideoGenStatusByStoryboardId[key]
-    const failMsg = storeErr || (storeStatus === 'failed' ? '视频生成失败' : '')
+    const failMsg = storeErr || (storeStatus === 'failed' ? translateGlobal('components.supporting.utils.storyboard.video.batch.panel.shared.574ce1f3') : '')
 
     if (failMsg) {
       if (panelHasStoryboardVideo(panel)) {

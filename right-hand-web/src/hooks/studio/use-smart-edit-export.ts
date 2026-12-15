@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslation } from '@/locales'
 import { useCallback, useEffect, useRef } from 'react'
 import { useUiStore } from '@/stores/canvas/ui'
 import { notifySmartEdit, useSmartEdit } from '@/stores/canvas/smart-edit'
@@ -36,6 +37,7 @@ export function useSmartEditComposeWatcher(scopeKey: string) {
 }
 
 export function useSmartEditExport(scopeKey: string) {
+  const translate = useTranslation()
   const runtime = useCanvasProjectRuntime()
   const owned = useRef(new Set<string>())
   useEffect(() => {
@@ -48,21 +50,21 @@ export function useSmartEditExport(scopeKey: string) {
     const node = store.nodes.find((item) => item.id === nodeId)
     if (!node?.data.smartEdit || store.scopeKey !== scopeKey) return
     const edit = node.data.smartEdit
-    if (edit.jobId) { notify('warning', '正在剪辑，请稍后导出'); return }
-    if (runtime && !runtime.canMutate) { notify('warning', '当前画布不可导出并保存'); return }
+    if (edit.jobId) { notify('warning', translate('components.supporting.hooks.studio.use.smart.edit.export.17ea8355')); return }
+    if (runtime && !runtime.canMutate) { notify('warning', translate('components.supporting.hooks.studio.use.smart.edit.export.1b2a08f9')); return }
     const key = `${scopeKey}:${nodeId}`
-    if (flights.has(key)) { notify('warning', '正在导出'); return }
+    if (flights.has(key)) { notify('warning', translate('components.supporting.hooks.studio.use.smart.edit.export.2b548cb9')); return }
     const size = smartEditOutputSize(node.data.generationOptions?.aspectRatio)
     if (mode === 'fcpxml') {
       try {
         const xml = buildSmartEditFcpxml(edit.timeline, { projectName: node.data.title, ...size, fps: 30, hiddenTracks: edit.hiddenTracks, baseUrl: window.location.href })
         download(new File([xml], `${node.data.title.replace(/[<>:"/\\|?*]/g, '_')}.fcpxml`, { type: 'application/xml' }))
-        notify('info', '工程不打包素材；转场、文字动画及导入差异已写入 XML 注释，请在达芬奇核对。')
-      } catch (error) { notify('error', error instanceof Error ? error.message : '导出失败') }
+        notify('info', translate('components.supporting.hooks.studio.use.smart.edit.export.cc71fdc2'))
+      } catch (error) { notify('error', error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.smart.edit.export.a2e00f1a')) }
       return
     }
-    if (!runtime) { notify('error', '当前环境未接入画布资源上传，请在已保存的自由画布项目中导出'); return }
-    try { validateSmartEditExport(edit.timeline) } catch (error) { notify('error', error instanceof Error ? error.message : '导出失败'); return }
+    if (!runtime) { notify('error', translate('components.supporting.hooks.studio.use.smart.edit.export.8bd8768c')); return }
+    try { validateSmartEditExport(edit.timeline) } catch (error) { notify('error', error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.smart.edit.export.a2e00f1a')); return }
     const controller = new AbortController()
     flights.set(key, controller); owned.current.add(key)
     const progress = (value?: number) => useSmartEdit.setState((state) => {
@@ -79,8 +81,8 @@ export function useSmartEditExport(scopeKey: string) {
         controller.signal.throwIfAborted()
         const latest = useUiStore.getState()
         const target = latest.nodes.find((item) => item.id === nodeId)
-        if (latest.scopeKey !== scopeKey || !target?.data.smartEdit) throw new Error('画布或剪辑节点已切换，导出未写回')
-        if (smartEditExportFingerprint(target.data.smartEdit, target.data.generationOptions?.aspectRatio) !== fingerprint) throw new Error('时间轴已变化，请重新导出；原成片未被覆盖')
+        if (latest.scopeKey !== scopeKey || !target?.data.smartEdit) throw new Error(translate('components.supporting.hooks.studio.use.smart.edit.export.b6faf369'))
+        if (smartEditExportFingerprint(target.data.smartEdit, target.data.generationOptions?.aspectRatio) !== fingerprint) throw new Error(translate('components.supporting.hooks.studio.use.smart.edit.export.89abbc42'))
         return target
       }
       const clips = smartEditDecodedClips(edit.timeline, edit.hiddenTracks)
@@ -98,16 +100,16 @@ export function useSmartEditExport(scopeKey: string) {
       const route = routeSmartEditCompose({ timeline: edit.timeline, hiddenTracks: edit.hiddenTracks,
         fileSizeByResourceId: sizes, fileSizeBySourceUrl: sourceSizes })
       if (route.route === 'server') {
-        if (edit.compose) throw new Error('该节点已有未完成的成片任务')
+        if (edit.compose) throw new Error(translate('components.supporting.hooks.studio.use.smart.edit.export.46732c6d'))
         try {
           await submitSmartEditCompose(runtime, scopeKey, nodeId, mode)
-          notify('info', '素材较大，已交给服务端合成；关闭剪辑台或离开画布不会中断，回来后可查看进度')
+          notify('info', translate('components.supporting.hooks.studio.use.smart.edit.export.568680e9'))
         } catch (error) {
           const detail = error instanceof Error ? error.message : ''
           if (!/接口不存在|404/.test(detail)) throw error
           throw new Error(route.reason === 'over-limit'
-            ? '素材总大小超过 500 MB，当前环境暂不支持服务端合成，可导出 FCPXML'
-            : '无法确认部分素材大小，当前环境暂不支持服务端合成，可重新选择素材或导出 FCPXML')
+            ? translate('components.supporting.hooks.studio.use.smart.edit.export.5d2ab561')
+            : translate('components.supporting.hooks.studio.use.smart.edit.export.ac115204'))
         }
         return
       }
@@ -128,21 +130,21 @@ export function useSmartEditExport(scopeKey: string) {
       progress(100)
       if (mode === 'local') download(file)
       await runtime.saveNow()
-      notify('success', mode === 'canvas' ? '成片已添加到画布' : '成片已导出并保存到剪辑节点')
+      notify('success', mode === 'canvas' ? translate('components.supporting.hooks.studio.use.smart.edit.export.b21e37c0') : translate('components.supporting.hooks.studio.use.smart.edit.export.39730f6b'))
     } catch (error) {
-      if (controller.signal.aborted) notify('info', '已取消导出')
-      else notify('error', error instanceof Error ? error.message : '导出失败，原成片未被覆盖')
+      if (controller.signal.aborted) notify('info', translate('components.supporting.hooks.studio.use.smart.edit.export.78d9ea9a'))
+      else notify('error', error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.smart.edit.export.b03716d7'))
     } finally { clearInterval(renewal); await release?.().catch(() => undefined); flights.delete(key); owned.current.delete(key); progress() }
-  }, [runtime, scopeKey])
+  }, [runtime, scopeKey, translate])
   const cancel = useCallback((nodeId: string) => {
     const local = flights.get(`${scopeKey}:${nodeId}`)
     if (local) { local.abort(); return }
-    if (runtime) void cancelSmartEditCompose(runtime, scopeKey, nodeId).catch((error: unknown) => notifySmartEdit(nodeId, 'error', error instanceof Error ? error.message : '取消失败，请重试', scopeKey))
-  }, [runtime, scopeKey])
+    if (runtime) void cancelSmartEditCompose(runtime, scopeKey, nodeId).catch((error: unknown) => notifySmartEdit(nodeId, 'error', error instanceof Error ? error.message : translate('components.supporting.hooks.studio.use.smart.edit.export.0221320d'), scopeKey))
+  }, [runtime, scopeKey, translate])
   const downloadLast = useCallback((nodeId: string) => {
     const node = useUiStore.getState().nodes.find((item) => item.id === nodeId)
     const result = node?.data.smartEdit?.composeDownload
-    if (result) void downloadMediaFileWithToast(result.resourceUrl, `${node.data.title}.mp4`, '成片')
-  }, [])
+    if (result) void downloadMediaFileWithToast(result.resourceUrl, `${node.data.title}.mp4`, translate('components.supporting.hooks.studio.use.smart.edit.export.4a1d192f'))
+  }, [translate])
   return { start, cancel, downloadLast }
 }

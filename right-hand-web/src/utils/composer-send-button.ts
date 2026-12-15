@@ -2,8 +2,6 @@ export type ComposerSendMode = 'home' | 'agent' | 'generation'
 
 export type ComposerSendVisualState = 'empty' | 'active' | 'loading' | 'pause' | 'resume'
 
-export const COMPOSER_SEND_EMPTY_TOOLTIP = '请输入内容'
-
 export function resolveComposerSendVisualState(input: {
   mode: ComposerSendMode
   hasContent: boolean

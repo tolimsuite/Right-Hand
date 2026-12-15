@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import { PROMPT_TYPE } from '@/hooks/use-prompt-dictionary'
 
 export type PromptParamType =
@@ -116,7 +117,7 @@ export function insertParamLabelIntoMarkdownSection(
   plain: string,
   sectionTitle: string,
   label: string,
-  linePrefix = '- 运镜：'
+  linePrefix = translateGlobal('components.supporting.utils.storyboard.prompt.param.core.25426443')
 ): string {
   const text = String(plain || '')
   const tag = formatParamLabel(label)

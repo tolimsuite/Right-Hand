@@ -1,6 +1,7 @@
 'use client'
 
 
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import { useCreationStore } from '@/stores/canvas/creation'
 import type { CreationStepState } from '@/types/business-api'
@@ -109,7 +110,7 @@ export async function reconcileAdvanceLoop(
     }
   } catch (e: unknown) {
     const err = e as { msg?: string; message?: string }
-    message.warning(err?.msg || err?.message || '步骤同步失败，请稍后重试')
+    message.warning(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.16bb2f07'))
     return statusData
   }
   if (last && Number.isFinite(Number(last.currentStep))) {
@@ -203,7 +204,7 @@ export async function fetchCreationStepStatus(
     let data = await fetchCreationStepStatusOnce(params)
     if (!isStepStatusFetchCurrent(ctx, gen, contextSig)) return
     if (!data || !Number.isFinite(Number(data.currentStep))) {
-      message.error('获取步骤状态失败，请稍后重试')
+      message.error(translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.35ee1e9a'))
       return
     }
 
@@ -236,7 +237,7 @@ export async function fetchCreationStepStatus(
         }
       } catch (e: unknown) {
         const err = e as { msg?: string; message?: string }
-        message.warning(err?.msg || err?.message || '初始化步骤推进失败，将按服务端状态展示')
+        message.warning(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.3437ecfa'))
       }
     }
 
@@ -257,7 +258,7 @@ export async function fetchCreationStepStatus(
         }
       } catch (e: unknown) {
         const err = e as { msg?: string; message?: string }
-        message.warning(err?.msg || err?.message || '剧本步骤推进失败，将返回剧本创作')
+        message.warning(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.cb24b8a7'))
       }
     }
 
@@ -292,7 +293,7 @@ export async function fetchCreationStepStatus(
       return
     }
     const err = error as { msg?: string; message?: string }
-    message.error(err?.msg || err?.message || '获取步骤状态失败')
+    message.error(err?.msg || err?.message || translateGlobal('components.supporting.hooks.create.flow.route.steps.step.status.6a952b9a'))
   } finally {
     setBox(ctx, ctx.stepApiLoading, false)
     if (ctx.stepStatusPendingRerun.value) {

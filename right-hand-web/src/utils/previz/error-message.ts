@@ -1,13 +1,15 @@
+import { translate as translateGlobal } from '@/locales'
 import { assistantErrorMessage } from '@/utils/assistant/assistant-request-coordinator';
 
-const storageMessages: Readonly<Record<string, string>> = {
-  DOCUMENT_HISTORY_LIMIT: '场景历史版本已达到额度。请联系管理员调整工作区的历史版本额度后，再重试保存；已有版本不会删除。',
-  DOCUMENT_QUOTA_EXCEEDED: '场景文档存储空间已达到额度。请联系管理员调整工作区容量后，再重试保存；已有版本不会删除。',
-  WORKSPACE_STORAGE_QUOTA_EXCEEDED: '工作区文件存储空间已达到额度。请联系管理员调整工作区容量后再重试；已有文件不会删除。',
-  WORKSPACE_STORAGE_COUNT_EXCEEDED: '工作区历史文件数量已达到额度。请联系管理员调整历史文件额度后再重试；已有文件不会删除。',
+const storageMessageKeys: Readonly<Record<string, string>> = {
+  DOCUMENT_HISTORY_LIMIT: 'components.supporting.previz.error.document_history_limit',
+  DOCUMENT_QUOTA_EXCEEDED: 'components.supporting.previz.error.document_quota_exceeded',
+  WORKSPACE_STORAGE_QUOTA_EXCEEDED: 'components.supporting.previz.error.workspace_storage_quota_exceeded',
+  WORKSPACE_STORAGE_COUNT_EXCEEDED: 'components.supporting.previz.error.workspace_storage_count_exceeded',
 };
 
 export function previzErrorMessage(error: unknown): string {
-  const message = assistantErrorMessage(error);
-  return Object.prototype.hasOwnProperty.call(storageMessages, message) ? storageMessages[message] : message;
+  const message = assistantErrorMessage(error)
+  const key = storageMessageKeys[message]
+  return key ? translateGlobal(key) : message
 }

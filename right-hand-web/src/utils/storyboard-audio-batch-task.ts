@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { parseServerStoryboardId } from '@/hooks/use-storyboard-workbench-mutations'
 import { userStoryboardGenerateAudioBatch } from '@/utils/business-api'
 import { openRechargeModalFromInsufficientBalance } from '@/utils/api'
@@ -17,6 +18,7 @@ import {
 } from '@/utils/modal-gen-session-scope'
 import { formatStoryboardSpeakerRoles } from '@/utils/storyboard-dubbing-speaker'
 import {
+  getTaskBackgroundRunningMessage,
   isNavigationOrSuspendBatchMessage,
   isTaskBackgroundRunningMessage,
   shouldPreferSseBusinessTerminalOverOngoingDetail
@@ -31,11 +33,10 @@ import type {
 import type { DubbingPanel, StoryboardPanel } from '@/types/creation'
 
 const AUDIO_BATCH_RESTORE_SESSION_KEY = 'create-flow:storyboard-audio-batch-restore'
-export const TASK_BACKGROUND_RUNNING_MESSAGE = '任务仍在后台执行，请稍候或刷新页面自动恢复进度'
 
 export function bizErr(e: unknown): string {
   const x = e as { msg?: string; message?: string }
-  return x?.msg || x?.message || '操作失败'
+  return x?.msg || x?.message || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.239244d4')
 }
 
 export function parseTaskId(raw: unknown): number | null {
@@ -160,7 +161,7 @@ export async function followStoryboardAudioBatchTask(payload: {
   const taskId = Number(payload.taskId)
   const { onProgress } = payload
   if (!Number.isFinite(taskId) || taskId <= 0) {
-    return { ok: false, errorMessage: '任务ID无效' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.1865e4e0') }
   }
 
   try {
@@ -199,15 +200,15 @@ export async function followStoryboardAudioBatchTask(payload: {
         }
       }
       if (isOngoingUserTaskStatus(st)) {
-        return { ok: false, errorMessage: TASK_BACKGROUND_RUNNING_MESSAGE }
+        return { ok: false, errorMessage: getTaskBackgroundRunningMessage() }
       }
-      if (st === 'CANCELLED') return { ok: false, errorMessage: '任务已取消' }
+      if (st === 'CANCELLED') return { ok: false, errorMessage: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.44e60ec3') }
       if (st === 'FAILED') {
-        const msg = String(detail?.errorMessage || '配音生成失败')
+        const msg = String(detail?.errorMessage || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.659acc9e'))
         openRechargeModalFromInsufficientBalance(msg)
         return { ok: false, errorMessage: msg }
       }
-      return { ok: false, errorMessage: '配音生成超时，请稍后在生成记录中查看' }
+      return { ok: false, errorMessage: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.09b1243d') }
     }
 
     const r = terminal.event
@@ -241,21 +242,21 @@ export async function followStoryboardAudioBatchTask(payload: {
       }
     }
     if (isOngoingUserTaskStatus(st) && !shouldPreferSseBusinessTerminalOverOngoingDetail(r)) {
-      return { ok: false, errorMessage: TASK_BACKGROUND_RUNNING_MESSAGE }
+      return { ok: false, errorMessage: getTaskBackgroundRunningMessage() }
     }
 
     if (r.type === 'error') {
-      const msg = r.errorMessage || String(detail?.errorMessage || '配音生成失败')
+      const msg = r.errorMessage || String(detail?.errorMessage || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.659acc9e'))
       openRechargeModalFromInsufficientBalance(msg)
       return { ok: false, errorMessage: msg }
     }
     if (r.type === 'cancelled') {
-      return { ok: false, errorMessage: r.message || '任务已取消' }
+      return { ok: false, errorMessage: r.message || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.44e60ec3') }
     }
 
-    return { ok: false, errorMessage: '批量配音未完成' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.cd88177a') }
   } catch (e: unknown) {
-    const msg = String((e as Error)?.message || '批量配音任务异常')
+    const msg = String((e as Error)?.message || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.1c4c2fb0'))
     openRechargeModalFromInsufficientBalance(msg)
     return { ok: false, errorMessage: msg }
   }
@@ -278,7 +279,7 @@ export async function runStoryboardAudioBatchTask(payload: {
 
   const taskId = parseTaskId(submitted?.taskId)
   if (!taskId) {
-    return { ok: false, errorMessage: '提交失败：未返回任务ID' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.d8affc76') }
   }
 
   onSubmitted?.({ taskId, totalCount: submitted.totalCount })
@@ -306,10 +307,10 @@ export async function runStoryboardAudioBatchTask(payload: {
     }
   }
   if (submitStatus === 'FAILED') {
-    return { ok: false, errorMessage: '批量配音失败' }
+    return { ok: false, errorMessage: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.4690019d') }
   }
 
-  onProgress?.({ taskId, message: '批量配音任务已提交…', stepTitle: '批量配音任务已提交…' })
+  onProgress?.({ taskId, message: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.a94d22ad'), stepTitle: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.a94d22ad') })
   return followStoryboardAudioBatchTask({ taskId, onProgress })
 }
 
@@ -348,13 +349,13 @@ export function applyAudioBatchResultToPanels(
     const panel = next[index]!
     const script = scriptPanels[index]?.scriptContent?.trim() || panel.dialogue?.trim() || ''
     const speakerRole = formatStoryboardSpeakerRoles(item.speakerRoles)
-    const voiceName = panel.dubbingVoiceName || fallbackVoiceName || '无音色'
-    const emotion = panel.dubbingEmotion || '中性'
+    const voiceName = panel.dubbingVoiceName || fallbackVoiceName || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.65abf5eb')
+    const emotion = panel.dubbingEmotion || translateGlobal('components.supporting.utils.storyboard.audio.batch.task.a18f2e95')
     const itemId = `batch-${item.dubbedVideoRecordId ?? Date.now()}-${index}`
     const newItem = {
       id: itemId,
       url: videoUrl,
-      title: `配音合成 | ${voiceName} ${emotion} ${new Date().toLocaleString('sv-SE').replace(' ', ' ')}`,
+      title: translateGlobal('components.supporting.utils.storyboard.audio.batch.task.edb2b54b', { p0: (voiceName) ?? '', p1: (emotion) ?? '', p2: (new Date().toLocaleString('sv-SE').replace(' ', ' ')) ?? '' }),
       dialogue: script,
       voiceName,
       emotion

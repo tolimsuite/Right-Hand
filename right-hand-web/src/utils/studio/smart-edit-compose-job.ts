@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasSmartEditComposeClip, CanvasSmartEditComposeJob, CanvasSmartEditComposeSubmit } from '@/types/canvas-api'
 import type { SmartEditAudioClip, SmartEditComposeTicket, SmartEditOutputMode, SmartEditVideoClip, CanvasNode, SmartEditState } from '@/types'
 import type { CanvasProjectWorkspaceRuntime } from '@/hooks/studio/use-canvas-project-workspace'
@@ -20,7 +21,7 @@ export function placeSmartEditOutput(nodeId: string, mode: SmartEditOutputMode, 
   const patch = { mediaKind: 'video' as const, mediaUrl: resource.resourceUrl, canvasResourceIds: [...new Set([resource.resourceId, ...smartEditMediaClips(edit.timeline).flatMap((clip) => clip.sourceResourceId ? [clip.sourceResourceId] : [])])], canvasPrimaryResourceId: resource.resourceId, status: 'success' as const, errorMessage: undefined }
   store.updateNodeData(nodeId, patch)
   if (mode !== 'canvas') return
-  const resultId = store.addNode('video', { x: node.position.x + 380, y: node.position.y }, { ...patch, canvasResourceIds: [resource.resourceId], title: `${node.data.title} · 成片`, generationOptions: { aspectRatio: node.data.generationOptions?.aspectRatio || '16:9' } })
+  const resultId = store.addNode('video', { x: node.position.x + 380, y: node.position.y }, { ...patch, canvasResourceIds: [resource.resourceId], title: translateGlobal('components.utils.studio.smart.edit.compose.job.a877cbd1', { p0: (node.data.title) ?? '' }), generationOptions: { aspectRatio: node.data.generationOptions?.aspectRatio || '16:9' } })
   store.addConnection({ source: nodeId, target: resultId, sourceHandle: null, targetHandle: null }, 'reference')
 }
 
@@ -68,8 +69,8 @@ function writeEdit(nodeId: string, change: (edit: SmartEditState) => SmartEditSt
 export async function submitSmartEditCompose(runtime: ComposeRuntime, scopeKey: string, nodeId: string, mode: SmartEditOutputMode) {
   const node = useUiStore.getState().nodes.find((item) => item.id === nodeId)
   const projectId = runtime.project?.projectId
-  if (!node?.data.smartEdit || !projectId) throw new Error('当前画布尚未保存，暂不能提交服务端成片')
-  if (node.data.smartEdit.compose) throw new Error('该节点已有未完成的成片任务')
+  if (!node?.data.smartEdit || !projectId) throw new Error(translateGlobal('components.utils.studio.smart.edit.compose.job.1613236b'))
+  if (node.data.smartEdit.compose) throw new Error(translateGlobal('components.utils.studio.smart.edit.compose.job.46732c6d'))
   const request = buildSmartEditComposeRequest(node, String(projectId))
   const { jobId } = await canvasSmartEditComposeSubmit(request)
   if (useUiStore.getState().scopeKey !== scopeKey) return
@@ -87,7 +88,7 @@ export async function cancelSmartEditCompose(runtime: ComposeRuntime, scopeKey: 
   if (useUiStore.getState().scopeKey !== scopeKey) return
   writeEdit(nodeId, ({ compose: _done, ...edit }) => edit)
   setComposeProgress(progressKey(scopeKey, nodeId))
-  notifySmartEdit(nodeId, 'info', '已取消导出', scopeKey)
+  notifySmartEdit(nodeId, 'info', translateGlobal('components.utils.studio.smart.edit.compose.job.78d9ea9a'), scopeKey)
   await runtime.saveNow()
 }
 
@@ -112,10 +113,10 @@ export async function syncSmartEditComposeJobs(runtime: ComposeRuntime, scopeKey
     writeEdit(node.id, ({ compose: _done, ...rest }) => result ? { ...rest, composeDownload: result } : rest)
     if (decision === 'write') {
       placeSmartEditOutput(node.id, ticket.mode, result!, edit)
-      notifySmartEdit(node.id, 'success', ticket.mode === 'canvas' ? '服务端成片已添加到画布' : '服务端成片已保存到剪辑节点', scopeKey)
-      if (ticket.mode === 'local' && submittedHere.has(ticket.jobId)) void downloadMediaFileWithToast(result!.resourceUrl, `${node.data.title}.mp4`, '成片')
-    } else if (decision === 'download') notifySmartEdit(node.id, 'warning', '服务端成片已完成，但时间轴已修改，未覆盖当前成片；可在导出菜单下载这次成片', scopeKey)
-    else if (decision === 'failed') notifySmartEdit(node.id, 'error', job?.errorMessage || '服务端成片失败，原成片未被覆盖', scopeKey)
+      notifySmartEdit(node.id, 'success', ticket.mode === 'canvas' ? translateGlobal('components.utils.studio.smart.edit.compose.job.58de9d84') : translateGlobal('components.utils.studio.smart.edit.compose.job.e8d3b354'), scopeKey)
+      if (ticket.mode === 'local' && submittedHere.has(ticket.jobId)) void downloadMediaFileWithToast(result!.resourceUrl, `${node.data.title}.mp4`, translateGlobal('components.utils.studio.smart.edit.compose.job.4a1d192f'))
+    } else if (decision === 'download') notifySmartEdit(node.id, 'warning', translateGlobal('components.utils.studio.smart.edit.compose.job.d9a78d0f'), scopeKey)
+    else if (decision === 'failed') notifySmartEdit(node.id, 'error', job?.errorMessage || translateGlobal('components.utils.studio.smart.edit.compose.job.663859dd'), scopeKey)
     submittedHere.delete(ticket.jobId)
   }
   if (changed) await runtime.saveNow()

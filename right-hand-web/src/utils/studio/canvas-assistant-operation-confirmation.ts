@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantSessionSnapshot } from '@/types/assistant-api'
 import type { AssistantRunBudgetPolicy } from '@/types/assistant-budget'
 import type { AssistantSessionStore } from '@/utils/assistant/assistant-session-store'
@@ -47,7 +48,7 @@ async function confirm(store: AssistantSessionStore, rendered: AssistantSessionS
       || record.result.referenceRevalidated || record.result.executionSubmitted !== false) return false
     const oldCharge = assistantBudgetUnits(source.quotedUpperBound), charge = assistantBudgetUnits(record.result.quote.quotedUpperBound)
     if (charge === null || oldCharge === null || charge > oldCharge) {
-      store.reportError(new Error('更新后的费用高于本次确认金额，请核对新费用后再确认生成。'))
+      store.reportError(new Error(translateGlobal('components.utils.studio.canvas.assistant.operation.confirmation.ae72226f')))
       return false
     }
     await store.refresh()
@@ -76,7 +77,7 @@ async function confirm(store: AssistantSessionStore, rendered: AssistantSessionS
       || freshBudget.mode !== budget.mode || current.approval?.modelCode !== approval?.modelCode
       || current.approval?.toolCode !== approval?.toolCode || current.approval?.operationKind !== approval?.operationKind
       || Date.parse(current.approval?.expiresAt || '') <= Date.now() + 1000) {
-      store.reportError(new Error('本次操作或费用授权已变化，请核对当前内容后再确认生成。'))
+      store.reportError(new Error(translateGlobal('components.utils.studio.canvas.assistant.operation.confirmation.6c35453c')))
       return false
     }
     return assistantConfirmOperation(store, current, freshBudget)

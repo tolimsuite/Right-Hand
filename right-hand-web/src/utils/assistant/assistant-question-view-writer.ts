@@ -1,3 +1,5 @@
+import { translate as translateGlobal } from '@/locales'
+
 type View = { requestId: string; cursorQuestionId: string }
 
 export class AssistantQuestionViewWriter {
@@ -32,7 +34,7 @@ export class AssistantQuestionViewWriter {
       const ack = await this.send({ requestId: this.requestId, cursorQuestionId: cursor })
       if (epoch !== this.epoch || !this.canWrite()) return false
       if (ack.requestId !== this.requestId || ack.cursorQuestionId !== cursor) {
-        throw new Error('问题位置保存回执不匹配，请重试')
+        throw new Error(translateGlobal('components.supporting.utils.assistant.assistant.question.view.writer.d0eb9d5f'))
       }
       this.confirmed = cursor
       return true

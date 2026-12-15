@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import {mainAssistantTransport, type AssistantTransport} from '@/utils/business/assistant';
 import {resolveClientApiUrl} from '@/utils/api';
 
@@ -10,7 +11,7 @@ type PrevizRealtimeEnvironment = {
 };
 
 export function previzAssistantWebsocketUrl(path: string, env: PrevizRealtimeEnvironment = {}) {
-  if (!/^\/ws\/previz\/assistant\?ticket=[A-Za-z0-9_%.-]+$/.test(path)) throw new Error('三维实时连接入口无效');
+  if (!/^\/ws\/previz\/assistant\?ticket=[A-Za-z0-9_%.-]+$/.test(path)) throw new Error(translateGlobal('components.supporting.utils.previz.assistant.transport.be61d7a5'));
   const nodeEnv = env.nodeEnv ?? process.env.NODE_ENV;
   const href = env.pageHref ?? window.location.href;
   const enabled = env.wsProxyEnabled ?? process.env.STUDIO_DEV_WS_PROXY;
@@ -18,12 +19,12 @@ export function previzAssistantWebsocketUrl(path: string, env: PrevizRealtimeEnv
   if (nodeEnv === 'development' && enabled !== '0' && enabled !== 'false') {
     const rawPort = env.wsProxyPort ?? process.env.STUDIO_DEV_WS_PROXY_PORT ?? '3015';
     const port = Number(rawPort);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('三维实时连接代理端口无效');
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(translateGlobal('components.supporting.utils.previz.assistant.transport.909d0402'));
     url = new URL(path, href);
     url.port = String(port);
   } else if (nodeEnv === 'development') {
     const target = env.proxyTarget ?? process.env.STUDIO_DEV_PROXY_TARGET;
-    if (!target) throw new Error('实时连接代理已关闭，请配置开发后端地址');
+    if (!target) throw new Error(translateGlobal('components.supporting.utils.previz.assistant.transport.f8d46c92'));
     url = new URL(target);
     const route = new URL(path, href);
     url.pathname = url.pathname.replace(/\/+$/, '') + route.pathname;
@@ -32,7 +33,7 @@ export function previzAssistantWebsocketUrl(path: string, env: PrevizRealtimeEnv
   } else {
     url = new URL(resolveClientApiUrl(path), href);
   }
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('三维实时连接配置无效');
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error(translateGlobal('components.supporting.utils.previz.assistant.transport.ef7c766a'));
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
   return url.toString();
 }

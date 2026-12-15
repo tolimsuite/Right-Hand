@@ -1,4 +1,5 @@
 
+import { translate as translateGlobal } from '@/locales'
 import { applyStoryboardScriptPanelsFromApi } from '@/hooks/use-create-flow-storyboard-sync'
 import { captureCreationLiveGenScope, matchesCreationLiveGenScope } from '@/hooks/use-creation-live-gen-scope-guard'
 import { getRouteLikeSnapshot } from '@/hooks/use-route-like'
@@ -29,7 +30,7 @@ import { scheduleUserBalanceRefresh } from '@/utils/user-balance-refresh'
 
 export function storyboardScriptBizErr(e: unknown): string {
   const x = e as { msg?: string; message?: string }
-  return x?.msg || x?.message || '操作失败'
+  return x?.msg || x?.message || translateGlobal('components.supporting.utils.storyboard.script.batch.track.239244d4')
 }
 
 export function parseStoryboardScriptTaskId(raw: unknown): number | null {
@@ -196,23 +197,23 @@ export function resolveOutcomeFromTaskDetail(
       partial: true,
       message: formatPartialFailedMessage(
         parsed,
-        detail.errorMessage || '部分场次生成失败，可点击续生重试失败项'
+        detail.errorMessage || translateGlobal('components.supporting.utils.storyboard.script.batch.track.622836f1')
       ),
       partialData: parsed
     }
   }
   if (status === 'FAILED' || status === 'CANCELLED') {
-    return { ok: false, message: detail.errorMessage || '分镜生成失败' }
+    return { ok: false, message: detail.errorMessage || translateGlobal('components.supporting.utils.storyboard.script.batch.track.459d76dd') }
   }
   return null
 }
 
 export function mapStreamResultToOutcome(res: TaskStreamResult): StoryboardScriptTrackOutcome {
   if (res.type === 'cancelled') {
-    return { ok: false, message: res.message || '任务已取消' }
+    return { ok: false, message: res.message || translateGlobal('components.supporting.utils.storyboard.script.batch.track.44e60ec3') }
   }
   if (res.type === 'error') {
-    return { ok: false, message: res.errorMessage || '分镜生成失败' }
+    return { ok: false, message: res.errorMessage || translateGlobal('components.supporting.utils.storyboard.script.batch.track.459d76dd') }
   }
   if (res.type === 'partial_failed') {
     return {
@@ -220,7 +221,7 @@ export function mapStreamResultToOutcome(res: TaskStreamResult): StoryboardScrip
       partial: true,
       message: formatPartialFailedMessage(
         res.data,
-        '部分场次生成失败，可点击续生重试失败项'
+        translateGlobal('components.supporting.utils.storyboard.script.batch.track.622836f1')
       ),
       partialData: res.data
     }
@@ -243,8 +244,8 @@ export async function trackStoryboardScriptTaskUntilDone(
   startDetail?: UserTaskDetailData | null
 ): Promise<StoryboardScriptTrackOutcome> {
   const stopped = (): StoryboardScriptTrackOutcome => ctx.isStopRequested()
-    ? { ok: false, message: '已停止生成' }
-    : { ok: false, ongoing: true, message: '任务仍在后台执行，请稍候或刷新页面自动恢复进度' }
+    ? { ok: false, message: translateGlobal('components.supporting.utils.storyboard.script.batch.track.1658ca94') }
+    : { ok: false, ongoing: true, message: translateGlobal('components.supporting.utils.storyboard.script.batch.track.bfdaaaa7') }
 
   if (!ctx.isCurrent() || ctx.isStopRequested()) return stopped()
   const terminalAtStart = resolveOutcomeFromTaskDetail(startDetail ?? null)
@@ -307,7 +308,7 @@ export async function trackStoryboardScriptTaskUntilDone(
           finish(stopped())
           return
         }
-        onSseProgress({ message: '连接中断，正在核对分镜任务状态…', stepTitle: '正在核对分镜任务状态…' })
+        onSseProgress({ message: translateGlobal('components.supporting.utils.storyboard.script.batch.track.d69b6e75'), stepTitle: translateGlobal('components.supporting.utils.storyboard.script.batch.track.e42cddc4') })
         scheduleStatusCheck(0)
       }
 

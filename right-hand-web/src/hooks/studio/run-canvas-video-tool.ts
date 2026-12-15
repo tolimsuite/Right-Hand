@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { message } from 'antd'
 import type { CanvasProjectWorkspaceRuntime } from './use-canvas-project-workspace'
 import type { RunVideoOperationInput } from './use-video-operation'
@@ -36,7 +37,7 @@ async function videoDurationMs(url: string): Promise<number> {
     const video = document.createElement('video')
     const timeout = window.setTimeout(() => {
       cleanup()
-      reject(new Error('读取源视频时长超时，请检查素材地址'))
+      reject(new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.bd65e915')))
     }, 15_000)
     const cleanup = () => {
       window.clearTimeout(timeout)
@@ -49,10 +50,10 @@ async function videoDurationMs(url: string): Promise<number> {
     video.onloadedmetadata = () => {
       const duration = Math.floor(video.duration * 1000)
       cleanup()
-      if (!Number.isFinite(duration) || duration < 1000) reject(new Error('无法读取源视频时长'))
+      if (!Number.isFinite(duration) || duration < 1000) reject(new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.398d2e08')))
       else resolve(duration)
     }
-    video.onerror = () => { cleanup(); reject(new Error('源视频无法读取，请检查素材地址')) }
+    video.onerror = () => { cleanup(); reject(new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.5e0d2cad'))) }
     video.src = url
   })
 }
@@ -61,7 +62,7 @@ export async function canvasVideoToolParameters(input: RunVideoOperationInput): 
   switch (input.operation) {
     case 'ENHANCE':
       if (input.interpolationMode !== 'high_quality' && (input.slowMotionFactor ?? 1) > 1) {
-        throw new Error('慢放需要先开启高质量补帧')
+        throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.1ed055ab'))
       }
       return {
         targetResolution: input.resolution === '1080' ? '1080p' : input.resolution === '720' ? '720p' : input.resolution,
@@ -71,7 +72,7 @@ export async function canvasVideoToolParameters(input: RunVideoOperationInput): 
       }
     case 'REMOVE_SUBTITLE_AUTO': return { eraseMode: 'AUTO', subtitleModel: 'standard' }
     case 'REMOVE_SUBTITLE_REGION': {
-      if (!input.regions?.length) throw new Error('请先框选字幕区域')
+      if (!input.regions?.length) throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.d6f22866'))
       const endMs = (await videoDurationMs(input.source.data.mediaUrl || '')) - 1
       return {
         eraseMode: 'CUSTOM', subtitleModel: 'area',
@@ -81,7 +82,7 @@ export async function canvasVideoToolParameters(input: RunVideoOperationInput): 
       }
     }
     case 'RESHOOT':
-      if (!input.clipRange) throw new Error('请先选择重拍片段')
+      if (!input.clipRange) throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.d56360cc'))
       return { ...input.generationSettings?.options }
     case 'CONTINUE': return { ...input.generationSettings?.options }
     case 'SUBJECT_REMOVE':
@@ -99,7 +100,7 @@ export function canvasVideoToolWithModelSettings(input: RunVideoOperationInput, 
   const generationSettings = resolveVideoGenerationRequestSettings({
     quality: settings?.options.resolution, duration: settings?.durationSeconds, aspectRatio: settings?.aspectRatio
   }, modelForCapability(model, capability)!)
-  if (settings && JSON.stringify(settings) !== JSON.stringify(generationSettings)) throw new Error('模型参数已变化，请重新选择规格并确认报价')
+  if (settings && JSON.stringify(settings) !== JSON.stringify(generationSettings)) throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.47b23ddd'))
   return { ...input, generationSettings }
 }
 
@@ -118,22 +119,22 @@ export function canvasVideoToolPrompt(input: RunVideoOperationInput, imageIds: s
     ? (() => {
         const start = Math.floor(input.clipRange!.startSeconds)
         const end = Math.ceil(input.clipRange!.endSeconds)
-        if (end <= start) throw new Error('重拍片段至少需要覆盖一整秒')
-        return `仅编辑@video1第${start}秒至第${end}秒的片段，其余时段保持不变。${input.prompt?.trim() || '按原片段内容重拍。'}`
+        if (end <= start) throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.cae0528f'))
+        return translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.45659171', { p0: (start) ?? '', p1: (end) ?? '', p2: (input.prompt?.trim() || translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.c2f3d925')) ?? '' })
       })()
     : input.operation === 'CONTINUE'
-      ? `在@video1结尾继续生成后续片段。${input.prompt?.trim() || ''}`
+      ? translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.96d757eb', { p0: (input.prompt?.trim() || '') ?? '' })
     : input.prompt?.trim() ?? ''
   const subjectMarks = input.operation.startsWith('SUBJECT_') && input.operation !== 'SUBJECT_MATTING'
     ? (input.subjectEdits ?? []).map((mark, index) => {
         const subject = selectedSubject(mark)
-        if (!subject || !mark.confirmed) throw new Error('主体标记已变化，请重新确认')
+        if (!subject || !mark.confirmed) throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.f9317446'))
         const { x, y, w, h } = subject.rect
-        const action = input.operation === 'SUBJECT_REMOVE' ? '删除该主体并补全背景'
-          : input.operation === 'SUBJECT_MODIFY' ? `按要求修改：${mark.instruction.trim()}`
-            : `替换为参考图片${imageIds.indexOf(mark.replacementResourceId || '') + 1}中的主体`
-        if (input.operation === 'SUBJECT_MODIFY' && !mark.instruction.trim()) throw new Error('请填写主体修改要求')
-        return `目标${index + 1}：${mark.frameSeconds.toFixed(2)}秒画面中的${subject.label}，范围约为左${Math.round(x * 100)}%、上${Math.round(y * 100)}%、宽${Math.round(w * 100)}%、高${Math.round(h * 100)}%；${action}。`
+        const action = input.operation === 'SUBJECT_REMOVE' ? translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.b8c5902f')
+          : input.operation === 'SUBJECT_MODIFY' ? translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.8e9bb373', { p0: mark.instruction.trim() })
+            : translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.97de5294', { p0: imageIds.indexOf(mark.replacementResourceId || '') + 1 })
+        if (input.operation === 'SUBJECT_MODIFY' && !mark.instruction.trim()) throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.2d471f9d'))
+        return translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.7c0cb81e', { p0: index + 1, p1: mark.frameSeconds.toFixed(2), p2: subject.label, p3: Math.round(x * 100), p4: Math.round(y * 100), p5: Math.round(w * 100), p6: Math.round(h * 100), p7: action })
       }).join('\n') : ''
   return [promptBase, subjectMarks].filter(Boolean).join('\n')
 }
@@ -143,12 +144,12 @@ export async function runCanvasVideoTool(
   runtime: CanvasProjectWorkspaceRuntime
 ): Promise<boolean> {
   const route = canvasVideoToolRoute(input.operation)
-  if (!route) { message.error('当前视频操作尚未接入画布任务'); return false }
+  if (!route) { message.error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.8558e973')); return false }
   const projectId = runtime.project?.projectId
-  if (!projectId) { message.error('请先打开画布项目'); return false }
+  if (!projectId) { message.error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.1cc4d143')); return false }
   const initial = useUiStore.getState().nodes.find((item) => item.id === input.targetNodeId)
   if (!initial || initial.data.videoToolOptions?.sourceNodeId !== input.source.id) {
-    message.error('视频结果节点或源节点已变化，请重新发起')
+    message.error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.6b042c4f'))
     return false
   }
   const scopeKey = useUiStore.getState().scopeKey
@@ -162,7 +163,7 @@ export async function runCanvasVideoTool(
       && Boolean(source?.data.mediaUrl) && target?.data.videoToolOptions?.sourceNodeId === input.source.id
       && target.data.prompt === targetPrompt && JSON.stringify(target.data.videoSubjectEdit) === targetEdit
   }
-  if (!isCurrent()) { message.error('视频结果节点或源视频已变化，请重新发起'); return false }
+  if (!isCurrent()) { message.error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.47dcce39')); return false }
   runtime.reserveGenerationNode(input.targetNodeId)
   try {
   const groups = await canvasUserModelListByFuncCodes([route.funcCode], String(projectId))
@@ -173,18 +174,18 @@ export async function runCanvasVideoTool(
     ? models.find((item) => item.modelCode === requested)
     : models.find((item) => item.modelCode === group?.defaultModelCode) ?? models[0]
   if (!selected) {
-    throw new Error(requested ? '所选模型未绑定此视频工具，请重新选择' : '此视频工具暂未配置可用模型')
+    throw new Error(requested ? translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.5a5d0114') : translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.d22b34df'))
   }
   const sourceResource = await runtime.resolveResourceReference(nodeToComposerRef(input.source), { isCurrent })
-  if (sourceResource.mediaType !== 'VIDEO') throw new Error('源视频资源类型错误')
+  if (sourceResource.mediaType !== 'VIDEO') throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.66983f32'))
   const replacementIds = input.operation === 'SUBJECT_REPLACE'
     ? (input.subjectEdits ?? []).map((mark) => mark.replacementResourceId)
     : []
-  if (replacementIds.some((id) => !id)) throw new Error('请重新登记主体替换参考图')
+  if (replacementIds.some((id) => !id)) throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.62a9c0fc'))
   const imageIds = [...new Set(replacementIds.filter((id): id is string => Boolean(id)))]
   const node = useUiStore.getState().nodes.find((item) => item.id === input.targetNodeId)
   if (!node || !isCurrent() || (node.data.model !== initial.data.model && node.data.model !== selected.modelCode)) {
-    throw new Error('视频结果节点或源节点已变化，请重新发起')
+    throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.6b042c4f'))
   }
   useUiStore.getState().updateNodeData(input.targetNodeId, {
     model: selected.modelCode, modelName: selected.modelName,
@@ -194,8 +195,8 @@ export async function runCanvasVideoTool(
   await runtime.saveNow()
   const workspaceId = runtime.project?.workspace?.workspaceId
   const sourceExpectedVersion = runtime.getNodeVersion(input.source.id)
-  if (!workspaceId || !sourceExpectedVersion) throw new Error('源视频节点尚未保存')
-  if (!isCurrent()) throw new Error('视频工具输入已变化，请重新报价')
+  if (!workspaceId || !sourceExpectedVersion) throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.dd3baffb'))
+  if (!isCurrent()) throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.2f627511'))
   await canvasQuoteVideoTool({
     workspaceId,
     resourceIds: [sourceResource.resourceId, ...imageIds],
@@ -210,7 +211,7 @@ export async function runCanvasVideoTool(
   const quotedTarget = useUiStore.getState().nodes.find((item) => item.id === input.targetNodeId)
   if (!isCurrent() || quotedTarget?.data.model !== selected.modelCode
     || runtime.getNodeVersion(input.source.id) !== sourceExpectedVersion) {
-    throw new Error('视频工具输入已变化，请重新报价')
+    throw new Error(translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.2f627511'))
   }
   return await runtime.generateNode('video', input.targetNodeId, targetPrompt, {
     videoTool: {
@@ -229,11 +230,11 @@ export async function runCanvasVideoTool(
     }
   })
   } catch (error) {
-    const reason = error instanceof Error ? error.message : '视频工具提交失败'
+    const reason = error instanceof Error ? error.message : translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.021d7214')
     if (useUiStore.getState().scopeKey === scopeKey
       && useUiStore.getState().nodes.some((node) => node.id === input.targetNodeId)) {
       useUiStore.getState().updateNodeData(input.targetNodeId, {
-        status: 'failed', errorMessage: reason, resultSummary: '提交失败'
+        status: 'failed', errorMessage: reason, resultSummary: translateGlobal('components.supporting.hooks.studio.run.canvas.video.tool.1e22c874')
       })
     }
     message.error(reason)

@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { Modal } from 'antd'
 
 export interface OpenVideoPreviewModalOptions {
@@ -9,7 +10,7 @@ export interface OpenVideoPreviewModalOptions {
 export function openVideoPreviewModal(options: OpenVideoPreviewModalOptions) {
   const url = String(options.url || '').trim()
   if (!url) return
-  const title = options.title?.trim() || '预览'
+  const title = options.title?.trim() || translateGlobal('components.supporting.utils.open.video.preview.modal.16a0a9b0')
   Modal.info({
     icon: null,
     width: options.width ?? '100%',

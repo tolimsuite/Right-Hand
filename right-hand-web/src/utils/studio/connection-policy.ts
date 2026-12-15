@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type {
   CanvasNode as StudioCanvasNode,
   FlowEdge as StudioFlowEdge,
@@ -37,31 +38,31 @@ export function evaluateConnection(
   target: string,
 ): ConnectionDecision {
   if (source === target) {
-    return { allowed: false, reason: '节点不能连接到自身。' };
+    return { allowed: false, reason: translateGlobal('components.utils.studio.connection.policy.cd1ea47a') };
   }
 
   const sourceNode = nodes.find((node) => node.id === source);
   if (!sourceNode) {
-    return { allowed: false, reason: '连线起点不存在。' };
+    return { allowed: false, reason: translateGlobal('components.utils.studio.connection.policy.68266cf7') };
   }
 
   const targetNode = nodes.find((node) => node.id === target);
   if (!targetNode) {
-    return { allowed: false, reason: '连线终点不存在。' };
+    return { allowed: false, reason: translateGlobal('components.utils.studio.connection.policy.eec32a16') };
   }
 
   if (!canConnectStudioNodes(sourceNode.data.kind, targetNode.data.kind)) {
-    return { allowed: false, reason: '这两个节点类型不能连接。' };
+    return { allowed: false, reason: translateGlobal('components.utils.studio.connection.policy.7654a611') };
   }
 
   if (
     edges.some((edge) => edge.source === source && edge.target === target)
   ) {
-    return { allowed: false, reason: '这条连线已经存在。' };
+    return { allowed: false, reason: translateGlobal('components.utils.studio.connection.policy.6a8becb7') };
   }
 
   if (hasPath(edges, target, source)) {
-    return { allowed: false, reason: '连线会形成循环。' };
+    return { allowed: false, reason: translateGlobal('components.utils.studio.connection.policy.82c9d2d1') };
   }
 
   return { allowed: true };

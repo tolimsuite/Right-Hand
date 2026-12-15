@@ -1,5 +1,6 @@
 'use client'
 
+import { translate as translateGlobal } from '@/locales'
 import { fetchMediaBlob } from '@/utils/media-fetch'
 
 export interface CanvasImageSourceData {
@@ -11,9 +12,9 @@ export interface CanvasImageSourceData {
 
 export async function loadCanvasImage(url: string, signal?: AbortSignal): Promise<CanvasImageSourceData> {
   const remote = String(url || '').trim()
-  if (!remote) throw new Error('图片地址为空')
+  if (!remote) throw new Error(translateGlobal('components.utils.studio.canvas.image.load.ad97a528'))
   const blob = await fetchMediaBlob(remote, signal)
-  if (!blob) throw new Error('图片读取失败，请检查网络或媒体代理配置')
+  if (!blob) throw new Error(translateGlobal('components.utils.studio.canvas.image.load.b8616190'))
   return decodeCanvasImageBlob(blob)
 }
 
@@ -31,18 +32,18 @@ export async function decodeCanvasImageBlob(blob: Blob): Promise<CanvasImageSour
     }
   }
   if (typeof document === 'undefined' || typeof URL === 'undefined') {
-    throw new Error('当前环境不支持浏览器图片解码')
+    throw new Error(translateGlobal('components.utils.studio.canvas.image.load.7d67c5b7'))
   }
   const objectUrl = URL.createObjectURL(blob)
   const image = document.createElement('img')
   try {
     await new Promise<void>((resolve, reject) => {
       image.onload = () => resolve()
-      image.onerror = () => reject(new Error('图片格式无法解码'))
+      image.onerror = () => reject(new Error(translateGlobal('components.utils.studio.canvas.image.load.e29f4940')))
       image.src = objectUrl
     })
     if (image.naturalWidth < 1 || image.naturalHeight < 1) {
-      throw new Error('无效的图片尺寸')
+      throw new Error(translateGlobal('components.utils.studio.canvas.image.load.3d99c6de'))
     }
     return {
       drawable: image,

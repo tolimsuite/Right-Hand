@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { EDIT_ASSET_PROMPT_MAX_CHARS } from './html-plain'
 
 function validateRequiredVideoPrompt(
@@ -6,10 +7,10 @@ function validateRequiredVideoPrompt(
 ): { ok: true } | { ok: false; message: string } {
   const text = String(value ?? '')
   if (!text.trim()) {
-    return { ok: false, message: '提示词不能为空' }
+    return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.prompt.save.e0bcd72b') }
   }
   if (text.length > maxLength) {
-    return { ok: false, message: `提示词当前 ${text.length} 字，所选模型最多支持 ${maxLength} 字。` }
+    return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.prompt.save.e65b254c', { p0: (text.length) ?? '', p1: (maxLength) ?? '' }) }
   }
   return { ok: true }
 }
@@ -42,7 +43,7 @@ export function validateEdgeVideoPromptPlain(
   const text = String(plain ?? '')
   if (!text.trim()) return { ok: true }
   if (text.length > maxLength) {
-    return { ok: false, message: `提示词当前 ${text.length} 字，所选模型最多支持 ${maxLength} 字。` }
+    return { ok: false, message: translateGlobal('components.supporting.utils.storyboard.video.prompt.save.e65b254c', { p0: (text.length) ?? '', p1: (maxLength) ?? '' }) }
   }
   return { ok: true }
 }

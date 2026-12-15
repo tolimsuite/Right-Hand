@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import { create } from 'zustand'
 import type { User } from '@/types/creation'
 import type { UserBalanceFromApi } from '@/types/business-api'
@@ -12,7 +13,7 @@ const isClient = () => typeof window !== 'undefined'
 
 const LOCAL_USER: User = {
   id: 'local',
-  username: '本地创作者',
+  username: '',
   email: '',
   role: 'user',
   balance: 120
@@ -119,5 +120,11 @@ export const useUserStore = create<UserStoreState>((set, get) => ({
 }))
 
 export const selectIsLoggedIn = (s: UserStoreState) => !!s.token
-export const selectUserName = (s: UserStoreState) => s.user?.username || '未登录'
+export const selectUserName = (s: UserStoreState) =>
+  s.user?.username?.trim() ||
+  translateGlobal(
+    s.user?.id === 'local'
+      ? 'components.supporting.stores.canvas.user.a78101fd'
+      : 'components.supporting.stores.canvas.user.b1883627'
+  )
 export const selectUserRole = (s: UserStoreState) => s.user?.role || 'user'

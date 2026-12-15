@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { AssistantProposal } from '@/types/assistant';
 
 export interface AssistantReplyDraft {
@@ -11,20 +12,20 @@ export function createAssistantReply(input: string): AssistantReplyDraft {
   if (/流程|flow|pipeline|七步|步骤/.test(normalized)) {
     return {
       content:
-        '当前工作区只提供自由画布。告诉我画面、镜头或文本内容，我会把它整理成画布节点。',
+        translateGlobal('components.supporting.utils.assistant.local.assistant.85dd0b8e'),
     };
   }
 
   if (/图片|画面|image/.test(normalized)) {
     return {
-      content: '我会新增一个图片节点，并把当前描述写进它的生成提示词。',
+      content: translateGlobal('components.supporting.utils.assistant.local.assistant.1a5976c6'),
       proposal: {
-        title: '添加图片节点',
-        summary: '创建角色、场景或分镜画面节点。',
+        title: translateGlobal('components.supporting.utils.assistant.local.assistant.17471b1f'),
+        summary: translateGlobal('components.supporting.utils.assistant.local.assistant.72bb9280'),
         command: {
           type: 'add-node',
           kind: 'image',
-          title: '新图片镜头',
+          title: translateGlobal('components.supporting.utils.assistant.local.assistant.6db842fa'),
           prompt: input.trim(),
         },
         status: 'pending',
@@ -34,14 +35,14 @@ export function createAssistantReply(input: string): AssistantReplyDraft {
 
   if (/视频|镜头|video/.test(normalized)) {
     return {
-      content: '我会新增一个视频节点，用于承接镜头运动与动态画面。',
+      content: translateGlobal('components.supporting.utils.assistant.local.assistant.4960ace2'),
       proposal: {
-        title: '添加视频节点',
-        summary: '创建视频镜头节点并带入当前描述。',
+        title: translateGlobal('components.supporting.utils.assistant.local.assistant.c5c02841'),
+        summary: translateGlobal('components.supporting.utils.assistant.local.assistant.46a65767'),
         command: {
           type: 'add-node',
           kind: 'video',
-          title: '新视频镜头',
+          title: translateGlobal('components.supporting.utils.assistant.local.assistant.57456d6c'),
           prompt: input.trim(),
         },
         status: 'pending',
@@ -51,14 +52,14 @@ export function createAssistantReply(input: string): AssistantReplyDraft {
 
   if (/音频|配音|旁白|voice|audio/.test(normalized)) {
     return {
-      content: '我会新增一个音频节点，用于对白、旁白或声音素材。',
+      content: translateGlobal('components.supporting.utils.assistant.local.assistant.5ba16db3'),
       proposal: {
-        title: '添加音频节点',
-        summary: '创建声音素材节点并带入当前描述。',
+        title: translateGlobal('components.supporting.utils.assistant.local.assistant.9a4f4ded'),
+        summary: translateGlobal('components.supporting.utils.assistant.local.assistant.e95eb682'),
         command: {
           type: 'add-node',
           kind: 'voice',
-          title: '新声音片段',
+          title: translateGlobal('components.supporting.utils.assistant.local.assistant.9f684061'),
           prompt: input.trim(),
         },
         status: 'pending',
@@ -68,14 +69,14 @@ export function createAssistantReply(input: string): AssistantReplyDraft {
 
   return {
     content:
-      '我会把这段内容整理成文本节点。后续可以把文本节点连到图片或视频节点。',
+      translateGlobal('components.supporting.utils.assistant.local.assistant.4fd2aae3'),
     proposal: {
-      title: '添加文本节点',
-      summary: '保存创意、脚本或提示词，并作为画布上下文。',
+      title: translateGlobal('components.supporting.utils.assistant.local.assistant.d060239f'),
+      summary: translateGlobal('components.supporting.utils.assistant.local.assistant.ceb2c137'),
       command: {
         type: 'add-node',
         kind: 'text',
-        title: '新创意文本',
+        title: translateGlobal('components.supporting.utils.assistant.local.assistant.7b0ade89'),
         prompt: input.trim(),
       },
       status: 'pending',

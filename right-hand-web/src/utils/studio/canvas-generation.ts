@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { CanvasMediaType } from '@/types/canvas-api'
 import type {
   UserGenerationKind,
@@ -12,7 +13,7 @@ import type { CanvasNode, ComposerRef } from '@/types'
 import type { UserModelListItem } from '@/types/business-api'
 import { CanvasGenerationInputError, validateCanvasGenerationReferenceLimits } from './canvas-model-input-validation'
 import { canvasVideoUsesFirstFrame } from './canvas-generation-models'
-import { CANVAS_VIDEO_REFERENCE_LIMIT_REASON } from './canvas-video-linked-nodes'
+import { canvasVideoReferenceLimitReason } from './canvas-video-linked-nodes'
 import { canvasImageParameters, canvasImagePrompt, canvasVideoParameters } from './canvas-generation-parameters'
 
 export { validateCanvasGenerationReferenceLimits } from './canvas-model-input-validation'
@@ -28,7 +29,7 @@ export interface CanvasGenerationReferenceCandidate {
 
 export function canvasGenerationReferenceRole(kind: UserGenerationKind, node: CanvasNode, ref: ComposerRef, mediaType: string) {
   if (ref.inputRole === 'first_frame' || ref.inputRole === 'last_frame') {
-    if (kind !== 'video' || mediaType !== 'IMAGE') throw new Error('首尾帧引用必须是视频生成使用的图片素材')
+    if (kind !== 'video' || mediaType !== 'IMAGE') throw new Error(translateGlobal('components.utils.studio.canvas.generation.3c814efd'))
     return ref.inputRole === 'first_frame' ? 'FIRST_FRAME' : 'LAST_FRAME'
   }
   if (ref.inputRole) return 'REFERENCE'
@@ -44,7 +45,7 @@ export function ensureCanvasGenerationFirstFrame(references: UserGenerationRefer
   const first = references.find(ref => ref.role !== 'LAST_FRAME'
     && candidates.some(candidate => candidate.resourceId === ref.resourceId && candidate.mediaType === 'IMAGE'))
   if (first) first.role = 'FIRST_FRAME'
-  else if (references.some(ref => ref.role === 'LAST_FRAME')) throw new CanvasGenerationInputError('已指定尾帧，还需要指定首帧图片')
+  else if (references.some(ref => ref.role === 'LAST_FRAME')) throw new CanvasGenerationInputError(translateGlobal('components.utils.studio.canvas.generation.3c726b38'))
 }
 
 export function prepareCanvasVideoGenerationReferences(
@@ -56,8 +57,8 @@ export function prepareCanvasVideoGenerationReferences(
   const referenceIds = new Set(references.map(ref => ref.resourceId))
   const videoIds = new Set(candidates.filter(candidate => candidate.mediaType === 'VIDEO'
     && referenceIds.has(candidate.resourceId)).map(candidate => candidate.resourceId))
-  if (videoIds.size > 1) throw new CanvasGenerationInputError(CANVAS_VIDEO_REFERENCE_LIMIT_REASON)
-  if (!capabilityCode) throw new CanvasGenerationInputError('请添加所选模型需要的素材，或切换视频模型')
+  if (videoIds.size > 1) throw new CanvasGenerationInputError(canvasVideoReferenceLimitReason())
+  if (!capabilityCode) throw new CanvasGenerationInputError(translateGlobal('components.utils.studio.canvas.generation.5b725500'))
   if (canvasVideoUsesFirstFrame(capabilityCode)) ensureCanvasGenerationFirstFrame(references, candidates)
   validateCanvasGenerationReferenceLimits(model, capabilityCode, references, candidates)
 }
@@ -90,7 +91,7 @@ export function normalizeCanvasGenerationMention(value: string, fallbackIndex = 
   const normalized = value.normalize('NFKC')
     .replace(/[^\p{L}\p{N}_-]+/gu, '_')
     .replace(/^[_-]+|[_-]+$/g, '')
-  return normalized.slice(0, 32) || `素材${fallbackIndex}`
+  return normalized.slice(0, 32) || translateGlobal('components.utils.studio.canvas.generation.983cf7c0', { p0: (fallbackIndex) ?? '' })
 }
 
 function uniqueMention(value: string, index: number, used: Set<string>): string {
@@ -108,10 +109,10 @@ function uniqueMention(value: string, index: number, used: Set<string>): string 
 
 export function assertCanvasReferenceTransport(kind: UserGenerationKind, mediaType: string, title: string) {
   if (kind === 'image' && mediaType !== 'IMAGE') {
-    throw new CanvasGenerationInputError(`图片节点无法提交「${title}」作为参考图，请选择图片素材。`)
+    throw new CanvasGenerationInputError(translateGlobal('components.utils.studio.canvas.generation.8d9ef68c', { p0: (title) ?? '' }))
   }
   if (kind === 'video' && !['IMAGE', 'VIDEO', 'AUDIO'].includes(mediaType)) {
-    throw new CanvasGenerationInputError(`视频节点无法提交参考素材「${title}」，请选择图片、视频或音频素材。`)
+    throw new CanvasGenerationInputError(translateGlobal('components.utils.studio.canvas.generation.50686496', { p0: (title) ?? '' }))
   }
 }
 
@@ -129,7 +130,7 @@ export function buildCanvasGenerationReferences(input: {
     const resourceId = String(candidate.resourceId || '').trim()
     if (!/^\d+$/.test(resourceId) || resourceId === '0' || usedIds.has(resourceId)) continue
     assertCanvasReferenceTransport(input.kind, candidate.mediaType, candidate.title)
-    if (references.length === 20) throw new CanvasGenerationInputError('本画布节点一次最多可保存 20 个不同的素材引用，请移除多余素材。')
+    if (references.length === 20) throw new CanvasGenerationInputError(translateGlobal('components.utils.studio.canvas.generation.ce7904a1'))
     usedIds.add(resourceId)
     const mention = uniqueMention(candidate.title, references.length + 1, usedMentions)
     if (!titleAliases.has(candidate.title)) titleAliases.set(candidate.title, mention)
@@ -218,6 +219,6 @@ export function buildCanvasGenerationRequest(input: {
 export function canvasGenerationTaskMessage(task: {
   userMessage?: string | null
   errorMessage?: string | null
-}, fallback = '生成失败'): string {
+}, fallback = translateGlobal('components.utils.studio.canvas.generation.f133f05a')): string {
   return String(task.userMessage || task.errorMessage || fallback).trim() || fallback
 }

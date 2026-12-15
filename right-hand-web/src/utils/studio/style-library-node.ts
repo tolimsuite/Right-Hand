@@ -1,3 +1,4 @@
+import { translate as translateGlobal } from '@/locales'
 import type { GlobalSettingData } from '@/types/creation'
 import type { NodeData } from '@/types'
 
@@ -12,7 +13,7 @@ export function styleSelectionToNodeData(
     mediaKind: 'image',
     mediaUrl: style.thumbnail,
     composerHidden: true,
-    resultSummary: `风格参考：${style.name}`,
+    resultSummary: translateGlobal('components.utils.studio.style-library-node.0b68a977', { p0: style.name }),
     generationOptions: {
       styleId: style.id,
       styleName: style.name,

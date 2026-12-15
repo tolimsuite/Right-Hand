@@ -1,3 +1,4 @@
+import { useTranslation } from '@/locales'
 import { create } from 'zustand'
 import type { AuthPublicConfigData } from '@/types/business-api'
 import {
@@ -113,6 +114,7 @@ function getCodePolicy(config: AuthPublicConfigData | null, channel: CodeChannel
 }
 
 export function useAuthPublicConfig() {
+  const translate = useTranslation()
   hydrateSharedFromCache()
   const { config, loading, loaded } = usePublicConfigStore()
 
@@ -168,8 +170,8 @@ export function useAuthPublicConfig() {
     contactPhone: trimConfigText(config?.basic?.contact_phone),
     registerBonusAmountText,
     registerBonusBadgeText: registerBonusAmountText
-      ? `注册即送${registerBonusAmountText}积分`
-      : '注册即送积分',
+      ? translate('components.supporting.hooks.use.auth.public.config.e0edf31a', { p0: (registerBonusAmountText) ?? '' })
+      : translate('components.supporting.hooks.use.auth.public.config.331f0294'),
     invitePromotionEnabled: config?.promotion?.invite?.enabled === true,
     inviteRebateRatioText: Number.isFinite(inviteRebateRatio) ? String(inviteRebateRatio) : '10',
     tutorialUrl: trimConfigText(config?.basic?.tutorial_url),

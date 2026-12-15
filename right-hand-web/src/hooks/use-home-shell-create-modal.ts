@@ -1,3 +1,4 @@
+import { translate as translateGlobal, useTranslation } from '@/locales'
 import { message } from 'antd'
 import { useRouter } from 'next/navigation'
 import { create } from 'zustand'
@@ -30,16 +31,19 @@ function cloneStoreGlobalSetting(): GlobalSettingData {
   ) as GlobalSettingData
 }
 
-const useHomeShellCreateModalStore = create<HomeShellCreateModalState>(() => ({
+const useHomeShellCreateModalStore = create<HomeShellCreateModalState>(() => {
+  const translate = useTranslation()
+  return (({
   showCreateFirstStepModal: false,
   createConfirmLoading: false,
   syncProjectTypeFromParent: false,
   hideProjectType: false,
   postCreateDestination: 'steps',
-  creationTitleDraft: '未命名作品',
+  creationTitleDraft: translate('components.supporting.hooks.use.home.shell.create.modal.9a5f9082'),
   creationProjectTypeDraft: 'series',
   creationGlobalSettingDraft: cloneStoreGlobalSetting()
 }))
+})
 
 function setShowCreateFirstStepModal(open: boolean) {
   useHomeShellCreateModalStore.setState({ showCreateFirstStepModal: open })
@@ -55,7 +59,7 @@ function setCreationProjectTypeDraft(type: 'movie' | 'series') {
 
 function syncCreateDraftFromStore() {
   useHomeShellCreateModalStore.setState({
-    creationTitleDraft: useCreationStore.getState().workTitle || '未命名作品',
+    creationTitleDraft: useCreationStore.getState().workTitle || translateGlobal('components.supporting.hooks.use.home.shell.create.modal.9a5f9082'),
     creationGlobalSettingDraft: cloneStoreGlobalSetting(),
     creationProjectTypeDraft: CREATE_FIRST_STEP_DEFAULTS.projectType
   })
@@ -105,7 +109,7 @@ function openCreateModal(options?: {
   const base = cloneStoreGlobalSetting()
   const d = CREATE_FIRST_STEP_DEFAULTS
   const next: Partial<HomeShellCreateModalState> = {
-    creationTitleDraft: '未命名作品',
+    creationTitleDraft: translateGlobal('components.supporting.hooks.use.home.shell.create.modal.9a5f9082'),
     hideProjectType: Boolean(options?.hideProjectType),
     postCreateDestination: options?.postCreateDestination ?? 'steps',
     creationGlobalSettingDraft: {
@@ -141,7 +145,7 @@ async function runCreateConfirm(
   if (state.createConfirmLoading) return
   useHomeShellCreateModalStore.setState({ createConfirmLoading: true })
   try {
-    const finalTitle = (state.creationTitleDraft || '').trim() || '未命名作品'
+    const finalTitle = (state.creationTitleDraft || '').trim() || translateGlobal('components.supporting.hooks.use.home.shell.create.modal.9a5f9082')
     const created = await createStudioFlowProject({
       title: finalTitle,
       projectType: state.creationProjectTypeDraft,
@@ -160,32 +164,32 @@ async function runCreateConfirm(
           storeHomeScreenplayRequest(created.projectId, input.text)
         } else if (input.kind === 'single-script') {
           await userScriptSave({ projectId: created.projectId, episodeId: 0, originalText: input.text })
-          void message.success('剧本已导入')
+          void message.success(translateGlobal('components.supporting.hooks.use.home.shell.create.modal.83733c3f'))
         } else {
-          const request = { projectId: created.projectId, scriptText: input.text, episodeKeyword: '第一集' }
+          const request = { projectId: created.projectId, scriptText: input.text, episodeKeyword: translateGlobal('components.supporting.hooks.use.home.shell.create.modal.7152a790') }
           const preview = await userScriptSplitPreview(request)
           if (preview.totalEpisodes < 2 || preview.items.length !== preview.totalEpisodes || !preview.firstEpisodeNo) {
-            throw new Error('未能确认分集，请在项目内重新解析')
+            throw new Error(translateGlobal('components.supporting.hooks.use.home.shell.create.modal.c0607818'))
           }
           const result = await userScriptSplitConfirm({ ...request, firstEpisodeNo: preview.firstEpisodeNo })
           const firstEpisodeId = result.episodes[0]?.episodeId
-          if (!firstEpisodeId) throw new Error('未取得分集结果，请在项目内确认')
+          if (!firstEpisodeId) throw new Error(translateGlobal('components.supporting.hooks.use.home.shell.create.modal.e633060f'))
           destination = `${CREATE_SERIES_EPISODE_LIST_PATH}?${createQuery}&episodeId=${firstEpisodeId}`
           const store = useCreationStore.getState()
           store.setCurrentProjectContext({ projectId: created.projectId, episodeId: firstEpisodeId })
           store.setSeriesFlowEnteredStoryScript(true)
           await creationStepAdvance({ projectId: created.projectId, episodeId: firstEpisodeId, completedStep: 2 }).catch(() => {})
-          void message.success(`已导入 ${result.totalEpisodes} 集剧本`)
+          void message.success(translateGlobal('components.supporting.hooks.use.home.shell.create.modal.8f8f67f6', { p0: (result.totalEpisodes) ?? '' }))
         }
       } catch (error) {
-        const operation = input.kind === 'request' ? '需求交接失败' : '剧本导入失败'
-        void message.error(apiErrorMessage(error, operation) + '。项目已创建，可在项目内继续。')
+        const operation = input.kind === 'request' ? translateGlobal('components.supporting.hooks.use.home.shell.create.modal.50808a08') : translateGlobal('components.supporting.hooks.use.home.shell.create.modal.e4e070fe')
+        void message.error(apiErrorMessage(error, operation) + translateGlobal('components.supporting.hooks.use.home.shell.create.modal.1d947d81'))
       }
       router.push(destination)
       useHomeShellCreateModalStore.setState({ createConfirmLoading: false, showCreateFirstStepModal: false })
       return
     }
-    message.success(created.message || '项目创建成功')
+    message.success(created.message || translateGlobal('components.supporting.hooks.use.home.shell.create.modal.056d0c22'))
     const navigateToSteps = () => {
       if (state.creationProjectTypeDraft === 'series') {
         router.push(`${CREATE_SERIES_SCRIPT_UPLOAD_PATH}?${createQuery}`)
@@ -217,7 +221,7 @@ async function runCreateConfirm(
         : error instanceof Error
           ? error.message
           : ''
-    message.error(backendMsg || '创建项目失败，请稍后重试')
+    message.error(backendMsg || translateGlobal('components.supporting.hooks.use.home.shell.create.modal.d4569af7'))
   }
 }
 
@@ -230,7 +234,7 @@ function applyComposerDraft(payload: {
     syncProjectTypeFromParent: false,
     postCreateDestination: 'steps',
     creationProjectTypeDraft: payload.input.kind === 'series-script' ? 'series' : 'movie',
-    creationTitleDraft: '未命名作品',
+    creationTitleDraft: translateGlobal('components.supporting.hooks.use.home.shell.create.modal.9a5f9082'),
     creationGlobalSettingDraft: {
       ...payload.globalSetting,
       description: '',
