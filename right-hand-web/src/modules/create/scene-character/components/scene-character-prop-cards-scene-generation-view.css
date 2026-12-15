@@ -1,0 +1,203 @@
+
+.create-step-scp .scene-generation-view {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.create-step-scp .scene-cards-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.create-step-scp .scene-cards-auto {
+  display: grid;
+  gap: 1.25rem;
+}
+.create-step-scp .scene-card-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 11px;
+  padding: 12px 12px  ;
+}
+
+.create-step-scp .scene-card-list > .scene-card-auto {
+  width: 24.3%;
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+.create-step-scp .scene-cards-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.create-step-scp .scene-card-wrapper {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 1px solid var(--ui-hair, rgba(74, 231, 253, 0.3));
+  background: var(--ui-bg, #070d17);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.create-step-scp .scene-cards-auto > .scene-card-wrapper {
+  grid-column: 1 / -1;
+}
+
+.create-step-scp .scene-card-header-bar {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--ui-hair, rgba(74, 231, 253, 0.3));
+}
+.create-step-scp .scene-card-wrapper .scene-card-failed {
+  padding: 0.75rem;
+  background: var(--ui-bg, #080d14);
+}
+
+.create-step-scp .scene-card-manual {
+  flex-shrink: 0;
+}
+
+.create-step-scp .scene-card-title-wrapper {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.create-step-scp .scene-card-title-wrapper .scene-card-title-editable,
+.create-step-scp .scene-card-title-wrapper .scene-name-input {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.create-step-scp .scene-card-title-wrapper .scene-name-input {
+  line-height: 30px;
+  padding-left: 0;
+}
+
+.create-step-scp .scene-card-title-prefix {
+  font-weight: 600;
+  color: var(--home-text, var(--ui-text, #e6edf3));
+  white-space: nowrap;
+}
+
+.create-step-scp .scene-card-title-editable {
+  font-size: 12px;
+  color: var(--home-text, var(--ui-text, #e6edf3));
+  cursor: pointer;
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  border-radius: var(--radius-md);
+  transition: all 0.2s ease;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.create-step-scp .scene-card-title-editable:hover {
+  color: var(--home-text, var(--ui-text, #e6edf3));
+}
+
+.create-step-scp .scene-name-input {
+  min-width: 240px;
+  width: 0;
+}
+
+.create-step-scp .image-title-input {
+  flex: 1;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.create-step-scp .scene-card-actions-header {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.create-step-scp .scene-card-actions-header button {
+  border: 1px solid var(--ui-hair, #2f3949) !important;
+}
+
+.create-step-scp .scp-edit-image-btn-wrap {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+.create-step-scp .scene-card-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.create-step-scp .scene-card {
+  border-radius: 8px 8px 0 0;
+  padding: 1.25rem;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.create-step-scp .scene-card:hover {
+  box-shadow: var(--ui-no-shadow, 0 8px 24px rgba(0, 0, 0, 0.35));
+  border-color: var(--ui-ring, rgba(74, 231, 253, 0.35));
+}
+
+.create-step-scp .scene-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.create-step-scp .scene-card-auto {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  background: var(--ui-bg, rgba(8, 13, 24, 0.92));
+  border-color: var(--ui-hair, rgba(74, 231, 253, 0.34));
+}
+
+.create-step-scp .character-card-auto,
+.create-step-scp .prop-card-auto {
+  position: relative;
+  padding: 0;
+  overflow: hidden;
+  background: var(--ui-bg, rgba(8, 13, 24, 0.92));
+  border-color: var(--ui-hair, rgba(74, 231, 253, 0.34));
+}
+
+.create-step-scp .scene-card-auto .scene-card-header,
+.create-step-scp .character-card-auto .character-card-header,
+.create-step-scp .prop-card-auto .prop-card-header {
+  margin: 0;
+  padding: 4px 10px;
+  background: var(--ui-raised, #202434);
+  border-bottom: 1px solid var(--ui-hair, #006c8f);
+}
+
+.create-step-scp .scene-card-auto .scene-card-delete-btn {
+  position: static;
+  color: var(--home-muted, var(--ui-muted, #8e97a5));
+  padding: 0.25rem;
+  width: auto;
+  height: auto;
+  z-index: 1;
+  background: transparent;
+  border-radius: var(--radius-md);
+}

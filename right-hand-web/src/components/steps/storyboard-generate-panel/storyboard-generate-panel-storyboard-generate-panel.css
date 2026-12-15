@@ -1,0 +1,221 @@
+
+.storyboard-generate-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--storyboard-block-gap, calc(4px * var(--create-editor-scale, 1)));
+  overflow: hidden;
+  height: 100%;
+  min-height: 0;
+}
+
+.storyboard-generate-panel .asset-panel .asset-reference-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.35rem * var(--create-editor-scale, 1));
+  color: var(--gray-600);
+  padding: calc(10px * var(--create-editor-scale, 1));
+}
+
+.storyboard-generate-panel .asset-panel .asset-reference-placeholder span {
+  color: var(--ui-muted, rgba(142, 151, 165, 1)) !important;
+}
+
+.storyboard-generate-panel .storyboard-generate-panel.is-compact-height {
+  overflow-y: scroll !important;
+  overflow-x: hidden;
+  padding-right: calc(3px * var(--create-editor-scale, 1));
+  max-height: 100%;
+  min-height: 0;
+}
+
+.storyboard-generate-panel .storyboard-generate-panel.is-compact-height::-webkit-scrollbar {
+  width: calc(6px * var(--create-editor-scale, 1));
+}
+
+.storyboard-generate-panel .storyboard-generate-panel.is-compact-height::-webkit-scrollbar-thumb {
+  background: var(--ui-raised, rgba(120, 140, 170, 0.55));
+  border-radius: calc(4px * var(--create-editor-scale, 1));
+}
+
+.storyboard-generate-panel .asset-reference-single {
+  grid-column: 1 / -1;
+  min-height: calc(120px * var(--create-editor-scale, 1));
+}
+
+.storyboard-generate-panel .storyboard-top {
+  display: grid;
+  grid-template-columns: calc(174px * var(--create-editor-scale, 1)) minmax(0, 1fr);
+  width: 100%;
+  gap: var(--storyboard-row-gap, calc(12px * var(--create-editor-scale, 1)));
+  min-height: 0;
+  flex: 0 0 auto;
+  align-items: stretch;
+}
+
+.storyboard-generate-panel .storyboard-top:not(.storyboard-top-expanded) {
+  grid-template-rows: var(--storyboard-top-collapsed-height, calc(290px * var(--create-editor-scale, 1)));
+}
+
+.storyboard-generate-panel .storyboard-top-expanded {
+  grid-template-columns: calc(174px * var(--create-editor-scale, 1)) minmax(0, 1fr);
+  grid-template-rows: var(--storyboard-top-expanded-height, calc(450px * var(--create-editor-scale, 1)));
+}
+
+.storyboard-generate-panel .storyboard-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--storyboard-row-gap, calc(12px * var(--create-editor-scale, 1)));
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  align-self: stretch;
+}
+
+.storyboard-generate-panel .storyboard-top:not(.storyboard-top-expanded) .storyboard-left-col {
+  max-height: var(--storyboard-top-collapsed-height, calc(290px * var(--create-editor-scale, 1)));
+}
+
+.storyboard-generate-panel .storyboard-top-expanded .storyboard-left-col {
+  height: 100%;
+  max-height: 100%;
+}
+
+.storyboard-generate-panel .asset-dot {
+  display: inline-block;
+  width: calc(6px * var(--create-editor-scale, 1));
+  height: calc(6px * var(--create-editor-scale, 1));
+  border-radius: 50%;
+  background: var(--accent-500);
+  margin-right: calc(0.35rem * var(--create-editor-scale, 1));
+  vertical-align: middle;
+}
+
+.storyboard-generate-panel .asset-panel .asset-row-switch .asset-label {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0;
+  color: var(--ui-muted, rgba(142, 151, 165, 1)) !important;
+}
+
+.storyboard-generate-panel .asset-row-switch .ant-switch {
+  flex-shrink: 0;
+  background: var(--ui-raised, rgba(106, 123, 148, 0.65)) !important;
+  border: calc(1px * var(--create-editor-scale, 1)) solid var(--ui-hair, rgba(180, 198, 224, 0.45));
+}
+
+.storyboard-generate-panel .asset-row-switch .ant-switch.ant-switch-checked {
+  background: var(--ui-surface, linear-gradient(270deg, #0e59fa 0%, #00abd8 100%)) !important;
+  border-color: var(--ui-ring, rgba(0, 171, 216, 0.95));
+}
+
+.storyboard-generate-panel .asset-row-switch .ant-switch .ant-switch-handle::before {
+  background: var(--ui-raised, #ffffff) !important;
+}
+
+.storyboard-generate-panel .asset-reference-item {
+  aspect-ratio: 1;
+  max-width: calc(100px * var(--create-editor-scale, 1));
+  min-height: calc(50px * var(--create-editor-scale, 1));
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: calc(1px * var(--create-editor-scale, 1)) dashed var(--create-border-dashed);
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  cursor: pointer;
+}
+
+.storyboard-generate-panel .asset-reference-item:hover {
+  border-color: var(--gray-200);
+}
+
+.storyboard-generate-panel .asset-reference-item .shimmer-image {
+  width: 100%;
+  height: 100%;
+}
+
+.storyboard-generate-panel .asset-reference-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.storyboard-generate-panel .asset-reference-remove {
+  position: absolute;
+  top: calc(0.25rem * var(--create-editor-scale, 1));
+  right: calc(0.25rem * var(--create-editor-scale, 1));
+  width: calc(1.25rem * var(--create-editor-scale, 1));
+  height: calc(1.25rem * var(--create-editor-scale, 1));
+  border-radius: 50%;
+  background: var(--ui-bg, rgba(0, 0, 0, 0.5));
+  color: var(--ui-text, white);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(0.75rem * var(--create-editor-scale, 1));
+  cursor: pointer;
+}
+
+.storyboard-generate-panel .asset-reference-remove:hover {
+  background: var(--ui-bg, rgba(0, 0, 0, 0.7));
+}
+
+.storyboard-generate-panel .asset-plus {
+  font-size: calc(1.5rem * var(--create-editor-scale, 1));
+}
+
+.storyboard-generate-panel .setting-input-with-actions {
+  width: 100%;
+}
+
+.storyboard-generate-panel .input-action {
+  margin-left: calc(0.35rem * var(--create-editor-scale, 1));
+  cursor: pointer;
+  color: var(--ui-muted, #8E97A5) !important;
+}
+
+.storyboard-generate-panel .asset-panel {
+  display: flex;
+  flex-direction: column;
+  padding: var(--storyboard-panel-padding-y, calc(6px * var(--create-editor-scale, 1))) var(--storyboard-panel-padding-x, calc(8px * var(--create-editor-scale, 1)));
+  border: calc(1px * var(--create-editor-scale, 1)) solid var(--gray-200);
+  border-radius: var(--radius-lg);
+  flex-shrink: 0;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(120, 140, 170, 0.45) transparent;
+}
+
+.storyboard-generate-panel .asset-panel::-webkit-scrollbar {
+  width: calc(4px * var(--create-editor-scale, 1));
+}
+
+.storyboard-generate-panel .asset-panel::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.storyboard-generate-panel .asset-panel::-webkit-scrollbar-thumb {
+  background: var(--ui-raised, rgba(120, 140, 170, 0.35));
+  border-radius: calc(3px * var(--create-editor-scale, 1));
+}
+
+.storyboard-generate-panel .asset-panel::-webkit-scrollbar-thumb:hover {
+  background: var(--ui-raised, rgba(74, 231, 253, 0.35));
+}
+
+.storyboard-generate-panel .asset-panel .asset-row {
+  display: grid;
+  grid-template-columns: calc(20px * var(--create-editor-scale, 1)) 1fr;
+  gap: var(--storyboard-row-gap, calc(12px * var(--create-editor-scale, 1)));
+  align-items: center;
+}
+
+.storyboard-generate-panel .asset-panel .asset-row-switch {
+  grid-template-columns: calc(112px * var(--create-editor-scale, 1)) 1fr;
+  align-items: center;
+  margin-bottom: var(--storyboard-panel-padding-y, calc(8px * var(--create-editor-scale, 1)));
+}

@@ -1,0 +1,222 @@
+
+.scp-root.create-step-scp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.create-step-scp .scp-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  border-radius: var(--radius-xl);
+}
+
+.create-step-scp .scp-topbar-hint {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--home-muted, var(--ui-muted, #8e97a5));
+  text-align: left;
+}
+
+.create-step-scp .scp-topbar__right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.create-step-scp .scp-topbar__right .scp-topbar-task-btn {
+  position: relative;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--ui-hair, #2f3949) !important;
+  background: var(--ui-surface, rgba(18, 22, 30, 0.95)) !important;
+  color: var(--ui-text, rgba(255, 255, 255, 0.88));
+}
+
+.create-step-scp .scp-topbar__right .scp-topbar-task-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  margin-left: 8px;
+  background: var(--ui-soft, rgba(74, 231, 253, 0.18));
+  border: 1px solid var(--ui-hair, rgba(74, 231, 253, 0.35));
+  color: var(--ui-brand, #4ae7fd);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.create-step-scp .scp-topbar__right .scp-topbar-add-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-color: var(--ui-hair, #2f3949) !important;
+  background: var(--ui-surface, rgba(18, 22, 30, 0.95)) !important;
+  color: var(--home-text, var(--ui-text, #e6edf3));
+}
+
+.create-step-scp .scp-topbar__right .scp-topbar-batch-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  background: var(--ui-raised, #4ae7fd) !important;
+  color: var(--ui-text, #121212) !important;
+}
+
+.create-step-scp .scp-topbar__right .scp-topbar-batch-btn img {
+  width: 16px;
+  height: 16px;
+}
+
+.create-step-scp .scp-topbar__right .scp-topbar-ops-btn__arrow {
+  margin-left: 2px;
+  font-size: 10px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.create-step-scp .scp-topbar__right .scp-topbar-ops-btn__arrow--open {
+  transform: rotate(180deg);
+}
+
+.scp-topbar-ops-panel {
+  min-width: 196px;
+  padding: 8px 10px 10px;
+  border-radius: 12px;
+  background: var(--ui-surface, rgba(17, 22, 33, 1));
+  box-shadow: var(--ui-no-shadow, 0 12px 32px rgba(0, 0, 0, 0.5));
+}
+
+.scp-topbar-ops-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.scp-topbar-ops-panel__item-wrap {
+  display: block;
+  width: 100%;
+}
+
+.scp-topbar-ops-panel__item {
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-text, rgba(255, 255, 255, 0.92));
+  font-size: 14px;
+  padding: 8px 10px;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+  text-align: left;
+}
+
+.scp-topbar-ops-panel__item .anticon {
+  font-size: 16px;
+  color: var(--ui-muted, #8e97a5);
+  flex-shrink: 0;
+  transition: color 0.18s ease;
+}
+
+.scp-topbar-ops-panel__item:hover:not(:disabled) {
+  background: var(--ui-raised, rgba(32, 36, 52, 1));
+}
+
+.scp-topbar-ops-panel__item:hover:not(:disabled) .anticon {
+  color: var(--ui-text, rgba(255, 255, 255, 0.88));
+}
+
+.scp-topbar-ops-panel__item--disabled,
+.scp-topbar-ops-panel__item:disabled {
+  color: var(--ui-muted, rgba(255, 255, 255, 0.35));
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+.scp-topbar-ops-panel__item--disabled .anticon,
+.scp-topbar-ops-panel__item:disabled .anticon {
+  color: var(--ui-subtle, rgba(142, 151, 165, 0.45));
+}
+
+.scp-topbar-ops-panel__item--danger {
+  color: var(--ui-text, #ffc9c9);
+}
+
+.scp-topbar-ops-panel__item--danger .anticon {
+  color: var(--ui-danger, rgba(255, 180, 180, 0.85));
+}
+
+.scp-topbar-ops-panel__item--danger:hover:not(:disabled) {
+  background: var(--ui-raised, rgba(32, 36, 52, 1));
+  color: var(--ui-text, #ffe0e0);
+}
+
+.scp-topbar-ops-panel__item--danger:hover:not(:disabled) .anticon {
+  color: var(--ui-danger, #ffb4b4);
+}
+
+.create-step-scp .scp-topbar-add-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.create-step-scp .scp-topbar-add-btn:hover:not(:disabled) {
+  border-color: var(--ui-ring, rgba(74, 231, 253, 0.55));
+  color: var(--home-cyan, var(--ui-brand, #4ae7fd));
+}
+
+.create-step-scp .scp-topbar-add-btn__ico-wrap {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.create-step-scp .scp-topbar-add-btn__ico {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 16px;
+  height: 16px;
+  display: block;
+  object-fit: contain;
+  object-position: center;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.create-step-scp .scp-topbar-add-btn .scp-topbar-add-btn__ico--nor {
+  opacity: 1;
+}
+
+.create-step-scp .scp-topbar-add-btn .scp-topbar-add-btn__ico--sel {
+  opacity: 0;
+}

@@ -1,0 +1,70 @@
+'use client'
+
+import CreateFirstStepFormBody from '~/components/steps/create-first-step-form-body'
+import type { GlobalSettingData } from '~/types'
+import './global-setting-page-panel.css'
+
+type ProjectTypeValue = 'movie' | 'series'
+
+export interface GlobalSettingPagePanelProps {
+  title: string
+  projectType: ProjectTypeValue
+  draft: GlobalSettingData
+  projectTypeLocked: boolean
+  contentConfigLocked?: boolean
+  contentConfigLockReason?: 'storyboard' | 'assets'
+  onTitleChange: (value: string) => void
+  onProjectTypeChange: (value: ProjectTypeValue) => void
+  onFieldChange: (
+    key: keyof GlobalSettingData,
+    value: GlobalSettingData[keyof GlobalSettingData]
+  ) => void
+  onPatchStyle: (
+    patch: Pick<
+      GlobalSettingData,
+      'selectedStyle' | 'myStyles' | 'style' | 'styleSelectionTouched' | 'styleLocked'
+    >
+  ) => void
+}
+
+export function GlobalSettingPagePanel({
+  title,
+  projectType,
+  draft,
+  projectTypeLocked,
+  contentConfigLocked = false,
+  contentConfigLockReason,
+  onTitleChange,
+  onProjectTypeChange,
+  onFieldChange,
+  onPatchStyle
+}: GlobalSettingPagePanelProps) {
+  return (
+    <div className="global-setting-page-panel">
+      <CreateFirstStepFormBody
+        pageLayout
+        open={true}
+        flowEditMode
+        projectTypeLocked={projectTypeLocked}
+        contentConfigLocked={contentConfigLocked}
+        contentConfigLockReason={contentConfigLockReason}
+        title={title}
+        projectType={projectType}
+        aspectRatio={draft.aspectRatio}
+        scriptType={draft.scriptType}
+        modelStrategy={draft.modelStrategy}
+        creationMode={draft.creationMode}
+        modelValue={draft}
+        onTitleChange={onTitleChange}
+        onProjectTypeChange={onProjectTypeChange}
+        onAspectRatioChange={(v) => onFieldChange('aspectRatio', v)}
+        onScriptTypeChange={(v) => onFieldChange('scriptType', v)}
+        onModelStrategyChange={(v) => onFieldChange('modelStrategy', v)}
+        onCreationModeChange={(v) => onFieldChange('creationMode', v)}
+        onModelValueChange={(v) => onPatchStyle(v)}
+      />
+    </div>
+  )
+}
+
+export default GlobalSettingPagePanel

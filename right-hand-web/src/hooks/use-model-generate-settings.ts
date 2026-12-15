@@ -1,0 +1,90 @@
+'use client'
+
+import { useEffect,useRef } from 'react'
+import type { ModelOption } from '~/components/steps/model-select-dropdown'
+import type { UserModelListItem } from '~/types/business-api'
+import { findModelByReference } from '~/utils/model-reference'
+import {
+buildAspectRatioSelectOptions,
+buildCountSelectOptions,
+buildQualitySelectOptions,
+coerceGenerationSettings,
+parseModelCapability,
+resolveFixedImageSizeSelection,
+type ModelCapabilitySnapshot
+} from '~/utils/model-capability'
+
+export interface GenerationSettingsState {
+  aspectRatio: string
+  count: number
+  quality: string
+}
+
+interface UseModelGenerateSettingsOptions {
+  getSelectedModel: () => ModelOption
+  getRawModelList: () => UserModelListItem[]
+  getGenerationSettings: () => GenerationSettingsState
+  setGenerationSettings: (v: GenerationSettingsState) => void
+  include3k?: boolean
+}
+
+export function useModelGenerateSettings(options: UseModelGenerateSettingsOptions) {
+  const { getSelectedModel, getRawModelList, getGenerationSettings, setGenerationSettings, include3k = true } = options
+
+  const optionsRef = useRef({ getSelectedModel, getRawModelList, getGenerationSettings, setGenerationSettings, include3k })
+  optionsRef.current = { getSelectedModel, getRawModelList, getGenerationSettings, setGenerationSettings, include3k }
+
+  function resolveSelectedRawModel(): UserModelListItem | null {
+    const o = optionsRef.current
+    const selected = o.getSelectedModel()
+    const code = String(selected?.id || '').trim()
+    const sid = selected?.serverModelId
+    return findModelByReference(o.getRawModelList(), code) ?? findModelByReference(o.getRawModelList(), sid)
+  }
+
+  const selectedRawModel = resolveSelectedRawModel()
+
+  const settings = getGenerationSettings()
+  const parameters = { size: settings.quality.toUpperCase(), expectedImageCount: settings.count, options: { aspectRatio: settings.aspectRatio } }
+  const capabilitySnapshot: ModelCapabilitySnapshot = parseModelCapability(selectedRawModel, parameters)
+
+  const fixed = resolveFixedImageSizeSelection(capabilitySnapshot, settings)
+  const aspectRatioSelectOptions = fixed?.ratioOptions ?? buildAspectRatioSelectOptions(capabilitySnapshot, settings.quality)
+  const countSelectOptions = buildCountSelectOptions(capabilitySnapshot)
+  const qualitySelectOptions = fixed?.qualityOptions ?? buildQualitySelectOptions(capabilitySnapshot, { include3k })
+
+  function resolveGenerationSettings(patch?: Partial<GenerationSettingsState>) {
+    const o = optionsRef.current
+    const current = { ...o.getGenerationSettings(), ...patch }
+    const snapshot = parseModelCapability(resolveSelectedRawModel(), { size: current.quality.toUpperCase(), expectedImageCount: current.count, options: { aspectRatio: current.aspectRatio } })
+    return coerceGenerationSettings(current, snapshot, { include3k: o.include3k })
+  }
+
+  function syncSettingsToModel(patch?: Partial<GenerationSettingsState>) {
+    const o = optionsRef.current
+    const current = o.getGenerationSettings()
+    const next = resolveGenerationSettings(patch)
+    if (current.aspectRatio !== next.aspectRatio || current.quality !== next.quality || current.count !== next.count) {
+      o.setGenerationSettings(next)
+    }
+  }
+
+  const syncRef = useRef(syncSettingsToModel)
+  syncRef.current = syncSettingsToModel
+  const constraintKey = JSON.stringify([selectedRawModel?.id, selectedRawModel?.capabilityCode, capabilitySnapshot, fixed ? [settings.aspectRatio, settings.quality] : null])
+  const prevRawModelRef = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (prevRawModelRef.current === constraintKey) return
+    prevRawModelRef.current = constraintKey
+    if (selectedRawModel) syncRef.current()
+  }, [constraintKey, selectedRawModel])
+
+  return {
+    capabilitySnapshot,
+    aspectRatioSelectOptions,
+    countSelectOptions,
+    qualitySelectOptions,
+    resolveGenerationSettings,
+    syncSettingsToModel
+  }
+}

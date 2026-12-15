@@ -1,0 +1,163 @@
+.setting-select {
+  width: 100%;
+  height: calc(36px * var(--create-editor-scale, 1));
+  border-radius: calc(8px * var(--create-editor-scale, 1));
+  border: none;
+  background: var(--ui-bg, #121212);
+  color: var(--gray-700);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 calc(0.75rem * var(--create-editor-scale, 1));
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.setting-select svg,
+.setting-select .anticon {
+  flex-shrink: 0;
+}
+
+.setting-select:hover {
+  border-color: var(--accent-500);
+}
+
+.setting-select:disabled,
+.setting-select.is-empty {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.setting-select.active {
+  border-color: var(--accent-500);
+  box-shadow: 0 0 0 calc(2px * var(--create-editor-scale, 1)) var(--accent-100);
+}
+
+.setting-select-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ui-bg, rgba(6, 10, 18, 0.55));
+  padding: calc(0.75rem * var(--create-editor-scale, 1)) calc(1rem * var(--create-editor-scale, 1));
+  box-sizing: border-box;
+}
+
+.setting-select-panel-title {
+  font-size: calc(0.9375rem * var(--create-editor-scale, 1));
+  font-weight: 600;
+  color: var(--gray-50);
+  margin-bottom: calc(0.75rem * var(--create-editor-scale, 1));
+  flex-shrink: 0;
+}
+
+.setting-select-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: calc(0.5rem * var(--create-editor-scale, 1));
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  align-content: start;
+  grid-auto-rows: max-content;
+}
+
+.setting-select-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(0.25rem * var(--create-editor-scale, 1));
+  padding: calc(0.35rem * var(--create-editor-scale, 1)) calc(0.5rem * var(--create-editor-scale, 1));
+  align-self: start;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--ui-bg, rgba(12, 16, 24, 0.85));
+  border-radius: var(--radius-md);
+  border: calc(1px * var(--create-editor-scale, 1)) solid var(--gray-200);
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.setting-select-option:hover {
+  border-color: var(--accent-400);
+}
+
+.setting-select-option.is-selected {
+  border-color: var(--ui-ring, rgba(74, 231, 253, 0.55));
+  box-shadow: var(--ui-no-shadow, 0 0 0 calc(1px * var(--create-editor-scale, 1)) rgba(74, 231, 253, 0.25));
+}
+
+.setting-select-option-thumb {
+  width: 100%;
+  height: calc(92px * var(--create-editor-scale, 1));
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  background: var(--ui-bg, rgba(6, 10, 18, 0.55));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--gray-500);
+  font-size: calc(1rem * var(--create-editor-scale, 1));
+  overflow: hidden;
+  position: relative;
+}
+
+.setting-select-option-thumb .setting-select-option-thumb__shimmer {
+  width: 100%;
+  height: 100%;
+}
+
+.option-thumb-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center;
+}
+
+.option-icon-none {
+  font-size: calc(1.25rem * var(--create-editor-scale, 1));
+  color: var(--gray-400);
+}
+
+.option-icon-placeholder {
+  font-size: calc(1rem * var(--create-editor-scale, 1));
+  font-weight: 600;
+  color: var(--gray-400);
+}
+
+.setting-select-option-label {
+  font-size: calc(0.75rem * var(--create-editor-scale, 1));
+  color: var(--gray-50);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.setting-select-panel-fixed {
+  box-sizing: border-box;
+  border-radius: var(--radius-md, calc(8px * var(--create-editor-scale, 1)));
+  background: var(--ui-surface, rgba(19, 23, 34, 0.98));
+  border: calc(1px * var(--create-editor-scale, 1)) solid var(--ui-hair, rgba(74, 231, 253, 0.22));
+  box-shadow: var(--ui-no-shadow, 0 calc(12px * var(--create-editor-scale, 1)) calc(36px * var(--create-editor-scale, 1)) rgba(0, 0, 0, 0.45));
+  overflow: hidden;
+}
+
+.setting-select-fade-enter-active,
+.setting-select-fade-leave-active {
+  transition: opacity 0.15s ease;
+}
+
+.setting-select-fade-enter-from,
+.setting-select-fade-leave-to {
+  opacity: 0;
+}
+
+.setting-reference-unavailable { display: grid; place-content: center; justify-items: center; gap: 7px; width: 100%; height: 100%; color: var(--gray-500); font-size: 10px; line-height: 1.4; }
+.setting-reference-unavailable > .anticon { font-size: 23px; opacity: .7; }
+.setting-reference-loading { color: var(--gray-500); font-size: 10px; }
+.setting-select-option:focus-visible { outline: 2px solid var(--accent-400, #aebfe2); outline-offset: -2px; }

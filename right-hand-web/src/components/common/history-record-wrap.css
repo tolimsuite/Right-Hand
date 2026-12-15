@@ -1,0 +1,6 @@
+.history-set-main-btn--floating {
+  position: fixed;
+  transform: translateY(-50%);
+  z-index: 10050;
+  pointer-events: auto;
+}

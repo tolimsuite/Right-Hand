@@ -1,0 +1,60 @@
+
+body {
+  min-height: 100vh;
+}
+
+.global-page-loading {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+}
+
+.create-page .preview-content.create-step-route {
+  animation: create-step-route-enter 0.18s ease;
+}
+
+@keyframes create-step-route-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.create-step-route-enter-active,
+.create-step-route-leave-active {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  transition:
+    opacity 0.18s ease;
+  will-change: opacity, transform;
+}
+
+.create-step-route-enter-from {
+  opacity: 0;
+  transform: none;
+}
+
+.create-step-route-leave-to {
+  opacity: 0;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .create-page .preview-content.create-step-route {
+    animation: none;
+  }
+  .create-step-route-enter-active,
+  .create-step-route-leave-active {
+    transition: none;
+  }
+}
+
+.edit-scene-image-modal .ant-modal-content,
+.edit-scene-image-modal .ant-modal-container {
+  padding: 0 !important;
+}
