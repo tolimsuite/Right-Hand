@@ -1,0 +1,283 @@
+'use client'
+
+import '@/components/studio/composer/studio-library-modals-styles'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Modal, message } from 'antd'
+import type { MergedAssetVO, UserAssetCustomTypeItem, UserAssetStyleCategoryItem } from '@/types/business-api'
+import type { CanvasNode, ComposerRef, SavedAsset } from '@/types'
+import { userAssetCustomTypeList, userAssetMergedPage, userAssetStyleCategoryList } from '@/utils/business-api'
+import { resolveMediaPlaybackUrl } from '@/utils/media-fetch'
+import { mapMergedAssetsToStyleCards } from '@/utils/map-merged-style-assets'
+import { StudioStyleCard } from '@/components/studio/composer/studio-style-card'
+import type { MaterialNodeKind } from '@/utils/studio/node-kind'
+import {
+  mergeMaterialCatalog,
+  materialAssetKey,
+  materialOfficialTypes,
+  officialAssetToNodeData,
+  styleCardToNodeData,
+  catalogMaterialReference,
+  type CatalogMaterialPick
+} from '@/utils/studio/material-library'
+
+type ProjectMedia = 'image' | 'video' | 'audio'
+type Section =
+  | { source: 'project'; media: ProjectMedia }
+  | { source: 'official'; assetType?: string }
+  | { source: 'style'; categoryCode?: string }
+
+const PAGE_SIZE = 60
+const EMPTY_NODES: CanvasNode[] = []
+const EMPTY_ASSETS: SavedAsset[] = []
+
+export type MaterialPick =
+  | { kind: 'project'; ref: ComposerRef }
+  | CatalogMaterialPick
+
+export function MaterialLibraryModal({
+  open,
+  onOpenChange,
+  nodes = EMPTY_NODES,
+  assets = EMPTY_ASSETS,
+  replacementKind,
+  onPick
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  nodes?: CanvasNode[]
+  assets?: SavedAsset[]
+  replacementKind?: MaterialNodeKind
+  onPick: (pick: MaterialPick) => void
+}) {
+  const [section, setSection] = useState<Section>(() => replacementKind === 'style_library'
+    ? { source: 'style' } : replacementKind === 'official_asset'
+      ? { source: 'official' } : { source: 'project', media: 'image' })
+  const [officialTypes, setOfficialTypes] = useState<UserAssetCustomTypeItem[]>([])
+  const [styleCategories, setStyleCategories] = useState<UserAssetStyleCategoryItem[]>([])
+  const [catalog, setCatalog] = useState<MergedAssetVO[]>([])
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const loadingRef = useRef(false)
+  const requestRef = useRef(0)
+  const pickedRef = useRef(false)
+
+  useEffect(() => {
+    if (!open) return
+    pickedRef.current = false
+    let alive = true
+    void userAssetCustomTypeList()
+      .then((types) => { if (alive) setOfficialTypes(types) })
+      .catch(() => { if (alive) setOfficialTypes([]) })
+    void userAssetStyleCategoryList()
+      .then((rows) => { if (alive) setStyleCategories(rows.filter((item) => item.code && item.label)) })
+      .catch(() => { if (alive) setStyleCategories([]) })
+    return () => { alive = false }
+  }, [open])
+
+  const officialNav = useMemo(() => materialOfficialTypes(officialTypes), [officialTypes])
+  const projectItems = useMemo(() => {
+    if (section.source !== 'project') return []
+    const mediaKind = section.media
+    const saved = assets.filter((asset) => asset.mediaKind === mediaKind || asset.kind === mediaKind)
+    const fromNodes = nodes.filter((node) => node.data.kind !== 'style_library' && node.data.mediaUrl && node.data.mediaKind === mediaKind).map((node) => ({
+      id: node.id,
+      title: node.data.title,
+      mediaUrl: node.data.mediaUrl!,
+      sourceNodeId: node.id
+    }))
+    const savedItems = saved.map((asset) => ({
+      id: asset.id,
+      title: asset.title,
+      mediaUrl: asset.mediaUrl,
+      sourceNodeId: asset.sourceNodeId
+    }))
+    return [...new Map([...savedItems, ...fromNodes].map((item) => [`${item.sourceNodeId ?? ''}:${item.mediaUrl}`, item])).values()]
+  }, [assets, nodes, section])
+
+  const loadCatalog = useCallback(async (next: Exclude<Section, { source: 'project' }>, nextPage: number) => {
+    const request = ++requestRef.current
+    loadingRef.current = true
+    setLoading(true)
+    setError('')
+    try {
+      let catalogPage = nextPage
+      for (;;) {
+        const { list, total } = await userAssetMergedPage({
+          sourceFlag: next.source === 'official' ? 'official' : undefined,
+          assetType: next.source === 'style' ? 'style' : next.assetType,
+          categoryCode: next.source === 'style' ? next.categoryCode : undefined,
+          pageNum: catalogPage,
+          pageSize: PAGE_SIZE
+        })
+        if (request !== requestRef.current) return
+        const items = list.filter((asset) => next.source === 'style' ? asset.assetType === 'style' : asset.assetType !== 'style')
+        const more = catalogPage * PAGE_SIZE < total
+        if (!items.length && more) {
+          catalogPage += 1
+          continue
+        }
+        setCatalog((current) => mergeMaterialCatalog(nextPage === 1 ? [] : current, items))
+        setPage(catalogPage)
+        setHasMore(more)
+        break
+      }
+    } catch {
+      if (request !== requestRef.current) return
+      if (nextPage === 1) setCatalog([])
+      setError('素材加载失败，请稍后重试')
+    } finally {
+      if (request === requestRef.current) {
+        loadingRef.current = false
+        setLoading(false)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!open || section.source === 'project') {
+      requestRef.current += 1
+      loadingRef.current = false
+      return
+    }
+    setCatalog([])
+    void loadCatalog(section, 1)
+  }, [loadCatalog, open, section])
+
+  const chooseSection = (next: Section) => {
+    setCatalog([])
+    setPage(1)
+    setHasMore(false)
+    setError('')
+    setSection(next)
+  }
+
+  const pickProject = (item: { id: string; title: string; mediaUrl: string; sourceNodeId?: string }) => {
+    if (section.source !== 'project' || pickedRef.current) return
+    pickedRef.current = true
+    const onCanvas = Boolean(item.sourceNodeId && nodes.some((node) => node.id === item.sourceNodeId))
+    onPick({
+      kind: 'project',
+      ref: {
+        id: onCanvas ? `node:${item.sourceNodeId}` : `asset:${item.id}`,
+        kind: onCanvas ? 'node' : 'asset',
+        ...(onCanvas ? { nodeId: item.sourceNodeId } : { assetId: item.id }),
+        title: item.title,
+        mediaKind: section.media,
+        previewUrl: item.mediaUrl
+      }
+    })
+    onOpenChange(false)
+  }
+
+  const styleSection = section.source === 'style'
+  const catalogItems = catalog.map((asset) => {
+    const [style] = styleSection ? mapMergedAssetsToStyleCards([asset]) : []
+    return {
+      key: materialAssetKey(asset),
+      title: style?.name ?? (asset.assetName || '未命名素材'),
+      preview: style?.thumbnail ?? String(asset.imageUrl || ''),
+      asset,
+      style
+    }
+  })
+
+  const pickCatalog = ({ asset, style }: (typeof catalogItems)[number]) => {
+    if (pickedRef.current) return
+    if (style && !style.promptText?.trim()) {
+      message.warning('该风格尚未配置中文提示词，请在后台补齐后使用')
+      return
+    }
+    const data = style ? styleCardToNodeData(style) : officialAssetToNodeData(asset)
+    if (!data) { message.warning('该素材暂无可用预览图'); return }
+    pickedRef.current = true
+    onPick({
+      kind: 'node',
+      nodeKind: style ? 'style_library' : 'official_asset',
+      data,
+      ref: catalogMaterialReference(asset, data)
+    })
+    onOpenChange(false)
+  }
+
+  return (
+    <Modal
+      open={open}
+      title={
+        <span className="material-library__title">
+          {replacementKind ? (replacementKind === 'style_library' ? '替换风格 · 素材库' : '替换素材 · 素材库') : '素材库'}
+        </span>
+      }
+      footer={null}
+      width="min(1080px, calc(100vw - 32px))"
+      centered
+      className="material-library dialog-viewport"
+      onCancel={() => onOpenChange(false)}
+    >
+      <div className="material-library__body">
+        <nav className="material-library__nav" aria-label="素材来源">
+          {!replacementKind ? <>
+            <h3>本项目</h3>
+            {(['image', 'video', 'audio'] as const).map((media) => (
+              <button key={media} type="button" className={section.source === 'project' && section.media === media ? 'is-active' : ''} onClick={() => chooseSection({ source: 'project', media })}>
+                {media === 'image' ? '图片' : media === 'video' ? '视频' : '音频'}
+              </button>
+            ))}
+          </> : null}
+          {replacementKind !== 'style_library' ? <>
+            <h3>官方素材</h3>
+            <button type="button" className={section.source === 'official' && !section.assetType ? 'is-active' : ''} onClick={() => chooseSection({ source: 'official' })}>全部</button>
+            {officialNav.map((item) => (
+              <button key={item.code} type="button" className={section.source === 'official' && section.assetType === item.code ? 'is-active' : ''} onClick={() => chooseSection({ source: 'official', assetType: item.code })}>
+                {item.name}
+              </button>
+            ))}
+          </> : null}
+          {replacementKind !== 'official_asset' ? <>
+            <h3>风格</h3>
+            <button type="button" className={section.source === 'style' && !section.categoryCode ? 'is-active' : ''} onClick={() => chooseSection({ source: 'style' })}>全部风格</button>
+            {styleCategories.map((item) => (
+              <button key={item.code} type="button" className={section.source === 'style' && section.categoryCode === item.code ? 'is-active' : ''} onClick={() => chooseSection({ source: 'style', categoryCode: item.code })}>
+                {item.label}
+              </button>
+            ))}
+          </> : null}
+        </nav>
+        <div className="material-library__main">
+          <div className={`material-library__grid${styleSection ? ' material-library__grid--styles' : ''}`} onScroll={(event) => {
+            if (section.source === 'project' || loadingRef.current || !hasMore) return
+            const node = event.currentTarget
+            if (node.scrollHeight - node.scrollTop - node.clientHeight < 160) void loadCatalog(section, page + 1)
+          }}>
+            {section.source === 'project' ? (
+              projectItems.length ? projectItems.map((item) => (
+                <button key={`${item.sourceNodeId ?? 'asset'}:${item.id}`} type="button" className="material-library__card" onClick={() => pickProject(item)}>
+                  <div className="material-library__preview">
+                    {section.media === 'video'
+                    ? <video src={`${resolveMediaPlaybackUrl(item.mediaUrl)}#t=0.1`} muted playsInline preload="metadata" />
+                    : section.media === 'audio'
+                      ? <i>音频</i>
+                      : <img src={item.mediaUrl} alt="" loading="lazy" decoding="async" />}
+                  </div>
+                  <span>{item.title}</span>
+                </button>
+              )) : <div className="material-library__empty">当前项目还没有这类素材</div>
+            ) : error ? <div className="material-library__empty">{error}</div>
+              : catalogItems.length ? catalogItems.map((item) => item.style ? <StudioStyleCard key={item.key}
+                id={item.style.id} name={item.title} thumbnail={item.preview} featured={item.style.featured} onSelect={() => pickCatalog(item)} /> : (
+                <button key={item.key} type="button" className="material-library__card" onClick={() => pickCatalog(item)}>
+                  <div className="material-library__preview">
+                    {item.preview ? <img src={item.preview} alt="" loading="lazy" decoding="async" /> : <i>无预览</i>}
+                  </div>
+                  <span>{item.title}</span>
+                </button>
+              )) : loading ? <div className="material-library__empty">正在加载素材…</div>
+                : <div className="material-library__empty">{section.source === 'style' ? '暂无可用风格' : '暂无官方素材'}</div>}
+            {loading && catalogItems.length ? <div className="material-library__more">正在加载更多…</div> : null}
+          </div>
+        </div>
+      </div>
+    </Modal>
+  )
+}
