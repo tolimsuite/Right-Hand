@@ -1,0 +1,14 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    api project(':right-hand-core')
+    implementation project(':right-hand-identity')
+    implementation project(':right-hand-model')
+    implementation project(':right-hand-skill')
+    implementation project(':right-hand-billing')
+    implementation project(':right-hand-realtime')
+    implementation project(':right-hand-audit')
+    implementation project(':right-hand-sandbox')
+}
