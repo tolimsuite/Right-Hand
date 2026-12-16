@@ -1,0 +1,9 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    api project(':right-hand-core')
+    implementation project(':right-hand-identity')
+    api project(':right-hand-model')
+}
