@@ -1,0 +1,9 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    implementation platform(libs.spring.boot.dependencies)
+    implementation project(':right-hand-provider:right-hand-provider-core')
+    implementation libs.spring.boot.starter.webmvc
+}
