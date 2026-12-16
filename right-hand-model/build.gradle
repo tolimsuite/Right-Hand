@@ -1,0 +1,10 @@
+plugins {
+    id 'java-library'
+}
+
+dependencies {
+    api project(':right-hand-core')
+    implementation project(':right-hand-identity')
+    api project(':right-hand-provider:right-hand-provider-core')
+    implementation libs.tencentcloud.sdk.java.tokenhub
+}
