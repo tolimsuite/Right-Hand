@@ -1,0 +1,33 @@
+plugins {
+    id 'base'
+}
+
+allprojects {
+    group = 'com.righthand'
+    version = rootProject.file('VERSIONS').text.trim()
+}
+
+def jvmVersion = libs.versions.jvm.get().toInteger()
+
+subprojects {
+    pluginManager.withPlugin('java') {
+        java {
+            toolchain {
+                languageVersion = JavaLanguageVersion.of(jvmVersion)
+            }
+        }
+        tasks.withType(JavaCompile).configureEach {
+            options.encoding = 'UTF-8'
+            options.compilerArgs.add('-parameters')
+        }
+        tasks.withType(Test).configureEach {
+            useJUnitPlatform()
+            maxHeapSize = '4g'
+        }
+        dependencies {
+            testImplementation platform(libs.spring.boot.dependencies)
+            testImplementation libs.spring.boot.starter.test
+            testRuntimeOnly libs.junit.platform.launcher
+        }
+    }
+}
